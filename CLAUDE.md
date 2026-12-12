@@ -19,7 +19,7 @@ go generate ./view/theme     # regenerate view/theme/tokens_gen.go after tokens.
 
 ## Documents
 
-- `docs/architecture.md` — client architecture: stack, the split between core and UI, constraints, login per platform, the checks to run before development.
+- `docs/architecture.md` — client architecture: stack, the split between core and UI, constraints, login per platform, the checks to run before development, the structure of the core (§6), of the UI (§7) and of the directories and tests (§8).
 - `docs/mygo-verification.md` — results of the MyGo checks. Kept locally and not committed (listed in `.git/info/exclude`); never add it to git.
 - The system overview and the API agreed with the server are in the `xiaoju` repository (`docs/architecture.md`, `docs/api.md`, files in `api/`).
 
@@ -30,7 +30,7 @@ go generate ./view/theme     # regenerate view/theme/tokens_gen.go after tokens.
 - The rule package lives in the `xiaoju-core` repository (`github.com/nova-digital-tech/xiaoju-core/rules`).
 - The protocol, the OpenAPI file and status codes are owned by the `xiaoju` repository; this repository copies them and never edits them by hand.
 - MyGo is in beta: pin the version, and the checks in `docs/architecture.md` §5 come before feature work.
-- Layout: `docs/architecture.md` §6–8 leave the structure of the core, of the UI and of the directories to be decided as development goes. Only `view/theme` exists so far. The UI directory is named `view` to avoid clashing with MyGo's `ui` package. The core must not import MyGo. One Go module for the whole repository.
+- Layout: `docs/architecture.md` §6–8 define the structure of the core (snapshots plus notifications, one event queue, the modules, platform interfaces), of the UI and of the directories and tests. Package names there are provisional. Only `view/theme` exists so far. The engine for games against the computer runs in the client (`engine/`). Language choice belongs to the UI (MyGo stores it), not to the core's settings. The UI directory is named `view` to avoid clashing with MyGo's `ui` package. The core must not import MyGo. One Go module for the whole repository.
 - Assets: the originals are in the workspace at `materials/design/ui/assets`. Copy a file into `assets/` only when it is needed, then commit the copy.
 - `mygo.json` is MyGo's packaging configuration and keeps that name. Where the app's runtime configuration lives is not decided.
 
