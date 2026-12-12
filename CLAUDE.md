@@ -4,13 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repository is
 
-The client of 「小J对弈」 (a Chinese chess product: xiangqi and jieqi/揭棋) for Android, iOS, Windows and macOS, written in Go with the native UI of MyGo (`github.com/egoist/mygo`). The only code so far is the design values in `view/theme`.
+The client of 「小J对弈」 (a Chinese chess product: xiangqi and jieqi/揭棋) for Android, iOS, Windows and macOS, written in Go with the native UI of MyGo (`github.com/egoist/mygo`). The only code so far is the design values in `view/theme` and the API copy script in `scripts/`.
 
 ## Commands
 
 ```bash
 go vet ./... && go test ./...
 go generate ./view/theme     # regenerate view/theme/tokens_gen.go after tokens.json changes
+go run scripts/sync_api.go -ref <tag-or-commit>   # copy xiaoju's api/ at that version and record checksums in scripts/api.sum
 ```
 
 ## Design values
@@ -28,9 +29,9 @@ go generate ./view/theme     # regenerate view/theme/tokens_gen.go after tokens.
 - **Client core (pure Go)** holds game state, clocks, the online protocol, per-page view data, codes instead of UI text (results, status codes, rank ids), the characters of move notation, and the skin catalogue (ids, names, the default, the user's choice). It contains no UI code and calls no platform API; storage, network and login SDKs are injected as interfaces.
 - **UI** is MyGo's GPU-drawn native UI, one code base for the four platforms. It draws from the core's view data and makes no rule decisions. It also holds the design values (colours, type sizes, spacing, radius, shadow) and each skin's appearance (colours, images), looked up by the skin id the core gives. UI copy for the three languages (简体, English, 繁體) is in MyGo's message catalogs on the UI side, source language 简体; the UI turns the core's codes into text. The page stack is MyGo's `ui.Router`; the core keeps no page stack and only notifies where to go.
 - The rule package lives in the `xiaoju-core` repository (`github.com/nova-digital-tech/xiaoju-core/rules`).
-- The protocol, the OpenAPI file and status codes are owned by the `xiaoju` repository; this repository copies them and never edits them by hand.
+- The protocol, the OpenAPI file and status codes are owned by the `xiaoju` repository; this repository copies them into `api/` with `scripts/sync_api.go` and never edits them by hand. `scripts/api_test.go` fails when `api/` differs from the checksums in `scripts/api.sum`.
 - MyGo is in beta: pin the version, and the checks in `docs/architecture.md` §5 come before feature work.
-- Layout: `docs/architecture.md` §6–8 define the structure of the core (snapshots plus notifications, one event queue, the modules, platform interfaces), of the UI and of the directories and tests. Package names in §8 are final: platform interfaces in `platform/` (real implementations in `platform/native`, fakes in `platform/mock`), core modules under `core/`, hand-written protocol types in `core/protocol`, UI under `view/` (`theme`, `page`, `component`, `skin`). A new top-level directory or package needs approval. The rules shared by the three repositories are in the `xiaoju` repository, `docs/architecture.md` §7. Only `view/theme` exists so far. The engine for games against the computer runs in the client (`engine/`). Language choice belongs to the UI (MyGo stores it), not to the core's settings. The UI directory is named `view` to avoid clashing with MyGo's `ui` package. The core must not import MyGo. One Go module for the whole repository.
+- Layout: `docs/architecture.md` §6–8 define the structure of the core (snapshots plus notifications, one event queue, the modules, platform interfaces), of the UI and of the directories and tests. Package names in §8 are final: platform interfaces in `platform/` (real implementations in `platform/native`, fakes in `platform/mock`), core modules under `core/`, hand-written protocol types in `core/protocol`, UI under `view/` (`theme`, `page`, `component`, `skin`). A new top-level directory or package needs approval. The rules shared by the three repositories are in the `xiaoju` repository, `docs/architecture.md` §7. Only `view/theme`, `scripts/` and `api/` exist so far. The engine for games against the computer runs in the client (`engine/`). Language choice belongs to the UI (MyGo stores it), not to the core's settings. The UI directory is named `view` to avoid clashing with MyGo's `ui` package. The core must not import MyGo. One Go module for the whole repository.
 - Assets: the originals are in the workspace at `materials/design/ui/assets`. Copy a file into `assets/` only when it is needed, then commit the copy.
 - `mygo.json` is MyGo's packaging configuration and keeps that name. Where the app's runtime configuration lives is not decided.
 

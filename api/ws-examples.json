@@ -1,0 +1,1321 @@
+{
+  "protocol": 1,
+  "examples": [
+    {
+      "name": "hello",
+      "kind": "request",
+      "message": {
+        "type": "hello",
+        "id": "c1",
+        "v": 1,
+        "token": "tok_3f9a6c0e5d1b4a7e",
+        "app": {
+          "platform": "android",
+          "version": "1.0.0"
+        },
+        "core": "v0.1.0"
+      }
+    },
+    {
+      "name": "hello-ok",
+      "kind": "reply",
+      "message": {
+        "type": "hello-ok",
+        "re": "c1",
+        "v": 1,
+        "now": 1797000000000,
+        "account": {
+          "id": "a_83f2",
+          "kind": "registered"
+        },
+        "resume": "none"
+      }
+    },
+    {
+      "name": "error",
+      "kind": "reply",
+      "message": {
+        "type": "error",
+        "re": "c99",
+        "code": "not-your-turn",
+        "params": {},
+        "message": "not your turn"
+      }
+    },
+    {
+      "name": "ping",
+      "kind": "request",
+      "message": {
+        "type": "ping",
+        "id": "c2"
+      }
+    },
+    {
+      "name": "pong",
+      "kind": "reply",
+      "message": {
+        "type": "pong",
+        "re": "c2",
+        "now": 1797000020000
+      }
+    },
+    {
+      "name": "match",
+      "kind": "request",
+      "message": {
+        "type": "match",
+        "id": "c3",
+        "game": "xiangqi",
+        "mode": "rated"
+      }
+    },
+    {
+      "name": "queued.reply",
+      "kind": "reply",
+      "message": {
+        "type": "queued",
+        "re": "c3",
+        "game": "xiangqi",
+        "mode": "rated",
+        "since": 1797000030000
+      }
+    },
+    {
+      "name": "queued.push",
+      "kind": "push",
+      "note": "Pushed after a handshake whose resume is queue.",
+      "message": {
+        "type": "queued",
+        "game": "xiangqi",
+        "mode": "rated",
+        "since": 1797000030000
+      }
+    },
+    {
+      "name": "cancel-match",
+      "kind": "request",
+      "message": {
+        "type": "cancel-match",
+        "id": "c4"
+      }
+    },
+    {
+      "name": "match-cancelled",
+      "kind": "reply",
+      "message": {
+        "type": "match-cancelled",
+        "re": "c4"
+      }
+    },
+    {
+      "name": "create-room",
+      "kind": "request",
+      "message": {
+        "type": "create-room",
+        "id": "c5",
+        "settings": {
+          "game": "xiangqi",
+          "hostSide": "red",
+          "baseMs": 600000,
+          "moveLimitMs": 60000,
+          "handicap": [
+            "b0",
+            "h0"
+          ]
+        }
+      }
+    },
+    {
+      "name": "room.reply.created",
+      "kind": "reply",
+      "note": "Reply to create-room: no guest yet.",
+      "message": {
+        "type": "room",
+        "re": "c5",
+        "room": {
+          "code": "4827105",
+          "phase": "waiting",
+          "settings": {
+            "game": "xiangqi",
+            "hostSide": "red",
+            "baseMs": 600000,
+            "moveLimitMs": 60000,
+            "handicap": [
+              "b0",
+              "h0"
+            ]
+          },
+          "host": {
+            "player": {
+              "id": "a_83f2",
+              "name": "松风",
+              "avatar": "https://example.com/avatars/a_83f2.jpg",
+              "guest": false,
+              "level": null
+            },
+            "online": true
+          },
+          "guest": null
+        }
+      }
+    },
+    {
+      "name": "join-room",
+      "kind": "request",
+      "message": {
+        "type": "join-room",
+        "id": "c6",
+        "code": "4827105"
+      }
+    },
+    {
+      "name": "room.reply.joined",
+      "kind": "reply",
+      "note": "Reply to join-room, to the guest.",
+      "message": {
+        "type": "room",
+        "re": "c6",
+        "room": {
+          "code": "4827105",
+          "phase": "waiting",
+          "settings": {
+            "game": "xiangqi",
+            "hostSide": "red",
+            "baseMs": 600000,
+            "moveLimitMs": 60000,
+            "handicap": [
+              "b0",
+              "h0"
+            ]
+          },
+          "host": {
+            "player": {
+              "id": "a_83f2",
+              "name": "松风",
+              "avatar": "https://example.com/avatars/a_83f2.jpg",
+              "guest": false,
+              "level": null
+            },
+            "online": true
+          },
+          "guest": {
+            "player": {
+              "id": "a_1b7c",
+              "name": "听雨",
+              "avatar": null,
+              "guest": false,
+              "level": 7
+            },
+            "online": true,
+            "ready": false
+          }
+        }
+      }
+    },
+    {
+      "name": "room.push",
+      "kind": "push",
+      "note": "To the host when the guest joins.",
+      "message": {
+        "type": "room",
+        "room": {
+          "code": "4827105",
+          "phase": "waiting",
+          "settings": {
+            "game": "xiangqi",
+            "hostSide": "red",
+            "baseMs": 600000,
+            "moveLimitMs": 60000,
+            "handicap": [
+              "b0",
+              "h0"
+            ]
+          },
+          "host": {
+            "player": {
+              "id": "a_83f2",
+              "name": "松风",
+              "avatar": "https://example.com/avatars/a_83f2.jpg",
+              "guest": false,
+              "level": null
+            },
+            "online": true
+          },
+          "guest": {
+            "player": {
+              "id": "a_1b7c",
+              "name": "听雨",
+              "avatar": null,
+              "guest": false,
+              "level": 7
+            },
+            "online": true,
+            "ready": false
+          }
+        }
+      }
+    },
+    {
+      "name": "ready",
+      "kind": "request",
+      "message": {
+        "type": "ready",
+        "id": "c7",
+        "ready": true
+      }
+    },
+    {
+      "name": "update-room",
+      "kind": "request",
+      "message": {
+        "type": "update-room",
+        "id": "c8",
+        "settings": {
+          "game": "jieqi",
+          "hostSide": "random",
+          "baseMs": 900000,
+          "moveLimitMs": 0,
+          "handicap": []
+        }
+      }
+    },
+    {
+      "name": "start-room",
+      "kind": "request",
+      "message": {
+        "type": "start-room",
+        "id": "c9"
+      }
+    },
+    {
+      "name": "leave-room",
+      "kind": "request",
+      "message": {
+        "type": "leave-room",
+        "id": "c10"
+      }
+    },
+    {
+      "name": "room-left",
+      "kind": "reply",
+      "message": {
+        "type": "room-left",
+        "re": "c10"
+      }
+    },
+    {
+      "name": "close-room",
+      "kind": "request",
+      "message": {
+        "type": "close-room",
+        "id": "c11"
+      }
+    },
+    {
+      "name": "room-closed.reply",
+      "kind": "reply",
+      "note": "To the host.",
+      "message": {
+        "type": "room-closed",
+        "re": "c11"
+      }
+    },
+    {
+      "name": "room-closed.push",
+      "kind": "push",
+      "note": "To the guest.",
+      "message": {
+        "type": "room-closed"
+      }
+    },
+    {
+      "name": "game-start.push",
+      "kind": "push",
+      "note": "Xiangqi, rated, after a match; as sent to red.",
+      "message": {
+        "type": "game-start",
+        "game": {
+          "gameId": "g_5c1a",
+          "game": "xiangqi",
+          "mode": "rated",
+          "roomCode": null,
+          "you": "red",
+          "players": {
+            "red": {
+              "id": "a_83f2",
+              "name": "松风",
+              "avatar": "https://example.com/avatars/a_83f2.jpg",
+              "guest": false,
+              "level": null
+            },
+            "black": {
+              "id": "a_1b7c",
+              "name": "听雨",
+              "avatar": null,
+              "guest": false,
+              "level": 7
+            }
+          },
+          "online": {
+            "red": true,
+            "black": true
+          },
+          "control": {
+            "baseMs": 600000,
+            "moveLimitMs": 60000,
+            "byoyomiMs": 0,
+            "incrementMs": 0
+          },
+          "startFen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+          "seq": 0,
+          "fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+          "steps": [],
+          "clock": {
+            "redMs": 600000,
+            "blackMs": 600000,
+            "redByoyomi": false,
+            "blackByoyomi": false,
+            "active": "red",
+            "deadlineAt": 1797000100000,
+            "flagged": null
+          },
+          "requests": {
+            "left": {
+              "red": {
+                "draw": 3,
+                "takeback": 3
+              },
+              "black": {
+                "draw": 3,
+                "takeback": 3
+              }
+            },
+            "pending": null
+          },
+          "chatMuted": false,
+          "status": {
+            "over": false,
+            "winner": null,
+            "reason": null
+          },
+          "digest": "fb3e26cc07dc24aaf183434167bbd08a",
+          "deal": null
+        }
+      }
+    },
+    {
+      "name": "game-start.reply",
+      "kind": "reply",
+      "note": "Reply to start-room, to the host; friend game with a handicap start.",
+      "message": {
+        "type": "game-start",
+        "re": "c9",
+        "game": {
+          "gameId": "g_7e30",
+          "game": "xiangqi",
+          "mode": "friend",
+          "roomCode": "4827105",
+          "you": "red",
+          "players": {
+            "red": {
+              "id": "a_83f2",
+              "name": "松风",
+              "avatar": "https://example.com/avatars/a_83f2.jpg",
+              "guest": false,
+              "level": null
+            },
+            "black": {
+              "id": "a_1b7c",
+              "name": "听雨",
+              "avatar": null,
+              "guest": false,
+              "level": 7
+            }
+          },
+          "online": {
+            "red": true,
+            "black": true
+          },
+          "control": {
+            "baseMs": 600000,
+            "moveLimitMs": 60000,
+            "byoyomiMs": 0,
+            "incrementMs": 0
+          },
+          "startFen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/R1BAKAB1R w - - 0 1",
+          "seq": 0,
+          "fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/R1BAKAB1R w - - 0 1",
+          "steps": [],
+          "clock": {
+            "redMs": 600000,
+            "blackMs": 600000,
+            "redByoyomi": false,
+            "blackByoyomi": false,
+            "active": "red",
+            "deadlineAt": 1797000360000,
+            "flagged": null
+          },
+          "requests": {
+            "left": {
+              "red": {
+                "draw": 3,
+                "takeback": 3
+              },
+              "black": {
+                "draw": 3,
+                "takeback": 3
+              }
+            },
+            "pending": null
+          },
+          "chatMuted": false,
+          "status": {
+            "over": false,
+            "winner": null,
+            "reason": null
+          },
+          "digest": "0c55b71f44d86c9a168f8540b02f53a0",
+          "deal": null
+        }
+      }
+    },
+    {
+      "name": "game-start.push.jieqi",
+      "kind": "push",
+      "note": "Jieqi, free mode; masked start and the commitment of the deal; as sent to black.",
+      "message": {
+        "type": "game-start",
+        "game": {
+          "gameId": "g_9d2e",
+          "game": "jieqi",
+          "mode": "free",
+          "roomCode": null,
+          "you": "black",
+          "players": {
+            "red": {
+              "id": "a_c40d",
+              "name": "游客c40d",
+              "avatar": null,
+              "guest": true,
+              "level": null
+            },
+            "black": {
+              "id": "a_1b7c",
+              "name": "听雨",
+              "avatar": null,
+              "guest": false,
+              "level": 7
+            }
+          },
+          "online": {
+            "red": true,
+            "black": true
+          },
+          "control": {
+            "baseMs": 600000,
+            "moveLimitMs": 60000,
+            "byoyomiMs": 0,
+            "incrementMs": 0
+          },
+          "startFen": "xxxxkxxxx/9/1x5x1/x1x1x1x1x/9/9/X1X1X1X1X/1X5X1/9/XXXXKXXXX w - - 0 1",
+          "seq": 0,
+          "fen": "xxxxkxxxx/9/1x5x1/x1x1x1x1x/9/9/X1X1X1X1X/1X5X1/9/XXXXKXXXX w - - 0 1",
+          "steps": [],
+          "clock": {
+            "redMs": 600000,
+            "blackMs": 600000,
+            "redByoyomi": false,
+            "blackByoyomi": false,
+            "active": "red",
+            "deadlineAt": 1797000660000,
+            "flagged": null
+          },
+          "requests": {
+            "left": {
+              "red": {
+                "draw": 3,
+                "takeback": 3
+              },
+              "black": {
+                "draw": 3,
+                "takeback": 3
+              }
+            },
+            "pending": null
+          },
+          "chatMuted": false,
+          "status": {
+            "over": false,
+            "winner": null,
+            "reason": null
+          },
+          "digest": "2be888f27dee557c3282d71c6a3280ed",
+          "deal": {
+            "commitment": "1b8434b68d3f8070380cb179a28b0d29f4f26fce2bd7a06652e10f3129934c4e",
+            "start": null,
+            "salt": null
+          }
+        }
+      }
+    },
+    {
+      "name": "move.request",
+      "kind": "request",
+      "message": {
+        "type": "move",
+        "id": "c12",
+        "seq": 0,
+        "move": "h2e2"
+      }
+    },
+    {
+      "name": "move.reply",
+      "kind": "reply",
+      "note": "To the side that moved.",
+      "message": {
+        "type": "move",
+        "re": "c12",
+        "seq": 1,
+        "step": {
+          "ply": 1,
+          "move": "h2e2",
+          "side": "red",
+          "captured": null,
+          "check": false,
+          "revealed": null,
+          "clock": {
+            "redMs": 598000,
+            "blackMs": 600000,
+            "redByoyomi": false,
+            "blackByoyomi": false,
+            "active": "black",
+            "deadlineAt": 1797000102000,
+            "flagged": null
+          }
+        },
+        "fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR b - - 1 1",
+        "clock": {
+          "redMs": 598000,
+          "blackMs": 600000,
+          "redByoyomi": false,
+          "blackByoyomi": false,
+          "active": "black",
+          "deadlineAt": 1797000102000,
+          "flagged": null
+        },
+        "digest": "e1867f88a2a70847956169110e86a90e"
+      }
+    },
+    {
+      "name": "move.push",
+      "kind": "push",
+      "note": "To the opponent.",
+      "message": {
+        "type": "move",
+        "seq": 1,
+        "step": {
+          "ply": 1,
+          "move": "h2e2",
+          "side": "red",
+          "captured": null,
+          "check": false,
+          "revealed": null,
+          "clock": {
+            "redMs": 598000,
+            "blackMs": 600000,
+            "redByoyomi": false,
+            "blackByoyomi": false,
+            "active": "black",
+            "deadlineAt": 1797000102000,
+            "flagged": null
+          }
+        },
+        "fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR b - - 1 1",
+        "clock": {
+          "redMs": 598000,
+          "blackMs": 600000,
+          "redByoyomi": false,
+          "blackByoyomi": false,
+          "active": "black",
+          "deadlineAt": 1797000102000,
+          "flagged": null
+        },
+        "digest": "e1867f88a2a70847956169110e86a90e"
+      }
+    },
+    {
+      "name": "move.request.jieqi",
+      "kind": "request",
+      "message": {
+        "type": "move",
+        "id": "c13",
+        "seq": 0,
+        "move": "h2h9"
+      }
+    },
+    {
+      "name": "move.reply.jieqi-capturer",
+      "kind": "reply",
+      "note": "Jieqi: red's dark piece on h2 turns out to be a rook and captures black's dark piece on h9. To red, the capturing side: captured is the real identity.",
+      "message": {
+        "type": "move",
+        "re": "c13",
+        "seq": 1,
+        "step": {
+          "ply": 1,
+          "move": "h2h9",
+          "side": "red",
+          "captured": "p",
+          "check": false,
+          "revealed": "R",
+          "clock": {
+            "redMs": 597000,
+            "blackMs": 600000,
+            "redByoyomi": false,
+            "blackByoyomi": false,
+            "active": "black",
+            "deadlineAt": 1797000663000,
+            "flagged": null
+          }
+        },
+        "fen": "xxxxkxxRx/9/1x5x1/x1x1x1x1x/9/9/X1X1X1X1X/1X7/9/XXXXKXXXX b - - 0 1",
+        "clock": {
+          "redMs": 597000,
+          "blackMs": 600000,
+          "redByoyomi": false,
+          "blackByoyomi": false,
+          "active": "black",
+          "deadlineAt": 1797000663000,
+          "flagged": null
+        },
+        "digest": "d3d75055c67db0ab3adac5ff2eace936"
+      }
+    },
+    {
+      "name": "move.push.jieqi-captured",
+      "kind": "push",
+      "note": "The same move as sent to black, the side that lost the piece: captured is only x, a black dark piece.",
+      "message": {
+        "type": "move",
+        "seq": 1,
+        "step": {
+          "ply": 1,
+          "move": "h2h9",
+          "side": "red",
+          "captured": "x",
+          "check": false,
+          "revealed": "R",
+          "clock": {
+            "redMs": 597000,
+            "blackMs": 600000,
+            "redByoyomi": false,
+            "blackByoyomi": false,
+            "active": "black",
+            "deadlineAt": 1797000663000,
+            "flagged": null
+          }
+        },
+        "fen": "xxxxkxxRx/9/1x5x1/x1x1x1x1x/9/9/X1X1X1X1X/1X7/9/XXXXKXXXX b - - 0 1",
+        "clock": {
+          "redMs": 597000,
+          "blackMs": 600000,
+          "redByoyomi": false,
+          "blackByoyomi": false,
+          "active": "black",
+          "deadlineAt": 1797000663000,
+          "flagged": null
+        },
+        "digest": "d3d75055c67db0ab3adac5ff2eace936"
+      }
+    },
+    {
+      "name": "sync",
+      "kind": "request",
+      "message": {
+        "type": "sync",
+        "id": "c14",
+        "fromSeq": 1
+      }
+    },
+    {
+      "name": "steps",
+      "kind": "reply",
+      "message": {
+        "type": "steps",
+        "re": "c14",
+        "fromSeq": 1,
+        "seq": 2,
+        "steps": [
+          {
+            "ply": 2,
+            "move": "h9g7",
+            "side": "black",
+            "captured": null,
+            "check": false,
+            "revealed": null,
+            "clock": {
+              "redMs": 598000,
+              "blackMs": 595000,
+              "redByoyomi": false,
+              "blackByoyomi": false,
+              "active": "red",
+              "deadlineAt": 1797000107000,
+              "flagged": null
+            }
+          }
+        ],
+        "fen": "rnbakab1r/9/1c4nc1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR w - - 2 2",
+        "clock": {
+          "redMs": 598000,
+          "blackMs": 595000,
+          "redByoyomi": false,
+          "blackByoyomi": false,
+          "active": "red",
+          "deadlineAt": 1797000107000,
+          "flagged": null
+        },
+        "digest": "8bb56ace24f8bf911734771fba436680"
+      }
+    },
+    {
+      "name": "get-game",
+      "kind": "request",
+      "message": {
+        "type": "get-game",
+        "id": "c15"
+      }
+    },
+    {
+      "name": "game.reply",
+      "kind": "reply",
+      "note": "Reply to get-game, to black.",
+      "message": {
+        "type": "game",
+        "re": "c15",
+        "game": {
+          "gameId": "g_5c1a",
+          "game": "xiangqi",
+          "mode": "rated",
+          "roomCode": null,
+          "you": "black",
+          "players": {
+            "red": {
+              "id": "a_83f2",
+              "name": "松风",
+              "avatar": "https://example.com/avatars/a_83f2.jpg",
+              "guest": false,
+              "level": null
+            },
+            "black": {
+              "id": "a_1b7c",
+              "name": "听雨",
+              "avatar": null,
+              "guest": false,
+              "level": 7
+            }
+          },
+          "online": {
+            "red": true,
+            "black": true
+          },
+          "control": {
+            "baseMs": 600000,
+            "moveLimitMs": 60000,
+            "byoyomiMs": 0,
+            "incrementMs": 0
+          },
+          "startFen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+          "seq": 2,
+          "fen": "rnbakab1r/9/1c4nc1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR w - - 2 2",
+          "steps": [
+            {
+              "ply": 1,
+              "move": "h2e2",
+              "side": "red",
+              "captured": null,
+              "check": false,
+              "revealed": null,
+              "clock": {
+                "redMs": 598000,
+                "blackMs": 600000,
+                "redByoyomi": false,
+                "blackByoyomi": false,
+                "active": "black",
+                "deadlineAt": 1797000102000,
+                "flagged": null
+              }
+            },
+            {
+              "ply": 2,
+              "move": "h9g7",
+              "side": "black",
+              "captured": null,
+              "check": false,
+              "revealed": null,
+              "clock": {
+                "redMs": 598000,
+                "blackMs": 595000,
+                "redByoyomi": false,
+                "blackByoyomi": false,
+                "active": "red",
+                "deadlineAt": 1797000107000,
+                "flagged": null
+              }
+            }
+          ],
+          "clock": {
+            "redMs": 598000,
+            "blackMs": 595000,
+            "redByoyomi": false,
+            "blackByoyomi": false,
+            "active": "red",
+            "deadlineAt": 1797000107000,
+            "flagged": null
+          },
+          "requests": {
+            "left": {
+              "red": {
+                "draw": 3,
+                "takeback": 3
+              },
+              "black": {
+                "draw": 3,
+                "takeback": 3
+              }
+            },
+            "pending": null
+          },
+          "chatMuted": false,
+          "status": {
+            "over": false,
+            "winner": null,
+            "reason": null
+          },
+          "digest": "8bb56ace24f8bf911734771fba436680",
+          "deal": null
+        }
+      }
+    },
+    {
+      "name": "game.push",
+      "kind": "push",
+      "note": "Pushed after a handshake whose resume is game; a draw request from black is waiting for an answer.",
+      "message": {
+        "type": "game",
+        "game": {
+          "gameId": "g_5c1a",
+          "game": "xiangqi",
+          "mode": "rated",
+          "roomCode": null,
+          "you": "red",
+          "players": {
+            "red": {
+              "id": "a_83f2",
+              "name": "松风",
+              "avatar": "https://example.com/avatars/a_83f2.jpg",
+              "guest": false,
+              "level": null
+            },
+            "black": {
+              "id": "a_1b7c",
+              "name": "听雨",
+              "avatar": null,
+              "guest": false,
+              "level": 7
+            }
+          },
+          "online": {
+            "red": true,
+            "black": true
+          },
+          "control": {
+            "baseMs": 600000,
+            "moveLimitMs": 60000,
+            "byoyomiMs": 0,
+            "incrementMs": 0
+          },
+          "startFen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+          "seq": 2,
+          "fen": "rnbakab1r/9/1c4nc1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR w - - 2 2",
+          "steps": [
+            {
+              "ply": 1,
+              "move": "h2e2",
+              "side": "red",
+              "captured": null,
+              "check": false,
+              "revealed": null,
+              "clock": {
+                "redMs": 598000,
+                "blackMs": 600000,
+                "redByoyomi": false,
+                "blackByoyomi": false,
+                "active": "black",
+                "deadlineAt": 1797000102000,
+                "flagged": null
+              }
+            },
+            {
+              "ply": 2,
+              "move": "h9g7",
+              "side": "black",
+              "captured": null,
+              "check": false,
+              "revealed": null,
+              "clock": {
+                "redMs": 598000,
+                "blackMs": 595000,
+                "redByoyomi": false,
+                "blackByoyomi": false,
+                "active": "red",
+                "deadlineAt": 1797000107000,
+                "flagged": null
+              }
+            }
+          ],
+          "clock": {
+            "redMs": 598000,
+            "blackMs": 595000,
+            "redByoyomi": false,
+            "blackByoyomi": false,
+            "active": "red",
+            "deadlineAt": 1797000107000,
+            "flagged": null
+          },
+          "requests": {
+            "left": {
+              "red": {
+                "draw": 3,
+                "takeback": 3
+              },
+              "black": {
+                "draw": 2,
+                "takeback": 3
+              }
+            },
+            "pending": {
+              "kind": "draw",
+              "from": "black",
+              "expiresAt": 1797000063000
+            }
+          },
+          "chatMuted": false,
+          "status": {
+            "over": false,
+            "winner": null,
+            "reason": null
+          },
+          "digest": "8bb56ace24f8bf911734771fba436680",
+          "deal": null
+        }
+      }
+    },
+    {
+      "name": "resign",
+      "kind": "request",
+      "message": {
+        "type": "resign",
+        "id": "c16"
+      }
+    },
+    {
+      "name": "quit",
+      "kind": "request",
+      "message": {
+        "type": "quit",
+        "id": "c17"
+      }
+    },
+    {
+      "name": "presence.offline",
+      "kind": "push",
+      "message": {
+        "type": "presence",
+        "side": "black",
+        "online": false,
+        "forfeitAt": 1797000150000
+      }
+    },
+    {
+      "name": "presence.online",
+      "kind": "push",
+      "message": {
+        "type": "presence",
+        "side": "black",
+        "online": true,
+        "forfeitAt": null
+      }
+    },
+    {
+      "name": "ask",
+      "kind": "request",
+      "message": {
+        "type": "ask",
+        "id": "c18",
+        "kind": "draw"
+      }
+    },
+    {
+      "name": "asked.reply",
+      "kind": "reply",
+      "note": "To the side that asked.",
+      "message": {
+        "type": "asked",
+        "re": "c18",
+        "kind": "draw",
+        "from": "red",
+        "expiresAt": 1797000215000,
+        "left": {
+          "red": {
+            "draw": 2,
+            "takeback": 3
+          },
+          "black": {
+            "draw": 3,
+            "takeback": 3
+          }
+        }
+      }
+    },
+    {
+      "name": "asked.push",
+      "kind": "push",
+      "note": "To the other side.",
+      "message": {
+        "type": "asked",
+        "kind": "draw",
+        "from": "red",
+        "expiresAt": 1797000215000,
+        "left": {
+          "red": {
+            "draw": 2,
+            "takeback": 3
+          },
+          "black": {
+            "draw": 3,
+            "takeback": 3
+          }
+        }
+      }
+    },
+    {
+      "name": "withdraw-ask",
+      "kind": "request",
+      "message": {
+        "type": "withdraw-ask",
+        "id": "c19"
+      }
+    },
+    {
+      "name": "answer",
+      "kind": "request",
+      "message": {
+        "type": "answer",
+        "id": "c20",
+        "accept": false
+      }
+    },
+    {
+      "name": "ask-closed.reply",
+      "kind": "reply",
+      "note": "To the side that answered.",
+      "message": {
+        "type": "ask-closed",
+        "re": "c20",
+        "kind": "draw",
+        "from": "red",
+        "outcome": "declined"
+      }
+    },
+    {
+      "name": "ask-closed.push",
+      "kind": "push",
+      "note": "To the side that asked.",
+      "message": {
+        "type": "ask-closed",
+        "kind": "draw",
+        "from": "red",
+        "outcome": "declined"
+      }
+    },
+    {
+      "name": "takeback",
+      "kind": "push",
+      "note": "Friend game g_7e30 after two plies: red's takeback was accepted, both plies are removed.",
+      "message": {
+        "type": "takeback",
+        "seq": 0,
+        "removed": 2,
+        "fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/R1BAKAB1R w - - 0 1",
+        "clock": {
+          "redMs": 588000,
+          "blackMs": 594000,
+          "redByoyomi": false,
+          "blackByoyomi": false,
+          "active": "red",
+          "deadlineAt": 1797000378000,
+          "flagged": null
+        },
+        "digest": "0c55b71f44d86c9a168f8540b02f53a0"
+      }
+    },
+    {
+      "name": "chat.request.quick",
+      "kind": "request",
+      "message": {
+        "type": "chat",
+        "id": "c21",
+        "kind": "quick",
+        "code": "good-move"
+      }
+    },
+    {
+      "name": "chat.request.emoji",
+      "kind": "request",
+      "message": {
+        "type": "chat",
+        "id": "c22",
+        "kind": "emoji",
+        "code": "tea"
+      }
+    },
+    {
+      "name": "chat.request.text",
+      "kind": "request",
+      "message": {
+        "type": "chat",
+        "id": "c23",
+        "kind": "text",
+        "text": "这步好险！"
+      }
+    },
+    {
+      "name": "chat.reply",
+      "kind": "reply",
+      "note": "To the sender.",
+      "message": {
+        "type": "chat",
+        "re": "c23",
+        "from": "red",
+        "kind": "text",
+        "text": "这步好险！",
+        "at": 1797000220000
+      }
+    },
+    {
+      "name": "chat.push",
+      "kind": "push",
+      "note": "To the opponent.",
+      "message": {
+        "type": "chat",
+        "from": "red",
+        "kind": "quick",
+        "code": "good-move",
+        "at": 1797000221000
+      }
+    },
+    {
+      "name": "mute-chat",
+      "kind": "request",
+      "message": {
+        "type": "mute-chat",
+        "id": "c24",
+        "on": true
+      }
+    },
+    {
+      "name": "chat-muted",
+      "kind": "reply",
+      "message": {
+        "type": "chat-muted",
+        "re": "c24",
+        "on": true
+      }
+    },
+    {
+      "name": "game-end.reply",
+      "kind": "reply",
+      "note": "Reply to resign, to black, who resigned; rated game, black's own rating change.",
+      "message": {
+        "type": "game-end",
+        "re": "c16",
+        "gameId": "g_5c1a",
+        "winner": "red",
+        "reason": "resign",
+        "seq": 2,
+        "digest": "c19af7b25f0cc8f363a04c9a9f82704f",
+        "rating": {
+          "placed": true,
+          "placement": {
+            "done": 5,
+            "total": 5
+          },
+          "scoreBefore": 1180,
+          "scoreAfter": 1166,
+          "levelBefore": 7,
+          "levelAfter": 7
+        },
+        "deal": null
+      }
+    },
+    {
+      "name": "game-end.push",
+      "kind": "push",
+      "note": "The same end as sent to red, who has just finished placement: no score or level before this game.",
+      "message": {
+        "type": "game-end",
+        "gameId": "g_5c1a",
+        "winner": "red",
+        "reason": "resign",
+        "seq": 2,
+        "digest": "c19af7b25f0cc8f363a04c9a9f82704f",
+        "rating": {
+          "placed": true,
+          "placement": {
+            "done": 5,
+            "total": 5
+          },
+          "scoreBefore": null,
+          "scoreAfter": 1210,
+          "levelBefore": null,
+          "levelAfter": 7
+        },
+        "deal": null
+      }
+    },
+    {
+      "name": "game-end.push.jieqi",
+      "kind": "push",
+      "note": "Jieqi, free mode: black ran out of time; the deal and the salt are published.",
+      "message": {
+        "type": "game-end",
+        "gameId": "g_9d2e",
+        "winner": "red",
+        "reason": "timeout",
+        "seq": 1,
+        "digest": "000f1cabff14fde10e4231aa765551bc",
+        "rating": null,
+        "deal": {
+          "commitment": "1b8434b68d3f8070380cb179a28b0d29f4f26fce2bd7a06652e10f3129934c4e",
+          "start": "*c*n*b*ak*a*r*p*n/9/1*p5*r1/*b1*p1*c1*p1*p/9/9/*P1*N1*P1*A1*C/1*P5*R1/9/*B*P*R*CK*N*P*A*B w - - 0 1",
+          "salt": "5f2c8e0b9a4d7163c0e1f2a3b4c5d6e7"
+        }
+      }
+    },
+    {
+      "name": "game-end.push.draw",
+      "kind": "push",
+      "note": "Friend game ended by an agreed draw: no winner, no rating.",
+      "message": {
+        "type": "game-end",
+        "gameId": "g_7e30",
+        "winner": null,
+        "reason": "draw-agreed",
+        "seq": 0,
+        "digest": "37db1c6bb7eb3296b45a0a129e6c39dd",
+        "rating": null,
+        "deal": null
+      }
+    }
+  ]
+}
