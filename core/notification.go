@@ -1,5 +1,7 @@
 package core
 
+import "github.com/nova-digital-tech/xiaoju-clients/core/board"
+
 // Notification is a one-off event the UI reacts to once: Navigate, Toast or
 // BoardEvent. Unlike snapshots, notifications are not replayed.
 type Notification interface{ notification() }
@@ -42,12 +44,12 @@ const (
 	PageSavedGames                   // saved games
 )
 
-// BoardEventKind is what happened on the board.
-type BoardEventKind int
+// BoardEventKind is what happened on the board; core/board reports it.
+type BoardEventKind = board.Event
 
 const (
-	BoardMove BoardEventKind = iota + 1
-	BoardCapture
-	BoardCheck
-	BoardEnd
+	BoardMove    = board.EventMove
+	BoardCapture = board.EventCapture
+	BoardCheck   = board.EventCheck
+	BoardEnd     = board.EventEnd
 )
