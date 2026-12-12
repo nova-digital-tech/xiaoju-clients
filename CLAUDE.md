@@ -4,7 +4,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repository is
 
-The client of 「小J对弈」 (a Chinese chess product: xiangqi and jieqi/揭棋) for Android, iOS, Windows and macOS, written in Go with the native UI of MyGo (`github.com/egoist/mygo`). No code exists yet.
+The client of 「小J对弈」 (a Chinese chess product: xiangqi and jieqi/揭棋) for Android, iOS, Windows and macOS, written in Go with the native UI of MyGo (`github.com/egoist/mygo`). The only code so far is the design values in `view/theme`.
+
+## Commands
+
+```bash
+go vet ./... && go test ./...
+go generate ./view/theme     # regenerate view/theme/tokens_gen.go after tokens.json changes
+```
+
+## Design values
+
+`view/theme` holds the colours, text styles, spacing, radii and shadows. `tokens_gen.go` is generated from `view/theme/tokens.json`, a copy of the Design System's `project/tokens.json`; never edit the generated file. A value changes in the visual spec first (`materials/design/ui/视觉V1.0.md` in the workspace), then in the Design System, then here by replacing `tokens.json` and regenerating. UI code takes colours and sizes from this package and writes no literal of its own. How each page looks is defined by `materials/design/ui/v1.0.html`. The size and states of each component are in chapter 三 of the visual spec.
 
 ## Documents
 
@@ -14,15 +25,14 @@ The client of 「小J对弈」 (a Chinese chess product: xiangqi and jieqi/揭�
 
 ## Architecture in brief
 
-- **Client core (pure Go)** holds game state, clocks, the online protocol, per-page view data, copy keys for three UI languages (简体, English, 繁體), design values and skin definitions. It contains no UI code and calls no platform API; storage, network and login SDKs are injected as interfaces.
-- **UI** is MyGo's GPU-drawn native UI, one code base for the four platforms. It draws from the core's view data and makes no rule decisions.
+- **Client core (pure Go)** holds game state, clocks, the online protocol, per-page view data, copy keys for three UI languages (简体, English, 繁體) and the skin catalogue (ids, names, the default, the user's choice). It contains no UI code and calls no platform API; storage, network and login SDKs are injected as interfaces.
+- **UI** is MyGo's GPU-drawn native UI, one code base for the four platforms. It draws from the core's view data and makes no rule decisions. It also holds the design values (colours, type sizes, spacing, radius, shadow) and each skin's appearance (colours, images), looked up by the skin id the core gives.
 - The rule package lives in the `xiaoju-core` repository (`github.com/nova-digital-tech/xiaoju-core/rules`).
 - The protocol, the OpenAPI file and status codes are owned by the `xiaoju` repository; this repository copies them and never edits them by hand.
 - MyGo is in beta: pin the version, and the checks in `docs/architecture.md` §5 come before feature work.
-- Layout (`docs/architecture.md` §8): `core/` (pure Go, must not import MyGo; a test checks this), `view/` (UI on MyGo; named `view` to avoid clashing with MyGo's `ui` package), `platform/` (implements the interfaces in `core/port`; native modules under `platform/modules`), `assets/` (embedded), `resources/` (app icon), `api/` (copied from `xiaoju`). One Go module for the whole repository.
+- Layout: `docs/architecture.md` §6–8 leave the structure of the core, of the UI and of the directories to be decided as development goes. Only `view/theme` exists so far. The UI directory is named `view` to avoid clashing with MyGo's `ui` package. The core must not import MyGo. One Go module for the whole repository.
 - Assets: the originals are in the workspace at `materials/design/ui/assets`. Copy a file into `assets/` only when it is needed, then commit the copy.
 - `mygo.json` is MyGo's packaging configuration and keeps that name. Where the app's runtime configuration lives is not decided.
-- `docs/architecture.md` §6–7 (structure of the core and of the UI) are still under discussion; do not treat the sub-directories of `core/` and `view/` as final.
 
 ## Shared rules
 
