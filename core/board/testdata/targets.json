@@ -1,0 +1,7 @@
+[
+  {"name": "Xiangqi start, Red to move", "fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1", "moves": []},
+  {"name": "Xiangqi after two moves, Red to move", "fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1", "moves": ["h2e2", "h9g7"]},
+  {"name": "Xiangqi, Black to move and in check", "fen": "4k4/9/9/9/9/9/9/9/R8/3K5 w - - 0 1", "moves": ["a1e1"]},
+  {"name": "Perpetual check: the rook's check that would make the third occurrence is not shown", "fen": "4k4/9/9/9/9/9/9/9/R8/5K3 w - - 0 1", "moves": ["a1a9", "e9e8", "a9a8", "e8e9", "a8a9", "e9e8", "a9a8", "e8e9"], "forbidden": ["a8a9"]},
+  {"name": "Jieqi masked start, Red to move", "jieqi": true, "fen": "xxxxkxxxx/9/1x5x1/x1x1x1x1x/9/9/X1X1X1X1X/1X5X1/9/XXXXKXXXX w - - 0 1", "moves": []}
+]
