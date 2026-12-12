@@ -8,6 +8,7 @@ package core
 import (
 	"sync"
 
+	"github.com/nova-digital-tech/xiaoju-clients/core/conn"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 	"github.com/nova-digital-tech/xiaoju-clients/platform"
 )
@@ -45,6 +46,7 @@ type Core struct {
 	foreground bool
 
 	settings *settings.Settings
+	conn     *conn.Conn
 }
 
 // New creates a core and starts its queue.
@@ -65,13 +67,26 @@ func New(p Platform) *Core {
 	return c
 }
 
-// Close stops the queue; inputs posted afterwards are dropped.
+// Close stops the queue after the inputs already posted; inputs posted
+// afterwards are dropped. The connection is closed on the queue first, so no
+// socket stays open and no timer reconnects.
 func (c *Core) Close() {
 	c.mu.Lock()
-	defer c.mu.Unlock()
-	if !c.closed {
-		c.closed = true
+	if c.closed {
+		c.mu.Unlock()
+		return
+	}
+	c.closed = true
+	c.queue = append(c.queue, func() {
+		if c.conn != nil {
+			c.conn.Close()
+		}
 		close(c.quit)
+	})
+	c.mu.Unlock()
+	select {
+	case c.wake <- struct{}{}:
+	default:
 	}
 }
 
