@@ -1,0 +1,145 @@
+// Package core is the entry point of the client core. Every input — calls
+// from the UI, network messages, timers — goes through one queue and is
+// handled in order on one goroutine, so nothing inside the core takes a lock.
+// The core gives the UI immutable snapshots, one per module, and one-off
+// notifications.
+package core
+
+import (
+	"sync"
+
+	"github.com/nova-digital-tech/xiaoju-clients/platform"
+)
+
+// Platform is what the core needs from the device. Modules get the parts they
+// use from the core when it creates them.
+type Platform struct {
+	Storage platform.Storage
+	Secure  platform.SecureStorage
+	Clock   platform.Clock
+	Socket  platform.Socket
+	Login   platform.Login
+	App     platform.App
+}
+
+// Core is the client core. Its methods may be called from any goroutine.
+type Core struct {
+	mu     sync.Mutex
+	queue  []func()
+	closed bool
+	wake   chan struct{}
+	quit   chan struct{}
+	done   chan struct{}
+
+	p Platform
+	// clock, socket and login are p's with their callbacks moved onto the queue.
+	clock  platform.Clock
+	socket platform.Socket
+	login  platform.Login
+
+	// Owned by the queue goroutine.
+	listeners  map[int]Listener
+	nextID     int
+	snaps      []snap
+	foreground bool
+}
+
+// New creates a core and starts its queue.
+func New(p Platform) *Core {
+	c := &Core{
+		wake:       make(chan struct{}, 1),
+		quit:       make(chan struct{}),
+		done:       make(chan struct{}),
+		p:          p,
+		listeners:  map[int]Listener{},
+		foreground: true,
+	}
+	c.clock = queuedClock{c, p.Clock}
+	c.socket = queuedSocket{c, p.Socket}
+	c.login = queuedLogin{c, p.Login}
+	go c.loop()
+	return c
+}
+
+// Close stops the queue; inputs posted afterwards are dropped.
+func (c *Core) Close() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.closed {
+		c.closed = true
+		close(c.quit)
+	}
+}
+
+// Sync waits until the queue is empty: every input posted before it, and
+// every input those posted in turn, has been handled.
+func (c *Core) Sync() {
+	ch := make(chan struct{})
+	var mark func()
+	mark = func() {
+		c.mu.Lock()
+		idle := len(c.queue) == 0
+		c.mu.Unlock()
+		if !idle && c.post(mark) {
+			return
+		}
+		close(ch)
+	}
+	if !c.post(mark) {
+		return
+	}
+	select {
+	case <-ch:
+	case <-c.done:
+	}
+}
+
+// SetForeground tells the core the app went to the background (false) or
+// came back to the foreground (true).
+func (c *Core) SetForeground(fg bool) {
+	c.post(func() { c.foreground = fg })
+}
+
+// post queues f; it reports false once the core is closed.
+func (c *Core) post(f func()) bool {
+	c.mu.Lock()
+	if c.closed {
+		c.mu.Unlock()
+		return false
+	}
+	c.queue = append(c.queue, f)
+	c.mu.Unlock()
+	select {
+	case c.wake <- struct{}{}:
+	default:
+	}
+	return true
+}
+
+func (c *Core) loop() {
+	defer close(c.done)
+	for {
+		select {
+		case <-c.quit:
+			return
+		case <-c.wake:
+		}
+		for {
+			c.mu.Lock()
+			if len(c.queue) == 0 {
+				c.mu.Unlock()
+				break
+			}
+			f := c.queue[0]
+			c.queue[0] = nil
+			c.queue = c.queue[1:]
+			c.mu.Unlock()
+			select {
+			case <-c.quit:
+				return
+			default:
+			}
+			f()
+		}
+	}
+}
