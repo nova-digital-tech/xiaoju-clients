@@ -8,6 +8,7 @@ package core
 import (
 	"sync"
 
+	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 	"github.com/nova-digital-tech/xiaoju-clients/platform"
 )
 
@@ -42,6 +43,8 @@ type Core struct {
 	nextID     int
 	snaps      []snap
 	foreground bool
+
+	settings *settings.Settings
 }
 
 // New creates a core and starts its queue.
@@ -57,6 +60,7 @@ func New(p Platform) *Core {
 	c.clock = queuedClock{c, p.Clock}
 	c.socket = queuedSocket{c, p.Socket}
 	c.login = queuedLogin{c, p.Login}
+	c.settings = settings.New(p.Storage, func(s settings.Snapshot) { publish(c, s) })
 	go c.loop()
 	return c
 }
