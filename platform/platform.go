@@ -1,0 +1,100 @@
+// Package platform defines the six interfaces through which the client core
+// reaches the device: plain storage, secure storage, time and timers, the long
+// connection, log-in, and app information. Real implementations live in
+// platform/native, fakes for tests in platform/mock.
+//
+// Callbacks passed to these interfaces may run on any goroutine; the core
+// moves them onto its queue before acting on them.
+package platform
+
+import (
+	"errors"
+	"time"
+)
+
+// ErrNotFound is returned by Load when nothing is stored under the key.
+var ErrNotFound = errors.New("platform: not found")
+
+// Storage is plain storage: settings and local game records.
+type Storage interface {
+	// Load returns the data stored under key, or ErrNotFound.
+	Load(key string) ([]byte, error)
+	Save(key string, data []byte) error
+	// Delete removes key; deleting a missing key is not an error.
+	Delete(key string) error
+}
+
+// SecureStorage is storage for secrets: the session token and the guest identity.
+type SecureStorage interface {
+	// Load returns the data stored under key, or ErrNotFound.
+	Load(key string) ([]byte, error)
+	Save(key string, data []byte) error
+	// Delete removes key; deleting a missing key is not an error.
+	Delete(key string) error
+}
+
+// Clock gives the current time and timers (heartbeat, reconnect, request time-outs).
+type Clock interface {
+	Now() time.Time
+	// AfterFunc calls f once, after d.
+	AfterFunc(d time.Duration, f func()) Timer
+}
+
+// Timer is a pending AfterFunc call.
+type Timer interface {
+	// Stop prevents the call; it reports false if the call already happened or was stopped.
+	Stop() bool
+}
+
+// Socket opens the long connection to the server.
+type Socket interface {
+	// Open starts connecting to url and returns at once. Then Opened is called
+	// once if the connection is established, Message for each message
+	// received, and Closed exactly once, also when opening fails.
+	Open(url string, ev SocketEvents) Conn
+}
+
+// SocketEvents are the callbacks of one connection.
+type SocketEvents struct {
+	Opened func()
+	// Message receives one message. data is valid only until Message
+	// returns; the adapter may reuse it.
+	Message func(data []byte)
+	// Closed reports the server's close code, or 0 when the connection failed
+	// or dropped without one.
+	Closed func(code int)
+}
+
+// Conn is one long connection.
+type Conn interface {
+	// Send sends one message (a UTF-8 JSON object).
+	Send(data []byte) error
+	// Close closes the connection; Closed is still called.
+	Close()
+}
+
+// LoginMethod is a log-in that needs the device: an SDK or the carrier.
+type LoginMethod int
+
+const (
+	LoginOneTap LoginMethod = iota + 1 // one-tap log-in with the phone's own number
+	LoginWeChat
+	LoginQQ
+)
+
+// Login runs the third-party authorisations.
+type Login interface {
+	// Installed reports whether the app for m (WeChat or QQ) is installed.
+	Installed(m LoginMethod) bool
+	// Authorize asks the provider for a credential: the one-tap or QQ
+	// credential, or the WeChat code. done is called once.
+	Authorize(m LoginMethod, done func(credential string, err error))
+}
+
+// App describes the running app.
+type App interface {
+	Version() string
+	Platform() string
+	// RulesVersion is the version of the rule package built in.
+	RulesVersion() string
+}
