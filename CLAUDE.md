@@ -38,5 +38,7 @@ go generate ./view/theme     # regenerate view/theme/tokens_gen.go after tokens.
 
 - Documents are written in Chinese; keep edits in Chinese and match their tone. File and directory names are English.
 - Third-party packages are allowed, but ask before adding each one.
+- Commit messages and pull request descriptions carry no attribution lines (`Co-Authored-By`, "Generated with" and the like). History on `main` is linear: merge by rebase or squash, never with a merge commit.
+- Scripts go in the top-level `scripts/` directory (`xiaoju` repository, `docs/architecture.md` §7, rule 12).
 - Feature scope and interaction are defined by the product document (in the workspace, outside this repository: `materials/design/docs/小J对弈_产品整体功能架构_V1.0.md`). Sections marked 待讨论 or 待定 in `docs/` are not decided; do not fill them in or decide them silently.
 - Open items are tracked in `TODO.md` at the workspace root, outside this repository. Do not copy that list into the repository.
