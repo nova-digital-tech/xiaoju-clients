@@ -25,8 +25,8 @@ go generate ./view/theme     # regenerate view/theme/tokens_gen.go after tokens.
 
 ## Architecture in brief
 
-- **Client core (pure Go)** holds game state, clocks, the online protocol, per-page view data, copy keys for three UI languages (简体, English, 繁體) and the skin catalogue (ids, names, the default, the user's choice). It contains no UI code and calls no platform API; storage, network and login SDKs are injected as interfaces.
-- **UI** is MyGo's GPU-drawn native UI, one code base for the four platforms. It draws from the core's view data and makes no rule decisions. It also holds the design values (colours, type sizes, spacing, radius, shadow) and each skin's appearance (colours, images), looked up by the skin id the core gives.
+- **Client core (pure Go)** holds game state, clocks, the online protocol, per-page view data, codes instead of UI text (results, status codes, rank ids), the characters of move notation, and the skin catalogue (ids, names, the default, the user's choice). It contains no UI code and calls no platform API; storage, network and login SDKs are injected as interfaces.
+- **UI** is MyGo's GPU-drawn native UI, one code base for the four platforms. It draws from the core's view data and makes no rule decisions. It also holds the design values (colours, type sizes, spacing, radius, shadow) and each skin's appearance (colours, images), looked up by the skin id the core gives. UI copy for the three languages (简体, English, 繁體) is in MyGo's message catalogs on the UI side, source language 简体; the UI turns the core's codes into text. The page stack is MyGo's `ui.Router`; the core keeps no page stack and only notifies where to go.
 - The rule package lives in the `xiaoju-core` repository (`github.com/nova-digital-tech/xiaoju-core/rules`).
 - The protocol, the OpenAPI file and status codes are owned by the `xiaoju` repository; this repository copies them and never edits them by hand.
 - MyGo is in beta: pin the version, and the checks in `docs/architecture.md` §5 come before feature work.
