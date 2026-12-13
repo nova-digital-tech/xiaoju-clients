@@ -55,10 +55,20 @@ func (c *Core) EditorClear() { c.onEditor((*local.Editor).Clear) }
 func (c *Core) EditorFlip() { c.onEditor((*local.Editor).Flip) }
 
 // EditorStart validates the position. The snapshot then carries either the
-// reason and the squares to mark (Error) or the position to start the
-// simulated game from (Start).
-// shortcut: the simulated game is not started here, since local games (D07) land beside this; start it from Start once both are on the parent branch.
-func (c *Core) EditorStart() { c.onEditor(func(e *local.Editor) { _, _ = e.Start() }) }
+// reason and the squares to mark (Error), leaving the local game as it was,
+// or the validated position (Start), from which a simulated game, both seats
+// the user's, is opened in place of any local game (product doc §8.2).
+func (c *Core) EditorStart() {
+	c.onEditor(func(e *local.Editor) {
+		fen, err := e.Start()
+		if err != nil {
+			return
+		}
+		if g, err := c.newLocal(local.Config{Start: fen}); err == nil { // a validated set-up always parses
+			c.openLocal(g)
+		}
+	})
+}
 
 // CloseEditor closes the editor.
 func (c *Core) CloseEditor() { c.post(func() { c.setEditor(nil) }) }

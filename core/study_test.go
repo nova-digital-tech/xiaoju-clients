@@ -139,3 +139,66 @@ func TestReplayAndSandboxThroughCore(t *testing.T) {
 		t.Fatal("replay still open")
 	}
 }
+
+func TestEditorStartOpensSimulatedGame(t *testing.T) {
+	c, _, _ := newTestCore(t)
+	l := &studyLog{}
+	var games []local.Snapshot
+	c.Subscribe(l)
+	c.Subscribe(listenerFunc{
+		snap: func(s any) {
+			if g, ok := s.(local.Snapshot); ok {
+				games = append(games, g)
+			}
+		},
+		note: func(Notification) {},
+	})
+
+	// A failed Start marks its squares and leaves the open local game alone.
+	if err := c.StartLocalGame(local.Config{}); err != nil {
+		t.Fatal(err)
+	}
+	first := move(t, "h2e2")
+	c.LocalTap(first.From)
+	c.LocalTap(first.To)
+	if err := c.OpenEditor(""); err != nil {
+		t.Fatal(err)
+	}
+	c.Sync()
+	before := len(games)
+	c.EditorStart() // the kings face each other
+	c.Sync()
+	if e := l.editor.Error; e == nil || e.Code != local.SetupKingsFacing || len(e.Squares) != 2 {
+		t.Fatalf("invalid start: %+v", l.editor)
+	}
+	if len(games) != before || games[len(games)-1].Board.LastMove != first {
+		t.Fatal("a failed Start changed the local game")
+	}
+
+	// A valid Start opens a simulated game on the edited position.
+	c.EditorStandard()
+	c.EditorSetSide(rules.Black)
+	c.Sync()
+	edited := l.editor.Squares
+	c.EditorStart()
+	c.Sync()
+	if l.editor.Error != nil || l.editor.Start == "" {
+		t.Fatalf("valid start: %+v", l.editor)
+	}
+	g := games[len(games)-1]
+	if !g.Active || g.Engine != [2]bool{} || g.Board.HasLast || g.Board.Turn != rules.Black || !g.Board.CanMove {
+		t.Fatalf("simulated game: %+v", g)
+	}
+	for i, cell := range g.Board.Squares {
+		if cell.Piece != edited[i] {
+			t.Fatal("simulated game is not the edited position")
+		}
+	}
+	reply := move(t, "h9g7")
+	c.LocalTap(reply.From)
+	c.LocalTap(reply.To)
+	c.Sync()
+	if g := games[len(games)-1]; !g.Board.HasLast || g.Board.LastMove != reply || g.Board.Turn != rules.Red {
+		t.Fatalf("move not played: %+v", g.Board)
+	}
+}
