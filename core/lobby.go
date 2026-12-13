@@ -87,6 +87,7 @@ func (c *Core) newLobby() {
 			Started: func(data []byte) {
 				c.gameStarted(data)
 				c.online.Handle(data)
+				c.chat.Handle(data)
 			},
 			Toast: toast,
 		},
