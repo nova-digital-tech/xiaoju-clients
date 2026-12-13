@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repository is
 
-The client of 「小J对弈」 (a Chinese chess product: xiangqi and jieqi/揭棋) for Android, iOS, Windows and macOS, written in Go with the native UI of MyGo (`github.com/egoist/mygo`). Code so far: the design values in `view/theme`, the API copy script in `scripts/`, the platform interfaces (`platform`, fakes in `platform/mock`), the core's entry point (`core`: the queue, snapshots, notifications), the shared board data and move interaction (`core/board`), the settings module (`core/settings`), the hand-written protocol types (`core/protocol`), the connection module (`core/conn`), the editor, sandbox and replay of the local game module (`core/local`) and the engine for games against the computer (`engine`).
+The client of 「小J对弈」 (a Chinese chess product: xiangqi and jieqi/揭棋) for Android, iOS, Windows and macOS, written in Go with the native UI of MyGo (`github.com/egoist/mygo`). Code so far: the design values in `view/theme`, the API copy script in `scripts/`, the platform interfaces (`platform`, fakes in `platform/mock`), the core's entry point (`core`: the queue, snapshots, notifications), the shared board data and move interaction (`core/board`), the settings module (`core/settings`), the hand-written protocol types (`core/protocol`), the connection module (`core/conn`), the local game module (`core/local`: games against the computer, simulated games, the editor, the sandbox and replay) and the engine for games against the computer (`engine`).
 
 ## Commands
 
