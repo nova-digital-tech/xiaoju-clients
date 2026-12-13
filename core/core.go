@@ -8,6 +8,7 @@ package core
 import (
 	"sync"
 
+	"github.com/nova-digital-tech/xiaoju-clients/core/account"
 	"github.com/nova-digital-tech/xiaoju-clients/core/conn"
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
@@ -23,6 +24,9 @@ type Platform struct {
 	Socket  platform.Socket
 	Login   platform.Login
 	App     platform.App
+	// URL is the server's long connection, wss://<host>/ws; HTTP requests go
+	// to the same host.
+	URL string
 }
 
 // Core is the client core. Its methods may be called from any goroutine.
@@ -47,7 +51,10 @@ type Core struct {
 	foreground bool
 
 	settings *settings.Settings
+	account  *account.Account
 	conn     *conn.Conn
+	// httpDo makes HTTP requests; tests replace it with a fake server.
+	httpDo account.Do
 
 	// The local game, the editor, the sandbox and replay; nil when closed.
 	local   *local.Game
@@ -59,8 +66,12 @@ type Core struct {
 	engine local.Engine
 }
 
-// New creates a core and starts its queue.
-func New(p Platform) *Core {
+// New creates a core and starts its queue. The account module first looks
+// for a session or a guest identity (account.Account.Start).
+func New(p Platform) *Core { return newCore(p, nil) }
+
+// newCore is New with HTTP requests made by httpDo; nil means the real ones.
+func newCore(p Platform, httpDo account.Do) *Core {
 	c := &Core{
 		wake:       make(chan struct{}, 1),
 		quit:       make(chan struct{}),
@@ -73,6 +84,14 @@ func New(p Platform) *Core {
 	c.socket = queuedSocket{c, p.Socket}
 	c.login = queuedLogin{c, p.Login}
 	c.settings = settings.New(p.Storage, func(s settings.Snapshot) { publish(c, s) })
+	c.httpDo = httpDo
+	if c.httpDo == nil {
+		// Never started: it only makes HTTP requests, with the session token.
+		c.httpDo = conn.New(conn.Config{URL: p.URL, App: p.App, Post: c.post,
+			Token: func() string { return c.account.Token() }}).Do
+	}
+	c.account = c.newAccount()
+	c.post(c.account.Start)
 	go c.loop()
 	return c
 }
