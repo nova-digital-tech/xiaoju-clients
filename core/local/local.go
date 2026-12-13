@@ -1,0 +1,370 @@
+// Package local plays local xiangqi games (client doc §6, 对局的种类): two
+// seats, Red and Black, each taken by the user or by the engine. A game
+// against the computer has one engine seat; a simulated game has none. It
+// offers undo, restart and resignation, times the game with the rule
+// package's clock, and runs the engine on its own goroutine, its result
+// queued back and discarded if the game changed meanwhile.
+//
+// A Game is not safe for concurrent use: every method and callback runs on
+// the core's queue. Deps.Clock's timers and Deps.Post must run there too.
+package local
+
+import (
+	"context"
+	"errors"
+	"math/rand/v2"
+	"time"
+
+	"github.com/nova-digital-tech/xiaoju-clients/core/board"
+	"github.com/nova-digital-tech/xiaoju-clients/engine"
+	"github.com/nova-digital-tech/xiaoju-clients/platform"
+	"github.com/nova-digital-tech/xiaoju-core/clock"
+	"github.com/nova-digital-tech/xiaoju-core/rules"
+)
+
+// Config is how a local game is set up.
+type Config struct {
+	// Start is the FEN to start from; empty means the standard start.
+	Start string
+	// Handicap lists the squares whose pieces are taken off the standard
+	// start (rules.HandicapStart). It needs an empty Start.
+	// shortcut: no limit on how many pieces, since the maximum is an open item (TODO.md 让子的数量); enforce it once decided.
+	Handicap []rules.Square
+	// Engine says which seats, indexed by rules.Color, the engine plays:
+	// one for a game against the computer, none for a simulated game.
+	Engine [2]bool
+	// RandomSide swaps the seats or not, by Seed. It needs exactly one engine
+	// seat and no handicap: who gives the handicap when sides are random is
+	// an open item (TODO.md 让子的数量).
+	RandomSide bool
+	// Depth is the engine's strength, 1 to engine.MaxDepth. The levels the
+	// user picks from are an open item (TODO.md 人机引擎).
+	Depth int
+	// Time is the time control; the zero Control means no time limit.
+	Time clock.Control
+	// Seed makes the engine's choices and RandomSide repeatable.
+	Seed uint64
+}
+
+// Errors of New.
+var (
+	ErrHandicapStart = errors.New("local: a handicap needs the standard start")
+	ErrRandomSide    = errors.New("local: a random side needs one engine seat and no handicap")
+	ErrSeats         = errors.New("local: at least one seat must be the user's")
+)
+
+// Engine finds a move; engine.Search is the real one.
+type Engine func(ctx context.Context, req engine.Request) (rules.Move, error)
+
+// Deps is what a game needs from the core.
+type Deps struct {
+	Clock   platform.Clock    // its timers run on the queue
+	Post    func(func()) bool // runs f on the queue
+	Engine  Engine            // nil means engine.Search
+	Publish func(Snapshot)
+	Events  func([]board.Event) // board events, for sound and animation
+}
+
+// Snapshot is the local game the UI draws.
+type Snapshot struct {
+	Active bool // a game is open; the zero Snapshot means none
+	Board  board.Snapshot
+	Engine [2]bool // the engine's seats
+	Timed  bool
+	// Clock is what the clock shows at the time of the snapshot; the UI
+	// counts down to Clock.Deadline itself. In milliseconds since the epoch.
+	Clock    clock.View
+	Thinking bool // the engine is looking for a move
+	CanUndo  bool
+}
+
+// Clone returns a copy that shares nothing with s.
+func (s Snapshot) Clone() Snapshot {
+	s.Board = s.Board.Clone()
+	return s
+}
+
+// Game is one local game.
+type Game struct {
+	cfg   Config
+	d     Deps
+	start string
+
+	g     *rules.Game
+	b     *board.Board
+	clk   clock.Clock
+	timer platform.Timer
+
+	cancel context.CancelFunc // the engine's search; nil when not thinking
+	gen    int                // bumped to discard a search's result
+	closed bool
+}
+
+// New checks cfg and returns a game that starts with Start.
+func New(cfg Config, d Deps) (*Game, error) {
+	if d.Engine == nil {
+		d.Engine = engine.Search
+	}
+	start := cfg.Start
+	switch {
+	case cfg.Engine[0] && cfg.Engine[1]:
+		return nil, ErrSeats
+	case len(cfg.Handicap) > 0 && start != "":
+		return nil, ErrHandicapStart
+	case len(cfg.Handicap) > 0:
+		p, err := rules.HandicapStart(cfg.Handicap...)
+		if err != nil {
+			return nil, err
+		}
+		start = p.FEN()
+	case start == "":
+		start = rules.StartFEN
+	}
+	if cfg.RandomSide {
+		if cfg.Engine[0] == cfg.Engine[1] || len(cfg.Handicap) > 0 {
+			return nil, ErrRandomSide
+		}
+		if rand.New(rand.NewPCG(cfg.Seed, 1)).IntN(2) == 1 {
+			cfg.Engine[0], cfg.Engine[1] = cfg.Engine[1], cfg.Engine[0]
+		}
+	}
+	if (cfg.Engine[0] || cfg.Engine[1]) && (cfg.Depth < 1 || cfg.Depth > engine.MaxDepth) {
+		return nil, engine.ErrDepth
+	}
+	if cfg.Time != (clock.Control{}) {
+		if _, err := clock.New(cfg.Time); err != nil {
+			return nil, err
+		}
+	}
+	if _, err := rules.NewGame(start, rules.Options{PerpetualCheck: true}); err != nil {
+		return nil, err
+	}
+	return &Game{cfg: cfg, d: d, start: start}, nil
+}
+
+// Start begins the game, or begins it again from the start (restart).
+func (x *Game) Start() {
+	if x.closed {
+		return
+	}
+	x.stopThinking()
+	x.g, _ = rules.NewGame(x.start, rules.Options{PerpetualCheck: true}) // New checked it
+	x.b = board.NewXiangqi(x.start, x.g, !x.cfg.Engine[rules.Red], !x.cfg.Engine[rules.Black])
+	now := x.now()
+	if x.timed() {
+		x.clk, _ = clock.New(x.cfg.Time)
+		if !x.g.Status().Over {
+			x.clk = x.clk.Start(x.g.SideToMove(), now)
+		}
+	}
+	x.settle(nil, now)
+}
+
+// Restart starts the game again with the same settings.
+func (x *Game) Restart() { x.Start() }
+
+// Tap handles a tap on a square; a move it completes is played.
+func (x *Game) Tap(s rules.Square) {
+	if x.closed {
+		return
+	}
+	now := x.now()
+	if m, ok := x.b.Tap(s); ok {
+		x.play(m, now)
+		return
+	}
+	x.publish(now)
+}
+
+// Flip turns the board round.
+func (x *Game) Flip() {
+	if x.closed {
+		return
+	}
+	x.b.Flip()
+	x.publish(x.now())
+}
+
+// Undo takes back moves until a user seat is to move again: one move in a
+// simulated game, the user's last move and the engine's reply against the
+// computer. A search under way is stopped and its result discarded. It does
+// nothing when CanUndo is false.
+func (x *Game) Undo() {
+	if x.closed || !x.canUndo() {
+		return
+	}
+	now := x.now()
+	if x.flagged(now) {
+		return
+	}
+	x.stopThinking()
+	for x.g.Undo() == nil && x.cfg.Engine[x.g.SideToMove()] && x.g.Plies() > 0 {
+	}
+	if x.timed() {
+		// Time the side now to move; the time used so far stays used.
+		// flagged(now) was false, so Stop(now) does not flag.
+		x.clk = x.clk.Stop(now).Start(x.g.SideToMove(), now)
+	}
+	x.settle(x.b.Update(), now)
+}
+
+// Resign ends the game as lost by the user: by the side to move in a
+// simulated game, by the user's seat against the computer.
+func (x *Game) Resign() {
+	now := x.now()
+	if x.closed || x.g.Status().Over || x.flagged(now) {
+		return
+	}
+	loser := x.g.SideToMove()
+	if x.cfg.Engine[loser] {
+		loser = loser.Opponent()
+	}
+	x.stopThinking()
+	_ = x.g.Resign(loser) // the game is not over
+	x.settle(x.b.Update(), now)
+}
+
+// Close stops the engine and the clock's timer; the game does nothing after.
+func (x *Game) Close() {
+	x.stopThinking()
+	if x.timer != nil {
+		x.timer.Stop()
+	}
+	x.closed = true
+}
+
+func (x *Game) timed() bool { return x.cfg.Time != (clock.Control{}) }
+
+func (x *Game) now() int64 { return x.d.Clock.Now().UnixMilli() }
+
+// flagged applies a loss on time that is due at now, and reports whether it
+// did. Each action reads the time once and passes that now to every step,
+// so the flag-fall decision and the clock update cannot disagree.
+func (x *Game) flagged(now int64) bool {
+	if !x.timed() || x.g.Status().Over {
+		return false
+	}
+	if x.clk = x.clk.Expire(now); !x.clk.Flagged {
+		return false
+	}
+	x.stopThinking()
+	_ = x.g.FlagFall(x.clk.Loser) // the game is not over
+	x.settle(x.b.Update(), now)
+	return true
+}
+
+// play plays m for the side to move at now, unless that side has lost on
+// time by then.
+func (x *Game) play(m rules.Move, now int64) {
+	if x.flagged(now) {
+		return
+	}
+	if x.g.Play(m) != nil {
+		x.publish(now) // refused; Tap only offers legal moves
+		return
+	}
+	if x.timed() {
+		x.clk = x.clk.Press(now) // flagged(now) was false, so Press does not flag
+	}
+	x.settle(x.b.Update(), now)
+}
+
+// settle follows every change of the game: it stops the clock at the end,
+// sets the timer for a loss on time, publishes, reports the board events
+// and lets the engine think if it is to move.
+func (x *Game) settle(ev []board.Event, now int64) {
+	if x.timer != nil {
+		x.timer.Stop()
+		x.timer = nil
+	}
+	if x.timed() {
+		if x.g.Status().Over {
+			x.clk = x.clk.Stop(now)
+		} else if v := x.clk.View(now); v.HasDeadline {
+			x.timer = x.d.Clock.AfterFunc(time.Duration(v.Deadline-now)*time.Millisecond, func() {
+				x.timer = nil
+				if now := x.now(); !x.closed && !x.flagged(now) {
+					x.settle(nil, now) // early; set the timer again
+				}
+			})
+		}
+	}
+	x.think()
+	x.publish(now)
+	if len(ev) > 0 {
+		x.d.Events(ev)
+	}
+}
+
+// think starts the engine on its own goroutine when one of its seats is to
+// move. Its move comes back through Post and is played only if nothing
+// stopped the search meanwhile.
+func (x *Game) think() {
+	side := x.g.SideToMove()
+	if x.cancel != nil || x.g.Status().Over || !x.cfg.Engine[side] {
+		return
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	x.gen++
+	gen := x.gen
+	x.cancel = cancel
+	req := engine.Request{Start: x.start, Moves: x.g.Moves(), Depth: x.cfg.Depth, Seed: x.cfg.Seed + uint64(x.g.Plies())}
+	search := x.d.Engine
+	go func() {
+		m, err := search(ctx, req)
+		x.d.Post(func() {
+			if gen != x.gen || x.closed {
+				return // stopped: undo, restart, resignation, flag fall or close
+			}
+			x.cancel()
+			x.cancel = nil
+			now := x.now()
+			if err != nil {
+				// shortcut: the engine fails only on a request the game itself built, so this is not reported; add a Toast if it ever happens.
+				x.publish(now)
+				return
+			}
+			x.play(m, now)
+		})
+	}()
+}
+
+// stopThinking stops a search under way and discards its result.
+func (x *Game) stopThinking() {
+	x.gen++
+	if x.cancel != nil {
+		x.cancel()
+		x.cancel = nil
+	}
+}
+
+// canUndo reports whether a user seat has a move to take back in a game
+// not ended by resignation or time.
+func (x *Game) canUndo() bool {
+	if r := x.g.Status().Reason; r == rules.ReasonResign || r == rules.ReasonTimeout {
+		return false
+	}
+	side := x.g.SideToMove()
+	for i := x.g.Plies(); i > 0; i-- {
+		side = side.Opponent() // the side that played ply i
+		if !x.cfg.Engine[side] {
+			return true
+		}
+	}
+	return false
+}
+
+func (x *Game) publish(now int64) {
+	s := Snapshot{
+		Active:   true,
+		Board:    x.b.Snapshot(),
+		Engine:   x.cfg.Engine,
+		Timed:    x.timed(),
+		Thinking: x.cancel != nil,
+		CanUndo:  x.canUndo(),
+	}
+	if s.Timed {
+		s.Clock = x.clk.View(now)
+	}
+	x.d.Publish(s)
+}
