@@ -56,6 +56,7 @@ func connectedCore(t *testing.T) (*Core, *mock.Clock, *mock.Server, *recorder, *
 	return c, clock, server, rec, &pongs
 }
 
+// 4003 needs a session to end; account_test.go covers it.
 func TestCloseCodeNotifications(t *testing.T) {
 	for _, tc := range []struct {
 		end       func(*mock.ServerConn)
@@ -66,7 +67,6 @@ func TestCloseCodeNotifications(t *testing.T) {
 		{func(s *mock.ServerConn) { s.CloseWith(4004) }, true, nil},
 		{func(s *mock.ServerConn) { s.Drop() }, true, nil},
 		{func(s *mock.ServerConn) { s.CloseWith(4002) }, false, []string{fmt.Sprintf("note %#v", Toast{"4002"})}},
-		{func(s *mock.ServerConn) { s.CloseWith(4003) }, false, []string{fmt.Sprintf("note %#v", Navigate{To: PageLogin})}},
 		{func(s *mock.ServerConn) { s.CloseWith(4005) }, false, []string{fmt.Sprintf("note %#v", Toast{"4005"})}},
 	} {
 		c, clock, server, rec, _ := connectedCore(t)
@@ -110,7 +110,7 @@ func TestRequestWithoutReplyFails(t *testing.T) {
 }
 
 func TestEndDuringHelloNotifiesOnce(t *testing.T) {
-	for _, code := range []int{4002, 4003, 4005} {
+	for _, code := range []int{4002, 4005} { // 4003: account_test.go
 		c, clock, server := newTestCore(t)
 		rec := &recorder{}
 		c.Subscribe(rec)

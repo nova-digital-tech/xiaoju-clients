@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nova-digital-tech/xiaoju-clients/core/account"
 	"github.com/nova-digital-tech/xiaoju-clients/platform"
 	"github.com/nova-digital-tech/xiaoju-clients/platform/mock"
 )
@@ -17,10 +18,15 @@ type testSnap struct{ Items []string }
 
 func (s testSnap) Clone() testSnap { return testSnap{slices.Clone(s.Items)} }
 
-// recorder records everything it receives, as text.
+// recorder records everything it receives, as text, except the account
+// snapshot every core publishes at start; account_test.go looks at that.
 type recorder struct{ log []string }
 
-func (r *recorder) Snapshot(s any)        { r.log = append(r.log, fmt.Sprintf("snap %#v", s)) }
+func (r *recorder) Snapshot(s any) {
+	if _, ok := s.(account.Snapshot); !ok {
+		r.log = append(r.log, fmt.Sprintf("snap %#v", s))
+	}
+}
 func (r *recorder) Notify(n Notification) { r.log = append(r.log, fmt.Sprintf("note %#v", n)) }
 
 func newTestCore(t *testing.T) (*Core, *mock.Clock, *mock.Server) {
@@ -96,7 +102,10 @@ func TestSameInputsSameOutputs(t *testing.T) {
 type grabber struct{ first []string }
 
 func (g *grabber) Snapshot(s any) {
-	ts := s.(testSnap)
+	ts, ok := s.(testSnap)
+	if !ok {
+		return
+	}
 	g.first = append(g.first, ts.Items[0])
 	ts.Items[0] = "changed by UI"
 }
@@ -199,7 +208,7 @@ func (s *reusingSocket) deliver(msg string) {
 
 func TestQueuedMessageSurvivesBufferReuse(t *testing.T) {
 	sock := &reusingSocket{buf: make([]byte, 0, 16)}
-	c := New(Platform{Clock: mock.NewClock(time.Unix(0, 0)), Socket: sock})
+	c := New(Platform{Secure: mock.NewSecureStorage(), Clock: mock.NewClock(time.Unix(0, 0)), Socket: sock})
 	t.Cleanup(c.Close)
 	var got []string
 	block := make(chan struct{})

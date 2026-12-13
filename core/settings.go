@@ -14,6 +14,5 @@ func (c *Core) SetMoveSound(on bool) { c.post(func() { _ = c.settings.SetMoveSou
 // SetCoordinates shows or hides the board coordinates.
 func (c *Core) SetCoordinates(on bool) { c.post(func() { _ = c.settings.SetCoordinates(on) }) }
 
-// useAccount loads the settings of the account now signed in. The account
-// module calls it once it exists. Call it on the queue.
+// useAccount loads the settings of the account now signed in. Call it on the queue.
 func (c *Core) useAccount(id string) { c.settings.Load(id) }
