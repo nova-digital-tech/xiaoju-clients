@@ -51,6 +51,7 @@ func (c *Core) newAccount() *account.Account {
 // sends the UI home, or to the first-log-in profile for a new account.
 func (c *Core) signedIn(id string, isNew, restored bool) {
 	c.useAccount(id)
+	c.online.Close() // a game of the account signed in before
 	c.connect(c.p.URL, c.account.Token)
 	switch {
 	case restored:
@@ -62,6 +63,7 @@ func (c *Core) signedIn(id string, isNew, restored bool) {
 }
 
 func (c *Core) signedOut() {
+	c.online.Close()
 	if c.conn != nil {
 		c.conn.Shutdown()
 	}
