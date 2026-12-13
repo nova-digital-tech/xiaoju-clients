@@ -137,3 +137,44 @@ func TestCloseClosesConnection(t *testing.T) {
 		t.Fatalf("%d sockets opened after Close", len(server.Conns()))
 	}
 }
+
+func openSockets(server *mock.Server) (n int) {
+	for _, sc := range server.Conns() {
+		if !sc.Closed() {
+			n++
+		}
+	}
+	return n
+}
+
+// restartOnDisconnect leaves a request on the current connection whose
+// failure tries to start that connection again.
+func restartOnDisconnect(c *Core) {
+	c.post(func() {
+		old := c.conn
+		old.Request(&protocol.Head{Type: protocol.TypeGetGame}, func([]byte, error) { old.Start() })
+	})
+	c.Sync()
+}
+
+func TestCloseKeepsDiscardedConnectionClosed(t *testing.T) {
+	c, clock, server, _, _ := connectedCore(t)
+	restartOnDisconnect(c)
+	c.Close()
+	<-c.done
+	clock.Advance(10 * time.Minute)
+	if n := openSockets(server); n != 0 {
+		t.Fatalf("%d sockets open after Close", n)
+	}
+}
+
+func TestReplacedConnectionStaysClosed(t *testing.T) {
+	c, clock, server, _, _ := connectedCore(t)
+	restartOnDisconnect(c)
+	c.post(func() { c.connect("wss://test/ws", func() string { return "tok" }) })
+	c.Sync()
+	step(c, clock, time.Minute)
+	if n := openSockets(server); n != 1 || server.Last().Closed() || connState(c) != conn.Ready {
+		t.Fatalf("open=%d conns=%d state=%v", n, len(server.Conns()), connState(c))
+	}
+}

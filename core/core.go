@@ -79,7 +79,7 @@ func (c *Core) Close() {
 	c.closed = true
 	c.queue = append(c.queue, func() {
 		if c.conn != nil {
-			c.conn.Close()
+			c.conn.Shutdown()
 		}
 		close(c.quit)
 	})
