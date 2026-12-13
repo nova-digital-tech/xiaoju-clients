@@ -74,6 +74,7 @@ func (c *Core) signedOut() {
 	// Before the connection closes, so no pending request reports a failure.
 	c.match.Reset()
 	c.room.Reset()
+	c.records.Load("", false) // the account's records leave the snapshot
 	if c.conn != nil {
 		c.conn.Shutdown()
 	}

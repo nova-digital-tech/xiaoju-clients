@@ -150,3 +150,79 @@ type FriendOptions struct {
 	BaseMs      []int64 `json:"baseMs"`
 	MoveLimitMs []int64 `json:"moveLimitMs"`
 }
+
+// Saved games (openapi.yaml, records; API doc §3.5).
+
+// CodeRegisteredOnly: a guest did what only a formal account may.
+const CodeRegisteredOnly = "registered-only"
+
+// Sources of a saved game (the RecordSource schema).
+const (
+	SourceRated      = "rated"
+	SourceFree       = "free"
+	SourceFriend     = "friend"
+	SourceComputer   = "computer"
+	SourceSimulation = "simulation"
+)
+
+// RecordResult is how a game ended. Winner is "red" or "black", nil for a
+// draw or no result; Reason is an end reason of codes.md §2, nil if none.
+type RecordResult struct {
+	Winner *string `json:"winner"`
+	Reason *string `json:"reason"`
+}
+
+func (r RecordResult) Clone() RecordResult {
+	return RecordResult{clonePtr(r.Winner), clonePtr(r.Reason)}
+}
+
+// RecordInput saves a game (POST /v1/records).
+type RecordInput struct {
+	Name     string         `json:"name"`
+	Source   string         `json:"source"`
+	StartFEN string         `json:"startFen"`
+	Moves    []string       `json:"moves"`
+	Result   RecordResult   `json:"result"`
+	Players  BySide[string] `json:"players"`
+	PlayedAt int64          `json:"playedAt"`
+}
+
+// RecordSummary is a saved game in the list, without its moves.
+type RecordSummary struct {
+	ID       string         `json:"id"`
+	Name     string         `json:"name"`
+	Source   string         `json:"source"`
+	Result   RecordResult   `json:"result"`
+	Players  BySide[string] `json:"players"`
+	PlayedAt int64          `json:"playedAt"`
+	SavedAt  int64          `json:"savedAt"`
+}
+
+func (r RecordSummary) Clone() RecordSummary {
+	r.Result = r.Result.Clone()
+	return r
+}
+
+// Record is a saved game with all its moves.
+type Record struct {
+	RecordSummary
+	StartFEN string   `json:"startFen"`
+	Moves    []string `json:"moves"`
+}
+
+func (r Record) Clone() Record {
+	r.RecordSummary = r.RecordSummary.Clone()
+	r.Moves = slices.Clone(r.Moves)
+	return r
+}
+
+// RecordPage is one page of GET /v1/records; NextCursor is nil on the last.
+type RecordPage struct {
+	Items      []RecordSummary `json:"items"`
+	NextCursor *string         `json:"nextCursor"`
+}
+
+// RecordRename renames a saved game (PATCH /v1/records/{id}).
+type RecordRename struct {
+	Name string `json:"name"`
+}

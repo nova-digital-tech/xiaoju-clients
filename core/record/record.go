@@ -1,0 +1,423 @@
+// Package record is the records module (product doc §9; API doc §3.5). It
+// keeps the local records, the latest xiangqi games played on this device,
+// one file per account in plain storage; and it reaches the saved games, the
+// games a formal account chose to keep on the server.
+//
+// All methods and callbacks run on the core's queue.
+package record
+
+import (
+	"cmp"
+	"encoding/json"
+	"errors"
+	"net/url"
+	"slices"
+
+	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
+	"github.com/nova-digital-tech/xiaoju-clients/platform"
+	"github.com/nova-digital-tech/xiaoju-core/rules"
+)
+
+const (
+	// Limit is how many local records an account keeps; the oldest is dropped.
+	Limit = 20
+	// PageSize is how many local records one page shows.
+	PageSize = 10
+)
+
+// guestKey holds the records of this device's guest. A guest account that
+// expired is replaced by a new one, which keeps them (product doc §4.5).
+const guestKey = "records-guest"
+
+// ErrSource is returned by Add for a game that local records do not keep.
+var ErrSource = errors.New("record: not a game local records keep")
+
+// Game is one local record. Name is not used.
+type Game struct {
+	// ID tells the records of one list apart; it is not kept across accounts.
+	ID int `json:"id"`
+	// Side is the user's side, "red" or "black".
+	Side string `json:"side"`
+	// GameID is the server's id of an online game; Add keeps a game once.
+	GameID string `json:"gameId,omitempty"`
+	protocol.RecordInput
+}
+
+func (g Game) clone() Game {
+	g.Moves = slices.Clone(g.Moves)
+	g.Result = g.Result.Clone()
+	return g
+}
+
+// Snapshot is what the records module publishes.
+type Snapshot struct {
+	// Games is the page of local records shown, newest first.
+	Games []Game
+	Page  int // from 0
+	Pages int
+	Total int
+
+	// Saved is the part of the saved-game list fetched so far, newest first;
+	// More says the server has further pages.
+	Saved []protocol.RecordSummary
+	More  bool
+	// Detail is the saved game last opened; nil before any and once deleted.
+	Detail *protocol.Record
+	// Busy is true while a saved-game request is under way; other saved-game
+	// calls are ignored meanwhile.
+	Busy bool
+	// SavedID is the saved game the last save created; empty while that save
+	// is under way and when it failed.
+	SavedID string
+}
+
+func (s Snapshot) Clone() Snapshot {
+	s.Games = slices.Clone(s.Games)
+	for i := range s.Games {
+		s.Games[i] = s.Games[i].clone()
+	}
+	s.Saved = slices.Clone(s.Saved)
+	for i := range s.Saved {
+		s.Saved[i] = s.Saved[i].Clone()
+	}
+	if s.Detail != nil {
+		d := s.Detail.Clone()
+		s.Detail = &d
+	}
+	return s
+}
+
+// Do makes an HTTP request (conn.Conn.Do) and calls done on the queue.
+type Do func(method, path string, query url.Values, in, out any, done func(error))
+
+type Config struct {
+	Storage platform.Storage
+	Do      Do
+	Publish func(Snapshot)
+	// Toast reports a failure by its status code. A guest who uses the saved
+	// games gets registered-only, which the UI shows as the log-in prompt.
+	Toast func(code string)
+}
+
+// file is the form of an account's records in storage.
+type file struct {
+	Next  int    `json:"next"` // the next ID
+	Games []Game `json:"games"`
+}
+
+// Records is the records module.
+type Records struct {
+	cfg     Config
+	account string // empty when signed out
+	guest   bool
+	next    int
+	games   []Game // newest first
+	page    int
+
+	saved   []protocol.RecordSummary
+	cursor  *string
+	detail  *protocol.Record
+	busy    bool
+	savedID string
+	// gen changes with the account, so a reply to a request made under an
+	// earlier one is dropped.
+	gen int
+}
+
+func New(cfg Config) *Records { return &Records{cfg: cfg} }
+
+// Load switches to account's records and publishes them; an empty account
+// (signed out) has none. A missing or unreadable file gives an empty list.
+// When a guest logs in to a formal account, the guest's records move into
+// that account's (product doc §4.5).
+func (m *Records) Load(account string, guest bool) {
+	fromGuest := m.guest && !guest && account != ""
+	old := m.games
+	*m = Records{cfg: m.cfg, account: account, guest: guest, gen: m.gen + 1, next: 1}
+	if account != "" {
+		m.read()
+	}
+	if fromGuest && len(old) > 0 {
+		games := slices.Clone(m.games)
+		for i, g := range old {
+			g.ID = m.next + i
+			games = append(games, g)
+		}
+		slices.SortStableFunc(games, func(a, b Game) int { return cmp.Compare(b.PlayedAt, a.PlayedAt) })
+		// The guest's file goes only once its records are safely in the account's.
+		if m.write(m.next+len(old), games[:min(len(games), Limit)]) == nil {
+			_ = m.cfg.Storage.Delete(guestKey)
+		}
+	}
+	m.publish()
+}
+
+func (m *Records) key() string {
+	if m.guest {
+		return guestKey
+	}
+	return "records/" + m.account
+}
+
+// read loads the account's file. Whatever cannot be read counts as no records.
+func (m *Records) read() {
+	data, err := m.cfg.Storage.Load(m.key())
+	var f file
+	if err != nil || json.Unmarshal(data, &f) != nil {
+		return
+	}
+	m.games = f.Games[:min(len(f.Games), Limit)]
+	m.next = max(f.Next, 1)
+	for _, g := range m.games {
+		m.next = max(m.next, g.ID+1) // IDs stay unique even if the file was edited
+	}
+}
+
+// write saves next and games, and makes them current only if that worked.
+func (m *Records) write(next int, games []Game) error {
+	data, err := json.Marshal(file{next, games})
+	if err != nil {
+		return err
+	}
+	if err := m.cfg.Storage.Save(m.key(), data); err != nil {
+		return err
+	}
+	m.next, m.games = next, games
+	return nil
+}
+
+// Add writes a finished game as the newest local record and drops the oldest
+// beyond Limit. Online games and games against the computer are kept;
+// simulated games are not (ErrSource), and neither is a game that does not
+// start from a xiangqi position, which a jieqi game never does. g.ID is
+// assigned here. Nothing is kept while signed out, and an online game
+// already kept (the same GameID) is not kept again.
+func (m *Records) Add(g Game) error {
+	if m.account == "" || g.GameID != "" && slices.ContainsFunc(m.games, func(o Game) bool { return o.GameID == g.GameID }) {
+		return nil
+	}
+	switch g.Source {
+	case protocol.SourceRated, protocol.SourceFree, protocol.SourceFriend, protocol.SourceComputer:
+	default:
+		return ErrSource
+	}
+	if _, err := rules.ParseFEN(g.StartFEN); err != nil {
+		return err
+	}
+	g = g.clone()
+	g.ID = m.next
+	games := append([]Game{g}, m.games...)
+	if err := m.write(m.next+1, games[:min(len(games), Limit)]); err != nil {
+		return err
+	}
+	m.publish()
+	return nil
+}
+
+// Page shows page n of the local records, from 0; n is clamped to the pages.
+func (m *Records) Page(n int) {
+	m.page = n
+	m.publish()
+}
+
+// Find returns the local record with id.
+func (m *Records) Find(id int) (Game, bool) {
+	for _, g := range m.games {
+		if g.ID == id {
+			return g.clone(), true
+		}
+	}
+	return Game{}, false
+}
+
+// Save keeps a game on the server, from the result dialog. The new saved game
+// is in SavedID and at the head of Saved.
+func (m *Records) Save(in protocol.RecordInput) {
+	if !m.ready() {
+		return
+	}
+	if in.Moves == nil {
+		in.Moves = []string{} // the server wants an array
+	}
+	m.savedID = ""
+	var r protocol.Record
+	m.do("POST", "/v1/records", nil, in, &r, func() {
+		m.savedID = r.ID
+		m.saved = append([]protocol.RecordSummary{r.RecordSummary}, m.saved...)
+	})
+}
+
+// SaveLocal keeps the local record id on the server under name.
+func (m *Records) SaveLocal(id int, name string) {
+	if g, ok := m.Find(id); ok {
+		g.Name = name
+		m.Save(g.RecordInput)
+	}
+}
+
+// List fetches the first page of the saved games, replacing Saved.
+func (m *Records) List() { m.fetch(nil) }
+
+// More fetches the next page of the saved games, if there is one.
+func (m *Records) More() {
+	if m.cursor != nil {
+		m.fetch(m.cursor)
+	}
+}
+
+func (m *Records) fetch(cursor *string) {
+	var q url.Values
+	if cursor != nil {
+		q = url.Values{"cursor": {*cursor}}
+	}
+	var p protocol.RecordPage
+	m.call("GET", "/v1/records", q, nil, &p, func() {
+		if cursor == nil {
+			m.saved = nil
+		}
+		m.saved = append(m.saved, p.Items...)
+		m.cursor = p.NextCursor
+	})
+}
+
+// Open fetches the saved game id, with its moves, into Detail.
+func (m *Records) Open(id string) {
+	var r protocol.Record
+	m.call("GET", path(id), nil, nil, &r, func() { m.detail = &r })
+}
+
+// Detail returns the saved game last opened.
+func (m *Records) Detail() (protocol.Record, bool) {
+	if m.detail == nil {
+		return protocol.Record{}, false
+	}
+	return m.detail.Clone(), true
+}
+
+// Rename gives the saved game id a new name.
+func (m *Records) Rename(id, name string) {
+	var r protocol.Record
+	m.call("PATCH", path(id), nil, protocol.RecordRename{Name: name}, &r, func() {
+		if m.detail != nil && m.detail.ID == id {
+			m.detail = &r
+		}
+		for i := range m.saved {
+			if m.saved[i].ID == id {
+				m.saved[i] = r.RecordSummary
+			}
+		}
+	})
+}
+
+// Delete removes the saved game id from the server.
+func (m *Records) Delete(id string) {
+	m.call("DELETE", path(id), nil, nil, nil, func() {
+		if m.detail != nil && m.detail.ID == id {
+			m.detail = nil
+		}
+		m.saved = slices.DeleteFunc(m.saved, func(s protocol.RecordSummary) bool { return s.ID == id })
+	})
+}
+
+func path(id string) string { return "/v1/records/" + url.PathEscape(id) }
+
+// ready reports whether a saved-game request may be made now. Saved games
+// need a formal account: a guest gets the log-in prompt and nothing is sent.
+func (m *Records) ready() bool {
+	if m.account == "" || m.busy {
+		return false
+	}
+	if m.guest {
+		m.toastCode(protocol.CodeRegisteredOnly)
+		return false
+	}
+	return true
+}
+
+func (m *Records) call(method, path string, query url.Values, in, out any, ok func()) {
+	if m.ready() {
+		m.do(method, path, query, in, out, ok)
+	}
+}
+
+// do makes one request; ok runs on success, before the snapshot is
+// published. A failure is shown as a toast, except unauthorized, which the
+// core handles for every module.
+func (m *Records) do(method, path string, query url.Values, in, out any, ok func()) {
+	m.busy = true
+	m.publish()
+	gen := m.gen
+	m.cfg.Do(method, path, query, in, out, func(err error) {
+		if gen != m.gen {
+			return
+		}
+		m.busy = false
+		if err == nil {
+			ok()
+		}
+		m.publish()
+		var pe *protocol.Error
+		switch {
+		case err == nil, errors.As(err, &pe) && pe.Code == protocol.CodeUnauthorized:
+		case errors.As(err, &pe):
+			m.toastCode(pe.Code)
+		default:
+			// No status code covers a request that never got an answer; the
+			// server being out of reach is shown as unavailable.
+			m.toastCode(protocol.CodeUnavailable)
+		}
+	})
+}
+
+func (m *Records) toastCode(code string) {
+	if m.cfg.Toast != nil {
+		m.cfg.Toast(code)
+	}
+}
+
+func (m *Records) publish() {
+	pages := (len(m.games) + PageSize - 1) / PageSize
+	m.page = max(min(m.page, pages-1), 0)
+	from := min(m.page*PageSize, len(m.games))
+	m.cfg.Publish(Snapshot{
+		Games:   m.games[from:min(from+PageSize, len(m.games))],
+		Page:    m.page,
+		Pages:   pages,
+		Total:   len(m.games),
+		Saved:   m.saved,
+		More:    m.cursor != nil,
+		Detail:  m.detail,
+		Busy:    m.busy,
+		SavedID: m.savedID,
+	}.Clone())
+}
+
+// Input describes a xiangqi game for Add and Save: st is its status at the
+// end, or of a game left unfinished; name may be left empty for Add.
+func Input(source, start string, moves []rules.Move, st rules.Status, players protocol.BySide[string], playedAt int64) protocol.RecordInput {
+	in := protocol.RecordInput{Source: source, StartFEN: start, Moves: make([]string, len(moves)), Players: players, PlayedAt: playedAt}
+	for i, mv := range moves {
+		in.Moves[i] = mv.String()
+	}
+	if st.Over {
+		reason := string(st.Reason)
+		in.Result.Reason = &reason
+		if !st.Drawn {
+			winner := st.Winner.String()
+			in.Result.Winner = &winner
+		}
+	}
+	return in
+}
+
+// ParseMoves reads the moves of a record.
+func ParseMoves(moves []string) ([]rules.Move, error) {
+	out := make([]rules.Move, len(moves))
+	for i, s := range moves {
+		var err error
+		if out[i], err = rules.ParseMove(s); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}

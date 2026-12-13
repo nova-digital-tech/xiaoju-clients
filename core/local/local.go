@@ -224,6 +224,19 @@ func (x *Game) Resign() {
 	x.settle(x.b.Update(), now)
 }
 
+// Played is a game so far, for the records.
+type Played struct {
+	Start  string
+	Moves  []rules.Move
+	Status rules.Status
+	Engine [2]bool // the engine's seats
+}
+
+// Played returns the game so far. Call it after Start.
+func (x *Game) Played() Played {
+	return Played{x.start, x.g.Moves(), x.g.Status(), x.cfg.Engine}
+}
+
 // Close stops the engine and the clock's timer; the game does nothing after.
 func (x *Game) Close() {
 	x.stopThinking()

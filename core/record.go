@@ -1,0 +1,106 @@
+package core
+
+import (
+	"github.com/nova-digital-tech/xiaoju-clients/core/local"
+	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
+	"github.com/nova-digital-tech/xiaoju-clients/core/record"
+	"github.com/nova-digital-tech/xiaoju-core/rules"
+)
+
+// The UI's calls into the records module: the local records and the saved
+// games on the server. Each change publishes a new record.Snapshot; a failure
+// raises a Toast with its status code. A guest who uses the saved games gets
+// Toast{registered-only}, the log-in prompt, and nothing is sent.
+
+// ShowRecords shows page n of the local records, from 0.
+func (c *Core) ShowRecords(n int) { c.post(func() { c.records.Page(n) }) }
+
+// ReplayRecord opens a replay of the local record id.
+func (c *Core) ReplayRecord(id int) {
+	c.post(func() {
+		if g, ok := c.records.Find(id); ok {
+			c.replayRecord(g.StartFEN, g.Moves)
+		}
+	})
+}
+
+// SaveRecord keeps the local record id on the server under name.
+func (c *Core) SaveRecord(id int, name string) { c.post(func() { c.records.SaveLocal(id, name) }) }
+
+// SaveLocalGame keeps the open local game on the server under name, from its
+// result dialog: a game against the computer or a simulated game.
+func (c *Core) SaveLocalGame(name string) {
+	c.post(func() {
+		if c.local != nil {
+			in, _ := c.localInput(c.local)
+			in.Name = name
+			c.records.Save(in)
+		}
+	})
+}
+
+// ListSavedGames fetches the first page of the saved games; MoreSavedGames
+// the next one.
+func (c *Core) ListSavedGames() { c.post(c.records.List) }
+func (c *Core) MoreSavedGames() { c.post(c.records.More) }
+
+// OpenSavedGame fetches the saved game id into the snapshot's Detail.
+func (c *Core) OpenSavedGame(id string) { c.post(func() { c.records.Open(id) }) }
+
+// ReplaySavedGame opens a replay of the saved game in Detail.
+func (c *Core) ReplaySavedGame() {
+	c.post(func() {
+		if r, ok := c.records.Detail(); ok {
+			c.replayRecord(r.StartFEN, r.Moves)
+		}
+	})
+}
+
+func (c *Core) RenameSavedGame(id, name string) { c.post(func() { c.records.Rename(id, name) }) }
+func (c *Core) DeleteSavedGame(id string)       { c.post(func() { c.records.Delete(id) }) }
+
+func (c *Core) newRecords() *record.Records {
+	return record.New(record.Config{
+		Storage: c.p.Storage,
+		Do:      c.request,
+		Publish: func(s record.Snapshot) { publish(c, s) },
+		Toast:   func(code string) { c.notify(Toast{code}) },
+	})
+}
+
+// replayRecord runs on the queue.
+// shortcut: a record that cannot be replayed (its file was edited, or the server sent moves this rule package refuses) opens nothing and is not reported, since api/codes.md has no code for it; add a Toast once one exists.
+func (c *Core) replayRecord(start string, moves []string) {
+	ms, err := record.ParseMoves(moves)
+	if err != nil {
+		return
+	}
+	if r, err := local.NewReplay(start, ms); err == nil {
+		c.setReplay(r)
+	}
+}
+
+// localInput describes the local game g for the records and the saved games,
+// and names the user's side. The user's seats carry the account's name; the
+// engine's seat has none, the UI names it.
+func (c *Core) localInput(g *local.Game) (in protocol.RecordInput, side string) {
+	p := g.Played()
+	source := protocol.SourceSimulation
+	name := c.account.Me().Name
+	players := protocol.BySide[string]{Red: name, Black: name}
+	switch {
+	case p.Engine[rules.Red]:
+		source, side, players.Red = protocol.SourceComputer, rules.Black.String(), ""
+	case p.Engine[rules.Black]:
+		source, side, players.Black = protocol.SourceComputer, rules.Red.String(), ""
+	}
+	return record.Input(source, p.Start, p.Moves, p.Status, players, c.p.Clock.Now().UnixMilli()), side
+}
+
+// recordLocal writes the finished local game to the local records. A
+// simulated game is not kept: Add refuses its source.
+// shortcut: a record that cannot be written is lost silently, since api/codes.md has no code for it; add a Toast once one exists.
+func (c *Core) recordLocal(g *local.Game) {
+	in, side := c.localInput(g)
+	_ = c.records.Add(record.Game{Side: side, RecordInput: in})
+}

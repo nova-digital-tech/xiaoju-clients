@@ -1,0 +1,386 @@
+package record
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/url"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
+	"github.com/nova-digital-tech/xiaoju-clients/platform/mock"
+	"github.com/nova-digital-tech/xiaoju-core/rules"
+)
+
+// env is a records module on fake storage and a fake server.
+type env struct {
+	storage *mock.Storage
+	m       *Records
+	snap    Snapshot
+	toasts  []string
+	calls   []string       // "METHOD path?query body"
+	replies map[string]any // "METHOD path" to a JSON reply or an error
+	held    func()         // a reply held back by hold
+	hold    bool
+}
+
+func newEnv() *env {
+	e := &env{storage: mock.NewStorage(), replies: map[string]any{}}
+	e.m = New(Config{
+		Storage: e.storage,
+		Do:      e.do,
+		Publish: func(s Snapshot) { e.snap = s },
+		Toast:   func(code string) { e.toasts = append(e.toasts, code) },
+	})
+	return e
+}
+
+func (e *env) do(method, path string, q url.Values, in, out any, done func(error)) {
+	call := method + " " + path
+	if q != nil {
+		call += "?" + q.Encode()
+	}
+	if in != nil {
+		b, _ := json.Marshal(in)
+		call += " " + string(b)
+	}
+	e.calls = append(e.calls, call)
+	reply := func() {
+		switch r := e.replies[method+" "+path].(type) {
+		case string:
+			if out != nil {
+				json.Unmarshal([]byte(r), out)
+			}
+			done(nil)
+		case error:
+			done(r)
+		default:
+			done(errors.New("no route"))
+		}
+	}
+	if e.hold {
+		e.held = reply
+		return
+	}
+	reply()
+}
+
+// game is a finished game against the computer played at time n.
+func game(n int) Game {
+	m, _ := rules.ParseMove("h2e2")
+	st := rules.Status{Over: true, Winner: rules.Red, Reason: rules.ReasonResign}
+	in := Input(protocol.SourceComputer, rules.StartFEN, []rules.Move{m}, st, protocol.BySide[string]{Red: "me"}, int64(n))
+	return Game{Side: "red", RecordInput: in}
+}
+
+func played(games []Game) (out []int64) {
+	for _, g := range games {
+		out = append(out, g.PlayedAt)
+	}
+	return out
+}
+
+func TestTwentyFirstGameDropsTheOldest(t *testing.T) {
+	e := newEnv()
+	e.m.Load("u_1", false)
+	for n := 1; n <= 21; n++ {
+		if err := e.m.Add(game(n)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if s := e.snap; s.Total != 20 || s.Pages != 2 || s.Page != 0 ||
+		!reflect.DeepEqual(played(s.Games), []int64{21, 20, 19, 18, 17, 16, 15, 14, 13, 12}) {
+		t.Fatalf("first page %+v of %d in %d pages", played(s.Games), s.Total, s.Pages)
+	}
+	e.m.Page(1)
+	if got := played(e.snap.Games); !reflect.DeepEqual(got, []int64{11, 10, 9, 8, 7, 6, 5, 4, 3, 2}) {
+		t.Fatalf("second page %v: game 1 must be gone", got)
+	}
+	e.m.Page(7)
+	if e.snap.Page != 1 {
+		t.Errorf("page %d, want it clamped to 1", e.snap.Page)
+	}
+	// A rebuilt module reads the same twenty back, IDs all different.
+	m := New(Config{Storage: e.storage, Publish: func(s Snapshot) { e.snap = s }})
+	m.Load("u_1", false)
+	ids := map[int]bool{}
+	for p := range 2 {
+		m.Page(p)
+		for _, g := range e.snap.Games {
+			ids[g.ID] = true
+		}
+	}
+	if e.snap.Total != 20 || len(ids) != 20 {
+		t.Errorf("read back %d records with %d ids", e.snap.Total, len(ids))
+	}
+}
+
+func TestOnlyXiangqiGamesPlayedAgainstSomeoneAreKept(t *testing.T) {
+	e := newEnv()
+	e.m.Load("u_1", false)
+	for _, src := range []string{protocol.SourceRated, protocol.SourceFree, protocol.SourceFriend, protocol.SourceComputer} {
+		g := game(1)
+		g.Source = src
+		if err := e.m.Add(g); err != nil {
+			t.Errorf("%s: %v", src, err)
+		}
+	}
+	sim := game(2)
+	sim.Source = protocol.SourceSimulation
+	if err := e.m.Add(sim); !errors.Is(err, ErrSource) {
+		t.Errorf("simulated game: %v", err)
+	}
+	jieqi := game(3)
+	jieqi.Source = protocol.SourceFree
+	jieqi.StartFEN = "xxxxkxxxx/9/1x5x1/x1x1x1x1x/9/9/X1X1X1X1X/1X5X1/9/XXXXKXXXX w - - 0 1"
+	if err := e.m.Add(jieqi); err == nil {
+		t.Error("jieqi game kept")
+	}
+	if e.snap.Total != 4 {
+		t.Errorf("%d records, want 4", e.snap.Total)
+	}
+}
+
+func TestAnotherAccountsRecordsAreNotVisible(t *testing.T) {
+	e := newEnv()
+	e.m.Load("u_1", false)
+	e.m.Add(game(1))
+	e.m.Load("u_2", false)
+	if e.snap.Total != 0 || len(e.snap.Games) != 0 {
+		t.Fatalf("u_2 sees %+v", e.snap.Games)
+	}
+	e.m.Add(game(2))
+	e.m.Load("", false) // signed out
+	if e.snap.Total != 0 {
+		t.Fatalf("signed out sees %d records", e.snap.Total)
+	}
+	if err := e.m.Add(game(3)); err != nil || e.snap.Total != 0 {
+		t.Fatalf("a game was kept while signed out: %v", err)
+	}
+	e.m.Load("u_1", false)
+	if got := played(e.snap.Games); !reflect.DeepEqual(got, []int64{1}) {
+		t.Fatalf("u_1 sees %v", got)
+	}
+}
+
+func TestCorruptFileGivesAnEmptyList(t *testing.T) {
+	for _, data := range []string{"", "{", "null", "[]", `{"games":7}`, `{"next":"x","games":[]}`, `{"games":[null,{"moves":3}]}`, "\x00\xff"} {
+		e := newEnv()
+		e.storage.Save("records/u_1", []byte(data))
+		e.m.Load("u_1", false)
+		if e.snap.Total != 0 || len(e.snap.Games) != 0 {
+			t.Errorf("%q: %d records", data, e.snap.Total)
+		}
+		// The next game replaces the unreadable file.
+		if err := e.m.Add(game(1)); err != nil || e.snap.Total != 1 {
+			t.Errorf("%q: add after corrupt file: %v, %d records", data, err, e.snap.Total)
+		}
+	}
+}
+
+func TestGuestRecordsMoveIntoTheFormalAccount(t *testing.T) {
+	e := newEnv()
+	e.m.Load("u_1", false)
+	e.m.Add(game(10))
+	e.m.Load("g_1", true)
+	e.m.Add(game(5))
+	e.m.Add(game(20))
+	// The guest account expired and a new one took its place: same records.
+	e.m.Load("g_2", true)
+	if got := played(e.snap.Games); !reflect.DeepEqual(got, []int64{20, 5}) {
+		t.Fatalf("new guest sees %v", got)
+	}
+	e.m.Load("u_1", false) // the guest logs in
+	if got := played(e.snap.Games); !reflect.DeepEqual(got, []int64{20, 10, 5}) {
+		t.Fatalf("after log-in %v", got)
+	}
+	ids := map[int]bool{}
+	for _, g := range e.snap.Games {
+		ids[g.ID] = true
+	}
+	if len(ids) != 3 {
+		t.Errorf("ids not unique: %v", ids)
+	}
+	e.m.Load("", false)
+	e.m.Load("g_2", true)
+	if e.snap.Total != 0 {
+		t.Errorf("the guest still has %d records", e.snap.Total)
+	}
+	// Signed out in between, a formal account takes nothing from the guest.
+	e.m.Add(game(30))
+	e.m.Load("", false)
+	e.m.Load("u_2", false)
+	if e.snap.Total != 0 {
+		t.Errorf("u_2 took %d guest records", e.snap.Total)
+	}
+}
+
+func TestGuestSavingGetsTheLoginPrompt(t *testing.T) {
+	e := newEnv()
+	e.m.Load("g_1", true)
+	e.m.Add(game(1))
+	id := e.snap.Games[0].ID
+	for _, f := range []func(){
+		func() { e.m.SaveLocal(id, "a") },
+		func() { e.m.Save(game(2).RecordInput) },
+		e.m.List,
+		func() { e.m.Open("r1") },
+		func() { e.m.Rename("r1", "b") },
+		func() { e.m.Delete("r1") },
+	} {
+		e.toasts = nil
+		f()
+		if !reflect.DeepEqual(e.toasts, []string{protocol.CodeRegisteredOnly}) {
+			t.Errorf("toasts %v", e.toasts)
+		}
+	}
+	if len(e.calls) != 0 || e.snap.Busy {
+		t.Errorf("a guest's request was sent: %v", e.calls)
+	}
+}
+
+func saved(id, name string, savedAt int) string {
+	return fmt.Sprintf(`{"id":%q,"name":%q,"source":"computer","result":{"winner":"red","reason":"resign"},
+		"players":{"red":"me","black":""},"playedAt":1,"savedAt":%d,"startFen":%q,"moves":["h2e2"]}`, id, name, savedAt, rules.StartFEN)
+}
+
+func names(items []protocol.RecordSummary) (out []string) {
+	for _, r := range items {
+		out = append(out, r.ID+"="+r.Name)
+	}
+	return out
+}
+
+func TestSavedGames(t *testing.T) {
+	e := newEnv()
+	e.m.Load("u_1", false)
+	e.m.Add(game(1))
+
+	// List, then the next page by its cursor.
+	e.replies["GET /v1/records"] = `{"items":[` + saved("r2", "two", 2) + `],"nextCursor":"c1"}`
+	e.m.List()
+	if !e.snap.More || !reflect.DeepEqual(names(e.snap.Saved), []string{"r2=two"}) {
+		t.Fatalf("first page %+v", e.snap)
+	}
+	e.replies["GET /v1/records"] = `{"items":[` + saved("r1", "one", 1) + `],"nextCursor":null}`
+	e.m.More()
+	if e.snap.More || !reflect.DeepEqual(names(e.snap.Saved), []string{"r2=two", "r1=one"}) {
+		t.Fatalf("second page %+v", e.snap)
+	}
+	if e.calls[1] != "GET /v1/records?cursor=c1" {
+		t.Errorf("next page asked with %q", e.calls[1])
+	}
+	e.m.More() // no further page: nothing is sent
+	if len(e.calls) != 2 {
+		t.Errorf("calls %v", e.calls)
+	}
+
+	// Save from a local record: the request carries the whole game.
+	e.replies["POST /v1/records"] = saved("r3", "my game", 3)
+	e.m.SaveLocal(e.snap.Games[0].ID, "my game")
+	want := `POST /v1/records {"name":"my game","source":"computer","startFen":"` + rules.StartFEN +
+		`","moves":["h2e2"],"result":{"winner":"red","reason":"resign"},"players":{"red":"me","black":""},"playedAt":1}`
+	if e.calls[2] != want {
+		t.Errorf("save sent\n%s\nwant\n%s", e.calls[2], want)
+	}
+	if e.snap.SavedID != "r3" || names(e.snap.Saved)[0] != "r3=my game" {
+		t.Fatalf("after save %+v", e.snap)
+	}
+
+	// A failed save: its code as a toast, nothing marked saved, and it can be tried again.
+	e.replies["POST /v1/records"] = &protocol.Error{Code: "record-quota-full"}
+	e.m.Save(game(2).RecordInput)
+	if e.snap.SavedID != "" || e.snap.Busy || !reflect.DeepEqual(e.toasts, []string{"record-quota-full"}) || len(e.snap.Saved) != 3 {
+		t.Fatalf("after failed save %+v, toasts %v", e.snap, e.toasts)
+	}
+	e.replies["POST /v1/records"] = saved("r4", "", 4)
+	e.m.Save(protocol.RecordInput{Name: "again", Source: protocol.SourceSimulation, StartFEN: rules.StartFEN})
+	if e.snap.SavedID != "r4" {
+		t.Fatalf("retry %+v", e.snap)
+	}
+	if got := e.calls[len(e.calls)-1]; !json.Valid([]byte(got[len("POST /v1/records "):])) || !strings.Contains(got, `"moves":[]`) {
+		t.Errorf("a game without moves sent as %s", got)
+	}
+
+	// Detail, rename, delete.
+	e.replies["GET /v1/records/r3"] = saved("r3", "my game", 3)
+	e.m.Open("r3")
+	if d, ok := e.m.Detail(); !ok || d.StartFEN != rules.StartFEN || !reflect.DeepEqual(d.Moves, []string{"h2e2"}) || e.snap.Detail.ID != "r3" {
+		t.Fatalf("detail %+v", e.snap.Detail)
+	}
+	e.replies["PATCH /v1/records/r3"] = saved("r3", "renamed", 3)
+	e.m.Rename("r3", "renamed")
+	if got := e.calls[len(e.calls)-1]; got != `PATCH /v1/records/r3 {"name":"renamed"}` {
+		t.Errorf("rename sent %s", got)
+	}
+	if e.snap.Detail.Name != "renamed" || names(e.snap.Saved)[1] != "r3=renamed" {
+		t.Fatalf("after rename %+v", e.snap)
+	}
+	e.replies["DELETE /v1/records/r3"] = &protocol.Error{Code: "not-found"}
+	e.m.Delete("r3")
+	if e.snap.Detail == nil || len(e.snap.Saved) != 4 || e.toasts[len(e.toasts)-1] != "not-found" {
+		t.Fatalf("after failed delete %+v", e.snap)
+	}
+	e.replies["DELETE /v1/records/r3"] = ""
+	e.m.Delete("r3")
+	if e.snap.Detail != nil || !reflect.DeepEqual(names(e.snap.Saved), []string{"r4=", "r2=two", "r1=one"}) {
+		t.Fatalf("after delete %+v", e.snap)
+	}
+
+	// A request that never got an answer is shown as unavailable.
+	e.m.Open("nowhere")
+	if e.toasts[len(e.toasts)-1] != protocol.CodeUnavailable {
+		t.Errorf("toasts %v", e.toasts)
+	}
+}
+
+func TestReplyAfterAccountChangeIsDropped(t *testing.T) {
+	e := newEnv()
+	e.m.Load("u_1", false)
+	e.replies["GET /v1/records"] = `{"items":[` + saved("r1", "one", 1) + `],"nextCursor":null}`
+	e.hold = true
+	e.m.List()
+	if !e.snap.Busy {
+		t.Fatal("not busy while the request is under way")
+	}
+	e.m.Open("r1") // ignored while busy
+	if len(e.calls) != 1 {
+		t.Fatalf("calls %v", e.calls)
+	}
+	e.m.Load("u_2", false)
+	e.held()
+	if len(e.snap.Saved) != 0 || e.snap.Busy {
+		t.Errorf("u_2 got u_1's saved games: %+v", e.snap)
+	}
+}
+
+func TestSnapshotIsACopy(t *testing.T) {
+	e := newEnv()
+	e.m.Load("u_1", false)
+	e.m.Add(game(1))
+	e.snap.Games[0].Moves[0] = "zzzz"
+	*e.snap.Games[0].Result.Winner = "black"
+	e.m.Page(0)
+	if g := e.snap.Games[0]; g.Moves[0] != "h2e2" || *g.Result.Winner != "red" {
+		t.Errorf("the module's data changed: %+v", g)
+	}
+}
+
+func TestInputAndParseMoves(t *testing.T) {
+	in := Input(protocol.SourceFree, rules.StartFEN, nil, rules.Status{Over: true, Drawn: true, Reason: rules.ReasonRepetition}, protocol.BySide[string]{}, 0)
+	if in.Result.Winner != nil || *in.Result.Reason != "repetition" || in.Moves == nil {
+		t.Errorf("draw %+v", in)
+	}
+	in = Input(protocol.SourceSimulation, rules.StartFEN, nil, rules.Status{}, protocol.BySide[string]{}, 0)
+	if in.Result.Winner != nil || in.Result.Reason != nil {
+		t.Errorf("unfinished %+v", in.Result)
+	}
+	if ms, err := ParseMoves([]string{"h2e2", "h9g7"}); err != nil || len(ms) != 2 || ms[0].String() != "h2e2" {
+		t.Errorf("moves %v %v", ms, err)
+	}
+	if _, err := ParseMoves([]string{"h2e2", "nope"}); err == nil {
+		t.Error("bad move accepted")
+	}
+}

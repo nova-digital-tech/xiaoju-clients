@@ -4,6 +4,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-clients/core/online"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
+	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 )
 
@@ -40,7 +41,12 @@ func (c *Core) newOnline() *online.Online {
 		Local: func(serverMs int64) int64 {
 			return serverMs - c.conn.ServerNow().Sub(c.clock.Now()).Milliseconds()
 		},
-		Publish: func(s online.Snapshot) { publish(c, s) },
+		Publish: func(s online.Snapshot) {
+			publish(c, s)
+			if s.Over {
+				c.recordOnline(s)
+			}
+		},
 		Events: func(ev []board.Event) {
 			for _, e := range ev {
 				c.notify(BoardEvent{e})
@@ -50,6 +56,17 @@ func (c *Core) newOnline() *online.Online {
 		Opened: func(id string) { c.notify(Navigate{To: PageGame, Arg: id}) },
 		Gone:   func() { c.notify(Navigate{To: PageHome}) },
 	})
+}
+
+// recordOnline writes the finished online game to the local records, once:
+// Add knows the game by its id, also when the game is shown again after a
+// reconnect or a restart. A jieqi game is not kept: Add refuses its start.
+// shortcut: the moves are those known when the end arrives, so a record made while a sync is still under way can lack the last ones; rewrite the record after the sync if that is ever seen.
+func (c *Core) recordOnline(s online.Snapshot) {
+	st := rules.Status{Over: true, Drawn: s.Result.Drawn, Winner: s.Result.Winner, Reason: rules.Reason(s.Result.Reason)}
+	players := protocol.BySide[string]{Red: s.Players[rules.Red].Name, Black: s.Players[rules.Black].Name}
+	in := record.Input(s.Mode, s.StartFEN, s.Moves, st, players, c.p.Clock.Now().UnixMilli())
+	_ = c.records.Add(record.Game{Side: s.You.String(), GameID: s.GameID, RecordInput: in})
 }
 
 // connReady follows each handshake (ws.md 2.1).
