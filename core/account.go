@@ -77,11 +77,12 @@ func (c *Core) sessionInvalid() {
 }
 
 // request is the HTTP request every module makes. An unauthorized reply ends
-// the session before done sees it.
+// the session it was made under, before done sees it; a later session stays.
 func (c *Core) request(method, path string, query url.Values, in, out any, done func(error)) {
+	tok := c.account.Token()
 	c.httpDo(method, path, query, in, out, func(err error) {
 		var pe *protocol.Error
-		if errors.As(err, &pe) && pe.Code == protocol.CodeUnauthorized {
+		if errors.As(err, &pe) && pe.Code == protocol.CodeUnauthorized && tok != "" && tok == c.account.Token() {
 			c.sessionInvalid()
 		}
 		done(err)

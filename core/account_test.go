@@ -284,3 +284,46 @@ func TestTokenOnlyInSecureStorage(t *testing.T) {
 		t.Fatal("token not in secure storage")
 	}
 }
+
+func TestGuestLogsInToFormalAccountReconnects(t *testing.T) {
+	e := newAccountEnv()
+	guest := strings.NewReplacer(testToken, "tok-guest", `"guest":false`, `"guest":true`).Replace(testSession(false))
+	e.http.set("POST /v1/auth/guest", guest)
+	e.http.set("POST /v1/auth/sms/login", testSession(false))
+	c, rec := e.start(t)
+	c.LoginGuest()
+	c.Sync()
+	first := e.server.Last()
+	c.LoginSms("13800000000", "123456")
+	c.Sync()
+	if !first.Closed() || connState(c) != conn.Ready || helloToken(t, e.server) != testToken {
+		t.Fatal("not reconnected with the formal account's token")
+	}
+	if got := notes(rec); len(got) != 2 || got[1] != toHome {
+		t.Fatalf("notes %q", got)
+	}
+}
+
+// An unauthorized reply to a request made under an earlier session leaves
+// the current session alone.
+func TestLateUnauthorizedKeepsNewSession(t *testing.T) {
+	c, rec, e := signedInCore(t)
+	var late func(error)
+	c.post(func() {
+		c.httpDo = func(_, _ string, _ url.Values, _, _ any, done func(error)) { late = done }
+		c.request("GET", "/v1/me", nil, nil, nil, func(error) {})
+		c.httpDo = e.http.do
+	})
+	c.Sync()
+	e.http.set("POST /v1/auth/logout", "")
+	e.http.set("POST /v1/auth/guest", strings.Replace(testSession(false), testToken, "tok-2", 1))
+	c.Logout()
+	c.LoginGuest()
+	c.Sync()
+	rec.log = nil
+	c.post(func() { late(&protocol.Error{Code: protocol.CodeUnauthorized}) })
+	c.Sync()
+	if s := accountSnap(c); s.State != account.SignedIn || len(notes(rec)) != 0 {
+		t.Fatalf("late unauthorized ended the new session: %+v %q", s, notes(rec))
+	}
+}

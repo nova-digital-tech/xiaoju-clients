@@ -332,3 +332,37 @@ func TestSnapshotClone(t *testing.T) {
 		t.Fatalf("clone shares data: %+v", *g.Me)
 	}
 }
+
+// A guest logs in to a formal account without logging out (API doc §3.2);
+// a failed log-in leaves the guest session as it was.
+func TestGuestLogsInToFormalAccount(t *testing.T) {
+	for _, tc := range []struct {
+		route string
+		run   func(*Account)
+	}{
+		{"POST /v1/auth/sms/login", func(a *Account) { a.LoginSms("13800000000", "123456") }},
+		{"POST /v1/auth/one-tap", (*Account).LoginOneTap},
+		{"POST /v1/auth/wechat", (*Account).LoginWeChat},
+		{"POST /v1/auth/qq", (*Account).LoginQQ},
+	} {
+		f := newFixture(mock.NewSecureStorage())
+		f.srv.replies["POST /v1/auth/guest"] = strings.NewReplacer(`"id":"u_1"`, `"id":"g_1"`, `"guest":false`, `"guest":true`).Replace(session("tok-guest", false))
+		f.a.Start()
+		f.a.LoginGuest()
+
+		f.srv.replies[tc.route] = &protocol.Error{Code: "login-failed"}
+		tc.run(f.a)
+		if f.a.Token() != "tok-guest" || f.storedToken(t) != "tok-guest" || f.last.Me.ID != "g_1" || f.last.State != SignedIn {
+			t.Errorf("%s failed: guest session changed: %+v", tc.route, f.last)
+		}
+
+		f.srv.replies[tc.route] = session("tok-formal", false)
+		tc.run(f.a)
+		if f.a.Token() != "tok-formal" || f.storedToken(t) != "tok-formal" || f.last.Me.ID != "u_1" {
+			t.Errorf("%s: token %q snapshot %+v", tc.route, f.a.Token(), f.last)
+		}
+		if want := "[g_1 false false u_1 false false]"; fmt.Sprint(f.signins) != want {
+			t.Errorf("%s: signed in %v, want %s", tc.route, f.signins, want)
+		}
+	}
+}

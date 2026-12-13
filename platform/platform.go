@@ -87,7 +87,9 @@ type Login interface {
 	// Installed reports whether the app for m (WeChat or QQ) is installed.
 	Installed(m LoginMethod) bool
 	// Authorize asks the provider for a credential: the one-tap or QQ
-	// credential, or the WeChat code. done is called once.
+	// credential, or the WeChat code. done is called exactly once, with an
+	// error when the user cancels or leaves the provider's app without
+	// returning; the core waits for it before any other log-in.
 	Authorize(m LoginMethod, done func(credential string, err error))
 }
 

@@ -240,13 +240,18 @@ func (a *Account) end() {
 	a.publish()
 }
 
-// login posts a log-in and signs in with the session it returns.
+// login posts a log-in and signs in with the session it returns. A guest
+// may log in to another account, which replaces the guest session (API doc
+// §3.2); until it succeeds the guest session stays as it was.
 func (a *Account) login(path string, in any) {
-	if a.state == SignedIn {
+	if a.state == SignedIn && !a.me.Guest {
 		return
 	}
 	var s protocol.Session
 	a.call("POST", path, in, &s, func() {
+		if a.state == SignedIn {
+			a.gen++ // the guest session ends here
+		}
 		a.token, a.me, a.state = s.Token, s.Account, SignedIn
 		a.save()
 		a.signedIn(s.IsNew, false)
