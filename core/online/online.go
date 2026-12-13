@@ -1,7 +1,12 @@
-// Package online plays online xiangqi games (client doc §6, 联机对局; api/ws.md
-// §5, §6, §8). The server decides: the module shows the user's move at once,
-// judged by the rule package, while it is sent, and takes the server's
-// position back whenever the two disagree (ws.md 5.4).
+// Package online plays online xiangqi and jieqi games (client doc §6,
+// 联机对局; api/ws.md §5, §6, §8). The server decides: the module shows the
+// user's move at once, judged by the rule package, while it is sent, and
+// takes the server's position back whenever the two disagree (ws.md 5.4).
+//
+// A jieqi game runs on the rule package's visible game, which holds the
+// masked position only. A move there is judged at once but shown when the
+// server's reply brings what it turned over and took; when the game ends,
+// the deal the server publishes is checked against the game (api.md 2.2).
 //
 // An Online is not safe for concurrent use: every method and callback runs
 // on the core's queue.
@@ -19,9 +24,23 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/conn"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-core/rules"
+	"github.com/nova-digital-tech/xiaoju-core/rules/jieqi"
 )
 
-const gameXiangqi = "xiangqi"
+// Kinds of game (ws.md 5.1), in Snapshot.Game.
+const (
+	GameXiangqi = "xiangqi"
+	GameJieqi   = "jieqi"
+)
+
+// Check is the result of a jieqi game's end-of-game check.
+type Check int
+
+const (
+	CheckNone   Check = iota // not jieqi, or the game is not over
+	CheckPassed              // the published deal gives the commitment and every piece shown
+	CheckFailed
+)
 
 // Kinds of game request (ws.md 6.1), for Ask.
 const (
@@ -45,6 +64,8 @@ type Deps struct {
 	// Gone is called when the game being played no longer exists on the
 	// server after a reconnect.
 	Gone func()
+	// CheckFailed is called once when a jieqi game's end-of-game check fails.
+	CheckFailed func(gameID string)
 }
 
 // Player is a player's public information. Level is 0 for a guest or an
@@ -96,12 +117,13 @@ type Result struct {
 type Snapshot struct {
 	Active   bool // a game is open; the zero Snapshot means none
 	GameID   string
+	Game     string // GameXiangqi or GameJieqi; jieqi has no takeback and no sandbox
 	Mode     string // rated, free or friend
 	RoomCode string // of a friend game
 	You      rules.Color
 	Players  [2]Player
 	Control  protocol.Control
-	StartFEN string
+	StartFEN string       // of a jieqi game: masked
 	Moves    []rules.Move // from StartFEN, the move being sent included
 	Board    board.Snapshot
 	Clock    Clock
@@ -116,6 +138,7 @@ type Snapshot struct {
 	Pending   Ask
 	Over      bool // Result is set
 	Result    Result
+	Check     Check // of a finished jieqi game
 }
 
 // Clone returns a copy that shares nothing with s.
@@ -128,14 +151,23 @@ func (s Snapshot) Clone() Snapshot {
 // game is the game being shown.
 type game struct {
 	info  protocol.Game // as first received, without its steps
-	start string        // the position g started from
-	g     *rules.Game
-	b     *board.Board
+	start string        // the position p started from
+	// p is the game of the rule package: g for xiangqi, v for jieqi, the
+	// other nil.
+	p interface {
+		FEN() string
+		Status() rules.Status
+		Moves() []rules.Move
+	}
+	g *rules.Game
+	v *jieqi.VisibleGame
+	b *board.Board
 	// base is the number of moves before start: 0 unless the rule package
-	// could not follow the server's moves and g starts from its position.
+	// could not follow the server's moves and p starts from its position.
 	base  int
-	moves []rules.Move // confirmed by the server, from start
-	// sent: g holds one more move than moves, waiting for the server's reply.
+	moves []rules.Move // of xiangqi: confirmed by the server, from start
+	// sent: a move waits for the server's reply. In xiangqi g holds it
+	// already, one more move than moves; v holds confirmed moves only.
 	sent    bool
 	syncing bool // a sync or get-game is under way; moves wait for its reply
 	ended   bool // the end of the game was reported as a board event
@@ -147,6 +179,9 @@ type game struct {
 	pending *protocol.PendingAsk
 	status  protocol.Status // the server's; the rule package's may be ahead
 	rating  *protocol.Rating
+
+	commit string // of jieqi: the deal's commitment as first received
+	check  Check
 }
 
 // Online is the online game module.
@@ -237,59 +272,174 @@ func (x *Online) Handle(data []byte) {
 // adopt shows the server's whole game: a new game, or the game after a
 // reconnect or a failed sync.
 func (x *Online) adopt(pg protocol.Game) {
-	if pg.Game != gameXiangqi {
-		return
-	}
 	st := &game{info: pg, start: pg.StartFen, clock: pg.Clock,
 		online: [2]bool{pg.Online.Red, pg.Online.Black},
 		left:   pg.Requests.Left, pending: pg.Requests.Pending, status: pg.Status}
 	st.info.Steps = nil
-	g, err := rules.NewGame(st.start, options)
-	for _, s := range pg.Steps {
-		var m rules.Move
-		if err == nil {
-			m, err = rules.ParseMove(s.Move)
-		}
-		if err == nil {
-			err = g.Play(m)
-		}
-		st.moves = append(st.moves, m)
-	}
-	if err != nil || g.FEN() != pg.Fen {
-		// The rule package does not follow the server, and the server
-		// decides (ws.md 2.1): go on from its position, without the moves.
-		st.start, st.base, st.moves = pg.Fen, pg.Seq, nil
-		if g, err = rules.NewGame(st.start, options); err != nil {
-			return
-		}
-	}
 	you := side(pg.You)
-	st.g = g
-	st.b = board.NewXiangqi(st.start, g, you == rules.Red, you == rules.Black)
+	switch pg.Game {
+	case GameXiangqi:
+		g, err := rules.NewGame(st.start, options)
+		for _, s := range pg.Steps {
+			var m rules.Move
+			if err == nil {
+				m, err = rules.ParseMove(s.Move)
+			}
+			if err == nil {
+				err = g.Play(m)
+			}
+			st.moves = append(st.moves, m)
+		}
+		if err != nil || g.FEN() != pg.Fen {
+			// The rule package does not follow the server, and the server
+			// decides (ws.md 2.1): go on from its position, without the moves.
+			st.start, st.base, st.moves = pg.Fen, pg.Seq, nil
+			if g, err = rules.NewGame(st.start, options); err != nil {
+				return
+			}
+		}
+		st.g, st.p = g, g
+		st.b = board.NewXiangqi(st.start, g, you == rules.Red, you == rules.Black)
+	case GameJieqi:
+		v, err := jieqi.NewVisibleGame(st.start, jieqi.Viewer(you))
+		if err == nil {
+			st.v = v
+			err = st.apply(pg.Steps)
+		}
+		if err != nil || v.FEN() != pg.Fen {
+			// As above. The end-of-game check then fails: the game from
+			// the deal on is not known here.
+			st.start, st.base = pg.Fen, pg.Seq
+			if v, err = jieqi.NewVisibleGame(st.start, jieqi.Viewer(you)); err != nil {
+				return
+			}
+		}
+		st.v, st.p = v, v
+		st.b = board.NewJieqi(v, you == rules.Red, you == rules.Black)
+		if pg.Deal != nil {
+			st.commit = pg.Deal.Commitment
+		}
+	default:
+		return
+	}
 	old := x.cur
 	same := old != nil && old.info.GameID == pg.GameID
 	flip := you == rules.Black // the user's side at the bottom
 	if same {
 		flip = old.b.Snapshot().Flipped
 		st.rating = old.rating
+		// The commitment counts as published at the start, and a check
+		// already made is not made again.
+		st.commit, st.check = old.commit, old.check
 	}
 	if flip {
 		st.b.Flip()
 	}
-	st.ended = pg.Status.Over || g.Status().Over
+	st.ended = pg.Status.Over || st.p.Status().Over
 	x.cur = st
+	if pg.Status.Over {
+		x.verify(st, pg.Deal)
+	}
 	x.publish()
 	if !same {
 		x.d.Opened(pg.GameID)
 	}
 }
 
-func (st *game) seq() int { return st.base + len(st.moves) }
+// seq is the number of moves the server confirmed.
+func (st *game) seq() int {
+	if st.v != nil {
+		return st.base + st.v.Plies()
+	}
+	return st.base + len(st.moves)
+}
+
+// apply plays the server's next steps on the visible game of jieqi, each
+// with the piece it turned over and the piece it took as the server gave
+// them to this side.
+func (st *game) apply(steps []protocol.Step) error {
+	for _, s := range steps {
+		m, err := rules.ParseMove(s.Move)
+		if err != nil {
+			return err
+		}
+		var revealed rules.Kind
+		if s.Revealed != nil {
+			pc, err := piece(*s.Revealed)
+			if err != nil {
+				return err
+			}
+			revealed = pc.Kind
+		}
+		var taken jieqi.Capture
+		if c := s.Captured; c != nil {
+			switch *c {
+			case "X": // a dark piece the other side took, never told what it was
+				taken = jieqi.Capture{Piece: rules.Piece{Color: rules.Red}, Dark: true}
+			case "x":
+				taken = jieqi.Capture{Piece: rules.Piece{Color: rules.Black}, Dark: true}
+			default:
+				if taken.Piece, err = piece(*c); err != nil {
+					return err
+				}
+				taken.Dark = st.v.IsDark(m.To)
+			}
+		}
+		if err := st.v.Play(m, revealed, taken); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func piece(letter string) (rules.Piece, error) {
+	if len(letter) != 1 {
+		return rules.Piece{}, fmt.Errorf("online: piece %q", letter)
+	}
+	return rules.ParsePiece(letter[0])
+}
+
+// follow plays the server's next steps on the confirmed position.
+func (st *game) follow(steps []protocol.Step) error {
+	if st.v != nil {
+		return st.apply(steps)
+	}
+	moves := slices.Clone(st.moves)
+	for _, s := range steps {
+		m, err := rules.ParseMove(s.Move)
+		if err != nil {
+			return err
+		}
+		moves = append(moves, m)
+	}
+	// The user's own move is on the board already; then nothing changes.
+	if err := st.replay(moves); err != nil {
+		return err
+	}
+	st.moves = moves
+	return nil
+}
+
+// verify is the end-of-game check of a jieqi game (api.md 2.2): the deal
+// and the salt the server publishes must give the commitment of the start
+// and every piece turned over and taken during the game.
+// shortcut: the commitment is kept in memory, so after a restart the one of the first game message counts; store it per game if that trust is ever too much.
+func (x *Online) verify(st *game, d *protocol.Deal) {
+	if st.v == nil || st.check != CheckNone {
+		return
+	}
+	st.check = CheckPassed
+	if d == nil || d.Start == nil || d.Salt == nil || d.Commitment != st.commit ||
+		st.v.Verify(*d.Start, *d.Salt, st.commit) != nil {
+		st.check = CheckFailed
+		x.d.CheckFailed(st.info.GameID)
+	}
+}
 
 // state is the status the check value is made of: the server's once it said
 // the game is over, else the rule package's.
 func (st *game) state() protocol.Status {
-	rs := st.g.Status()
+	rs := st.p.Status()
 	if st.status.Over || !rs.Over {
 		return st.status
 	}
@@ -305,12 +455,16 @@ func (st *game) state() protocol.Status {
 
 // agrees reports whether the confirmed position is the server's.
 func (st *game) agrees(seq int, fen, digest string) bool {
-	return seq == st.seq() && fen == st.g.FEN() &&
+	return seq == st.seq() && fen == st.p.FEN() &&
 		digest == Digest(st.info.GameID, seq, fen, st.state())
 }
 
-// replay brings g to moves, taking back and playing only what differs.
+// replay brings g to moves, taking back and playing only what differs. The
+// visible game of jieqi holds confirmed moves only: nothing to do.
 func (st *game) replay(moves []rules.Move) error {
+	if st.g == nil {
+		return nil
+	}
 	cur := st.g.Moves()
 	n := 0
 	for n < len(cur) && n < len(moves) && cur[n] == moves[n] {
@@ -357,7 +511,8 @@ func (x *Online) Tap(s rules.Square) {
 		return
 	}
 	m, ok := st.b.Tap(s)
-	if !ok || st.g.Play(m) != nil {
+	// A jieqi move waits for what the server says it turns over and takes.
+	if !ok || st.g != nil && st.g.Play(m) != nil {
 		x.publish()
 		return
 	}
@@ -387,8 +542,13 @@ func (x *Online) Flip() {
 	}
 }
 
-// Ask asks the opponent for a draw or to take a move back.
+// Ask asks the opponent for a draw or to take a move back. Jieqi has no
+// takeback (ws.md 6.1): the request is refused here.
 func (x *Online) Ask(kind string) {
+	if st := x.cur; st != nil && st.v != nil && !st.status.Over && kind == AskTakeback {
+		x.d.Toast("takeback-disabled")
+		return
+	}
 	x.send(&protocol.Ask{Head: protocol.Head{Type: protocol.TypeAsk}, Kind: kind})
 }
 
@@ -462,18 +622,11 @@ func (x *Online) onMove(st *game, m protocol.Move) {
 	if st.syncing || m.Seq <= st.seq() {
 		return // the sync's reply covers it, or it is already here
 	}
-	mv, err := rules.ParseMove(m.Step.Move)
-	if err != nil || m.Seq != st.seq()+1 {
+	if m.Seq != st.seq()+1 || st.follow([]protocol.Step{m.Step}) != nil {
 		x.resync(st)
 		return
 	}
-	// The user's own move is on the board already; then nothing changes.
-	moves := append(slices.Clone(st.moves), mv)
-	if st.replay(moves) != nil {
-		x.resync(st)
-		return
-	}
-	st.moves, st.clock = moves, m.Clock
+	st.clock = m.Clock
 	ev := st.update()
 	if !st.agrees(m.Seq, m.Fen, m.Digest) {
 		x.resync(st)
@@ -506,9 +659,10 @@ func (x *Online) onEnd(st *game, m protocol.GameEnd) {
 	if !st.ended {
 		st.ended, ev = true, []board.Event{board.EventEnd}
 	}
-	if !st.syncing && !st.sent && !st.agrees(m.Seq, st.g.FEN(), m.Digest) {
+	if !st.syncing && !st.sent && !st.agrees(m.Seq, st.p.FEN(), m.Digest) {
 		x.resync(st)
 	}
+	x.verify(st, m.Deal)
 	x.show(ev)
 }
 
@@ -536,20 +690,11 @@ func (x *Online) resync(st *game) {
 			x.synced(st)
 			return
 		}
-		moves := slices.Clone(st.moves)
-		for _, s := range m.Steps {
-			mv, err := rules.ParseMove(s.Move)
-			if err != nil {
-				x.getGame(st)
-				return
-			}
-			moves = append(moves, mv)
-		}
-		if m.FromSeq != from || st.replay(moves) != nil {
+		if m.FromSeq != from || st.follow(m.Steps) != nil {
 			x.getGame(st)
 			return
 		}
-		st.moves, st.clock = moves, m.Clock
+		st.clock = m.Clock
 		ev := st.update()
 		if !st.agrees(m.Seq, m.Fen, m.Digest) {
 			x.getGame(st)
@@ -611,13 +756,14 @@ func (x *Online) publish() {
 	s := Snapshot{
 		Active:    true,
 		GameID:    in.GameID,
+		Game:      in.Game,
 		Mode:      in.Mode,
 		RoomCode:  str(in.RoomCode),
 		You:       side(in.You),
 		Players:   [2]Player{player(in.Players.Red), player(in.Players.Black)},
 		Control:   in.Control,
 		StartFEN:  st.start,
-		Moves:     st.g.Moves(),
+		Moves:     st.p.Moves(),
 		Board:     st.b.Snapshot(),
 		Sending:   st.sent,
 		Online:    st.online,
@@ -638,7 +784,7 @@ func (x *Online) publish() {
 		s.Asking, s.Pending = true, Ask{Kind: p.Kind, From: side(p.From), ExpiresAt: x.d.Local(p.ExpiresAt)}
 	}
 	if st.status.Over {
-		s.Over = true
+		s.Over, s.Check = true, st.check
 		s.Result = Result{Drawn: st.status.Winner == nil, Winner: side(str(st.status.Winner)), Reason: str(st.status.Reason)}
 		if r := st.rating; r != nil {
 			s.Result.Rated = true
