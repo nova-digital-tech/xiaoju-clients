@@ -55,9 +55,10 @@ func (c *Core) newOnline() *online.Online {
 				c.notify(BoardEvent{e})
 			}
 		},
-		Toast:  func(code string) { c.notify(Toast{code}) },
-		Opened: func(id string) { c.notify(Navigate{To: PageGame, Arg: id}) },
-		Gone:   func() { c.notify(Navigate{To: PageHome}) },
+		Toast:       func(code string) { c.notify(Toast{code}) },
+		Opened:      func(id string) { c.notify(Navigate{To: PageGame, Arg: id}) },
+		Gone:        func() { c.notify(Navigate{To: PageHome}) },
+		CheckFailed: func(id string) { c.notify(DealCheckFailed{id}) },
 	})
 }
 

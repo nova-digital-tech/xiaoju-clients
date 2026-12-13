@@ -2,8 +2,8 @@ package core
 
 import "github.com/nova-digital-tech/xiaoju-clients/core/board"
 
-// Notification is a one-off event the UI reacts to once: Navigate, Toast or
-// BoardEvent. Unlike snapshots, notifications are not replayed.
+// Notification is a one-off event the UI reacts to once: Navigate, Toast,
+// BoardEvent or DealCheckFailed. Unlike snapshots, notifications are not replayed.
 type Notification interface{ notification() }
 
 // Navigate asks the UI to go to a page the core decided on (a match found,
@@ -20,9 +20,15 @@ type Toast struct{ Code string }
 // BoardEvent tells the UI something happened on the board, for sound and animation.
 type BoardEvent struct{ Kind BoardEventKind }
 
-func (Navigate) notification()   {}
-func (Toast) notification()      {}
-func (BoardEvent) notification() {}
+// DealCheckFailed tells the UI that the end-of-game check of a jieqi game
+// failed: the deal the server published is not the one the game was played
+// from (api.md 2.2).
+type DealCheckFailed struct{ GameID string }
+
+func (Navigate) notification()        {}
+func (Toast) notification()           {}
+func (BoardEvent) notification()      {}
+func (DealCheckFailed) notification() {}
 
 // Page is one of the routed pages (client doc §7).
 type Page int
