@@ -1,8 +1,8 @@
-// Package local holds the local game module (client doc §6): games against
-// the engine and simulated games, the editor for setting up a position, the
-// sandbox and replay. None of it needs the server. Its types are not safe for
-// concurrent use; the core calls them from its queue.
 package local
+
+// The editor, the sandbox and replay (client doc §6, 对局的种类). Like the
+// rest of the package, their types are not safe for concurrent use; the core
+// calls them from its queue.
 
 import (
 	"errors"
@@ -43,21 +43,28 @@ func (e *SetupError) Error() string { return "local: invalid setup: " + string(e
 
 // EditorSnapshot is the editor's data for the UI.
 type EditorSnapshot struct {
+	Active    bool // the editor is open; the zero EditorSnapshot means none
 	Squares   [rules.Squares]rules.Piece
 	Side      rules.Color // the side to move first
 	Remaining [2][8]int   // by colour and kind: how many more can be placed
 	Flipped   bool        // Black is at the bottom
 	Error     *SetupError // the last failed Start, until the next change
+	Start     string      // the position the last Start validated, until the next change
 }
 
 // Clone returns a copy that shares nothing with s.
 func (s EditorSnapshot) Clone() EditorSnapshot {
-	if s.Error != nil {
-		e := *s.Error
-		e.Squares = slices.Clone(e.Squares)
-		s.Error = &e
-	}
+	s.Error = s.Error.clone()
 	return s
+}
+
+func (e *SetupError) clone() *SetupError {
+	if e == nil {
+		return nil
+	}
+	c := *e
+	c.Squares = slices.Clone(e.Squares)
+	return &c
 }
 
 // Editor sets up a position freely (product doc §8.1). The two kings are
@@ -67,7 +74,11 @@ type Editor struct {
 	side    rules.Color
 	flipped bool
 	err     *SetupError
+	start   string
 }
+
+// changed forgets the result of the last Start.
+func (e *Editor) changed() { e.err, e.start = nil, "" }
 
 // NewEditor returns an editor with only the two kings, on their usual
 // squares, Red to move.
@@ -108,7 +119,8 @@ func (e *Editor) Place(p rules.Piece, s rules.Square) bool {
 	if !s.Valid() || e.board[s] != (rules.Piece{}) || p.Kind == rules.NoKind || int(p.Kind) >= len(setCount) || p.Color > rules.Black || e.remaining(p) == 0 {
 		return false
 	}
-	e.board[s], e.err = p, nil
+	e.board[s] = p
+	e.changed()
 	return true
 }
 
@@ -118,7 +130,8 @@ func (e *Editor) Move(from, to rules.Square) bool {
 	if !from.Valid() || !to.Valid() || from == to || e.board[from] == (rules.Piece{}) || e.board[to] != (rules.Piece{}) {
 		return false
 	}
-	e.board[to], e.board[from], e.err = e.board[from], rules.Piece{}, nil
+	e.board[to], e.board[from] = e.board[from], rules.Piece{}
+	e.changed()
 	return true
 }
 
@@ -128,21 +141,24 @@ func (e *Editor) Remove(s rules.Square) bool {
 	if !s.Valid() || e.board[s].Kind == rules.NoKind || e.board[s].Kind == rules.King {
 		return false
 	}
-	e.board[s], e.err = rules.Piece{}, nil
+	e.board[s] = rules.Piece{}
+	e.changed()
 	return true
 }
 
 // SetSide chooses the side that moves first.
 func (e *Editor) SetSide(c rules.Color) {
 	if c <= rules.Black {
-		e.side, e.err = c, nil
+		e.side = c
+		e.changed()
 	}
 }
 
 // Standard replaces the position with the standard start, Red to move.
 func (e *Editor) Standard() {
 	s, _ := EditorFrom(rules.StartFEN)
-	e.board, e.side, e.err = s.board, s.side, nil
+	e.board, e.side = s.board, s.side
+	e.changed()
 }
 
 // Clear removes every piece but the kings, which stay where they are.
@@ -152,26 +168,27 @@ func (e *Editor) Clear() {
 			e.board[s] = rules.Piece{}
 		}
 	}
-	e.err = nil
+	e.changed()
 }
 
 // Flip turns the board round for the viewer.
 func (e *Editor) Flip() { e.flipped = !e.flipped }
 
 // Start validates the position with rules.ValidateSetup. It returns the
-// position to start the game from, or a *SetupError that the snapshot also
-// shows until the next change.
+// position to start the game from, or a *SetupError; the snapshot shows
+// either until the next change. The error is the caller's own copy.
 func (e *Editor) Start() (fen string, err error) {
-	fen = writeFEN(e.board, e.side)
+	e.changed()
 	if e.err = setupError(e.board, e.side); e.err != nil {
-		return "", e.err
+		return "", e.err.clone()
 	}
-	return fen, nil
+	e.start = writeFEN(e.board, e.side)
+	return e.start, nil
 }
 
 // Snapshot returns the editor's data for the UI.
 func (e *Editor) Snapshot() EditorSnapshot {
-	s := EditorSnapshot{Squares: e.board, Side: e.side, Flipped: e.flipped, Error: e.err}
+	s := EditorSnapshot{Active: true, Squares: e.board, Start: e.start, Side: e.side, Flipped: e.flipped, Error: e.err}
 	for c := rules.Red; c <= rules.Black; c++ {
 		for k := rules.King; k <= rules.Pawn; k++ {
 			s.Remaining[c][k] = e.remaining(rules.Piece{Kind: k, Color: c})

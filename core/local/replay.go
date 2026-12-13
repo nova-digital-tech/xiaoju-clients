@@ -9,9 +9,10 @@ import (
 
 // ReplaySnapshot is replay's data for the UI.
 type ReplaySnapshot struct {
-	Board board.Snapshot
-	Ply   int // moves played up to the position shown, 0 at the start
-	Total int // moves in the game
+	Active bool // a replay is open; the zero ReplaySnapshot means none
+	Board  board.Snapshot
+	Ply    int // moves played up to the position shown, 0 at the start
+	Total  int // moves in the game
 }
 
 // Clone returns a copy that shares nothing with s.
@@ -79,5 +80,5 @@ func (r *Replay) Editor() (*Editor, error) { return EditorFrom(r.g.FEN()) }
 
 // Snapshot returns replay's data for the UI.
 func (r *Replay) Snapshot() ReplaySnapshot {
-	return ReplaySnapshot{Board: r.b.Snapshot(), Ply: r.g.Plies(), Total: len(r.moves)}
+	return ReplaySnapshot{Active: true, Board: r.b.Snapshot(), Ply: r.g.Plies(), Total: len(r.moves)}
 }

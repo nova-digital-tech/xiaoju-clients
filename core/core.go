@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/conn"
+	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 	"github.com/nova-digital-tech/xiaoju-clients/platform"
 )
@@ -47,6 +48,11 @@ type Core struct {
 
 	settings *settings.Settings
 	conn     *conn.Conn
+
+	// The editor, the sandbox and replay; nil when closed.
+	editor  *local.Editor
+	sandbox *local.Sandbox
+	replay  *local.Replay
 }
 
 // New creates a core and starts its queue.

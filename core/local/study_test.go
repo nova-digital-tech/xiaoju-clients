@@ -5,13 +5,14 @@ import (
 	"math/rand/v2"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 )
 
-func sq(t *testing.T, text string) rules.Square {
+func sqT(t *testing.T, text string) rules.Square {
 	t.Helper()
 	s, err := rules.ParseSquare(text)
 	if err != nil {
@@ -20,7 +21,7 @@ func sq(t *testing.T, text string) rules.Square {
 	return s
 }
 
-func mv(t *testing.T, text string) rules.Move {
+func mvT(t *testing.T, text string) rules.Move {
 	t.Helper()
 	m, err := rules.ParseMove(text)
 	if err != nil {
@@ -42,31 +43,31 @@ var (
 func TestEditorEdits(t *testing.T) {
 	e := NewEditor()
 	s := e.Snapshot()
-	if s.Squares[sq(t, "e0")] != rK || s.Squares[sq(t, "e9")] != bK || s.Side != rules.Red {
+	if s.Squares[sqT(t, "e0")] != rK || s.Squares[sqT(t, "e9")] != bK || s.Side != rules.Red {
 		t.Fatalf("new editor: %v", s)
 	}
 	if s.Remaining[rules.Red][rules.Rook] != 2 || s.Remaining[rules.Red][rules.King] != 0 || s.Remaining[rules.Black][rules.Pawn] != 5 {
 		t.Fatalf("remaining: %v", s.Remaining)
 	}
-	if !e.Place(rR, sq(t, "a0")) || !e.Place(rR, sq(t, "a1")) {
+	if !e.Place(rR, sqT(t, "a0")) || !e.Place(rR, sqT(t, "a1")) {
 		t.Fatal("place two rooks")
 	}
-	if e.Place(rR, sq(t, "a2")) {
+	if e.Place(rR, sqT(t, "a2")) {
 		t.Fatal("placed a third rook")
 	}
-	if e.Place(rA, sq(t, "a0")) || e.Place(rK, sq(t, "d0")) || e.Place(rA, -1) {
+	if e.Place(rA, sqT(t, "a0")) || e.Place(rK, sqT(t, "d0")) || e.Place(rA, -1) {
 		t.Fatal("placed on a taken square, a second king, or off the board")
 	}
 	if got := e.Snapshot().Remaining[rules.Red][rules.Rook]; got != 0 {
 		t.Fatalf("rooks left %d", got)
 	}
-	if !e.Move(sq(t, "a1"), sq(t, "b5")) || e.Move(sq(t, "a1"), sq(t, "b6")) || e.Move(sq(t, "a0"), sq(t, "b5")) {
+	if !e.Move(sqT(t, "a1"), sqT(t, "b5")) || e.Move(sqT(t, "a1"), sqT(t, "b6")) || e.Move(sqT(t, "a0"), sqT(t, "b5")) {
 		t.Fatal("move")
 	}
-	if !e.Move(sq(t, "e0"), sq(t, "d0")) {
+	if !e.Move(sqT(t, "e0"), sqT(t, "d0")) {
 		t.Fatal("kings can move")
 	}
-	if e.Remove(sq(t, "d0")) || e.Remove(sq(t, "c3")) || !e.Remove(sq(t, "b5")) {
+	if e.Remove(sqT(t, "d0")) || e.Remove(sqT(t, "c3")) || !e.Remove(sqT(t, "b5")) {
 		t.Fatal("remove")
 	}
 	e.SetSide(rules.Black)
@@ -78,9 +79,9 @@ func TestEditorEdits(t *testing.T) {
 	for i, p := range s.Squares {
 		want := rules.Piece{}
 		switch rules.Square(i) {
-		case sq(t, "d0"):
+		case sqT(t, "d0"):
 			want = rK
-		case sq(t, "e9"):
+		case sqT(t, "e9"):
 			want = bK
 		}
 		if p != want {
@@ -140,7 +141,7 @@ func TestSetupErrors(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			var b [rules.Squares]rules.Piece
 			for _, p := range c.pieces {
-				b[sq(t, p.at)] = p.p
+				b[sqT(t, p.at)] = p.p
 			}
 			e := &Editor{board: b, side: c.side}
 			_, err := e.Start()
@@ -150,7 +151,7 @@ func TestSetupErrors(t *testing.T) {
 			}
 			var want []rules.Square
 			for _, m := range c.marked {
-				want = append(want, sq(t, m))
+				want = append(want, sqT(t, m))
 			}
 			slices.Sort(want)
 			if !slices.Equal(se.Squares, want) {
@@ -161,8 +162,9 @@ func TestSetupErrors(t *testing.T) {
 				t.Fatalf("snapshot error %v", s.Error)
 			}
 			s.Error.Squares[0] = 0
-			if e.Snapshot().Error.Squares[0] != want[0] {
-				t.Fatal("snapshot shares the error's squares")
+			se.Squares[0], se.Code = 0, "changed"
+			if got := e.Snapshot().Error; got.Code != c.code || got.Squares[0] != want[0] {
+				t.Fatal("the snapshot shares the error's code or squares")
 			}
 			e.SetSide(rules.Black)
 			if e.Snapshot().Error != nil {
@@ -178,7 +180,7 @@ func TestSandboxLeavesSourceAlone(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, m := range []string{"h2e2", "h9g7"} {
-		if err := src.Play(mv(t, m)); err != nil {
+		if err := src.Play(mvT(t, m)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -193,7 +195,7 @@ func TestSandboxLeavesSourceAlone(t *testing.T) {
 		t.Fatalf("start %+v", start)
 	}
 	tap := func(m string) []board.Event {
-		mm := mv(t, m)
+		mm := mvT(t, m)
 		sb.Tap(mm.From)
 		return sb.Tap(mm.To)
 	}
@@ -249,7 +251,7 @@ func played(t *testing.T, moves []rules.Move, n int) board.Snapshot {
 func TestReplayJumps(t *testing.T) {
 	var moves []rules.Move
 	for _, m := range []string{"h2e2", "h9g7", "e2e6", "g7e6", "b0c2", "b9c7", "a0a1", "i9i8", "a1d1", "i8d8"} {
-		moves = append(moves, mv(t, m))
+		moves = append(moves, mvT(t, m))
 	}
 	r, err := NewReplay(rules.StartFEN, moves)
 	if err != nil {
@@ -313,7 +315,61 @@ func TestReplayJumps(t *testing.T) {
 		t.Fatal("editor side")
 	}
 
-	if _, err := NewReplay(rules.StartFEN, []rules.Move{mv(t, "a0a5")}); !errors.Is(err, rules.ErrIllegalMove) {
+	if _, err := NewReplay(rules.StartFEN, []rules.Move{mvT(t, "a0a5")}); !errors.Is(err, rules.ErrIllegalMove) {
 		t.Fatalf("illegal record: %v", err)
+	}
+}
+
+// TestSandboxFreshCounters opens a sandbox where the source game has just
+// been drawn by the no-capture limit: trials can be played all the same.
+func TestSandboxFreshCounters(t *testing.T) {
+	start := strings.Replace(rules.StartFEN, " 0 1", " 119 1", 1)
+	r, err := NewReplay(start, []rules.Move{mvT(t, "b0c2")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Last()
+	src := r.Snapshot()
+	if src.Board.Status.Reason != rules.ReasonNoCaptureLimit {
+		t.Fatalf("source status %+v", src.Board.Status)
+	}
+	sb, err := r.Sandbox()
+	if err != nil {
+		t.Fatal(err)
+	}
+	opened := sb.Snapshot()
+	if opened.Board.Status.Over || !opened.Board.CanMove || opened.Board.Squares != src.Board.Squares || opened.Board.Turn != rules.Black {
+		t.Fatalf("sandbox %+v", opened.Board)
+	}
+	m := mvT(t, "b9c7")
+	sb.Tap(m.From)
+	if ev := sb.Tap(m.To); len(ev) == 0 {
+		t.Fatal("trial move not played")
+	}
+	if err := sb.Reset(); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(sb.Snapshot(), opened) {
+		t.Fatal("reset is not the opening position")
+	}
+	if !reflect.DeepEqual(r.Snapshot(), src) {
+		t.Fatal("the sandbox changed the replay")
+	}
+}
+
+func TestEditorStartKeepsPosition(t *testing.T) {
+	e := NewEditor()
+	e.Move(sqT(t, "e0"), sqT(t, "d0"))
+	fen, err := e.Start()
+	if err != nil || e.Snapshot().Start != fen {
+		t.Fatalf("start %q %v, snapshot %q", fen, err, e.Snapshot().Start)
+	}
+	e.Flip()
+	if e.Snapshot().Start != fen {
+		t.Fatal("flipping is not a change of the position")
+	}
+	e.SetSide(rules.Black)
+	if e.Snapshot().Start != "" {
+		t.Fatal("a change keeps the old start")
 	}
 }

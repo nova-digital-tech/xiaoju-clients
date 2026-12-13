@@ -7,6 +7,7 @@ import (
 
 // SandboxSnapshot is the sandbox's data for the UI.
 type SandboxSnapshot struct {
+	Active  bool // a sandbox is open; the zero SandboxSnapshot means none
 	Board   board.Snapshot
 	CanUndo bool // a trial move can be taken back
 }
@@ -18,9 +19,10 @@ func (s SandboxSnapshot) Clone() SandboxSnapshot {
 }
 
 // Sandbox tries moves on a copy of a xiangqi position (client doc §6,
-// 对局的种类). It holds only its own game, made from the position's FEN, so
-// nothing done in it reaches the game it was opened from. Closing it is
-// dropping it.
+// 对局的种类). It holds only its own game, made from the position's pieces
+// and side to move, so nothing done in it reaches the game it was opened
+// from. The game's counters start afresh: a trial does not inherit the
+// source's draw by move count. Closing it is dropping it.
 type Sandbox struct {
 	fen string
 	g   *rules.Game
@@ -28,9 +30,17 @@ type Sandbox struct {
 }
 
 // NewSandbox opens a sandbox on the position fen. It returns the error of
-// rules.NewGame.
+// rules.ParseFEN.
 func NewSandbox(fen string) (*Sandbox, error) {
-	s := &Sandbox{fen: fen}
+	p, err := rules.ParseFEN(fen)
+	if err != nil {
+		return nil, err
+	}
+	var b [rules.Squares]rules.Piece
+	for i := range b {
+		b[i] = p.PieceAt(rules.Square(i))
+	}
+	s := &Sandbox{fen: writeFEN(b, p.SideToMove())}
 	if err := s.Reset(); err != nil {
 		return nil, err
 	}
@@ -76,5 +86,5 @@ func (s *Sandbox) Flip() { s.b.Flip() }
 
 // Snapshot returns the sandbox's data for the UI.
 func (s *Sandbox) Snapshot() SandboxSnapshot {
-	return SandboxSnapshot{Board: s.b.Snapshot(), CanUndo: s.g.Plies() > 0}
+	return SandboxSnapshot{Active: true, Board: s.b.Snapshot(), CanUndo: s.g.Plies() > 0}
 }
