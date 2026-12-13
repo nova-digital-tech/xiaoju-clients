@@ -6,9 +6,12 @@ import "slices"
 
 // Status codes the client acts on (codes.md §1).
 const (
-	CodeUnauthorized = "unauthorized"
-	CodeUnavailable  = "unavailable"
-	CodeLoginFailed  = "login-failed"
+	CodeUnauthorized  = "unauthorized"
+	CodeUnavailable   = "unavailable"
+	CodeLoginFailed   = "login-failed"
+	CodeAlreadyInGame = "already-in-game"
+	CodeNotQueued     = "not-queued"
+	CodeRoomNotFound  = "room-not-found"
 )
 
 // Log-in methods that can be bound (codes.md §5).
@@ -118,4 +121,32 @@ func clonePtr[T any](p *T) *T {
 	}
 	v := *p
 	return &v
+}
+
+// Mode information (openapi.yaml; API doc §3.4).
+
+// PlacementTotal is the number of rated games that place a player (the
+// Rating schema of openapi.yaml).
+const PlacementTotal = 5
+
+// Modes is the reply of GET /v1/modes.
+type Modes struct {
+	Modes  []ModeRule    `json:"modes"`
+	Friend FriendOptions `json:"friend"`
+}
+
+// ModeRule is the rules of one matched mode: a game and rated or free.
+type ModeRule struct {
+	Game        string `json:"game"`
+	Mode        string `json:"mode"`
+	BaseMs      int64  `json:"baseMs"`
+	MoveLimitMs int64  `json:"moveLimitMs"`
+	Takeback    bool   `json:"takeback"`
+}
+
+// FriendOptions is what a friend room may choose from; a move limit of 0
+// means none.
+type FriendOptions struct {
+	BaseMs      []int64 `json:"baseMs"`
+	MoveLimitMs []int64 `json:"moveLimitMs"`
 }
