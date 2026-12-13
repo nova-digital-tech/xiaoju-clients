@@ -100,6 +100,7 @@ type Conn struct {
 	retry    platform.Timer
 	attempts int
 	offset   time.Duration
+	shut     bool // set by Shutdown; Start does nothing afterwards
 }
 
 func New(cfg Config) *Conn { return &Conn{cfg: cfg, pending: map[string]*pending{}} }
@@ -110,9 +111,9 @@ func (c *Conn) State() State { return c.state }
 // at each pong.
 func (c *Conn) ServerNow() time.Time { return c.cfg.Clock.Now().Add(c.offset) }
 
-// Start connects, unless already connected or connecting.
+// Start connects, unless already connected or connecting, or shut down.
 func (c *Conn) Start() {
-	if c.state == Idle || c.state == Stopped {
+	if !c.shut && (c.state == Idle || c.state == Stopped) {
 		c.attempts = 0
 		c.open()
 	}
@@ -121,8 +122,14 @@ func (c *Conn) Start() {
 // Close disconnects and stays disconnected until Start; pending requests
 // fail with ErrDisconnected.
 func (c *Conn) Close() {
-	c.abandon()
-	c.state = Idle
+	c.abandon(Idle)
+}
+
+// Shutdown closes for good: Start does nothing afterwards, even when called
+// from a callback of a pending request. For a module the core discards.
+func (c *Conn) Shutdown() {
+	c.shut = true
+	c.Close()
 }
 
 // Request sends m once the handshake is done and calls done with its reply.
@@ -275,20 +282,19 @@ func (c *Conn) closed(code int) {
 	case protocol.CloseReplaced, protocol.CloseUnauthorized, protocol.CloseTooOld:
 		c.stop(Stop{CloseCode: code})
 	default: // 4001, 4004, a drop, a failed open
-		c.abandon()
-		c.reconnect()
+		c.drop()
 	}
 }
 
 // drop gives up on the current socket and reconnects.
 func (c *Conn) drop() {
-	c.abandon()
-	c.reconnect()
+	if c.abandon(Waiting) {
+		c.reconnect()
+	}
 }
 
 func (c *Conn) stop(s Stop) {
-	c.abandon()
-	c.state = Stopped
+	c.abandon(Stopped)
 	if f := c.cfg.Events.Stopped; f != nil {
 		f(s)
 	}
@@ -307,10 +313,14 @@ func (c *Conn) reconnect() {
 	c.retry = c.cfg.Clock.AfterFunc(d, c.open)
 }
 
-// abandon closes the current socket, ignoring its later callbacks, and fails
-// every pending request in the order sent.
-func (c *Conn) abandon() {
+// abandon closes the current socket, ignoring its later callbacks, moves to
+// next, and only then fails every pending request in the order sent, so a
+// callback that sends again gets ErrNotConnected. It reports whether no
+// callback restarted or closed the module meanwhile.
+func (c *Conn) abandon(next State) bool {
 	c.gen++
+	g := c.gen
+	c.state = next
 	if c.sock != nil {
 		s := c.sock
 		c.sock = nil
@@ -332,4 +342,5 @@ func (c *Conn) abandon() {
 		p.timer.Stop()
 		p.done(nil, ErrDisconnected)
 	}
+	return c.gen == g
 }

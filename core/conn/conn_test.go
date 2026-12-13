@@ -524,3 +524,73 @@ func TestFailedRequestWriteFailsAtOnce(t *testing.T) {
 		t.Fatalf("err = %v", got)
 	}
 }
+
+// A request whose completion on a disconnect makes another request must see
+// the connection as down: the follow-up fails with ErrNotConnected, nothing
+// panics and no request is left waiting.
+func TestRequestFromDisconnectCallback(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		cut   func(h *harness)
+		state State
+	}{
+		{"close", func(h *harness) { h.c.Close() }, Idle},
+		{"drop", func(h *harness) { h.server.Last().Drop(); h.flush() }, Waiting},
+		{"terminal close", func(h *harness) { h.server.Last().CloseWith(protocol.CloseReplaced); h.flush() }, Stopped},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newHarness(t)
+			h.startReady()
+			var first, follow error
+			h.c.Request(&protocol.Head{Type: protocol.TypeGetGame}, func(_ []byte, err error) {
+				first = err
+				h.c.Request(&protocol.Head{Type: protocol.TypeGetGame}, func(_ []byte, err error) { follow = err })
+			})
+			tc.cut(h)
+			if !errors.Is(first, ErrDisconnected) || !errors.Is(follow, ErrNotConnected) {
+				t.Fatalf("first = %v, follow-up = %v", first, follow)
+			}
+			if h.c.State() != tc.state || len(h.c.pending) != 0 {
+				t.Fatalf("state = %v, pending = %d", h.c.State(), len(h.c.pending))
+			}
+		})
+	}
+}
+
+// A callback that restarts the connection during Close keeps its new connection.
+func TestStartFromCloseCallback(t *testing.T) {
+	h := newHarness(t)
+	h.startReady()
+	h.c.Request(&protocol.Head{Type: protocol.TypeGetGame}, func([]byte, error) { h.c.Start() })
+	h.c.Close()
+	h.flush()
+	if h.c.State() != Ready || len(h.server.Conns()) != 2 {
+		t.Fatalf("state = %v, conns = %d", h.c.State(), len(h.server.Conns()))
+	}
+}
+
+// A callback that closes the connection during a drop is not overridden by a reconnect.
+func TestCloseFromDropCallback(t *testing.T) {
+	h := newHarness(t)
+	h.startReady()
+	h.c.Request(&protocol.Head{Type: protocol.TypeGetGame}, func([]byte, error) { h.c.Close() })
+	h.server.Last().Drop()
+	h.flush()
+	h.advance(RetryMax)
+	if h.c.State() != Idle || len(h.server.Conns()) != 1 {
+		t.Fatalf("state = %v, conns = %d", h.c.State(), len(h.server.Conns()))
+	}
+}
+
+// After Shutdown, a callback's Start is ignored.
+func TestStartFromShutdownCallback(t *testing.T) {
+	h := newHarness(t)
+	h.startReady()
+	h.c.Request(&protocol.Head{Type: protocol.TypeGetGame}, func([]byte, error) { h.c.Start() })
+	h.c.Shutdown()
+	h.c.Start()
+	h.advance(RetryMax)
+	if h.c.State() != Idle || len(h.server.Conns()) != 1 {
+		t.Fatalf("state = %v, conns = %d", h.c.State(), len(h.server.Conns()))
+	}
+}

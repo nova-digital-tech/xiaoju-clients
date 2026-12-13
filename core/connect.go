@@ -11,7 +11,7 @@ import (
 // the queue; the account module will, after log-in (D06).
 func (c *Core) connect(url string, token func() string) {
 	if c.conn != nil {
-		c.conn.Close()
+		c.conn.Shutdown()
 	}
 	c.conn = conn.New(conn.Config{
 		URL:    url,
