@@ -11,6 +11,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/account"
 	"github.com/nova-digital-tech/xiaoju-clients/core/conn"
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
+	"github.com/nova-digital-tech/xiaoju-clients/core/online"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 	"github.com/nova-digital-tech/xiaoju-clients/platform"
 )
@@ -53,6 +54,7 @@ type Core struct {
 	settings *settings.Settings
 	account  *account.Account
 	conn     *conn.Conn
+	online   *online.Online
 	// httpDo makes HTTP requests; tests replace it with a fake server.
 	httpDo account.Do
 
@@ -91,6 +93,7 @@ func newCore(p Platform, httpDo account.Do) *Core {
 			Token: func() string { return c.account.Token() }}).Do
 	}
 	c.account = c.newAccount()
+	c.online = c.newOnline()
 	c.post(c.account.Start)
 	go c.loop()
 	return c
@@ -146,9 +149,15 @@ func (c *Core) Sync() {
 }
 
 // SetForeground tells the core the app went to the background (false) or
-// came back to the foreground (true).
+// came back to the foreground (true). Coming back checks the connection
+// once; a reconnect brings the game in progress with it (ws.md 2.1).
 func (c *Core) SetForeground(fg bool) {
-	c.post(func() { c.foreground = fg })
+	c.post(func() {
+		if fg && !c.foreground && c.conn != nil {
+			c.conn.Check()
+		}
+		c.foreground = fg
+	})
 }
 
 // post queues f; it reports false once the core is closed.
