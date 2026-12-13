@@ -20,7 +20,7 @@ func (c *Core) connect(url string, token func() string) {
 		App:    c.p.App,
 		Token:  token,
 		Post:   c.post,
-		Events: conn.Events{Stopped: c.connStopped},
+		Events: conn.Events{Ready: c.connReady, Push: c.connPush, Stopped: c.connStopped},
 	})
 	c.conn.Start()
 }

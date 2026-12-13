@@ -141,6 +141,21 @@ func (c *Conn) Request(m Request, done Done) {
 	c.send(m, "", done)
 }
 
+// Check tests the connection now, for the app's return to the foreground,
+// where timers may not have run: a ping at once when connected, a retry at
+// once when waiting to reconnect.
+func (c *Conn) Check() {
+	switch c.state {
+	case Ready:
+		c.ping.Stop()
+		c.heartbeat()
+	case Waiting:
+		c.retry.Stop()
+		c.attempts = 0
+		c.open()
+	}
+}
+
 func (c *Conn) open() {
 	c.gen++
 	g := c.gen
