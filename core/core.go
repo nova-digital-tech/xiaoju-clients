@@ -49,10 +49,14 @@ type Core struct {
 	settings *settings.Settings
 	conn     *conn.Conn
 
-	// The editor, the sandbox and replay; nil when closed.
+	// The local game, the editor, the sandbox and replay; nil when closed.
+	local   *local.Game
 	editor  *local.Editor
 	sandbox *local.Sandbox
 	replay  *local.Replay
+
+	// engine is the local games' engine; nil means engine.Search. Tests set it.
+	engine local.Engine
 }
 
 // New creates a core and starts its queue.
@@ -86,6 +90,9 @@ func (c *Core) Close() {
 	c.queue = append(c.queue, func() {
 		if c.conn != nil {
 			c.conn.Shutdown()
+		}
+		if c.local != nil {
+			c.local.Close()
 		}
 		close(c.quit)
 	})
