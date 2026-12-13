@@ -16,10 +16,19 @@ import (
 // It returns the errors of local.New for a bad cfg, and then opens nothing.
 // A zero cfg.Seed is replaced by a random one.
 func (c *Core) StartLocalGame(cfg local.Config) error {
+	g, err := c.newLocal(cfg)
+	if err != nil {
+		return err
+	}
+	c.post(func() { c.openLocal(g) })
+	return nil
+}
+
+func (c *Core) newLocal(cfg local.Config) (*local.Game, error) {
 	if cfg.Seed == 0 {
 		cfg.Seed = rand.Uint64()
 	}
-	g, err := local.New(cfg, local.Deps{
+	return local.New(cfg, local.Deps{
 		Clock:   c.clock,
 		Post:    c.post,
 		Engine:  c.engine,
@@ -30,17 +39,15 @@ func (c *Core) StartLocalGame(cfg local.Config) error {
 			}
 		},
 	})
-	if err != nil {
-		return err
+}
+
+// openLocal runs on the queue: it closes the open local game and starts g.
+func (c *Core) openLocal(g *local.Game) {
+	if c.local != nil {
+		c.local.Close()
 	}
-	c.post(func() {
-		if c.local != nil {
-			c.local.Close()
-		}
-		c.local = g
-		g.Start()
-	})
-	return nil
+	c.local = g
+	g.Start()
 }
 
 // LocalTap handles a tap on a square of the local game's board.
