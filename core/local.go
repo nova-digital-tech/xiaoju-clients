@@ -28,17 +28,35 @@ func (c *Core) newLocal(cfg local.Config) (*local.Game, error) {
 	if cfg.Seed == 0 {
 		cfg.Seed = rand.Uint64()
 	}
-	return local.New(cfg, local.Deps{
-		Clock:   c.clock,
-		Post:    c.post,
-		Engine:  c.engine,
-		Publish: func(s local.Snapshot) { publish(c, s) },
+	var g *local.Game
+	recorded := false
+	var err error
+	g, err = local.New(cfg, local.Deps{
+		Clock:  c.clock,
+		Post:   c.post,
+		Engine: c.engine,
+		Publish: func(s local.Snapshot) {
+			publish(c, s)
+			// A game is recorded when it first ends; taking the last move
+			// back and ending it again does not record it twice. Back at
+			// the start (restart) it counts as a new game.
+			switch {
+			case s.Board.Status.Over:
+				if !recorded {
+					recorded = true
+					c.recordLocal(g)
+				}
+			case !s.Board.HasLast:
+				recorded = false
+			}
+		},
 		Events: func(ev []board.Event) {
 			for _, e := range ev {
 				c.notify(BoardEvent{e})
 			}
 		},
 	})
+	return g, err
 }
 
 // openLocal runs on the queue: it closes the open local game and starts g.
