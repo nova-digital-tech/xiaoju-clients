@@ -8,7 +8,7 @@ import (
 )
 
 // connect starts the connection module with the session token. Call it on
-// the queue; the account module will, after log-in (D06).
+// the queue; signing in does.
 func (c *Core) connect(url string, token func() string) {
 	if c.conn != nil {
 		c.conn.Shutdown()
@@ -31,7 +31,7 @@ func (c *Core) connect(url string, token func() string) {
 func (c *Core) connStopped(s conn.Stop) {
 	switch s.CloseCode {
 	case protocol.CloseUnauthorized:
-		c.notify(Navigate{To: PageLogin})
+		c.sessionInvalid()
 	case 0:
 		c.notify(Toast{s.Code})
 	default:
