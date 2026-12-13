@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/account"
+	"github.com/nova-digital-tech/xiaoju-clients/core/chat"
 	"github.com/nova-digital-tech/xiaoju-clients/core/conn"
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/match"
@@ -67,6 +68,7 @@ type Core struct {
 	resumeRoom bool
 	conn       *conn.Conn
 	online     *online.Online
+	chat       *chat.Chat
 	// httpDo makes HTTP requests; tests replace it with a fake server.
 	httpDo account.Do
 
@@ -108,6 +110,7 @@ func newCore(p Platform, httpDo account.Do) *Core {
 	c.records = c.newRecords()
 	c.account = c.newAccount()
 	c.online = c.newOnline()
+	c.chat = c.newChat()
 	c.post(c.account.Start)
 	go c.loop()
 	return c

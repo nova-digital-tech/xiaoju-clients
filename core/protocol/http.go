@@ -12,6 +12,9 @@ const (
 	CodeAlreadyInGame = "already-in-game"
 	CodeNotQueued     = "not-queued"
 	CodeRoomNotFound  = "room-not-found"
+
+	CodeChatNotAllowed = "chat-not-allowed"
+	CodeChatTooLong    = "chat-too-long"
 )
 
 // Log-in methods that can be bound (codes.md §5).
@@ -225,4 +228,13 @@ type RecordPage struct {
 // RecordRename renames a saved game (PATCH /v1/records/{id}).
 type RecordRename struct {
 	Name string `json:"name"`
+}
+
+// Reports (openapi.yaml; API doc §3.6).
+
+// ReportRequest reports the opponent of a game.
+type ReportRequest struct {
+	GameID string  `json:"gameId"`
+	Reason string  `json:"reason"`
+	Note   *string `json:"note"`
 }
