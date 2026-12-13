@@ -34,11 +34,14 @@ func (c *Core) Logout()                      { c.post(c.account.Logout) }
 
 func (c *Core) newAccount() *account.Account {
 	return account.New(account.Config{
-		Secure:  c.p.Secure,
-		Login:   c.login,
-		Clock:   c.p.Clock,
-		Do:      c.request,
-		Publish: func(s account.Snapshot) { publish(c, s) },
+		Secure: c.p.Secure,
+		Login:  c.login,
+		Clock:  c.p.Clock,
+		Do:     c.request,
+		Publish: func(s account.Snapshot) {
+			publish(c, s)
+			c.accountChanged(s)
+		},
 		Events: account.Events{
 			SignedIn:  c.signedIn,
 			SignedOut: c.signedOut,
@@ -52,6 +55,9 @@ func (c *Core) newAccount() *account.Account {
 func (c *Core) signedIn(id string, isNew, restored bool) {
 	c.useAccount(id)
 	c.online.Close() // a game of the account signed in before
+	// A guest who logs in to an account leaves the guest's queue and room behind.
+	c.match.Reset()
+	c.room.Reset()
 	c.connect(c.p.URL, c.account.Token)
 	switch {
 	case restored:
@@ -60,10 +66,14 @@ func (c *Core) signedIn(id string, isNew, restored bool) {
 	default:
 		c.notify(Navigate{To: PageHome})
 	}
+	c.mode.Load()
 }
 
 func (c *Core) signedOut() {
 	c.online.Close()
+	// Before the connection closes, so no pending request reports a failure.
+	c.match.Reset()
+	c.room.Reset()
 	if c.conn != nil {
 		c.conn.Shutdown()
 	}

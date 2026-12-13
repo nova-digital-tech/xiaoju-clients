@@ -1,0 +1,99 @@
+package room
+
+import (
+	"reflect"
+	"testing"
+
+	"github.com/nova-digital-tech/xiaoju-clients/core/conn"
+	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
+)
+
+type env struct {
+	r      *Room
+	snaps  []Snapshot
+	events []string
+	done   []conn.Done
+}
+
+func newEnv() *env {
+	e := &env{}
+	ev := func(s string) { e.events = append(e.events, s) }
+	e.r = New(Config{
+		Request: func(_ conn.Request, done conn.Done) { e.done = append(e.done, done) },
+		Me:      func() string { return "u_1" },
+		Publish: func(s Snapshot) { e.snaps = append(e.snaps, s.Clone()) },
+		Events: Events{
+			Entered: func(code string) { ev("entered " + code) },
+			Left:    func() { ev("left") },
+			Started: func(d []byte) { ev("started " + string(d)) },
+			Toast:   func(code string) { ev("toast " + code) },
+		},
+	})
+	return e
+}
+
+func (e *env) last() Snapshot { return e.snaps[len(e.snaps)-1] }
+
+const hosted = `{"type":"room","re":"c1","room":{"code":"4827105","phase":"waiting",
+	"settings":{"game":"xiangqi","hostSide":"red","baseMs":1,"moveLimitMs":0,"handicap":["b0"]},
+	"host":{"player":{"id":"u_1","name":"h","avatar":"m","guest":false,"level":7},"online":true},"guest":null}}`
+
+func TestRequestsOneAtATime(t *testing.T) {
+	e := newEnv()
+	e.r.Create(protocol.RoomSettings{Game: "xiangqi"})
+	e.r.Join("1234567") // ignored: busy
+	if len(e.done) != 1 || !e.last().Busy {
+		t.Fatalf("requests %d, snapshot %+v", len(e.done), e.last())
+	}
+	e.done[0]([]byte(hosted), nil)
+	if s := e.last(); s.Busy || !s.Host || s.Room.Code != "4827105" || e.r.Code() != "4827105" {
+		t.Errorf("after create: %+v", s)
+	}
+
+	e.r.Start()
+	e.done[1]([]byte(`{"type":"game-start","re":"c2","game":{"gameId":"g"}}`), nil)
+	e.r.Playing("0000000") // another room's game: not ours
+	e.r.Playing("4827105")
+	if s := e.last(); s.Busy || s.Room.Phase != protocol.PhasePlaying {
+		t.Errorf("after start: %+v", s)
+	}
+
+	e.r.Close()
+	e.done[2](nil, &protocol.Error{Code: "room-playing"})
+	if s := e.last(); s.Busy || s.Room == nil {
+		t.Errorf("after a refused close: %+v", s)
+	}
+	want := []string{"entered 4827105", `started {"type":"game-start","re":"c2","game":{"gameId":"g"}}`, "toast room-playing"}
+	if !reflect.DeepEqual(e.events, want) {
+		t.Errorf("events %q", e.events)
+	}
+}
+
+// The snapshot shares nothing with the module: a listener changing it
+// changes nothing here.
+func TestSnapshotIsACopy(t *testing.T) {
+	e := newEnv()
+	e.r.Create(protocol.RoomSettings{})
+	e.done[0]([]byte(hosted), nil)
+	s := e.last()
+	s.Room.Settings.Handicap[0] = "x"
+	*s.Room.Host.Player.Level = 1
+	s.Room.Code = "x"
+	if r := e.r.room; r.Settings.Handicap[0] != "b0" || *r.Host.Player.Level != 7 || r.Code != "4827105" {
+		t.Errorf("module's room changed: %+v", r)
+	}
+}
+
+// An answer that arrives after the session ended changes nothing.
+func TestLateAnswerDropped(t *testing.T) {
+	e := newEnv()
+	e.r.Join("4827105")
+	e.r.Reset()
+	e.done[0]([]byte(hosted), nil)
+	if s := e.last(); s.Room != nil || s.Busy || len(e.events) != 0 {
+		t.Errorf("snapshot %+v events %q", s, e.events)
+	}
+	if e.r.Clear() {
+		t.Error("Clear found a room")
+	}
+}

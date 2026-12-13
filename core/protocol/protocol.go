@@ -4,7 +4,11 @@
 // encodes back to the same JSON.
 package protocol
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+	"slices"
+)
 
 // Version is the protocol version this client speaks.
 const Version = 1
@@ -70,6 +74,20 @@ const (
 	CloseTooOld       = 4005 // client too old: do not reconnect
 )
 
+// Where the account stands at the handshake (hello-ok's resume).
+const (
+	ResumeNone  = "none"
+	ResumeQueue = "queue"
+	ResumeRoom  = "room"
+	ResumeGame  = "game"
+)
+
+// Phases of a friend room.
+const (
+	PhaseWaiting = "waiting"
+	PhasePlaying = "playing"
+)
+
 // Head is the part every message has: the type, and the id of a request or
 // the re of a reply. A pushed message has neither. Messages without fields of
 // their own (cancel-match, start-room, leave-room, close-room, get-game,
@@ -94,6 +112,17 @@ type Error struct {
 }
 
 func (e *Error) Error() string { return fmt.Sprintf("%s: %s", e.Code, e.Message) }
+
+// CodeOf is the status code to show for a failed request: the server's, or
+// unavailable when no answer came (not connected, time-out, connection lost),
+// which no status code covers.
+func CodeOf(err error) string {
+	var e *Error
+	if errors.As(err, &e) && e.Code != "" {
+		return e.Code
+	}
+	return CodeUnavailable
+}
 
 // BySide holds one value for each side.
 type BySide[T any] struct {
@@ -167,6 +196,18 @@ type Room struct {
 	Guest    *RoomGuest   `json:"guest"`
 }
 
+// Clone returns a copy that shares nothing mutable.
+func (r Room) Clone() Room {
+	r.Settings.Handicap = slices.Clone(r.Settings.Handicap)
+	r.Host.Player = r.Host.Player.Clone()
+	if r.Guest != nil {
+		g := *r.Guest
+		g.Player = g.Player.Clone()
+		r.Guest = &g
+	}
+	return r
+}
+
 type RoomHost struct {
 	Player Player `json:"player"`
 	Online bool   `json:"online"`
@@ -210,6 +251,11 @@ type Player struct {
 	Avatar *string `json:"avatar"`
 	Guest  bool    `json:"guest"`
 	Level  *int    `json:"level"`
+}
+
+func (p Player) Clone() Player {
+	p.Avatar, p.Level = clonePtr(p.Avatar), clonePtr(p.Level)
+	return p
 }
 
 type Clock struct {
