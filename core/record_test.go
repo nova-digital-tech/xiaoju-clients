@@ -1,0 +1,167 @@
+package core
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/nova-digital-tech/xiaoju-clients/core/local"
+	"github.com/nova-digital-tech/xiaoju-clients/core/online"
+	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
+	"github.com/nova-digital-tech/xiaoju-clients/core/record"
+	"github.com/nova-digital-tech/xiaoju-clients/engine"
+	"github.com/nova-digital-tech/xiaoju-core/rules"
+)
+
+// blockedEngine never finds a move; it returns when the search is stopped.
+func blockedEngine(ctx context.Context, _ engine.Request) (rules.Move, error) {
+	<-ctx.Done()
+	return rules.Move{}, ctx.Err()
+}
+
+var registeredOnly = fmt.Sprintf("note %#v", Toast{protocol.CodeRegisteredOnly})
+
+// playAndResign opens a local game, plays h2e2 for Red and resigns.
+func playAndResign(t *testing.T, c *Core, cfg local.Config) {
+	t.Helper()
+	if err := c.StartLocalGame(cfg); err != nil {
+		t.Fatal(err)
+	}
+	m, _ := rules.ParseMove("h2e2")
+	c.LocalTap(m.From)
+	c.LocalTap(m.To)
+	c.LocalResign()
+	c.Sync()
+}
+
+func TestComputerGameIsRecordedAndReplayed(t *testing.T) {
+	e := newAccountEnv()
+	e.http.set("POST /v1/auth/sms/login", testSession(false))
+	c, _ := e.start(t)
+	// The engine never answers, so the game ends by the user's resignation.
+	c.engine = blockedEngine // read by StartLocalGame on this goroutine
+	c.LoginSms("13800000000", "123456")
+	c.Sync()
+
+	playAndResign(t, c, local.Config{}) // a simulated game: not kept
+	if s := snapOf[record.Snapshot](c); s.Total != 0 {
+		t.Fatalf("simulated game recorded: %+v", s.Games)
+	}
+
+	playAndResign(t, c, local.Config{Engine: [2]bool{rules.Black: true}, Depth: 1})
+	s := snapOf[record.Snapshot](c)
+	if s.Total != 1 {
+		t.Fatalf("%d records", s.Total)
+	}
+	g := s.Games[0]
+	if g.Source != protocol.SourceComputer || g.Side != "red" || g.Players.Red != "棋友1001" || g.Players.Black != "" ||
+		g.StartFEN != rules.StartFEN || len(g.Moves) != 1 || g.Moves[0] != "h2e2" ||
+		*g.Result.Winner != "black" || *g.Result.Reason != "resign" {
+		t.Fatalf("record %+v", g)
+	}
+	c.LocalFlip() // a later snapshot of the finished game records nothing more
+	c.LocalRestart()
+	c.LocalResign() // the restarted game is another game
+	if s := snapOf[record.Snapshot](c); s.Total != 2 {
+		t.Fatalf("%d records after restart and resignation, want 2", s.Total)
+	}
+	if !strings.Contains(strings.Join(e.storage.saved, "\n"), "records/u_1=") {
+		t.Errorf("no file for the account: %v", e.storage.saved)
+	}
+
+	c.ReplayRecord(g.ID)
+	c.ReplayLast()
+	if r := snapOf[local.ReplaySnapshot](c); !r.Active || r.Total != 1 || r.Ply != 1 {
+		t.Fatalf("replay %+v", r)
+	}
+
+	// Saved from the record and from the result dialog; the detail replays.
+	e.http.set("POST /v1/records", `{"id":"r1","name":"n"}`)
+	c.SaveRecord(g.ID, "n")
+	c.SaveLocalGame("n")
+	e.http.set("GET /v1/records/r1", `{"id":"r1","startFen":"`+rules.StartFEN+`","moves":["h2e2","h9g7"]}`)
+	c.OpenSavedGame("r1")
+	c.CloseReplay()
+	c.ReplaySavedGame()
+	if s := snapOf[record.Snapshot](c); s.SavedID != "r1" || len(s.Saved) != 2 {
+		t.Fatalf("saved %+v", s)
+	}
+	if r := snapOf[local.ReplaySnapshot](c); !r.Active || r.Total != 2 {
+		t.Fatalf("replay of the saved game %+v", r)
+	}
+
+	// Logged out, the records leave the snapshot; another account has none.
+	c.Logout()
+	if s := snapOf[record.Snapshot](c); s.Total != 0 || len(s.Saved) != 0 {
+		t.Fatalf("after log-out %+v", s)
+	}
+	e.http.set("POST /v1/auth/sms/login", strings.Replace(testSession(false), `"u_1"`, `"u_2"`, 1))
+	c.LoginSms("13900000000", "123456")
+	if s := snapOf[record.Snapshot](c); s.Total != 0 {
+		t.Fatalf("u_2 sees %+v", s.Games)
+	}
+}
+
+func TestGuestSavingRaisesTheLoginPrompt(t *testing.T) {
+	e := newAccountEnv()
+	guest := strings.NewReplacer(testToken, "tok-guest", `"guest":false`, `"guest":true`).Replace(testSession(false))
+	e.http.set("POST /v1/auth/guest", guest)
+	c, rec := e.start(t)
+	c.engine = blockedEngine // read by StartLocalGame on this goroutine
+	c.LoginGuest()
+	playAndResign(t, c, local.Config{Engine: [2]bool{rules.Black: true}, Depth: 1})
+	s := snapOf[record.Snapshot](c)
+	if s.Total != 1 {
+		t.Fatalf("a guest's game is not recorded: %+v", s)
+	}
+	before := len(notes(rec))
+	c.SaveLocalGame("n")             // from the result dialog
+	c.SaveRecord(s.Games[0].ID, "n") // from the record
+	c.ListSavedGames()
+	c.Sync()
+	got := notes(rec)[before:]
+	if len(got) != 3 || got[0] != registeredOnly || got[1] != registeredOnly || got[2] != registeredOnly {
+		t.Fatalf("notes %q", got)
+	}
+
+	// Logging in, the guest's records come along.
+	e.http.set("POST /v1/auth/sms/login", testSession(false))
+	c.LoginSms("13800000000", "123456")
+	if s := snapOf[record.Snapshot](c); s.Total != 1 {
+		t.Fatalf("after log-in %d records", s.Total)
+	}
+}
+
+func TestOnlineGameIsRecordedOnce(t *testing.T) {
+	pg := serverGame(t, "red", "h2e2", "h9g7")
+	c, gs, server, _ := onlineCore(t, pg)
+	c.post(func() { c.records.Load("u_1", false) })
+	end := protocol.GameEnd{Head: protocol.Head{Type: protocol.TypeGameEnd}, GameID: pg.GameID, Reason: "draw-agreed", Seq: pg.Seq}
+	end.Digest = online.Digest(pg.GameID, pg.Seq, pg.Fen, protocol.Status{Over: true, Reason: &end.Reason})
+	push(server.Last(), end)
+	c.OnlineFlip() // a later snapshot of the finished game
+	s := snapOf[record.Snapshot](c)
+	if s.Total != 1 {
+		t.Fatalf("%d records", s.Total)
+	}
+	g := s.Games[0]
+	if g.GameID != "g_1" || g.Source != protocol.SourceFree || g.Side != "red" || g.Players.Red != "红" || g.Players.Black != "黑" ||
+		g.StartFEN != rules.StartFEN || strings.Join(g.Moves, " ") != "h2e2 h9g7" ||
+		g.Result.Winner != nil || *g.Result.Reason != "draw-agreed" {
+		t.Fatalf("record %+v", g)
+	}
+
+	// The finished game shown again after a reconnect is not kept twice.
+	pg.Status = protocol.Status{Over: true, Reason: &end.Reason}
+	pg.Clock.Active = nil
+	pg.Digest = online.Digest(pg.GameID, pg.Seq, pg.Fen, pg.Status)
+	gs.resume, gs.game = "game", pg
+	server.Last().Drop()
+	c.Sync()
+	gs.clock.Advance(time.Minute)
+	if s := snapOf[record.Snapshot](c); s.Total != 1 || !onlineSnap(c).Over || len(server.Conns()) != 2 {
+		t.Fatalf("after reconnect: %d records, over=%v, %d connections", s.Total, onlineSnap(c).Over, len(server.Conns()))
+	}
+}

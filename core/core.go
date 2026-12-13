@@ -14,6 +14,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/match"
 	"github.com/nova-digital-tech/xiaoju-clients/core/mode"
 	"github.com/nova-digital-tech/xiaoju-clients/core/online"
+	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"github.com/nova-digital-tech/xiaoju-clients/core/room"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 	"github.com/nova-digital-tech/xiaoju-clients/platform"
@@ -55,6 +56,7 @@ type Core struct {
 	foreground bool
 
 	settings *settings.Settings
+	records  *record.Records
 	account  *account.Account
 	me       string // the id of the account signed in; empty when signed out
 	mode     *mode.Mode
@@ -103,6 +105,7 @@ func newCore(p Platform, httpDo account.Do) *Core {
 			Token: func() string { return c.account.Token() }}).Do
 	}
 	c.newLobby()
+	c.records = c.newRecords()
 	c.account = c.newAccount()
 	c.online = c.newOnline()
 	c.post(c.account.Start)

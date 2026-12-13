@@ -101,6 +101,9 @@ func New(cfg Config) *Account { return &Account{cfg: cfg} }
 // Token is the session token; empty when signed out.
 func (a *Account) Token() string { return a.token }
 
+// Me is the account signed in; the zero Me when signed out.
+func (a *Account) Me() protocol.Me { return a.me.Clone() }
+
 // Start looks for a session, then for a guest identity (product doc §4.1):
 // a session signs in at once and refreshes the account; a guest identity
 // logs in as that guest; otherwise the module stays signed out.
