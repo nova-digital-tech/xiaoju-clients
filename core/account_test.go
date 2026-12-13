@@ -23,6 +23,10 @@ const testMe = `{"id":"u_1","name":"棋友1001","avatar":"m","guest":false,"bind
 	"ratings":{"xiangqi":{"placed":false,"placementGames":0,"score":null,"level":null,"bestLevel":null,"games":0,"wins":0,"draws":0,"losses":0},
 	"jieqi":{"placed":false,"placementGames":0,"score":null,"level":null,"bestLevel":null,"games":0,"wins":0,"draws":0,"losses":0}}}`
 
+const testModes = `{"modes":[{"game":"xiangqi","mode":"rated","baseMs":600000,"moveLimitMs":60000,"takeback":false},
+	{"game":"xiangqi","mode":"free","baseMs":600000,"moveLimitMs":0,"takeback":true}],
+	"friend":{"baseMs":[300000,600000],"moveLimitMs":[0,60000]}}`
+
 func testSession(isNew bool) string {
 	return fmt.Sprintf(`{"token":%q,"expiresAt":1799000000000,"account":%s,"isNew":%v}`, testToken, testMe, isNew)
 }
@@ -84,7 +88,7 @@ func newAccountEnv() *accountEnv {
 	e := &accountEnv{
 		secure:  mock.NewSecureStorage(),
 		storage: &savingStorage{Storage: mock.NewStorage()},
-		http:    &fakeHTTP{replies: map[string]any{"GET /v1/me": testMe}},
+		http:    &fakeHTTP{replies: map[string]any{"GET /v1/me": testMe, "GET /v1/modes": testModes}},
 		server:  mock.NewServer(),
 		clock:   mock.NewClock(time.Unix(0, 0)),
 		login:   mock.NewLogin(),

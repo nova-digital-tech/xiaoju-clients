@@ -2,7 +2,6 @@ package core
 
 import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/board"
-	"github.com/nova-digital-tech/xiaoju-clients/core/conn"
 	"github.com/nova-digital-tech/xiaoju-clients/core/online"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-core/rules"
@@ -37,13 +36,7 @@ func (c *Core) OnlineLeave() { c.post(c.online.Leave) }
 
 func (c *Core) newOnline() *online.Online {
 	return online.New(online.Deps{
-		Request: func(m conn.Request, done conn.Done) {
-			if c.conn == nil {
-				done(nil, conn.ErrNotConnected)
-				return
-			}
-			c.conn.Request(m, done)
-		},
+		Request: c.wsRequest,
 		Local: func(serverMs int64) int64 {
 			return serverMs - c.conn.ServerNow().Sub(c.clock.Now()).Milliseconds()
 		},
@@ -60,7 +53,15 @@ func (c *Core) newOnline() *online.Online {
 }
 
 // connReady follows each handshake (ws.md 2.1).
-func (c *Core) connReady(ok protocol.HelloOK) { c.online.Resumed(ok.Resume) }
+func (c *Core) connReady(ok protocol.HelloOK) {
+	c.online.Resumed(ok.Resume)
+	c.lobbyResumed(ok)
+}
 
-// connPush hands a pushed message to the modules; each ignores what is not its own.
-func (c *Core) connPush(_ string, data []byte) { c.online.Handle(data) }
+// connPush hands a pushed message to the modules; each ignores what is not
+// its own. game-start ends the wait for a match and marks the room as
+// playing before the game module opens the game and sends the UI there.
+func (c *Core) connPush(typ string, data []byte) {
+	c.lobbyPush(typ, data)
+	c.online.Handle(data)
+}

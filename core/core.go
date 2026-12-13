@@ -11,7 +11,10 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/account"
 	"github.com/nova-digital-tech/xiaoju-clients/core/conn"
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
+	"github.com/nova-digital-tech/xiaoju-clients/core/match"
+	"github.com/nova-digital-tech/xiaoju-clients/core/mode"
 	"github.com/nova-digital-tech/xiaoju-clients/core/online"
+	"github.com/nova-digital-tech/xiaoju-clients/core/room"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 	"github.com/nova-digital-tech/xiaoju-clients/platform"
 )
@@ -53,8 +56,15 @@ type Core struct {
 
 	settings *settings.Settings
 	account  *account.Account
-	conn     *conn.Conn
-	online   *online.Online
+	me       string // the id of the account signed in; empty when signed out
+	mode     *mode.Mode
+	match    *match.Match
+	room     *room.Room
+	// resumeRoom: the last handshake found the account in a room, and the
+	// room the server pushes next has not arrived yet.
+	resumeRoom bool
+	conn       *conn.Conn
+	online     *online.Online
 	// httpDo makes HTTP requests; tests replace it with a fake server.
 	httpDo account.Do
 
@@ -92,6 +102,7 @@ func newCore(p Platform, httpDo account.Do) *Core {
 		c.httpDo = conn.New(conn.Config{URL: p.URL, App: p.App, Post: c.post,
 			Token: func() string { return c.account.Token() }}).Do
 	}
+	c.newLobby()
 	c.account = c.newAccount()
 	c.online = c.newOnline()
 	c.post(c.account.Start)
