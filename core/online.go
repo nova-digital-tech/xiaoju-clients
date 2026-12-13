@@ -43,6 +43,9 @@ func (c *Core) newOnline() *online.Online {
 		},
 		Publish: func(s online.Snapshot) {
 			publish(c, s)
+			if !s.Active {
+				c.chat.Close() // the chat lasts as long as its game is shown
+			}
 			if s.Over {
 				c.recordOnline(s)
 			}
@@ -81,4 +84,5 @@ func (c *Core) connReady(ok protocol.HelloOK) {
 func (c *Core) connPush(typ string, data []byte) {
 	c.lobbyPush(typ, data)
 	c.online.Handle(data)
+	c.chat.Handle(data)
 }
