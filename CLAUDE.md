@@ -9,6 +9,7 @@ The client of 「小J对弈」 (a Chinese chess product: xiangqi and jieqi/揭�
 ## Commands
 
 ```bash
+gofmt -l .        # must print nothing
 go vet ./... && go test ./...
 go generate ./view/theme     # regenerate view/theme/tokens_gen.go after tokens.json changes
 go run scripts/sync_api.go -ref <tag-or-commit>   # copy xiaoju's api/ at that version and record checksums in scripts/api.sum
@@ -29,6 +30,7 @@ go run scripts/sync_api.go -ref <tag-or-commit>   # copy xiaoju's api/ at that v
 - **Client core (pure Go)** holds game state, clocks, the online protocol, per-page view data, codes instead of UI text (results, status codes, rank ids), the characters of move notation, and the skin catalogue (ids, names, the default, the user's choice). It contains no UI code and calls no platform API; storage, network and login SDKs are injected as interfaces.
 - **UI** is MyGo's GPU-drawn native UI, one code base for the four platforms. It draws from the core's view data and makes no rule decisions. It also holds the design values (colours, type sizes, spacing, radius, shadow) and each skin's appearance (colours, images), looked up by the skin id the core gives. UI copy for the three languages (简体, English, 繁體) is in MyGo's message catalogs on the UI side, source language 简体; the UI turns the core's codes into text. The page stack is MyGo's `ui.Router`; the core keeps no page stack and only notifies where to go.
 - The rule package lives in the `xiaoju-core` repository (`github.com/nova-digital-tech/xiaoju-core/rules`).
+- Until `xiaoju-core` has a tag, require it by a commit on its `main`, never one on an issue branch: `go get github.com/nova-digital-tech/xiaoju-core@<commit>`. Server and client require the same commit; a change of it in one repository is reported so the other follows. The repositories are private: set `GOPRIVATE=github.com/nova-digital-tech/*` when fetching modules. Tags are created by the project lead only.
 - The protocol, the OpenAPI file and status codes are owned by the `xiaoju` repository; this repository copies them into `api/` with `scripts/sync_api.go` and never edits them by hand. `scripts/api_test.go` fails when `api/` differs from the checksums in `scripts/api.sum`.
 - MyGo is in beta: pin the version, and the checks in `docs/architecture.md` §5 come before feature work.
 - Layout: `docs/architecture.md` §6–8 define the structure of the core (snapshots plus notifications, one event queue, the modules, platform interfaces), of the UI and of the directories and tests. Package names in §8 are final: platform interfaces in `platform/` (real implementations in `platform/native`, fakes in `platform/mock`), core modules under `core/`, hand-written protocol types in `core/protocol`, UI under `view/` (`theme`, `page`, `component`, `skin`). A new top-level directory or package needs approval. The rules shared by the three repositories are in the `xiaoju` repository, `docs/architecture.md` §7. Only `view/theme`, `scripts/`, `api/`, `platform`, `platform/mock`, `core`, `core/board`, `core/account`, `core/settings`, `core/mode`, `core/match`, `core/room`, `core/protocol`, `core/conn`, `core/local`, `core/online`, `core/chat`, `core/record` and `engine` exist so far. `core/deps_test.go` enforces the import rules of §8; `core/scenario_test.go` holds the scenario tests across modules (fake server, fake clock). The engine for games against the computer runs in the client (`engine/`). Language choice belongs to the UI (MyGo stores it), not to the core's settings. The UI directory is named `view` to avoid clashing with MyGo's `ui` package. The core must not import MyGo. One Go module for the whole repository.
@@ -41,5 +43,7 @@ go run scripts/sync_api.go -ref <tag-or-commit>   # copy xiaoju's api/ at that v
 - Third-party packages are allowed, but ask before adding each one.
 - Commit messages and pull request descriptions carry no attribution lines (`Co-Authored-By`, "Generated with" and the like). History on `main` is linear: merge by rebase or squash, never with a merge commit.
 - Scripts go in the top-level `scripts/` directory (`xiaoju` repository, `docs/architecture.md` §7, rule 12).
+- Code comments and commit messages are in English.
+- New logic has tests.
 - Feature scope and interaction are defined by the product document (in the workspace, outside this repository: `materials/design/docs/小J对弈_产品整体功能架构_V1.0.md`). Sections marked 待讨论 or 待定 in `docs/` are not decided; do not fill them in or decide them silently.
 - Open items are tracked in `TODO.md` at the workspace root, outside this repository. Do not copy that list into the repository.
