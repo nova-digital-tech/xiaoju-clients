@@ -1,0 +1,67 @@
+# Short names for the commands of the client. The work is done by MyGo's tool
+# (go tool mygo, pinned in go.mod); README.md says what each target needs.
+# Written for macOS, where every platform can be built.
+
+MYGO := go tool mygo
+
+# The server's long connection, ws(s)://<host>/ws. The dev targets default to
+# the local server (xiaoju: make run); the Android emulator reaches the host's
+# localhost at 10.0.2.2. The build targets have no default: SERVER is required.
+SERVER  ?=
+LOCAL   := ws://localhost:8080/ws
+ANDROID := ws://10.0.2.2:8080/ws
+
+# An optional simulator, emulator or device for dev-ios and dev-android
+# (make devices lists them), and the version of a build in place of mygo.json's.
+DEVICE  ?=
+VERSION ?=
+
+# mygo dev on a desktop reads the address from the environment; the phone and
+# production builds have it written in.
+dev_env   = XIAOJU_SERVER_URL='$(1)' MYGO_LDFLAGS='-X main.serverURL=$(1)'
+build_env = $(if $(SERVER),MYGO_LDFLAGS='-X main.serverURL=$(SERVER)',$(error SERVER is required, e.g. make $@ SERVER=wss://example.com/ws))
+build     = $(build_env) $(MYGO) build -platform $(1) $(if $(VERSION),-version $(VERSION))
+
+.PHONY: dev dev-ios dev-android build build-macos build-windows build-ios build-android build-all \
+	check test clean doctor devices
+
+dev: ## run on this Mac, rebuilding as the code changes
+	$(call dev_env,$(or $(SERVER),$(LOCAL))) $(MYGO) dev
+
+dev-ios: ## run on the iOS simulator
+	$(call dev_env,$(or $(SERVER),$(LOCAL))) $(MYGO) dev -platform ios $(if $(DEVICE),-device '$(DEVICE)')
+
+dev-android: ## run on the Android emulator
+	$(call dev_env,$(or $(SERVER),$(ANDROID))) $(MYGO) dev -platform android $(if $(DEVICE),-device '$(DEVICE)')
+
+build: build-macos ## the package of this Mac
+
+build-macos: ## .app and .dmg, for Intel and Apple silicon
+	$(call build,darwin/universal)
+
+build-windows: ## .exe; add the installer by installing makensis
+	$(call build,windows/amd64)
+
+build-ios: ## .ipa; needs the team's certificate and profile
+	$(call build,ios)
+
+build-android: ## .apk and .aab; the debug key signs unless mygo.json names a keystore
+	$(call build,android)
+
+build-all: build-macos build-windows build-ios build-android
+
+check: ## gofmt and vet
+	@test -z "$$(gofmt -l .)" || { gofmt -l .; echo "gofmt: the files above need formatting"; exit 1; }
+	go vet ./...
+
+test:
+	go test ./...
+
+clean: ## remove the builds
+	rm -rf build .mygo
+
+doctor: ## check that this machine can build each platform
+	$(MYGO) doctor
+
+devices: ## list the simulators, emulators and devices
+	$(MYGO) devices

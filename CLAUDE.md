@@ -9,8 +9,10 @@ The client of 「小J对弈」 (a Chinese chess product: xiangqi and jieqi/揭�
 ## Commands
 
 ```bash
-gofmt -l .        # must print nothing
-go vet ./... && go test ./...
+make check        # gofmt -l . (must print nothing) and go vet ./...
+make test         # go test ./...
+make dev          # run on this Mac with live reload; dev-ios, dev-android DEVICE=<emulator> for the simulators
+make build-macos SERVER=wss://<host>/ws   # also build-windows, build-android, build-ios, build-all; SERVER is required
 go generate ./view/theme     # regenerate view/theme/tokens_gen.go after tokens.json changes
 go run scripts/sync_api.go -ref <tag-or-commit>   # copy xiaoju's api/ at that version and record checksums in scripts/api.sum
 ```
@@ -35,7 +37,8 @@ go run scripts/sync_api.go -ref <tag-or-commit>   # copy xiaoju's api/ at that v
 - MyGo is in beta: pin the version, and the checks in `docs/architecture.md` §5 come before feature work.
 - Layout: `docs/architecture.md` §6–8 define the structure of the core (snapshots plus notifications, one event queue, the modules, platform interfaces), of the UI and of the directories and tests. Package names in §8 are final: platform interfaces in `platform/` (real implementations in `platform/native`, fakes in `platform/mock`), core modules under `core/`, hand-written protocol types in `core/protocol`, UI under `view/` (`theme`, `page`, `component`, `skin`). A new top-level directory or package needs approval. The rules shared by the three repositories are in the `xiaoju` repository, `docs/architecture.md` §7. Only `view/theme`, `scripts/`, `api/`, `platform`, `platform/mock`, `core`, `core/board`, `core/account`, `core/settings`, `core/mode`, `core/match`, `core/room`, `core/protocol`, `core/conn`, `core/local`, `core/online`, `core/chat`, `core/record` and `engine` exist so far. `core/deps_test.go` enforces the import rules of §8; `core/scenario_test.go` holds the scenario tests across modules (fake server, fake clock). The engine for games against the computer runs in the client (`engine/`). Language choice belongs to the UI (MyGo stores it), not to the core's settings. The UI directory is named `view` to avoid clashing with MyGo's `ui` package. The core must not import MyGo. One Go module for the whole repository.
 - Assets: the originals are in the workspace at `materials/design/ui/assets`. Copy a file into `assets/` only when it is needed, then commit the copy.
-- `mygo.json` is MyGo's packaging configuration and keeps that name. Where the app's runtime configuration lives is not decided.
+- `mygo.json` is MyGo's packaging configuration and keeps that name. `main.go` is the entry point; for now it opens a placeholder page and wires nothing. The server address is written in at build time (`main.serverURL`, through `MYGO_LDFLAGS`, which the Makefile sets from `SERVER`); `mygo dev` on a desktop builds without those flags, so there the address comes from `XIAOJU_SERVER_URL`. The code has no default address. Where the rest of the app's runtime configuration lives (the WeChat and QQ app ids and the like) is not decided.
+- The Makefile is written for macOS: every platform is built there, the Windows package by cross-compiling. It only gives short names to `go tool mygo` (the tool is pinned in `go.mod`).
 
 ## Shared rules
 

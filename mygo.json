@@ -1,0 +1,7 @@
+{
+  "name": "小J对弈",
+  "slug": "xiaoju",
+  "identifier": "com.nova.chinesechess",
+  "version": "0.1.0",
+  "out": "build"
+}
