@@ -46,7 +46,7 @@ func (c *Core) newOnline() *online.Online {
 			if !s.Active {
 				c.chat.Close() // the chat lasts as long as its game is shown
 			}
-			if s.Over {
+			if s.Final {
 				c.recordOnline(s)
 			}
 		},
@@ -64,8 +64,8 @@ func (c *Core) newOnline() *online.Online {
 
 // recordOnline writes the finished online game to the local records, once:
 // Add knows the game by its id, also when the game is shown again after a
-// reconnect or a restart. A jieqi game is not kept: Add refuses its start.
-// shortcut: the moves are those known when the end arrives, so a record made while a sync is still under way can lack the last ones; rewrite the record after the sync if that is ever seen.
+// reconnect or a restart. It waits for a Final snapshot, whose moves are the
+// whole game. A jieqi game is not kept: Add refuses its start.
 func (c *Core) recordOnline(s online.Snapshot) {
 	st := rules.Status{Over: true, Drawn: s.Result.Drawn, Winner: s.Result.Winner, Reason: rules.Reason(s.Result.Reason)}
 	players := protocol.BySide[string]{Red: s.Players[rules.Red].Name, Black: s.Players[rules.Black].Name}

@@ -37,7 +37,7 @@ const (
 type Check int
 
 const (
-	CheckNone   Check = iota // not jieqi, or the game is not over
+	CheckNone   Check = iota // not jieqi, or the game is not Final yet
 	CheckPassed              // the published deal gives the commitment and every piece shown
 	CheckFailed
 )
@@ -137,8 +137,12 @@ type Snapshot struct {
 	Asking    bool // Pending is set
 	Pending   Ask
 	Over      bool // Result is set
-	Result    Result
-	Check     Check // of a finished jieqi game
+	// Final: Moves are the whole game as the server ended it. Only then is
+	// the game recorded and a jieqi game checked; until then, or if the
+	// rest of the game cannot be fetched, Over is true without it.
+	Final  bool
+	Result Result
+	Check  Check // of a finished jieqi game
 }
 
 // Clone returns a copy that shares nothing with s.
@@ -171,6 +175,10 @@ type game struct {
 	sent    bool
 	syncing bool // a sync or get-game is under way; moves wait for its reply
 	ended   bool // the end of the game was reported as a board event
+	// end is the server's end of the game: its seq, digest and deal. final
+	// says the confirmed moves reached it (settle).
+	end   *protocol.GameEnd
+	final bool
 
 	clock   protocol.Clock
 	online  [2]bool
@@ -275,6 +283,9 @@ func (x *Online) adopt(pg protocol.Game) {
 	st := &game{info: pg, start: pg.StartFen, clock: pg.Clock,
 		online: [2]bool{pg.Online.Red, pg.Online.Black},
 		left:   pg.Requests.Left, pending: pg.Requests.Pending, status: pg.Status}
+	if pg.Status.Over {
+		st.end = &protocol.GameEnd{Seq: pg.Seq, Digest: pg.Digest, Deal: pg.Deal}
+	}
 	st.info.Steps = nil
 	you := side(pg.You)
 	switch pg.Game {
@@ -331,15 +342,16 @@ func (x *Online) adopt(pg protocol.Game) {
 		// The commitment counts as published at the start, and a check
 		// already made is not made again.
 		st.commit, st.check = old.commit, old.check
+		if st.end == nil {
+			st.end = old.end
+		}
 	}
 	if flip {
 		st.b.Flip()
 	}
 	st.ended = pg.Status.Over || st.p.Status().Over
 	x.cur = st
-	if pg.Status.Over {
-		x.verify(st, pg.Deal)
-	}
+	x.settle(st)
 	x.publish()
 	if !same {
 		x.d.Opened(pg.GameID)
@@ -418,6 +430,18 @@ func (st *game) follow(steps []protocol.Step) error {
 	}
 	st.moves = moves
 	return nil
+}
+
+// settle makes an ended game final once the confirmed moves are the whole
+// game the server ended: before that a record would lack moves, and the
+// jieqi check would pass on the part of the game that is here.
+func (x *Online) settle(st *game) {
+	e := st.end
+	if e == nil || st.final || st.syncing || st.sent || !st.agrees(e.Seq, st.p.FEN(), e.Digest) {
+		return
+	}
+	st.final = true
+	x.verify(st, e.Deal)
 }
 
 // verify is the end-of-game check of a jieqi game (api.md 2.2): the deal
@@ -631,6 +655,7 @@ func (x *Online) onMove(st *game, m protocol.Move) {
 	if !st.agrees(m.Seq, m.Fen, m.Digest) {
 		x.resync(st)
 	}
+	x.settle(st)
 	x.show(ev)
 }
 
@@ -652,17 +677,18 @@ func (x *Online) onTakeback(st *game, m protocol.Takeback) {
 }
 
 func (x *Online) onEnd(st *game, m protocol.GameEnd) {
-	st.status = protocol.Status{Over: true, Winner: m.Winner, Reason: &m.Reason}
+	st.status, st.end = protocol.Status{Over: true, Winner: m.Winner, Reason: &m.Reason}, &m
 	st.rating, st.pending, st.clock.Active = m.Rating, nil, nil
 	st.b.Clear()
 	var ev []board.Event
 	if !st.ended {
 		st.ended, ev = true, []board.Event{board.EventEnd}
 	}
+	// A move still being sent is settled by its reply or its refusal.
 	if !st.syncing && !st.sent && !st.agrees(m.Seq, st.p.FEN(), m.Digest) {
 		x.resync(st)
 	}
-	x.verify(st, m.Deal)
+	x.settle(st)
 	x.show(ev)
 }
 
@@ -701,6 +727,7 @@ func (x *Online) resync(st *game) {
 			return
 		}
 		st.syncing = false
+		x.settle(st)
 		x.show(ev)
 	})
 }
@@ -728,6 +755,7 @@ func (x *Online) synced(st *game) {
 	if st.replay(st.moves) == nil {
 		st.update()
 	}
+	x.settle(st)
 	x.publish()
 }
 
@@ -784,7 +812,7 @@ func (x *Online) publish() {
 		s.Asking, s.Pending = true, Ask{Kind: p.Kind, From: side(p.From), ExpiresAt: x.d.Local(p.ExpiresAt)}
 	}
 	if st.status.Over {
-		s.Over, s.Check = true, st.check
+		s.Over, s.Final, s.Check = true, st.final, st.check
 		s.Result = Result{Drawn: st.status.Winner == nil, Winner: side(str(st.status.Winner)), Reason: str(st.status.Reason)}
 		if r := st.rating; r != nil {
 			s.Result.Rated = true
