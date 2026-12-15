@@ -58,6 +58,9 @@ type Events struct {
 	Ready func(protocol.HelloOK)
 	// Push receives each message without re. data is valid only during the call.
 	Push func(typ string, data []byte)
+	// Lost is called when the connection is lost and the module starts to
+	// reconnect; Ready follows when that worked.
+	Lost func()
 	// Stopped is called when the module gives up.
 	Stopped func(Stop)
 }
@@ -304,6 +307,9 @@ func (c *Conn) closed(code int) {
 // drop gives up on the current socket and reconnects.
 func (c *Conn) drop() {
 	if c.abandon(Waiting) {
+		if f := c.cfg.Events.Lost; f != nil {
+			f()
+		}
 		c.reconnect()
 	}
 }

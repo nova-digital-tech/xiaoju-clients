@@ -43,6 +43,7 @@ func (c *Core) newOnline() *online.Online {
 		},
 		Publish: func(s online.Snapshot) {
 			publish(c, s)
+			c.onlineLast = s
 			if !s.Active {
 				c.chat.Close() // the chat lasts as long as its game is shown
 			}
@@ -67,10 +68,27 @@ func (c *Core) newOnline() *online.Online {
 // reconnect or a restart. It waits for a Final snapshot, whose moves are the
 // whole game. A jieqi game is not kept: Add refuses its start.
 func (c *Core) recordOnline(s online.Snapshot) {
+	_ = c.records.Add(record.Game{Side: s.You.String(), GameID: s.GameID, RecordInput: c.onlineInput(s)})
+}
+
+// onlineInput describes the finished online game s for the records.
+func (c *Core) onlineInput(s online.Snapshot) protocol.RecordInput {
 	st := rules.Status{Over: true, Drawn: s.Result.Drawn, Winner: s.Result.Winner, Reason: rules.Reason(s.Result.Reason)}
 	players := protocol.BySide[string]{Red: s.Players[rules.Red].Name, Black: s.Players[rules.Black].Name}
-	in := record.Input(s.Mode, s.StartFEN, s.Moves, st, players, c.p.Clock.Now().UnixMilli())
-	_ = c.records.Add(record.Game{Side: s.You.String(), GameID: s.GameID, RecordInput: in})
+	return record.Input(s.Mode, s.StartFEN, s.Moves, st, players, c.p.Clock.Now().UnixMilli())
+}
+
+// SaveOnlineGame keeps the finished online game on the server under name,
+// from its result dialog (product doc 9.3). Only a xiangqi game that is
+// Final can be kept: anything else does nothing.
+func (c *Core) SaveOnlineGame(name string) {
+	c.post(func() {
+		if s := c.onlineLast; s.Final && s.Game == online.GameXiangqi {
+			in := c.onlineInput(s)
+			in.Name = name
+			c.records.Save(in)
+		}
+	})
 }
 
 // connReady follows each handshake (ws.md 2.1).

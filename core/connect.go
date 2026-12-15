@@ -20,7 +20,7 @@ func (c *Core) connect(url string, token func() string) {
 		App:    c.p.App,
 		Token:  token,
 		Post:   c.post,
-		Events: conn.Events{Ready: c.connReady, Push: c.connPush, Stopped: c.connStopped},
+		Events: conn.Events{Ready: c.connReady, Push: c.connPush, Lost: c.online.Offline, Stopped: c.connStopped},
 	})
 	c.conn.Start()
 }
@@ -29,6 +29,7 @@ func (c *Core) connect(url string, token func() string) {
 // in again for 4003, otherwise a toast with the close code (codes.md §4) or
 // the status code.
 func (c *Core) connStopped(s conn.Stop) {
+	c.online.Offline()
 	switch s.CloseCode {
 	case protocol.CloseUnauthorized:
 		c.sessionInvalid()

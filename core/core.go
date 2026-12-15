@@ -68,6 +68,7 @@ type Core struct {
 	resumeRoom bool
 	conn       *conn.Conn
 	online     *online.Online
+	onlineLast online.Snapshot // the online game as last published, for SaveOnlineGame
 	chat       *chat.Chat
 	// httpDo makes HTTP requests; tests replace it with a fake server.
 	httpDo account.Do

@@ -1,8 +1,12 @@
 package core
 
 import (
+	"encoding/json"
+	"fmt"
+	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/online"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
@@ -125,5 +129,116 @@ func TestOnlineJieqiCheckWaitsForTheWholeGame(t *testing.T) {
 	c.Sync()
 	if s := onlineSnap(c); !s.Final || s.Check != online.CheckPassed || len(s.Moves) != 2 || count(rec, DealCheckFailed{"g_j"}) != 0 {
 		t.Fatalf("after the sync: final=%v check=%v moves=%v notes=%q", s.Final, s.Check, s.Moves, notes(rec))
+	}
+}
+
+// While the connection is lost the game stays shown and takes no move: a
+// move being sent is taken back, and the handshake of the reconnect alone
+// does not unlock the board, only the server's game that follows it.
+func TestOnlineLockedWhileReconnecting(t *testing.T) {
+	c, gs, server, _ := onlineCore(t, serverGame(t, "red"))
+	held := serverGame(t, "red", "b2e2", "h9g7")
+	gs.game = held
+	server.OnSend = func(sc *mock.ServerConn, data []byte) { // hello-ok without the game yet
+		var m struct{ Type, ID string }
+		json.Unmarshal(data, &m)
+		if m.Type == "hello" {
+			sc.Push(fmt.Appendf(nil, `{"type":"hello-ok","re":%q,"v":1,"now":%d,"account":{"id":"a_1","kind":"guest"},"resume":"game"}`, m.ID, serverEpoch))
+		}
+	}
+	tap(c, "h2", "e2") // never answered
+	if s := onlineSnap(c); !s.Sending || s.Reconnecting {
+		t.Fatalf("before the drop: sending=%v reconnecting=%v", s.Sending, s.Reconnecting)
+	}
+	server.Last().Drop()
+	c.Sync()
+	s := onlineSnap(c)
+	if !s.Reconnecting || s.Board.CanMove || s.Sending || len(s.Moves) != 0 || !s.Active {
+		t.Fatalf("after the drop: reconnecting=%v canMove=%v sending=%v moves=%v", s.Reconnecting, s.Board.CanMove, s.Sending, s.Moves)
+	}
+	checkPosition(t, s, rules.StartFEN)
+
+	gs.clock.Advance(time.Minute)
+	c.Sync()
+	sc := server.Last()
+	tap(c, "h2", "e2")
+	if s := onlineSnap(c); len(server.Conns()) != 2 || !s.Reconnecting || s.Board.CanMove || len(sentTypes(sc)) != 0 {
+		t.Fatalf("after the handshake: conns=%d reconnecting=%v canMove=%v sent=%v", len(server.Conns()), s.Reconnecting, s.Board.CanMove, sentTypes(sc))
+	}
+
+	push(sc, protocol.GameMsg{Head: protocol.Head{Type: protocol.TypeGame}, Game: held})
+	c.Sync()
+	s = onlineSnap(c)
+	if s.Reconnecting || !s.Board.CanMove || len(s.Moves) != 2 {
+		t.Fatalf("after the game: reconnecting=%v canMove=%v moves=%v", s.Reconnecting, s.Board.CanMove, s.Moves)
+	}
+	checkPosition(t, s, held.Fen)
+	tap(c, "h2", "h4") // the first move after the recovery is sent
+	if got := sentTypes(sc); len(got) != 1 || got[0] != "move" {
+		t.Fatalf("after the recovery sent %v", got)
+	}
+}
+
+// The result dialog of an online xiangqi game keeps the game on the server,
+// in every mode; not for a guest, a game in progress or a jieqi game.
+func TestSaveOnlineGame(t *testing.T) {
+	saver := func(c *Core) *[]protocol.RecordInput {
+		var saved []protocol.RecordInput
+		c.post(func() {
+			c.httpDo = func(method, path string, _ url.Values, in, out any, done func(error)) {
+				if method+" "+path == "POST /v1/records" {
+					saved = append(saved, in.(protocol.RecordInput))
+					json.Unmarshal([]byte(`{"id":"r1","name":"n"}`), out)
+				}
+				done(nil)
+			}
+		})
+		return &saved
+	}
+	for _, mode := range []string{"rated", "free", "friend"} {
+		pg := serverGame(t, "red", "h2e2", "h9g7")
+		pg.Mode = mode
+		c, _, server, rec := onlineCore(t, pg)
+		saved := saver(c)
+		c.post(func() { c.records.Load("u_1", false) })
+		c.SaveOnlineGame("n") // in progress
+		c.Sync()
+		_, end := ended(pg)
+		push(server.Last(), end)
+		c.SaveOnlineGame("我的一局")
+		c.Sync()
+		if len(*saved) != 1 || (*saved)[0].Name != "我的一局" || (*saved)[0].Source != mode ||
+			strings.Join((*saved)[0].Moves, " ") != "h2e2 h9g7" || *(*saved)[0].Result.Reason != "draw-agreed" {
+			t.Fatalf("%s: saved %+v", mode, *saved)
+		}
+		if s := snapOf[record.Snapshot](c); s.SavedID != "r1" || count(rec, Toast{protocol.CodeRegisteredOnly}) != 0 {
+			t.Fatalf("%s: savedID=%q notes=%q", mode, s.SavedID, notes(rec))
+		}
+	}
+
+	// A guest is asked to log in.
+	pg := serverGame(t, "red", "h2e2")
+	c, _, server, rec := onlineCore(t, pg)
+	saved := saver(c)
+	c.post(func() { c.records.Load("g_1", true) })
+	_, end := ended(pg)
+	push(server.Last(), end)
+	c.SaveOnlineGame("n")
+	c.Sync()
+	if len(*saved) != 0 || count(rec, Toast{protocol.CodeRegisteredOnly}) != 1 {
+		t.Fatalf("guest: saved %+v notes=%q", *saved, notes(rec))
+	}
+
+	// A jieqi game has no record to keep.
+	js := newJieqiServer(t)
+	c, _, server, _ = onlineCore(t, js.pg)
+	saved = saver(c)
+	c.post(func() { c.records.Load("u_1", false) })
+	winner, reason := "black", "resign"
+	push(server.Last(), js.end("", protocol.Status{Over: true, Winner: &winner, Reason: &reason}, js.start))
+	c.SaveOnlineGame("n")
+	c.Sync()
+	if s := onlineSnap(c); !s.Final || len(*saved) != 0 {
+		t.Fatalf("jieqi: final=%v saved %+v", s.Final, *saved)
 	}
 }

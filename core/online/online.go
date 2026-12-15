@@ -129,6 +129,10 @@ type Snapshot struct {
 	Clock    Clock
 	// Sending is true while the user's move waits for the server's reply.
 	Sending bool
+	// Reconnecting: the connection is lost. The board and the clock stay
+	// as they were and nothing can be played until the server's game has
+	// come again after the reconnect.
+	Reconnecting bool
 	// Online tells who is connected; ForfeitAt is when a disconnected side
 	// loses (the device's time), 0 while connected.
 	Online    [2]bool
@@ -174,6 +178,7 @@ type game struct {
 	// already, one more move than moves; v holds confirmed moves only.
 	sent    bool
 	syncing bool // a sync or get-game is under way; moves wait for its reply
+	offline bool // the connection is lost; the game of the reconnect replaces this one
 	ended   bool // the end of the game was reported as a board event
 	// end is the server's end of the game: its seq, digest and deal. final
 	// says the confirmed moves reached it (settle).
@@ -529,7 +534,7 @@ func (x *Online) Tap(s rules.Square) {
 	if st == nil {
 		return
 	}
-	if st.status.Over || st.sent || st.syncing {
+	if st.status.Over || st.sent || st.syncing || st.offline {
 		st.b.Clear()
 		x.publish()
 		return
@@ -605,14 +610,31 @@ func (x *Online) Close() {
 	}
 }
 
+// Offline follows the loss of the connection: the game stays shown and
+// takes no move until the reconnect brings the server's game.
+func (x *Online) Offline() {
+	if st := x.cur; st != nil && !st.offline {
+		st.offline = true
+		st.b.Clear()
+		x.publish()
+	}
+}
+
 // Resumed follows each handshake with its resume state (ws.md 2.1). With
 // "game" the server pushes the game next; anything else means a game still
 // in progress here is gone from the server.
 func (x *Online) Resumed(resume string) {
-	if resume != "game" && x.cur != nil && !x.cur.status.Over {
+	st := x.cur
+	if resume == "game" || st == nil {
+		return
+	}
+	if !st.status.Over {
 		x.Close()
 		x.d.Gone()
+		return
 	}
+	st.offline = false // a finished game stays shown
+	x.publish()
 }
 
 // send makes a request of the game in progress; a refusal becomes a toast.
@@ -782,21 +804,22 @@ func (x *Online) publish() {
 	}
 	in := st.info
 	s := Snapshot{
-		Active:    true,
-		GameID:    in.GameID,
-		Game:      in.Game,
-		Mode:      in.Mode,
-		RoomCode:  str(in.RoomCode),
-		You:       side(in.You),
-		Players:   [2]Player{player(in.Players.Red), player(in.Players.Black)},
-		Control:   in.Control,
-		StartFEN:  st.start,
-		Moves:     st.p.Moves(),
-		Board:     st.b.Snapshot(),
-		Sending:   st.sent,
-		Online:    st.online,
-		ForfeitAt: st.forfeit,
-		AsksLeft:  [2]protocol.AsksLeft{st.left.Red, st.left.Black},
+		Active:       true,
+		GameID:       in.GameID,
+		Game:         in.Game,
+		Mode:         in.Mode,
+		RoomCode:     str(in.RoomCode),
+		You:          side(in.You),
+		Players:      [2]Player{player(in.Players.Red), player(in.Players.Black)},
+		Control:      in.Control,
+		StartFEN:     st.start,
+		Moves:        st.p.Moves(),
+		Board:        st.b.Snapshot(),
+		Sending:      st.sent,
+		Reconnecting: st.offline,
+		Online:       st.online,
+		ForfeitAt:    st.forfeit,
+		AsksLeft:     [2]protocol.AsksLeft{st.left.Red, st.left.Black},
 		Clock: Clock{
 			Ms:      [2]int64{st.clock.RedMs, st.clock.BlackMs},
 			Byoyomi: [2]bool{st.clock.RedByoyomi, st.clock.BlackByoyomi},
@@ -804,7 +827,7 @@ func (x *Online) publish() {
 	}
 	// The server decides who may move: not after it ended the game, and not
 	// while a move or a sync waits for it.
-	s.Board.CanMove = s.Board.CanMove && !st.status.Over && !st.sent && !st.syncing
+	s.Board.CanMove = s.Board.CanMove && !st.status.Over && !st.sent && !st.syncing && !st.offline
 	if a := st.clock.Active; a != nil {
 		s.Clock.Running, s.Clock.Active, s.Clock.Deadline = true, side(*a), x.d.Local(st.clock.DeadlineAt)
 	}
