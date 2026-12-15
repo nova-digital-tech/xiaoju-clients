@@ -20,8 +20,8 @@ import (
 const testToken = "tok-secret-1"
 
 const testMe = `{"id":"u_1","name":"棋友1001","avatar":"m","guest":false,"bindings":["phone"],
-	"ratings":{"xiangqi":{"placed":false,"placementGames":0,"score":null,"level":null,"bestLevel":null,"games":0,"wins":0,"draws":0,"losses":0},
-	"jieqi":{"placed":false,"placementGames":0,"score":null,"level":null,"bestLevel":null,"games":0,"wins":0,"draws":0,"losses":0}}}`
+	"ratings":{"xiangqi":{"placed":false,"placementGames":0,"placementTotal":5,"score":null,"level":null,"bestLevel":null,"games":0,"wins":0,"draws":0,"losses":0},
+	"jieqi":{"placed":false,"placementGames":0,"placementTotal":5,"score":null,"level":null,"bestLevel":null,"games":0,"wins":0,"draws":0,"losses":0}}}`
 
 const testModes = `{"modes":[{"game":"xiangqi","mode":"rated","baseMs":600000,"moveLimitMs":60000,"takeback":false},
 	{"game":"xiangqi","mode":"free","baseMs":600000,"moveLimitMs":0,"takeback":true}],

@@ -17,7 +17,7 @@ import (
 type Snapshot struct {
 	// Ratings holds, for each game, the score, the rank (Level, BestLevel),
 	// the record (Games, Wins, Draws, Losses) and the placement progress
-	// (PlacementGames of protocol.PlacementTotal); nil when signed out.
+	// (PlacementGames of PlacementTotal); nil when signed out.
 	Ratings *protocol.Ratings
 	// Loaded says Rules and Friend came from the server.
 	Loaded bool

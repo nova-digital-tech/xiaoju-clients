@@ -98,6 +98,7 @@ type Ratings struct {
 type Strength struct {
 	Placed         bool `json:"placed"`
 	PlacementGames int  `json:"placementGames"`
+	PlacementTotal int  `json:"placementTotal"` // rated games that place a player; the server's setting
 	Score          *int `json:"score"`
 	Level          *int `json:"level"`
 	BestLevel      *int `json:"bestLevel"`
@@ -127,10 +128,6 @@ func clonePtr[T any](p *T) *T {
 }
 
 // Mode information (openapi.yaml; API doc §3.4).
-
-// PlacementTotal is the number of rated games that place a player (the
-// Rating schema of openapi.yaml).
-const PlacementTotal = 5
 
 // Modes is the reply of GET /v1/modes.
 type Modes struct {

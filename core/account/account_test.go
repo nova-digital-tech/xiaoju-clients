@@ -15,8 +15,8 @@ import (
 )
 
 const meJSON = `{"id":"u_1","name":"棋友1001","avatar":"m","guest":false,"bindings":["phone"],
-	"ratings":{"xiangqi":{"placed":false,"placementGames":2,"score":null,"level":null,"bestLevel":null,"games":2,"wins":1,"draws":0,"losses":1},
-	"jieqi":{"placed":true,"placementGames":5,"score":1520,"level":7,"bestLevel":8,"games":9,"wins":5,"draws":1,"losses":3}}}`
+	"ratings":{"xiangqi":{"placed":false,"placementGames":2,"placementTotal":5,"score":null,"level":null,"bestLevel":null,"games":2,"wins":1,"draws":0,"losses":1},
+	"jieqi":{"placed":true,"placementGames":5,"placementTotal":5,"score":1520,"level":7,"bestLevel":8,"games":9,"wins":5,"draws":1,"losses":3}}}`
 
 func session(token string, isNew bool) string {
 	return fmt.Sprintf(`{"token":%q,"expiresAt":1799000000000,"account":%s,"isNew":%v}`, token, meJSON, isNew)

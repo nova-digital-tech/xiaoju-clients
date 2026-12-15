@@ -450,8 +450,8 @@ func TestLogoutResetsLobby(t *testing.T) {
 func TestModeInformation(t *testing.T) {
 	e := newAccountEnv()
 	me := `{"id":"u_1","name":"n","avatar":"m","guest":false,"bindings":["phone"],"ratings":{
-		"xiangqi":{"placed":true,"placementGames":5,"score":1196,"level":7,"bestLevel":8,"games":12,"wins":6,"draws":2,"losses":4},
-		"jieqi":{"placed":false,"placementGames":3,"score":null,"level":null,"bestLevel":null,"games":3,"wins":1,"draws":0,"losses":2}}}`
+		"xiangqi":{"placed":true,"placementGames":5,"placementTotal":5,"score":1196,"level":7,"bestLevel":8,"games":12,"wins":6,"draws":2,"losses":4},
+		"jieqi":{"placed":false,"placementGames":3,"placementTotal":5,"score":null,"level":null,"bestLevel":null,"games":3,"wins":1,"draws":0,"losses":2}}}`
 	e.http.set("POST /v1/auth/guest", fmt.Sprintf(`{"token":"t","expiresAt":1,"account":%s,"isNew":false}`, me))
 	c, rec := e.start(t)
 	c.LoginGuest()
@@ -464,7 +464,7 @@ func TestModeInformation(t *testing.T) {
 	if !x.Placed || *x.Score != 1196 || *x.Level != 7 || *x.BestLevel != 8 || x.Games != 12 || x.Wins != 6 || x.Draws != 2 || x.Losses != 4 {
 		t.Errorf("xiangqi %+v", x)
 	}
-	if j.Placed || j.PlacementGames != 3 || j.Score != nil || j.Level != nil {
+	if j.Placed || j.PlacementGames != 3 || j.PlacementTotal != 5 || j.Score != nil || j.Level != nil {
 		t.Errorf("jieqi %+v", j)
 	}
 	if !s.Loaded || len(s.Rules) != 2 || s.Rules[1].Mode != "free" || !s.Rules[1].Takeback ||
