@@ -1141,7 +1141,7 @@ components:
     Rating:
       type: object
       description: 一种棋的棋力信息
-      required: [placed, placementGames, score, level, bestLevel, games, wins, draws, losses]
+      required: [placed, placementGames, placementTotal, score, level, bestLevel, games, wins, draws, losses]
       properties:
         placed:
           type: boolean
@@ -1149,8 +1149,11 @@ components:
         placementGames:
           type: integer
           minimum: 0
-          maximum: 5
-          description: 定级进度：已完成的定级场数，满 5 场定级
+          description: 定级进度：已完成的定级场数，不超过 `placementTotal`
+        placementTotal:
+          type: integer
+          minimum: 1
+          description: 定级所需的场数，由服务端配置，默认 5
         score:
           type: [integer, 'null']
           minimum: 0
