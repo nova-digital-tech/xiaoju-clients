@@ -1,5 +1,9 @@
-// Package assets embeds the images the UI shows, copies of the originals in
-// the workspace's materials/design/ui/assets.
+// Package assets embeds the images and the fonts of the UI, copies of the
+// originals in the workspace's materials/design/ui/assets.
+//
+// 楷体 is LXGW WenKai. Its licence keeps that name from a changed copy packaged
+// in an app, so the copies here carry the name XJ Kai, in the file and in the
+// font's name table; the glyphs are unchanged. Rename again when replacing them.
 package assets
 
 import _ "embed"
@@ -11,8 +15,17 @@ var (
 	AvatarF []byte
 	//go:embed avatar-guest.jpg
 	AvatarGuest []byte
+	//go:embed bg-game-pavilion.jpg
+	ScenePavilion []byte
 	//go:embed logo/png/logo-square-512.png
 	Logo []byte
 	//go:embed logo/svg/wordmark.svg
 	Wordmark []byte
+
+	//go:embed fonts/NotoSerifSC-subset.woff2
+	Song []byte // 400 to 700, variable
+	//go:embed fonts/XJKai-Regular-subset.woff2
+	KaiRegular []byte
+	//go:embed fonts/XJKai-Medium-subset.woff2
+	KaiMedium []byte
 )

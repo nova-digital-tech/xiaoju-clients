@@ -1,0 +1,103 @@
+package skin
+
+import (
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
+)
+
+// pavilion is 山亭夜弈: a wooden board on a dark table, in a pavilion at dusk.
+func pavilion() *Skin {
+	colors := theme.Skins["shanting"] // the Design System's id of this skin
+	lacquer := down(theme.GameShantingLacquerTop, theme.GameShantingLacquerBottom)
+
+	piece := func(text, ring, hiddenRing s.Color) Piece {
+		return Piece{
+			Side:       theme.PieceShantingSide,
+			Rim:        ui.LinearGradient{Angle: 140, Stops: even([]s.Color{theme.PieceShantingRimTop, theme.PieceShantingRimMid, theme.PieceShantingRimBottom})},
+			RimEdge:    theme.PieceShantingRimEdge,
+			Face:       lit(ui.GradientStop{Color: theme.PieceShantingFaceCenter}, ui.GradientStop{Color: theme.PieceShantingFaceEdge, At: 1}),
+			HiddenFace: lit(ui.GradientStop{Color: theme.PieceShantingBackCenter}, ui.GradientStop{Color: theme.PieceShantingBackEdge, At: 1}),
+			FaceEdge:   theme.PieceShantingFaceBorder,
+			Ring:       ring,
+			HiddenRing: hiddenRing,
+			Text:       text,
+			TextLight:  theme.PieceShantingEmboss.Alpha(0.55),
+			Shadow:     theme.ShadowPiece,
+		}
+	}
+	tool := Button{
+		Face: down(theme.GameShantingToolBgTop, theme.GameShantingToolBgBottom), Edge: colors.GameToolBorder, Base: theme.GameShantingToolShadow.Alpha(0.45),
+		Inner: theme.GameShantingToolInner.Alpha(0.7), Ink: theme.Ink,
+	}
+	key := Button{
+		Face: flat(theme.Ink), Edge: theme.PlaqueGold, Base: theme.GameShantingKeyShadow,
+		Inner: theme.PlaqueText.Alpha(0.3), Ink: theme.PlaqueText,
+	}
+
+	return &Skin{
+		SkinColors: colors,
+		Scene: Scene{
+			Picture: scenePavilion,
+			Mode:    Label{Face: lacquer, Edge: theme.PlaqueGold, Text: theme.PlaqueText},
+		},
+		Table: Table{
+			Top: down(theme.GameShantingTableTopEdge, theme.GameShantingTableTopMid, theme.GameShantingTableTopEdge),
+			Light: ui.RadialGradient{Center: ui.Point{X: 0.5, Y: 0.42}, Stops: []ui.GradientStop{
+				{Color: theme.GameShantingTableLight.Alpha(0.26)}, {Color: theme.GameShantingTableLight.Alpha(0.07), At: 0.6}, {Color: theme.GameShantingTableVignette.Alpha(0.28), At: 1},
+			}},
+			Edge:      theme.GameShantingTableTopBorder,
+			Highlight: theme.GameShantingTableHighlight.Alpha(0.7),
+			Inlay:     theme.GameShantingTableGold.Alpha(0.5),
+			Apron:     down(theme.GameShantingTableApronTop, theme.GameShantingTableApronBottom),
+			Leg:       ui.LinearGradient{Angle: 90, Stops: even([]s.Color{theme.GameShantingTableLegLight, theme.GameShantingTableLegMid, theme.GameShantingTableLegDark})},
+			LegEdge:   theme.GameShantingTableOutline,
+		},
+		Board: Board{
+			Face:        ui.LinearGradient{From: theme.BoardWoodLight, To: theme.BoardWoodDark, Angle: 135},
+			Edge:        theme.BoardShantingEdge,
+			Highlight:   theme.BoardShantingHighlight.Alpha(0.7),
+			Side:        down(theme.BoardShantingSideTop, theme.BoardShantingSideBottom),
+			Frame:       theme.Gold,
+			Corner:      theme.BoardShantingBrass,
+			CornerEdge:  theme.BoardShantingBrassEdge,
+			CornerLight: theme.BoardShantingBrassHighlight.Alpha(0.8),
+			LineLight:   theme.BoardShantingHighlight.Alpha(0.5),
+			River:       colors.BoardRiver,
+			Coordinate:  colors.BoardCoord,
+			Shadow:      theme.BoardShantingShadow.Alpha(0.55),
+		},
+		Red:   piece(colors.PieceRed, colors.PieceRed, colors.PieceRed),
+		Black: piece(colors.PieceBlack, theme.PieceShantingRingBlack, theme.PieceHiddenBlack),
+		Marks: Marks{
+			Last:       theme.Danger,
+			Selected:   colors.GameMarkSelect,
+			Target:     theme.Ink,
+			TargetEdge: colors.GameMarkDotEdge,
+			Check:      colors.GameMarkCheck,
+			CheckLabel: Label{Face: flat(theme.SealRed), Text: colors.GameMarkCheckText},
+		},
+		Plate: Plate{
+			Face: lacquer, Edge: theme.PlaqueGold,
+			Avatar: colors.GamePlateRing, AvatarEdge: theme.GameShantingPlateRingEdge,
+			Name: theme.PlaqueText, Rank: colors.GamePlateSub, Step: colors.GamePlateStep,
+			Clock: Label{Face: flat(theme.GameShantingPlateClockBg), Edge: theme.GameShantingPlateClockBorder, Text: colors.GamePlateClock},
+		},
+		PlateTurn: Plate{
+			Face: down(theme.GameShantingPlateBgTurnTop, theme.GameShantingPlateBgTurnBottom), Edge: theme.GameShantingPlateBorderTurn, Glow: theme.GameShantingPlateGlow.Alpha(0.5),
+			Avatar: colors.GamePlateRingTurn, AvatarEdge: theme.GameShantingPlateRingEdgeTurn, Halo: theme.GameShantingPlateHalo.Alpha(0.9),
+			Name: theme.BtnEdge, Rank: colors.GamePlateSubTurn, Step: colors.GamePlateStepTurn,
+			Clock: Label{Face: flat(theme.BtnEdge), Edge: theme.GameShantingPlateClockBorderTurn, Text: colors.GamePlateClockTurn},
+		},
+		Mine:   Label{Face: flat(theme.Ink), Edge: theme.PlaqueGold, Text: theme.PlaqueText},
+		Theirs: Label{Face: flat(colors.GameBubbleBg), Edge: colors.GameBubbleBorder, Text: theme.Ink},
+		Tool:   tool, ToolOn: tool,
+		Key: key, KeyOn: key,
+		Unread:    Label{Face: flat(theme.SealRed), Edge: colors.GameKeyDotEdge},
+		Overlay:   Overlay{Scrim: theme.Scrim, Face: theme.Paper, Edge: theme.DialogBorder, Text: theme.Ink},
+		Primary:   Button{Face: flat(theme.Ink), Base: theme.BtnEdge, Inner: theme.BtnInnerLine, Ink: theme.BtnText},
+		Secondary: Button{Face: flat(theme.Paper), Edge: theme.BtnSecondaryBorder, Base: theme.BtnSecondaryEdge, Ink: theme.Ink},
+		Danger:    Button{Face: flat(theme.Danger), Base: theme.BtnDangerEdge, Inner: theme.BtnInnerLine, Ink: theme.BtnText},
+	}
+}

@@ -124,7 +124,7 @@ func piece(glyph string, ink s.Color) {
 		p.Border(ui.Rect{X: r.X + 5, Y: r.Y + 5, W: r.W - 10, H: r.H - 10}, ink, width, size/2)
 	}).Children(func() {
 		// The character scales with the piece and is outside the type scale.
-		ui.Text(glyph).Style(s.FontSize(size*0.5), s.FontWeight(s.Bold), s.TextColor(ink))
+		ui.Text(glyph).Style(component.Font(theme.FamilyKai), s.FontSize(size*0.5), s.FontWeight(s.Medium), s.TextColor(ink))
 	})
 }
 

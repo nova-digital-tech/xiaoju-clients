@@ -128,18 +128,24 @@ ui.Box().Style(…).Draw(func(p *ui.Painter, r ui.Rect) {
 
 **字体**
 
-- 登记：`ui.RegisterFont(字节, "名字")`，在创建窗口之前做一次，返回 `error`。woff2 的子集字体可以直接登记。
-- 使用：`s.Font("名字")`。字体里没有的字由系统字体补上，不会出现方块。
-- 字阶统一走 `component.TextStyle`，字体族和登记名的对应关系只写在那一处。
+- 楷体、宋体的子集在 `assets/fonts/`，由 `view/component/font.go` 在程序启动时登记（`ui.RegisterFont`，woff2 可以直接登记）。字体族和登记名的对应关系只写在那一处。
+- 使用：字阶走 `component.TextStyle`，它已带字体族；不在字阶里的字（棋子、楚河漢界）用 `component.Font(theme.FamilyKai)`。字体里没有的字由系统字体补上，不会出现方块。
+- 霞鹜文楷打包进应用不能沿用原名，`assets/fonts/` 里的两份已把文件名和字体内部的名字改成 XJ Kai，字形没有动。换新的子集时要再改一次。两份许可文本由 `mygo.json` 的 `resources` 带进每个平台的安装包。
 
 **在画布上写字**
 
 ```go
-l := ui.ShapeText("帥", s.Of(s.Font("名字"), s.FontSize(size)), 0) // 0 是不换行
+l := ui.ShapeText("帥", s.Of(component.Font(theme.FamilyKai), s.FontSize(size)), 0) // 0 是不换行
 p.Text(l, cx-l.Width/2, cy-l.Height/2, 颜色)                        // 居中
 ```
 
 排好的文字可以反复画。同一个字、同一个字号只排一次，存起来复用，不要每帧每个棋子都排。
+
+**皮肤**
+
+- 当前皮肤是信号 `App.Skin`（`*skin.Skin`），对局页的颜色都从它取，不从 `view/theme` 取。皮肤里没有的部分是零值，透明，照画即可，不用判断是哪一套皮肤。`view/skin` 只负责组合，颜色值都在 `view/theme`，名字和 Design System 的 `tokens.json` 一致（`game-`、`board-`、`piece-`、`qingxi-` 开头的条目；名字里带 `shanting`、`qingxi` 的只属于那一套皮肤，不带的两套各有一个值，从 `theme.Skins[编号]` 取），`view/rules_test.go` 会检查。山亭夜弈的场景是背景图 `assets/bg-game-pavilion.jpg`，在皮肤里是 `Scene.Picture`；没有背景图的皮肤它是 `nil`，只画 `Scene.Back`。
+- 在样式里用：`s.Dynamic(func() s.Attr { return s.Background(sk.Get().Overlay.Face) })`。
+- `Draw` 里读信号不登记依赖，换肤不会自己重画。里面用 `Peek()`，另写一个 `ui.Effect(func() { sk.Get(); board.Repaint() })`。例子见 `view/skin_test.go`。
 
 **画图片和投影**
 
