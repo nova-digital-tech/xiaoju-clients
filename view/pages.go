@@ -44,7 +44,7 @@ var pages = map[core.Page]entry{
 	core.PageSavedGames:   {"/saved-games", 1, locales.PageSavedGames, nil},
 	core.PageMode:         {"/mode", 2, locales.PageMode, nil},
 	core.PageRoom:         {"/room", 2, locales.PageRoom, nil},
-	core.PageGame:         {"/game", 3, locales.PageGame, nil},
+	core.PageGame:         {"/game", 3, locales.PageGame, game},
 }
 
 func login(a *App, arg string) {
@@ -53,6 +53,21 @@ func login(a *App, arg string) {
 	} else {
 		page.Login(a.env)
 	}
+}
+
+func game(a *App, arg string) {
+	if arg == page.ComputerArg {
+		page.ComputerGame(a.env)
+	} else {
+		titleOnly(locales.PageGame) // an online game
+	}
+}
+
+// titleOnly stands for a page that is not built yet.
+func titleOnly(title func() string) {
+	ui.Column().Style(s.Grow(1), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+		ui.Text(title).Style(component.TextStyle(theme.Title18), s.TextColor(theme.Ink))
+	})
 }
 
 // target is what the router is told to show a page with its argument.
@@ -78,9 +93,7 @@ func (a *App) page(r *ui.Route) {
 			p.view(a, r.Param("arg"))
 			return
 		}
-		ui.Column().Style(s.Grow(1), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-			ui.Text(p.title).Style(component.TextStyle(theme.Title18), s.TextColor(theme.Ink))
-		})
+		titleOnly(p.title)
 		return
 	}
 }

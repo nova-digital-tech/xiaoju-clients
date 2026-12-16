@@ -24,11 +24,12 @@ func qingxi() *Skin {
 		}
 	}
 	plate := Plate{
-		Avatar: ink.Alpha(0.9),
-		Name:   ink, Rank: ink, Step: ink,
+		Avatar: ink.Alpha(0.9), AvatarSize: theme.PlateAvatarQingxi, AvatarRing: theme.PlateAvatarRingQingxi,
+		Name: ink, Rank: ink, Step: ink,
 		Clock: Label{Text: ink},
 	}
 	turn := plate
+	turn.AvatarRing = theme.PlateAvatarRingTurn
 	turn.Step = red
 	turn.Stamp = Label{Face: flat(red), Text: white}
 	bubble := Label{Face: flat(paper), Edge: ink, Text: ink}

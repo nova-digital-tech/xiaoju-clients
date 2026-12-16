@@ -50,7 +50,7 @@ func TestComputerGameIsRecordedAndReplayed(t *testing.T) {
 		t.Fatalf("simulated game recorded: %+v", s.Games)
 	}
 
-	playAndResign(t, c, local.Config{Engine: [2]bool{rules.Black: true}, Depth: 1})
+	playAndResign(t, c, local.Config{Engine: [2]bool{rules.Black: true}, Level: local.LevelNovice})
 	s := snapOf[record.Snapshot](c)
 	if s.Total != 1 {
 		t.Fatalf("%d records", s.Total)
@@ -111,7 +111,7 @@ func TestGuestSavingRaisesTheLoginPrompt(t *testing.T) {
 	c, rec := e.start(t)
 	c.engine = blockedEngine // read by StartLocalGame on this goroutine
 	c.LoginGuest()
-	playAndResign(t, c, local.Config{Engine: [2]bool{rules.Black: true}, Depth: 1})
+	playAndResign(t, c, local.Config{Engine: [2]bool{rules.Black: true}, Level: local.LevelNovice})
 	s := snapOf[record.Snapshot](c)
 	if s.Total != 1 {
 		t.Fatalf("a guest's game is not recorded: %+v", s)

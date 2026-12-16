@@ -6,11 +6,16 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/nova-digital-tech/xiaoju-core/rules"
+
 	"github.com/nova-digital-tech/xiaoju-clients/assets"
 	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/core/account"
+	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
+	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 	"github.com/nova-digital-tech/xiaoju-clients/view/component"
+	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
@@ -20,13 +25,23 @@ type Core interface {
 	LoginSms(phone, code string)
 	SendSmsCode(phone, purpose string)
 	SetProfile(name, avatar string)
+
+	StartLocalGame(local.Config) error
+	LocalTap(rules.Square)
+	LocalUndo()
+	LocalRestart()
+	LocalResign()
+	CloseLocalGame()
 }
 
 // Env is what the pages work with.
 type Env struct {
-	Core    Core
-	Router  *ui.Router
-	Account *ui.Signal[account.Snapshot]
+	Core     Core
+	Router   *ui.Router
+	Account  *ui.Signal[account.Snapshot]
+	Settings *ui.Signal[settings.Snapshot]
+	Local    *ui.Signal[local.Snapshot]
+	Skin     *ui.Signal[*skin.Skin]
 
 	// Agreed is whether the user agreed to the two agreements since the app
 	// started; the log-in pages share it.
@@ -34,6 +49,10 @@ type Env struct {
 	// WrongCode is true after the server refused the SMS code of PhoneArg's
 	// page, until the code is edited.
 	WrongCode *ui.Signal[bool]
+
+	// BeforeClose sets what is asked when the window is to close; false keeps
+	// it open. nil, which a page sets as it goes, lets it close.
+	BeforeClose func(func() bool)
 
 	// Open puts a page over this one; Go shows one as the core's own
 	// navigation does, leaving the pages as deep.

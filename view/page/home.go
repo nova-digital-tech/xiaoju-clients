@@ -12,11 +12,14 @@ import (
 )
 
 // Home is the home page (P04): the account and the five entries. Until the
-// pages behind them are built, the entries say so.
+// pages behind them are built, the entries say so; the one of xiangqi leads to
+// the settings of a game against the computer meanwhile.
 func Home(e Env) {
 	c := ui.Current()
 	closed := func() { component.ShowToast(c, locales.NotOpen()) }
 	guest := func() bool { return e.me().Guest }
+	setup := ui.NewSignal(false)
+	computerSheet(e, setup)
 
 	scroll(func() {
 		ui.Column().Style(s.Grow(1), s.Padding(theme.Space12, theme.Space20, theme.Space16)).Children(func() {
@@ -35,7 +38,7 @@ func Home(e Env) {
 				text(locales.HomePlay, theme.Text12, theme.InkMuted).Style(s.LetterSpacing(4))
 			})
 			shanting := theme.Skins["shanting"]
-			card(locales.PageXiangqi, locales.HomeXiangqiNote, "帥", shanting.PieceRed, e, func(r protocol.Ratings) protocol.Strength { return r.Xiangqi }, closed)
+			card(locales.PageXiangqi, locales.HomeXiangqiNote, "帥", shanting.PieceRed, e, func(r protocol.Ratings) protocol.Strength { return r.Xiangqi }, func() { setup.Set(true) })
 			card(locales.PageJieqi, locales.HomeJieqiNote, "", theme.PieceHiddenBlack, e, func(r protocol.Ratings) protocol.Strength { return r.Jieqi }, closed)
 
 			row(peopleIcon, locales.PageFriend, locales.HomeFriendNote, closed)

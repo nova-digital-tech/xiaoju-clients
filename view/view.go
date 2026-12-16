@@ -59,6 +59,8 @@ type App struct {
 
 	env page.Env // what the pages get
 
+	beforeClose func() bool // of the page shown, nil when it lets the window close
+
 	set map[reflect.Type]func(any) // sets the signal of a snapshot type
 
 	mu      sync.Mutex
@@ -84,10 +86,11 @@ func New(c Core) *App {
 	a.Replay = signal[local.ReplaySnapshot](a)
 	a.Skin = ui.NewSignal(skin.Of(""))
 	a.env = page.Env{
-		Core: c, Router: a.Router, Account: a.Account,
+		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Local: a.Local, Skin: a.Skin,
 		Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false),
-		Open: func(to core.Page, arg string) { a.Router.Push(target(pages[to].path, arg)) },
-		Go:   func(to core.Page) { a.navigate(core.Navigate{To: to}) },
+		BeforeClose: func(ask func() bool) { a.beforeClose = ask },
+		Open:        func(to core.Page, arg string) { a.Router.Push(target(pages[to].path, arg)) },
+		Go:          func(to core.Page) { a.navigate(core.Navigate{To: to}) },
 	}
 	c.Subscribe(listener{a})
 	// On phones these are the background and the foreground; on desktops the
@@ -126,6 +129,10 @@ func (a *App) View() {
 		ui.Shortcut(ui.Alt, ui.KeyRight, func() {})
 	})
 }
+
+// MayClose says whether the window may close now; the page shown may ask the
+// user first. Call it on the main thread.
+func (a *App) MayClose() bool { return a.beforeClose == nil || a.beforeClose() }
 
 // baseWidth is the window width the pages are designed for.
 const baseWidth = 360

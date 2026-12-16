@@ -1,0 +1,297 @@
+package view
+
+import (
+	"context"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/nova-digital-tech/xiaoju-core/rules"
+
+	"github.com/nova-digital-tech/xiaoju-clients/core"
+	"github.com/nova-digital-tech/xiaoju-clients/core/board"
+	"github.com/nova-digital-tech/xiaoju-clients/core/local"
+	"github.com/nova-digital-tech/xiaoju-clients/engine"
+	"github.com/nova-digital-tech/xiaoju-clients/platform/mock"
+	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
+)
+
+// computerGame is the app on the real core, with the game opened from the
+// home page at a level.
+type computerGame struct {
+	*ui.Tester
+	t    *testing.T
+	a    *App
+	core *core.Core
+}
+
+func startComputerGame(t *testing.T, level string) *computerGame {
+	t.Helper()
+	c := core.New(core.Platform{
+		Storage: mock.NewStorage(), Secure: mock.NewSecureStorage(), Clock: mock.NewClock(time.Unix(1000, 0)),
+		Socket: mock.NewServer(), Login: mock.NewLogin(), App: mock.App{},
+	})
+	t.Cleanup(c.Close)
+	a := New(c)
+	g := &computerGame{Tester: ui.NewTester(a.View, 360, 740), t: t, a: a, core: c}
+	t.Cleanup(g.Close)
+	g.SetLocale("zh-Hans")
+	g.sync()
+	a.navigate(core.Navigate{To: core.PageHome})
+	g.sync()
+	click(t, g.Tester, "象棋")
+	click(t, g.Tester, level)
+	click(t, g.Tester, "开始对局")
+	g.sync()
+	wantPath(t, a, "/game/computer")
+	return g
+}
+
+// sync shows what the core has done so far.
+func (g *computerGame) sync() {
+	g.core.Sync()
+	g.Frame()
+	g.Advance(time.Second)
+}
+
+func (g *computerGame) snap() local.Snapshot { return g.a.Local.Peek() }
+
+// at is where a square is in the window.
+func (g *computerGame) at(sq rules.Square) ui.Point {
+	g.t.Helper()
+	box, ok := g.Find("棋盘")
+	if !ok {
+		g.t.Fatalf("no board; the window shows %q", g.Texts())
+	}
+	// As wide as the room, with the first line at the board's side.
+	const sides = 2 * theme.BoardSides
+	const over = theme.MarkCheckLabelRise - theme.BoardTop
+	const width = 8*theme.BoardPitch + sides
+	const height = over + 9*theme.BoardPitch + theme.BoardTop + theme.BoardBottom + theme.BoardThickness + theme.BoardShadowDrop
+	k := min(box.W/width, box.H/height)
+	col, row := board.ToView(sq, false)
+	return ui.Point{
+		X: box.X + (box.W-width*k)/2 + (theme.BoardSides+float32(col)*theme.BoardPitch)*k,
+		Y: box.Y + (box.H-height*k)/2 + (over+theme.BoardTop+float32(row)*theme.BoardPitch)*k,
+	}
+}
+
+// move plays m, by a drag or by two taps, and waits for the computer's reply.
+func (g *computerGame) move(m rules.Move, drag bool) {
+	g.t.Helper()
+	if drag {
+		g.Drag(g.at(m.From), g.at(m.To))
+	} else {
+		g.ClickAt(g.at(m.From))
+		g.sync()
+		g.ClickAt(g.at(m.To))
+	}
+	g.sync()
+	for deadline := time.Now().Add(time.Minute); g.snap().Thinking; g.sync() {
+		if time.Now().After(deadline) {
+			g.t.Fatal("the computer does not move")
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
+
+// A whole game at each level comes to its end by taps and drags, and the page
+// says how it ended.
+func TestComputerGameToTheEnd(t *testing.T) {
+	for level, user := range map[string]int{"入门": 2, "初级": 1, "中级": 1, "高级": 1} {
+		t.Run(level, func(t *testing.T) {
+			g := startComputerGame(t, level)
+			var moves []rules.Move
+			for !g.snap().Board.Status.Over {
+				m, err := engine.Search(context.Background(), engine.Request{Start: rules.StartFEN, Moves: moves, Depth: user, Seed: uint64(len(moves))})
+				if err != nil {
+					t.Fatal(err)
+				}
+				g.move(m, len(moves)%4 == 0)
+				b := g.snap().Board
+				moves = append(moves, m)
+				if b.LastMove != m {
+					moves = append(moves, b.LastMove)
+				} else if !b.Status.Over {
+					t.Fatalf("after %v: last move %v, over %v", m, b.LastMove, b.Status.Over)
+				}
+			}
+			st := g.snap().Board.Status
+			t.Logf("%d plies, %+v", len(moves), st)
+			end := map[bool]string{true: "红方胜 · ", false: "黑方胜 · "}[st.Winner == rules.Red]
+			if st.Drawn {
+				end = "和棋 · "
+			}
+			if !slices.ContainsFunc(g.Texts(), func(s string) bool { return strings.HasPrefix(s, end) }) {
+				t.Errorf("%+v: no result; the window shows %q", st, g.Texts())
+			}
+			// Nothing is at stake any more: the page closes without asking.
+			click(t, g.Tester, "退出")
+			wantPath(t, g.a, "/home")
+		})
+	}
+}
+
+func parseMove(t *testing.T, s string) rules.Move {
+	t.Helper()
+	m, err := rules.ParseMove(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return m
+}
+
+// wantTurn checks whose plate is lit.
+func (g *computerGame) wantTurn(player string) {
+	g.t.Helper()
+	if _, ok := g.Find(player + " 轮到走棋"); !ok {
+		g.t.Errorf("it is not the turn of %q", player)
+	}
+}
+
+func TestComputerGameUndoRestartResign(t *testing.T) {
+	g := startComputerGame(t, "初级")
+	wantText(t, g.Tester, "黑方 · 初级")
+	g.wantTurn("")
+	first := g.snap().Board.Squares
+	// Undo takes back the user's move and the reply, again and again.
+	g.move(parseMove(t, "h2e2"), false)
+	second := g.snap().Board
+	g.move(parseMove(t, "h0g2"), true)
+	click(t, g.Tester, "悔棋")
+	g.sync()
+	if b := g.snap().Board; b.Squares != second.Squares || b.LastMove != second.LastMove || !b.CanMove {
+		t.Fatalf("after one undo: last move %v, want %v", b.LastMove, second.LastMove)
+	}
+	click(t, g.Tester, "悔棋")
+	g.sync()
+	if b := g.snap().Board; b.Squares != first || b.HasLast || g.snap().CanUndo {
+		t.Fatal("two undos do not lead back to the start")
+	}
+
+	// A restart asks first.
+	g.move(parseMove(t, "b2e2"), false)
+	click(t, g.Tester, "重新开始")
+	click(t, g.Tester, "取消")
+	g.sync()
+	if !g.snap().Board.HasLast {
+		t.Fatal("restarted without a yes")
+	}
+	click(t, g.Tester, "重新开始")
+	g.confirm()
+	if g.snap().Board.Squares != first || g.snap().Level != local.LevelBeginner {
+		t.Fatal("not restarted at the same level")
+	}
+
+	// So does resigning, and then the game can be played again.
+	click(t, g.Tester, "认输")
+	g.confirm()
+	wantText(t, g.Tester, "黑方胜 · 认输")
+	click(t, g.Tester, "再来一局")
+	g.sync()
+	if g.snap().Board.Status.Over || g.snap().Board.Squares != first {
+		t.Fatal("no new game")
+	}
+	for _, u := range g.Untracked() {
+		t.Errorf("read without tracking: %v", u)
+	}
+	for _, m := range g.DisposedMemos() {
+		t.Errorf("memo used after its page: %v", m)
+	}
+}
+
+// The window closes at once when nothing is at stake, and otherwise asks,
+// instead of whatever the page was asking.
+func TestComputerGameWindowClose(t *testing.T) {
+	g := startComputerGame(t, "入门")
+	g.move(parseMove(t, "h2e2"), false)
+	before := g.snap().Board
+	click(t, g.Tester, "重新开始")
+	if g.a.MayClose() {
+		t.Fatal("the window closes on a game under way")
+	}
+	g.sync()
+	wantText(t, g.Tester, "退出并判负？")
+	click(t, g.Tester, "取消")
+	g.sync()
+	if b := g.snap().Board; b.Squares != before.Squares || b.Status.Over || g.HasText("取消") {
+		t.Fatalf("after cancel: over %v; the window shows %q", b.Status.Over, g.Texts())
+	}
+	if g.a.MayClose() {
+		t.Fatal("the window closes the second time")
+	}
+	g.sync()
+	click(t, g.Tester, "确认退出")
+	g.sync()
+	wantPath(t, g.a, "/game/computer")
+	wantText(t, g.Tester, "黑方胜 · 认输")
+	if !g.a.MayClose() {
+		t.Error("the window asks after the game")
+	}
+	click(t, g.Tester, "再来一局")
+	g.sync()
+	if g.a.MayClose() {
+		t.Error("the window closes on a new game")
+	}
+	g.sync()
+	click(t, g.Tester, "确认退出")
+	g.sync()
+	click(t, g.Tester, "退出")
+	g.sync()
+	wantPath(t, g.a, "/home")
+	if !g.a.MayClose() {
+		t.Error("the window asks on the home page")
+	}
+}
+
+// confirm presses the right button of the dialog open, whose label the page
+// below may share: it is level with 取消.
+func (g *computerGame) confirm() {
+	g.t.Helper()
+	r, ok := g.Find("取消")
+	if !ok {
+		g.t.Fatalf("no question; the window shows %q", g.Texts())
+	}
+	g.ClickAt(ui.Point{X: 360 - 60, Y: r.Y + r.H/2})
+	g.sync()
+}
+
+// Every way back asks first while the game goes on. Yes loses it and shows
+// the result; after that the page closes at once.
+func TestComputerGameLeave(t *testing.T) {
+	for name, back := range map[string]func(*computerGame){
+		"button":           func(g *computerGame) { click(g.t, g.Tester, "退出") },
+		"system back":      func(g *computerGame) { g.Key(0, ui.KeyBack) },
+		"command bracket":  func(g *computerGame) { g.Key(ui.Cmd, ui.KeyBracketLeft) },
+		"alt and an arrow": func(g *computerGame) { g.Key(ui.Alt, ui.KeyLeft) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			g := startComputerGame(t, "入门")
+			back(g)
+			g.sync()
+			wantPath(t, g.a, "/game/computer")
+			wantText(t, g.Tester, "退出并判负？")
+			g.Key(0, ui.KeyEscape) // also Android's Back
+			g.sync()
+			wantPath(t, g.a, "/game/computer")
+			if g.HasText("退出并判负？") || g.snap().Board.Status.Over {
+				t.Fatal("the question did not end with the game going on")
+			}
+			back(g)
+			g.sync()
+			click(t, g.Tester, "确认退出")
+			g.sync()
+			wantPath(t, g.a, "/game/computer")
+			wantText(t, g.Tester, "黑方胜 · 认输")
+			back(g)
+			g.sync()
+			wantPath(t, g.a, "/home")
+			if g.snap().Active {
+				t.Error("the core still holds the game")
+			}
+		})
+	}
+}
