@@ -20,10 +20,11 @@ const maxName = 12
 // ProfileSetup is the profile a new account confirms at its first log-in (P32).
 func ProfileSetup(e Env) {
 	me := ui.Untrack(e.me)
-	name, avatar := ui.NewSignal(me.Name), ui.NewSignal(component.AvatarMale)
+	first := component.AvatarMale
 	if me.Avatar != nil {
-		avatar.Set(*me.Avatar)
+		first = *me.Avatar
 	}
+	name, avatar := ui.NewSignal(me.Name), ui.NewSignal(first)
 	trimmed := func() string { return strings.TrimSpace(name.Get()) }
 	valid := func() bool { n := utf8.RuneCountInString(trimmed()); return n > 0 && n <= maxName }
 

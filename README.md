@@ -27,7 +27,7 @@
 export GOPRIVATE='github.com/nova-digital-tech/*'   # 私有模块不走公共代理
 
 make doctor       # 检查本机能构建哪些平台
-make check        # gofmt 和 go vet
+make check        # gofmt、go vet 和 MyGo 的界面写法检查
 make test         # go test ./...
 ```
 

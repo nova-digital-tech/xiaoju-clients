@@ -50,9 +50,10 @@ build-android: ## .apk and .aab; the debug key signs unless mygo.json names a ke
 
 build-all: build-macos build-windows build-ios build-android
 
-check: ## gofmt and vet
+check: ## gofmt, vet and MyGo's check of the UI code
 	@test -z "$$(gofmt -l .)" || { gofmt -l .; echo "gofmt: the files above need formatting"; exit 1; }
 	go vet ./...
+	$(MYGO) vet
 
 test:
 	go test ./...

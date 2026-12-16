@@ -9,7 +9,7 @@ The client of 「小J对弈」 (a Chinese chess product: xiangqi and jieqi/揭�
 ## Commands
 
 ```bash
-make check        # gofmt -l . (must print nothing) and go vet ./...
+make check        # gofmt -l . (must print nothing), go vet ./... and go tool mygo vet
 make test         # go test ./...
 make dev          # run on this Mac with live reload; dev-ios, dev-android DEVICE=<emulator> for the simulators
 make build-macos SERVER=wss://<host>/ws   # also build-windows, build-android, build-ios, build-all; SERVER is required

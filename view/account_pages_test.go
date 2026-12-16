@@ -139,9 +139,19 @@ func TestPhone(t *testing.T) {
 		wantText(t, tt, text)
 	}
 
+	// A code refused on one visit is not shown as wrong on the next.
+	f.l.Notify(core.Toast{Code: "invalid-code"})
+	tt.Frame()
+	wantText(t, tt, "验证码错误或已过期")
 	tt.Key(0, ui.KeyBack)
 	tt.Advance(time.Second)
 	wantPath(t, a, "/login")
+	click(t, tt, "手机号登录")
+	tt.Advance(time.Second)
+	wantPath(t, a, "/login/phone")
+	if tt.HasText("验证码错误或已过期") {
+		t.Error("the error of the earlier visit is shown")
+	}
 }
 
 func TestProfileSetup(t *testing.T) {

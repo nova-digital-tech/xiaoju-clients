@@ -38,7 +38,10 @@ func Login(e Env) {
 		logo()
 		text(locales.Slogan, theme.Text14, theme.InkMuted).Style(s.AlignSelf(s.Center), s.MarginTop(theme.Space12))
 		ui.Box().Style(s.Grow(2), s.MinHeight(theme.Space32))
-		component.PrimaryButton(component.Normal, locales.PhoneLogIn, func() { e.Open(core.PageLogin, PhoneArg) }).
+		component.PrimaryButton(component.Normal, locales.PhoneLogIn, func() {
+			e.WrongCode.Set(false) // a code refused on an earlier visit
+			e.Open(core.PageLogin, PhoneArg)
+		}).
 			Style(s.MarginX(theme.Space20))
 		ui.Box().Style(s.Grow(3), s.MinHeight(theme.Space32))
 		agreement(e)
@@ -74,7 +77,6 @@ func Phone(e Env) {
 	agree := consent(e)
 	phone, code := ui.NewSignal(""), ui.NewSignal("")
 	sentTo := ui.NewSignal("")
-	e.WrongCode.Set(false)
 
 	// The seconds until another code may be asked for, counted down each second.
 	tick := ui.NewSignal(0)
