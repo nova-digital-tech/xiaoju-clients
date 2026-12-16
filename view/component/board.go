@@ -15,26 +15,20 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
-// The sizes below are those of the visual draft, whose lines are draftPitch
-// apart; a board is drawn at whatever scale fits.
 const (
-	draftPitch = 35
+	// boardOver is the room above the board for the part of the label of a
+	// check on the top row that sticks out.
+	boardOver = theme.MarkCheckLabelRise - theme.BoardTop
 
-	// The board around the outermost lines.
-	boardSides  = 0.6 * draftPitch
-	boardTop    = 0.63 * draftPitch
-	boardBottom = 0.675 * draftPitch
-	boardSide   = 16 // the thickness seen below the board
-	boardUnder  = 4  // the shadow below that
-
-	boardWidth  = (rules.Files-1)*draftPitch + 2*boardSides
-	boardHeight = (rules.Ranks-1)*draftPitch + boardTop + boardBottom + boardSide + boardUnder
-
-	pieceRadius = 15.2
+	boardWidth  = (rules.Files-1)*theme.BoardPitch + 2*theme.BoardSides
+	slabHeight  = (rules.Ranks-1)*theme.BoardPitch + theme.BoardTop + theme.BoardBottom
+	boardHeight = boardOver + slabHeight + theme.BoardThickness + theme.BoardShadowDrop
 
 	// dragSlop is how far, in DIPs, a press moves before it drags.
 	dragSlop = 5
 	moveTime = 180 * time.Millisecond
+	// dropWait is how long a piece let go waits for the core to take the taps.
+	dropWait = time.Second
 )
 
 // pieceNames are the characters on the pieces, by colour and kind from King.
@@ -94,7 +88,11 @@ type press struct {
 
 // flight is a piece on its way to its square. Places are in columns and rows
 // of the view, so that they stay right when the board changes its size.
+//
+// A piece let go after a drag is held where it is until the core has decided:
+// then it goes on to its new square, or home.
 type flight struct {
+	held         bool
 	to           rules.Square
 	cell, taken  board.Cell // the piece, and what stands on to until it lands
 	fromX, fromY float32
@@ -122,8 +120,17 @@ func (b *boardView) show(n board.Snapshot) {
 		b.flight = f
 	case n.Squares != old.Squares || n.Flipped != old.Flipped:
 		b.flight = nil
+	case b.flight != nil && b.flight.held:
+		// The core selects the piece first. While an online move is with the
+		// server, the user cannot move.
+		if n.Selected != b.flight.to && (n.CanMove || n.Status.Over) {
+			b.flight.goHome()
+		}
 	}
 }
+
+// goHome ends the wait of a held piece, whose move was refused.
+func (f *flight) goHome() { f.held, f.start = false, time.Time{} }
 
 // moved reports whether the last move of n is all that happened since old. An
 // undo, a new game or a jump in a replay is not a move.
@@ -170,6 +177,9 @@ func (b *boardView) pointer(ev ui.PointerEvent) {
 		h.x, h.y = x, y
 		h.dragging = h.dragging || !still && b.canDrag(h.square)
 		if h.dragging {
+			if b.flight != nil && b.flight.to == h.square {
+				b.flight = nil // picked up again on its way
+			}
 			b.men.Repaint()
 		}
 		return
@@ -177,8 +187,8 @@ func (b *boardView) pointer(ev ui.PointerEvent) {
 
 	b.press = nil
 	if h.dragging {
-		// Home, unless the taps below make a move of it.
-		b.flight = &flight{to: h.square, cell: b.snap.Squares[h.square], fromX: h.x, fromY: h.y, x: h.x, y: h.y}
+		b.flight = &flight{to: h.square, held: ev.Kind == ui.PointerRelease && at.Valid() && at != h.square,
+			cell: b.snap.Squares[h.square], fromX: h.x, fromY: h.y, x: h.x, y: h.y}
 		b.men.Repaint()
 	}
 	switch {
@@ -199,17 +209,17 @@ type grid struct{ k, x, y float32 }
 
 func fit(r ui.Rect) grid {
 	k := min(r.W/boardWidth, r.H/boardHeight)
-	return grid{k, r.X + (r.W-boardWidth*k)/2 + boardSides*k, r.Y + (r.H-boardHeight*k)/2 + boardTop*k}
+	return grid{k, r.X + (r.W-boardWidth*k)/2 + theme.BoardSides*k, r.Y + (r.H-boardHeight*k)/2 + (boardOver+theme.BoardTop)*k}
 }
 
 // point is where a column and a row cross.
 func (g grid) point(col, row float32) (x, y float32) {
-	return g.x + col*draftPitch*g.k, g.y + row*draftPitch*g.k
+	return g.x + col*theme.BoardPitch*g.k, g.y + row*theme.BoardPitch*g.k
 }
 
 // place is the reverse of point.
 func (g grid) place(x, y float32) (col, row float32) {
-	return (x - g.x) / (draftPitch * g.k), (y - g.y) / (draftPitch * g.k)
+	return (x - g.x) / (theme.BoardPitch * g.k), (y - g.y) / (theme.BoardPitch * g.k)
 }
 
 // rect is a rectangle in the draft's units from the first crossing.
@@ -242,8 +252,8 @@ func (b *boardView) drawBoard(p *ui.Painter, r ui.Rect) {
 		l := ui.ShapeText(str, s.Of(Font(theme.FamilyKai), s.FontSize(size*g.k), s.FontWeight(s.Medium), s.LetterSpacing(spacing*g.k)), 0)
 		p.Text(l, g.x+x*g.k-l.Width/2, g.y+y*g.k-l.Height/2, c)
 	}
-	write("楚 河", 19, 4, 2*draftPitch, 4.5*draftPitch, b.skin.Board.River)
-	write("漢 界", 19, 4, 6*draftPitch, 4.5*draftPitch, b.skin.Board.River)
+	write("楚 河", theme.BoardRiverText, theme.BoardRiverSpacing, 2*theme.BoardPitch, 4.5*theme.BoardPitch, b.skin.Board.River)
+	write("漢 界", theme.BoardRiverText, theme.BoardRiverSpacing, 6*theme.BoardPitch, 4.5*theme.BoardPitch, b.skin.Board.River)
 	if b.coordinates {
 		numbers := []rune("九八七六五四三二一")
 		for i := range numbers {
@@ -251,7 +261,7 @@ func (b *boardView) drawBoard(p *ui.Painter, r ui.Rect) {
 			if b.snap.Flipped {
 				n = numbers[len(numbers)-1-i]
 			}
-			write(string(n), 9.5, 0, float32(i)*draftPitch, 9*draftPitch+boardBottom+boardSide/2, b.skin.Board.Coordinate)
+			write(string(n), theme.BoardNumberText, 0, float32(i)*theme.BoardPitch, 9*theme.BoardPitch+theme.BoardBottom+theme.BoardThickness/2, b.skin.Board.Coordinate)
 		}
 	}
 }
@@ -259,27 +269,30 @@ func (b *boardView) drawBoard(p *ui.Painter, r ui.Rect) {
 // drawSlab draws the board without its lines; the final picture takes its place.
 func (b *boardView) drawSlab(p *ui.Painter, g grid) {
 	k, look := g.k, b.skin.Board
-	const x, y, w, h = -boardSides, -boardTop, boardWidth, boardHeight - boardSide - boardUnder
-	all := g.rect(x, y, w, h+boardSide)
-	p.Shadow(all, 5*k, k, boardUnder*k, 8*k, 0, look.Shadow)
+	const x, y, w, h = -theme.BoardSides, -theme.BoardTop, boardWidth, slabHeight
+	radius := theme.BoardRadius * k
+	all := g.rect(x, y, w, h+theme.BoardThickness)
+	p.Shadow(all, radius, k, theme.BoardShadowDrop*k, theme.BoardShadowBlur*k, 0, look.Shadow)
 	face := g.rect(x, y, w, h)
 	if len(look.Side.Stops) == 0 {
 		face = all // seen flat from above, with the numbers on it
 	} else {
-		side := g.rect(x, y+h-4, w, boardSide+4)
-		p.FillGradient(side, look.Side, 4*k)
-		p.Border(side, look.Edge, k, 4*k)
+		side := g.rect(x, y+h-4, w, theme.BoardThickness+4)
+		p.FillGradient(side, look.Side, theme.BoardSideRadius*k)
+		p.Border(side, look.Edge, k, theme.BoardSideRadius*k)
 	}
-	p.FillGradient(face, look.Face, 5*k)
-	p.Border(face, look.Edge, 1.2*k, 5*k)
-	p.Fill(g.rect(x+5, y+1.2, w-10, 1.3), look.Highlight, 0)
-	p.Fill(g.rect(x+1.2, y+5, 1.3, h-10), look.Highlight, 0)
-	p.Border(g.rect(x+8, y+8, w-16, h-16), look.Frame, k, 2*k)
-	p.Border(g.rect(x+10.5, y+10.5, w-21, h-21), look.Frame.Alpha(0.6), k/2, 1.5*k)
+	p.FillGradient(face, look.Face, radius)
+	p.Border(face, look.Edge, theme.BoardEdge*k, radius)
+	p.Fill(g.rect(x+5, y+1.2, w-10, theme.BoardHighlight), look.Highlight, 0)
+	p.Fill(g.rect(x+1.2, y+5, theme.BoardHighlight, h-10), look.Highlight, 0)
+	const in, in2 = theme.BoardFrameInset, theme.BoardFrame2Inset
+	p.Border(g.rect(x+in, y+in, w-2*in, h-2*in), look.Frame, theme.BoardFrame*k, 2*k)
+	p.Border(g.rect(x+in2, y+in2, w-2*in2, h-2*in2), look.Frame.Alpha(0.6), theme.BoardFrame2*k, 1.5*k)
 
 	if look.Corner.A == 0 {
 		return
 	}
+	const reach, wide = theme.BoardCorner, theme.BoardCornerWidth
 	for _, c := range [][4]float32{{x, y, 1, 1}, {x + w, y, -1, 1}, {x, y + h, 1, -1}, {x + w, y + h, -1, -1}} {
 		at := func(dx, dy float32) (float32, float32) { return g.x + (c[0]+c[2]*dx)*k, g.y + (c[1]+c[3]*dy)*k }
 		bend := func(path *ui.Path, dx0, dy0, dx, dy float32) {
@@ -287,16 +300,16 @@ func (b *boardView) drawSlab(p *ui.Painter, g grid) {
 			x1, y1 := at(dx, dy)
 			path.QuadTo(x0, y0, x1, y1)
 		}
-		metal := (&ui.Path{}).MoveTo(at(0, 22)).LineTo(at(0, 5))
+		metal := (&ui.Path{}).MoveTo(at(0, reach)).LineTo(at(0, 5))
 		bend(metal, 0, 0, 5, 0)
-		metal.LineTo(at(22, 0)).LineTo(at(22, 6)).LineTo(at(9, 6))
-		bend(metal, 6, 6, 6, 9)
-		metal.LineTo(at(6, 22)).Close()
+		metal.LineTo(at(reach, 0)).LineTo(at(reach, wide)).LineTo(at(wide+3, wide))
+		bend(metal, wide, wide, wide, wide+3)
+		metal.LineTo(at(wide, reach)).Close()
 		p.FillPath(metal, look.Corner)
-		p.StrokePath(metal, 0.8*k, look.CornerEdge)
-		light := (&ui.Path{}).MoveTo(at(1.6, 20)).LineTo(at(1.6, 5))
+		p.StrokePath(metal, theme.BoardCornerEdge*k, look.CornerEdge)
+		light := (&ui.Path{}).MoveTo(at(1.6, reach-2)).LineTo(at(1.6, 5))
 		bend(light, 1.6, 1.6, 5, 1.6)
-		p.StrokePath(light.LineTo(at(20, 1.6)), 0.8*k, look.CornerLight)
+		p.StrokePath(light.LineTo(at(reach-2, 1.6)), theme.BoardCornerEdge*k, look.CornerLight)
 	}
 }
 
@@ -315,30 +328,32 @@ func (b *boardView) drawLines(p *ui.Painter, g grid) {
 		draw(0, b.skin.BoardLine)
 	}
 	const (
-		d             = draftPitch
+		d             = theme.BoardPitch
+		gap           = theme.BoardOutlineGap
+		near, far     = theme.BoardStartGap, theme.BoardStartEnd
 		right, bottom = (rules.Files - 1) * d, (rules.Ranks - 1) * d
 	)
-	for _, y := range []float32{-4, bottom + 4} {
-		line(-4, y, right+4, y, 1.4)
+	for _, y := range []float32{-gap, bottom + gap} {
+		line(-gap, y, right+gap, y, theme.BoardOutline)
 	}
-	for _, x := range []float32{-4, right + 4} {
-		line(x, -4, x, bottom+4, 1.4)
+	for _, x := range []float32{-gap, right + gap} {
+		line(x, -gap, x, bottom+gap, theme.BoardOutline)
 	}
 	for row := range rules.Ranks {
-		line(0, float32(row)*d, right, float32(row)*d, 1)
+		line(0, float32(row)*d, right, float32(row)*d, theme.BoardLineWidth)
 	}
 	for col := range rules.Files {
 		x := float32(col) * d
 		if col == 0 || col == rules.Files-1 {
-			line(x, 0, x, bottom, 1)
+			line(x, 0, x, bottom, theme.BoardLineWidth)
 			continue
 		}
-		line(x, 0, x, 4*d, 1)
-		line(x, 5*d, x, bottom, 1)
+		line(x, 0, x, 4*d, theme.BoardLineWidth)
+		line(x, 5*d, x, bottom, theme.BoardLineWidth)
 	}
 	for _, y := range []float32{0, 7 * d} { // the palaces
-		line(3*d, y, 5*d, y+2*d, 1)
-		line(5*d, y, 3*d, y+2*d, 1)
+		line(3*d, y, 5*d, y+2*d, theme.BoardLineWidth)
+		line(5*d, y, 3*d, y+2*d, theme.BoardLineWidth)
 	}
 	// Where the cannons and the pawns start.
 	starts := [][2]float32{{1, 2}, {7, 2}, {1, 7}, {7, 7}}
@@ -354,8 +369,8 @@ func (b *boardView) drawLines(p *ui.Painter, g grid) {
 				continue
 			}
 			for _, dy := range []float32{-1, 1} {
-				line(x+dx*3, y+dy*3, x+dx*10, y+dy*3, 0.9)
-				line(x+dx*3, y+dy*3, x+dx*3, y+dy*10, 0.9)
+				line(x+dx*near, y+dy*near, x+dx*far, y+dy*near, theme.BoardStartWidth)
+				line(x+dx*near, y+dy*near, x+dx*near, y+dy*far, theme.BoardStartWidth)
 			}
 		}
 	}
@@ -378,7 +393,7 @@ func (b *boardView) drawMen(p *ui.Painter, r ui.Rect) {
 
 	if snap.HasLast && snap.Squares[snap.LastMove.From].Empty() {
 		x, y := at(snap.LastMove.From)
-		ring(p, x, y, 5*k, 1.4*k, marks.Last.Alpha(0.8))
+		ring(p, x, y, theme.MarkFromRadius*k, theme.MarkFromWidth*k, marks.Last.Alpha(0.8))
 	}
 
 	drag := b.press
@@ -392,7 +407,7 @@ func (b *boardView) drawMen(p *ui.Painter, r ui.Rect) {
 	selected := snap.Selected.Valid() && !snap.Squares[snap.Selected].Empty()
 	var lift float32 // of the piece selected; a flat one only gets its ring
 	if selected && len(b.skin.Red.Rim.Stops) > 0 {
-		lift = 4 * k
+		lift = theme.PieceLift * k
 	}
 	for i, c := range snap.Squares {
 		sq := rules.Square(i)
@@ -412,28 +427,29 @@ func (b *boardView) drawMen(p *ui.Painter, r ui.Rect) {
 
 	if snap.HasLast {
 		x, y := at(snap.LastMove.To)
-		const q, l = 18, 5
+		const q, l = theme.MarkLastReach, theme.MarkLastLength
 		for _, dx := range []float32{-1, 1} {
 			for _, dy := range []float32{-1, 1} {
 				cx, cy := x+dx*q*k, y+dy*q*k
-				p.StrokePolyline([][2]float32{{cx - dx*l*k, cy}, {cx, cy}, {cx, cy - dy*l*k}}, 2*k, marks.Last)
+				p.StrokePolyline([][2]float32{{cx - dx*l*k, cy}, {cx, cy}, {cx, cy - dy*l*k}}, theme.MarkLastWidth*k, marks.Last)
 			}
 		}
 	}
 	if selected {
 		x, y := at(snap.Selected)
-		if drag == nil {
+		if drag == nil && (fly == nil || fly.to != snap.Selected) {
 			y -= lift
 		}
-		ring(p, x, y, 17.5*k, 2.4*k, marks.Selected)
-		ring(p, x, y, 20*k, k, marks.Selected.Alpha(0.5))
+		ring(p, x, y, theme.MarkSelectRadius*k, theme.MarkSelectWidth*k, marks.Selected)
+		ring(p, x, y, theme.MarkSelect2Radius*k, theme.MarkSelect2Width*k, marks.Selected.Alpha(0.5))
 		for _, sq := range snap.Targets {
 			x, y := at(sq)
 			if snap.Squares[sq].Empty() {
-				p.Fill(disc(x, y, 5.9*k), marks.TargetEdge, 5.9*k)
-				p.Fill(disc(x, y, 4.5*k), marks.Target, 4.5*k)
+				const r, edge = theme.MarkTargetRadius, theme.MarkTargetEdge / 2
+				p.Fill(disc(x, y, (r+edge)*k), marks.TargetEdge, (r+edge)*k)
+				p.Fill(disc(x, y, (r-edge)*k), marks.Target, (r-edge)*k)
 			} else {
-				dashedRing(p, x, y, 18*k, 1.8*k, 4*k, 2*k, marks.Selected)
+				dashedRing(p, x, y, theme.MarkCaptureRadius*k, theme.MarkCaptureWidth*k, theme.MarkCaptureDash*k, theme.MarkCaptureGap*k, marks.Selected)
 			}
 		}
 	}
@@ -448,11 +464,11 @@ func (b *boardView) drawMen(p *ui.Painter, r ui.Rect) {
 
 	if fly != nil {
 		x, y := g.point(fly.x, fly.y)
-		b.drawPiece(p, k, x, y, 4*k, fly.cell)
+		b.drawPiece(p, k, x, y, theme.PieceLift*k, fly.cell)
 	}
 	if drag != nil {
 		x, y := g.point(drag.x, drag.y)
-		b.drawPiece(p, k, x, y, 4*k, snap.Squares[drag.square])
+		b.drawPiece(p, k, x, y, theme.PieceLift*k, snap.Squares[drag.square])
 	}
 }
 
@@ -461,6 +477,17 @@ func (b *boardView) drawMen(p *ui.Painter, r ui.Rect) {
 func (b *boardView) advance(p *ui.Painter) bool {
 	f := b.flight
 	if f.start.IsZero() {
+		f.start = p.Now()
+	}
+	if f.held {
+		if !b.snap.CanMove {
+			return true // new board data will tell
+		}
+		if wait := dropWait - p.Now().Sub(f.start); wait > 0 {
+			p.RepaintAfter(wait)
+			return true
+		}
+		f.goHome() // no answer
 		f.start = p.Now()
 	}
 	t := float32(p.Now().Sub(f.start)) / float32(moveTime)
@@ -477,11 +504,11 @@ func (b *boardView) advance(p *ui.Painter) bool {
 
 func (b *boardView) drawCheck(p *ui.Painter, k, x, y float32) {
 	marks := b.skin.Marks
-	ring(p, x, y, 18.5*k, 2.4*k, marks.Check)
-	dashedRing(p, x, y, 21.5*k, k, 3*k, 3*k, marks.Check)
-	l := b.name(locales.InCheck(), 12*k)
-	tag := ui.Rect{X: x + 8*k, Y: y - 34*k, W: l.Width + 14*k, H: 20 * k}
-	p.FillGradient(tag, marks.CheckLabel.Face, 10*k)
+	ring(p, x, y, theme.MarkCheckRadius*k, theme.MarkCheckWidth*k, marks.Check)
+	dashedRing(p, x, y, theme.MarkCheck2Radius*k, theme.MarkCheck2Width*k, theme.MarkCheck2Dash*k, theme.MarkCheck2Dash*k, marks.Check)
+	l := b.name(locales.InCheck(), theme.MarkCheckLabelText*k)
+	tag := ui.Rect{X: x + theme.MarkCheckLabelX*k, Y: y - theme.MarkCheckLabelRise*k, W: l.Width + 2*theme.MarkCheckLabelPad*k, H: theme.MarkCheckLabelH * k}
+	p.FillGradient(tag, marks.CheckLabel.Face, tag.H/2)
 	p.Text(l, tag.X+(tag.W-l.Width)/2, tag.Y+(tag.H-l.Height)/2, marks.CheckLabel.Text)
 }
 
@@ -502,32 +529,32 @@ func (b *boardView) drawPiece(p *ui.Painter, k, x, y, lift float32, c board.Cell
 	if c.Piece.Color == rules.Black {
 		look = &b.skin.Black
 	}
-	z := float32(pieceRadius) * k
+	z := float32(theme.PieceRadius) * k
 	sh := look.Shadow
 	p.Shadow(disc(x, y, z), z, sh.X*k, sh.Y*k+lift*1.4, sh.Blur*k+lift, 0, sh.Color)
 	inner := b.drawBlank(p, k, x, y, look, c.Dark)
 
+	rings, colour := theme.PieceRings, look.Ring
 	if c.Dark {
-		p.Fill(disc(x, y, z*0.2), look.HiddenDot, z*0.2)
-		if inner == z {
-			ring(p, x, y, z*0.8, 0.9*k, look.HiddenRing)
-			return
-		}
-		u := inner / 12.3
-		ring(p, x, y, inner*0.93, 1.2*u, look.HiddenRing.Alpha(0.85))
-		dashedRing(p, x, y, inner*0.83, 1.5*u, 0.6*u, 1.2*u, look.HiddenRing.Alpha(0.7))
-		ring(p, x, y, inner*0.73, 0.9*u, look.HiddenRing.Alpha(0.8))
-		return
+		rings, colour = theme.PieceDarkRings, look.HiddenRing
 	}
 	if inner == z {
-		ring(p, x, y, z*0.8, 0.9*k, look.Ring)
-	} else {
-		ring(p, x, y, inner*0.92, 0.5*k, look.Ring.Alpha(0.6))
-		dashedRing(p, x, y, inner*0.84, 1.3*k, 0.5*k, 1.2*k, look.Ring.Alpha(0.45))
-		ring(p, x, y, inner*0.76, 0.5*k, look.Ring.Alpha(0.6))
+		rings = theme.PieceFlatRings
 	}
-	l := b.name(string(pieceNames[c.Piece.Color][c.Piece.Kind-rules.King]), z*1.1)
-	p.Text(l, x-l.Width/2, y-l.Height/2+0.7*k, look.TextLight)
+	for _, r := range rings {
+		c := colour.Alpha(r.Opacity)
+		if r.Dash > 0 {
+			dashedRing(p, x, y, inner*r.Radius, r.Width*k, r.Dash*k, r.Gap*k, c)
+		} else {
+			ring(p, x, y, inner*r.Radius, r.Width*k, c)
+		}
+	}
+	if c.Dark {
+		p.Fill(disc(x, y, z*theme.PieceDot), look.HiddenDot, z*theme.PieceDot)
+		return
+	}
+	l := b.name(string(pieceNames[c.Piece.Color][c.Piece.Kind-rules.King]), z*theme.PieceText)
+	p.Text(l, x-l.Width/2, y-l.Height/2+theme.PieceTextLight*k, look.TextLight)
 	p.Text(l, x-l.Width/2, y-l.Height/2, look.Text)
 }
 
@@ -535,7 +562,7 @@ func (b *boardView) drawPiece(p *ui.Painter, k, x, y, lift float32, c board.Cell
 // picture takes its place. It returns the radius of the face, which is the
 // whole piece when that has no rim.
 func (b *boardView) drawBlank(p *ui.Painter, k, x, y float32, look *skin.Piece, hidden bool) float32 {
-	z := float32(pieceRadius) * k
+	z := float32(theme.PieceRadius) * k
 	face := look.Face
 	if hidden {
 		face = look.HiddenFace
@@ -544,14 +571,15 @@ func (b *boardView) drawBlank(p *ui.Painter, k, x, y float32, look *skin.Piece, 
 		p.FillRadialGradient(disc(x, y, z), face, z)
 		return z
 	}
-	p.Fill(disc(x, y+1.6*k, z), look.Side, z)
+	p.Fill(disc(x, y+theme.PieceThickness*k, z), look.Side, z)
 	p.FillGradient(disc(x, y, z), look.Rim, z)
-	p.Border(disc(x, y, z), look.RimEdge, 0.6*k, z)
-	inner := z * 0.86
+	p.Border(disc(x, y, z), look.RimEdge, theme.PieceRimEdge*k, z)
+	inner := z * theme.PieceFace
 	in := disc(x, y, inner)
 	p.FillRadialGradient(in, face, inner)
-	p.InsetShadow(in, inner, 0.8*k, 0.8*k, k, 0, look.FaceDark)
-	p.InsetShadow(in, inner, -0.8*k, -0.8*k, k, 0, look.FaceLight)
-	p.Border(in, look.FaceEdge, 0.7*k, inner)
+	const bevel = theme.PieceBevel
+	p.InsetShadow(in, inner, bevel*k, bevel*k, k, 0, look.FaceDark)
+	p.InsetShadow(in, inner, -bevel*k, -bevel*k, k, 0, look.FaceLight)
+	p.Border(in, look.FaceEdge, theme.PieceFaceEdge*k, inner)
 	return inner
 }

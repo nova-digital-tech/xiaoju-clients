@@ -14,6 +14,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
+	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
 // boardTest is a Board in a window of its own on a core board, whose taps the
@@ -27,6 +28,8 @@ type boardTest struct {
 	snap *ui.Signal[board.Snapshot]
 	skin *ui.Signal[*skin.Skin]
 	taps []rules.Square
+	late []func() // what the core publishes, when hold is set
+	hold bool
 }
 
 func startBoard(t *testing.T, w, h float32, core *board.Board, play func(rules.Move)) *boardTest {
@@ -38,8 +41,9 @@ func startBoard(t *testing.T, w, h float32, core *board.Board, play func(rules.M
 			b.taps = append(b.taps, sq)
 			if m, ok := core.Tap(sq); ok {
 				b.move(m)
+				return
 			}
-			b.snap.Set(core.Snapshot())
+			b.publish()
 		})
 	}, w, h)
 	t.Cleanup(b.Close)
@@ -52,7 +56,16 @@ func (b *boardTest) move(m rules.Move) {
 	b.t.Helper()
 	b.play(m)
 	b.core.Update()
-	b.snap.Set(b.core.Snapshot())
+	b.publish()
+}
+
+func (b *boardTest) publish() {
+	n := b.core.Snapshot()
+	if b.hold {
+		b.late = append(b.late, func() { b.snap.Set(n) })
+		return
+	}
+	b.snap.Set(n)
 }
 
 func startXiangqi(t *testing.T, w, h float32, fen string) *boardTest {
@@ -101,9 +114,9 @@ func (b *boardTest) wantTaps(what string, names ...string) {
 // middle has the colour it has on the rook in the corner.
 func (b *boardTest) piece(p ui.Point) bool {
 	k := fit(ui.Rect{W: b.w, H: b.h}).k
-	c := b.Image().RGBAAt(int(p.X-pieceRadius*0.93*k), int(p.Y-3*k))
+	c := b.Image().RGBAAt(int(p.X-theme.PieceRadius*0.93*k), int(p.Y-3*k))
 	rook := b.at("a0") // never moved here
-	want := b.Image().RGBAAt(int(rook.X-pieceRadius*0.93*k), int(rook.Y-3*k))
+	want := b.Image().RGBAAt(int(rook.X-theme.PieceRadius*0.93*k), int(rook.Y-3*k))
 	near := func(a, b uint8) bool { return max(a, b)-min(a, b) <= 3 }
 	return near(c.R, want.R) && near(c.G, want.G) && near(c.B, want.B)
 }
@@ -195,7 +208,7 @@ func TestBoardFits(t *testing.T) {
 			b.ClickAt(b.at(corner))
 			b.wantTaps("a corner", corner)
 		}
-		left, right := g.x-boardSides*g.k, g.x+(8*draftPitch+boardSides)*g.k
+		left, right := g.x-theme.BoardSides*g.k, g.x+(8*theme.BoardPitch+theme.BoardSides)*g.k
 		if l, r := left, c.w-right; l < -0.01 || l-r > 0.01 || r-l > 0.01 {
 			t.Errorf("%v × %v: %v left of the board, %v right", c.w, c.h, l, r)
 		}
@@ -304,5 +317,108 @@ func TestBoardJieqi(t *testing.T) {
 	b.wantTaps("a dark piece's drag", "h2", "h4")
 	if f := b.snap.Peek().Squares[square(t, "h4")]; f.Dark || f.Piece.Kind != rules.Rook {
 		t.Errorf("the dark piece became %+v", f)
+	}
+}
+
+// A piece let go stays there until the core has decided, then goes on to its
+// new square or home.
+func TestBoardDropWaits(t *testing.T) {
+	for _, c := range []struct {
+		name, to string
+		lands    string
+	}{{"a legal move", "e2", "e2"}, {"an illegal one", "g4", "h2"}} {
+		b := startXiangqi(t, boardWidth, boardHeight, rules.StartFEN)
+		b.hold = true
+		drop := b.at(c.to)
+		drop.X += 7 // beside the point, to tell waiting from landing
+		still := func(when string) {
+			t.Helper()
+			for range 4 {
+				b.Advance(15 * time.Millisecond)
+				if !b.piece(drop) || b.piece(b.at("h2")) {
+					t.Fatalf("%s: the piece left where it was let go %s", c.name, when)
+				}
+			}
+		}
+		b.Drag(b.at("h2"), drop)
+		b.wantTaps(c.name, "h2", c.to)
+		still("before the core answered")
+		b.late[0]()
+		still("when the core selected it")
+		b.late[1]()
+		b.Frame()
+		b.Advance(moveTime / 3)
+		if b.piece(drop) || !b.FrameRequested() {
+			t.Errorf("%s: the piece stays after the core decided", c.name)
+		}
+		b.Advance(moveTime)
+		if !b.piece(b.at(c.lands)) || b.FrameRequested() {
+			t.Errorf("%s: the piece is not on %s", c.name, c.lands)
+		}
+	}
+
+	// No answer at all: home, in the end.
+	b := startXiangqi(t, boardWidth, boardHeight, rules.StartFEN)
+	b.hold = true
+	b.Drag(b.at("h2"), b.at("e2"))
+	b.Advance(dropWait + 10*time.Millisecond)
+	b.Advance(moveTime + 20*time.Millisecond)
+	if !b.piece(b.at("h2")) || b.piece(b.at("e2")) {
+		t.Error("a piece without an answer did not go home")
+	}
+
+	// An online jieqi move is with the server: the board is as before, but the
+	// user cannot move. However long it takes, the piece waits; then refused.
+	b = startXiangqi(t, boardWidth, boardHeight, rules.StartFEN)
+	b.hold = true
+	b.Drag(b.at("h2"), b.at("e2"))
+	n := startXiangqi(t, boardWidth, boardHeight, rules.StartFEN).core.Snapshot()
+	n.CanMove = false
+	b.snap.Set(n)
+	b.Advance(3 * dropWait)
+	if !b.piece(b.at("e2")) || b.piece(b.at("h2")) {
+		t.Error("the piece did not wait for the server")
+	}
+	n.CanMove = true
+	b.snap.Set(n)
+	b.Frame()
+	b.Advance(moveTime + 20*time.Millisecond)
+	if !b.piece(b.at("h2")) || b.piece(b.at("e2")) {
+		t.Error("the piece the server refused did not go home")
+	}
+}
+
+// The label of a check on the top row is inside an element just high enough.
+func TestBoardCheckLabel(t *testing.T) {
+	for _, flipped := range []bool{false, true} {
+		for _, locale := range []string{"zh-Hans", "en"} {
+			fen, king := "4k4/9/9/9/9/9/9/9/4R4/3K5 b - - 0 1", "e9"
+			if flipped {
+				fen, king = "3k5/4r4/9/9/9/9/9/9/9/4K4 w - - 0 1", "e0"
+			}
+			b := startXiangqi(t, 2*boardWidth, 2*boardHeight, fen)
+			b.SetLocale(locale)
+			if flipped {
+				b.core.Flip()
+				b.publish()
+			}
+			b.Frame()
+			const k = 2
+			at := b.at(king)
+			top := at.Y - theme.MarkCheckLabelRise*k
+			if top < -0.01 {
+				t.Fatalf("flipped %v: the label starts at %v", flipped, top)
+			}
+			// Its face along the middle of its upper and lower edge, and at its left end.
+			label := skin.Of(settings.SkinPavilion).Marks.CheckLabel.Face.From
+			left := at.X + theme.MarkCheckLabelX*k
+			for _, p := range []ui.Point{
+				{X: left + 18*k, Y: top + 2},
+				{X: left + 18*k, Y: top + theme.MarkCheckLabelH*k - 3},
+				{X: left + 3, Y: top + theme.MarkCheckLabelH*k/2},
+			} {
+				wantColour(t, b.Tester, "the label ("+locale+")", p.X, p.Y, label)
+			}
+		}
 	}
 }
