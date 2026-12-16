@@ -57,10 +57,10 @@ func ConfirmDialog(open *ui.Signal[bool], d Confirm) {
 			panel.Description(d.Text)
 		}
 		ui.Column().Style(dialogLook).Draw(drawFrame).Children(func() {
-			ui.Text(d.Title).Style(textStyle(theme.Title18), s.TextColor(theme.Ink), s.LetterSpacing(1), s.TextAlign(s.Center))
+			ui.Text(d.Title).Style(TextStyle(theme.Title18), s.TextColor(theme.Ink), s.LetterSpacing(1), s.TextAlign(s.Center))
 			ui.Box().Style(s.Size(s.Px(104), s.Px(8)), s.Margin(theme.Space12, 0, 0)).Draw(drawDivider)
 			if d.Text != nil {
-				ui.Text(d.Text).Style(textStyle(theme.Text14), s.TextColor(theme.InkMuted), s.TextAlign(s.Center), s.MarginTop(theme.Space16))
+				ui.Text(d.Text).Style(TextStyle(theme.Text14), s.TextColor(theme.InkMuted), s.TextAlign(s.Center), s.MarginTop(theme.Space16))
 			}
 			// Labels too long to stand side by side, as English ones may be, wrap
 			// the buttons onto two lines. Cancel then fills its line, while beside

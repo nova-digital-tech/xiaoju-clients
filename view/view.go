@@ -19,10 +19,12 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/match"
 	"github.com/nova-digital-tech/xiaoju-clients/core/mode"
 	"github.com/nova-digital-tech/xiaoju-clients/core/online"
+	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"github.com/nova-digital-tech/xiaoju-clients/core/room"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 	"github.com/nova-digital-tech/xiaoju-clients/view/component"
+	"github.com/nova-digital-tech/xiaoju-clients/view/page"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
@@ -30,6 +32,7 @@ import (
 type Core interface {
 	Subscribe(core.Listener) (unsubscribe func())
 	SetForeground(bool)
+	page.Core
 }
 
 // App is the UI's state. The signals hold the core's latest snapshots, zero
@@ -50,6 +53,8 @@ type App struct {
 	Sandbox  *ui.Signal[local.SandboxSnapshot]
 	Replay   *ui.Signal[local.ReplaySnapshot]
 
+	env page.Env // what the pages get
+
 	set map[reflect.Type]func(any) // sets the signal of a snapshot type
 
 	mu      sync.Mutex
@@ -60,7 +65,7 @@ type App struct {
 // New subscribes to c. Call it right after creating the core, which does not
 // repeat the notifications sent before.
 func New(c Core) *App {
-	a := &App{Router: ui.NewRouter("/"), set: map[reflect.Type]func(any){}}
+	a := &App{Router: ui.NewRouter(startPath), set: map[reflect.Type]func(any){}}
 	a.Account = signal[account.Snapshot](a)
 	a.Settings = signal[settings.Snapshot](a)
 	a.Mode = signal[mode.Snapshot](a)
@@ -73,6 +78,12 @@ func New(c Core) *App {
 	a.Editor = signal[local.EditorSnapshot](a)
 	a.Sandbox = signal[local.SandboxSnapshot](a)
 	a.Replay = signal[local.ReplaySnapshot](a)
+	a.env = page.Env{
+		Core: c, Router: a.Router, Account: a.Account,
+		Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false),
+		Open: func(to core.Page, arg string) { a.Router.Push(target(pages[to].path, arg)) },
+		Go:   func(to core.Page) { a.navigate(core.Navigate{To: to}) },
+	}
 	c.Subscribe(listener{a})
 	// On phones these are the background and the foreground; on desktops the
 	// computer's sleep and wake, after which the connection needs the same check.
@@ -158,7 +169,12 @@ func (l listener) Snapshot(v any) {
 		log.Printf("view: no signal for snapshot %T", v)
 		return
 	}
-	l.a.post(func() { set(v) })
+	l.a.post(func() {
+		set(v)
+		if s, ok := v.(account.Snapshot); ok {
+			l.a.leaveStart(s)
+		}
+	})
 }
 
 func (l listener) Notify(n core.Notification) {
@@ -171,7 +187,23 @@ func (l listener) Notify(n core.Notification) {
 	// BoardEvent and DealCheckFailed belong to the game page.
 }
 
-// toast shows the text of a status code.
+// leaveStart ends the start check (P01) once the core knows the account; the
+// core sends no page notification then.
+func (a *App) leaveStart(s account.Snapshot) {
+	if a.Router.Path() != startPath {
+		return
+	}
+	if to, ok := page.AfterStart(s); ok {
+		a.navigate(core.Navigate{To: to})
+	}
+}
+
+// toast shows the text of a status code. A wrong SMS code shows at its input
+// instead, on the page that has it.
 func (a *App) toast(code string) {
+	if code == protocol.CodeInvalidCode && a.Router.Path() == target(pages[core.PageLogin].path, page.PhoneArg) {
+		a.env.WrongCode.Set(true)
+		return
+	}
 	component.ShowToast(a.window, codeText(code))
 }
