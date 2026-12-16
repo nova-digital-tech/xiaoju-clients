@@ -14,6 +14,9 @@ const (
 	AvatarFemale = "f"
 )
 
+// AvatarComputer is the computer's avatar, which no account has.
+const AvatarComputer = "computer"
+
 // portrait is an avatar's picture and how it is cropped (visual spec 3.10):
 // its side in diameters of the circle, and the point of it, in fractions of
 // the side, that lies in the circle's middle.
@@ -23,9 +26,10 @@ type portrait struct {
 }
 
 var (
-	male   = portrait{bitmap(assets.AvatarM), 1.25, 0.5, 0.44}
-	female = portrait{bitmap(assets.AvatarF), 1.25, 0.56, 0.44}
-	guest  = portrait{bitmap(assets.AvatarGuest), 1.05, 0.5, 0.45}
+	male     = portrait{bitmap(assets.AvatarM), 1.25, 0.5, 0.44}
+	female   = portrait{bitmap(assets.AvatarF), 1.25, 0.56, 0.44}
+	computer = portrait{bitmap(assets.AvatarBot), 1.25, 0.5, 0.46}
+	guest    = portrait{bitmap(assets.AvatarGuest), 1.05, 0.5, 0.45}
 )
 
 func bitmap(data []byte) *ui.Bitmap {
@@ -44,6 +48,8 @@ func portraitOf(avatar *string) portrait {
 		return guest
 	case *avatar == AvatarFemale:
 		return female
+	case *avatar == AvatarComputer:
+		return computer
 	}
 	return male
 }
@@ -51,10 +57,15 @@ func portraitOf(avatar *string) portrait {
 // Avatar is a player's round picture, diameter wide. avatar gives what the
 // account holds (protocol.Me).
 func Avatar(diameter float32, avatar func() *string) ui.Element {
-	return ui.Box().AccessHidden(true).Style(s.Size(s.Px(diameter), s.Px(diameter)), s.NoShrink(true),
+	return AvatarSized(func() float32 { return diameter }, avatar)
+}
+
+// AvatarSized is Avatar with a diameter that may change, as with the skin.
+func AvatarSized(diameter func() float32, avatar func() *string) ui.Element {
+	return ui.Box().AccessHidden(true).Style(s.Dynamic(func() s.Attr { return s.Size(s.Px(diameter()), s.Px(diameter())) }), s.NoShrink(true),
 		s.Radius(theme.RadiusFull), s.Overflow(s.Clip), s.Background(theme.SurfaceSoft)).Children(func() {
 		ui.Image(func() ui.ImageSource { return portraitOf(avatar()).image }).Style(s.Position(s.Absolute), s.Dynamic(func() s.Attr {
-			p := portraitOf(avatar())
+			p, diameter := portraitOf(avatar()), diameter()
 			side := p.side * diameter
 			return s.Of(s.Size(s.Px(side), s.Px(side)), s.Left(diameter/2-p.x*side), s.Top(diameter/2-p.y*side))
 		}))

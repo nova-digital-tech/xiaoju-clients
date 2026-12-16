@@ -1,0 +1,303 @@
+package page
+
+import (
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/nova-digital-tech/xiaoju-core/rules"
+
+	"github.com/nova-digital-tech/xiaoju-clients/core"
+	"github.com/nova-digital-tech/xiaoju-clients/core/board"
+	"github.com/nova-digital-tech/xiaoju-clients/core/local"
+	"github.com/nova-digital-tech/xiaoju-clients/locales"
+	"github.com/nova-digital-tech/xiaoju-clients/view/component"
+	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
+	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
+)
+
+// ComputerArg is the argument of the game page that shows ComputerGame; that
+// of an online game is the game's id.
+const ComputerArg = "computer"
+
+var levelNames = map[local.Level]func() string{
+	local.LevelNovice:   locales.LevelNovice,
+	local.LevelBeginner: locales.LevelBeginner,
+	local.LevelMedium:   locales.LevelMedium,
+	local.LevelAdvanced: locales.LevelAdvanced,
+}
+
+func levelName(l local.Level) string {
+	if name := levelNames[l]; name != nil {
+		return name()
+	}
+	return ""
+}
+
+// computerSheet is the settings of a game against the computer (P10), the
+// level alone so far: the user plays Red without a time limit.
+func computerSheet(e Env, open *ui.Signal[bool]) {
+	c := ui.Current()
+	level := ui.NewSignal(local.Levels[0])
+	start := func() {
+		if !open.Peek() {
+			return // pressed already; the sheet is sliding out
+		}
+		if e.Core.StartLocalGame(local.Config{Engine: [2]bool{rules.Black: true}, Level: level.Peek()}) != nil {
+			component.ShowToast(c, locales.CodeInternal())
+			return
+		}
+		open.Set(false)
+		e.Open(core.PageGame, ComputerArg)
+	}
+	component.Sheet(open, locales.ComputerGame, func() {
+		text(locales.ComputerLevel, theme.Text16, theme.Ink).Style(s.Margin(theme.Space16, 0, theme.Space8))
+		component.Segmented(locales.ComputerLevel, level, local.Levels[:], levelName)
+		component.PrimaryButton(component.Normal, locales.StartGame, start).Style(s.MarginTop(theme.Space24))
+	})
+}
+
+var reasons = map[rules.Reason]func() string{
+	rules.ReasonCheckmate:            locales.ReasonCheckmate,
+	rules.ReasonStalemate:            locales.ReasonStalemate,
+	rules.ReasonPerpetualCheck:       locales.ReasonPerpetualCheck,
+	rules.ReasonInsufficientMaterial: locales.ReasonInsufficientMaterial,
+	rules.ReasonRepetition:           locales.ReasonRepetition,
+	rules.ReasonNoCaptureLimit:       locales.ReasonNoCaptureLimit,
+	rules.ReasonStepLimit:            locales.ReasonStepLimit,
+	rules.ReasonResign:               locales.ReasonResign,
+	rules.ReasonTimeout:              locales.ReasonTimeout,
+}
+
+// result says how a game ended and why, "" while it goes on.
+func result(st rules.Status) string {
+	if !st.Over {
+		return ""
+	}
+	end := locales.RedWins
+	switch {
+	case st.Drawn:
+		end = locales.Draw
+	case st.Winner == rules.Black:
+		end = locales.BlackWins
+	}
+	if why := reasons[st.Reason]; why != nil {
+		return end() + " · " + why()
+	}
+	return end()
+}
+
+// ComputerGame is the game against the computer (P20) in its smallest form.
+// The user leaves a game under way only by losing it, and sees the result
+// before the page closes (product doc §13.2).
+func ComputerGame(e Env) {
+	// The page keeps the game's last picture while it goes away, after the
+	// core has closed the game.
+	game := ui.NewSignalFunc(e.Local.Peek(), nil)
+	ui.WatchFunc(e.Local.Get, func(g, _ local.Snapshot) {
+		if g.Active {
+			game.Set(g)
+		}
+	}, nil)
+	over := func() bool { return game.Get().Board.Status.Over }
+
+	leaving, resigning, restarting := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false)
+	// mayLeave asks when the game is under way. The window may ask over another
+	// question, which goes then.
+	mayLeave := func() bool {
+		if g := e.Local.Peek(); !g.Active || g.Board.Status.Over {
+			return true
+		}
+		resigning.Set(false)
+		restarting.Set(false)
+		leaving.Set(true)
+		return false
+	}
+	e.BeforeClose(mayLeave)
+	ui.OnCleanup(func() { e.BeforeClose(nil) })
+	leave := func() {
+		if !mayLeave() {
+			return
+		}
+		e.Core.CloseLocalGame()
+		e.Router.Back()
+	}
+	// The system's Back, the swipe on a phone and the router's own keys.
+	ui.Shortcut(0, ui.KeyBack, leave)
+	ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, leave)
+	ui.Shortcut(ui.Alt, ui.KeyLeft, leave)
+	ask := func(open *ui.Signal[bool], title, text, confirm func() string, danger bool, then func()) {
+		component.ConfirmDialog(open, component.Confirm{Title: title, Text: text, Cancel: locales.Cancel, Confirm: confirm, Danger: danger, OnConfirm: then})
+	}
+	ask(leaving, locales.LeaveTitle, locales.LeaveText, locales.LeaveConfirm, true, e.Core.LocalResign)
+	ask(resigning, locales.ResignTitle, locales.ResignText, locales.Resign, true, e.Core.LocalResign)
+	ask(restarting, locales.RestartTitle, locales.RestartText, locales.Restart, false, e.Core.LocalRestart)
+
+	scene(e)
+	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
+		mode := ui.Row().Style(s.AlignSelf(s.Center), s.PaddingX(theme.Space16), s.Radius(theme.RadiusFull))
+		paint(mode, func() skin.Label { return e.Skin.Get().Scene.Mode }, func(p *ui.Painter, r ui.Rect, l skin.Label) {
+			p.FillGradient(r, l.Face, r.H/2)
+			p.Border(r, l.Edge, 1, r.H/2)
+		})
+		mode.Children(func() {
+			ui.Text(locales.ComputerGame).Style(component.TextStyle(theme.Title12), s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Scene.Mode.Text) }))
+		})
+
+		ui.Row().Style(s.Gap(theme.Space8)).Children(func() {
+			computer := func() rules.Color {
+				if game.Get().Engine[rules.Red] {
+					return rules.Red
+				}
+				return rules.Black
+			}
+			bot := component.AvatarComputer
+			plate(e, game, computer, func() *string { return &bot }, locales.Computer, func() string {
+				return sideName(computer()) + " · " + levelName(game.Get().Level)
+			})
+			user := func() rules.Color { return computer().Opponent() }
+			plate(e, game, user, func() *string { return e.me().Avatar }, func() string { return e.me().Name }, func() string { return sideName(user()) })
+		})
+
+		ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
+			ui.Show(func() bool { return game.Get().Active }, func() {
+				component.Board(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
+					func() bool { return e.Settings.Get().Coordinates }, e.Core.LocalTap)
+			})
+		})
+
+		// The room for the result is kept, so that the board stays where it is.
+		ui.Row().Style(s.Height(theme.ResultHeight), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+			ui.Show(over, func() {
+				ui.Row().Style(s.Height(s.Fill), s.MaxWidth(s.Fill), s.PaddingX(theme.Space20), s.Align(s.Center), s.Radius(theme.RadiusSm), s.BorderWidth(1), s.Dynamic(func() s.Attr {
+					o := e.Skin.Get().Overlay
+					return s.Of(s.Background(o.Face), s.BorderColor(o.Edge), s.TextColor(o.Text))
+				})).Children(func() {
+					ui.Text(func() string { return result(game.Get().Board.Status) }).Style(component.TextStyle(theme.Text16))
+				})
+			})
+		})
+
+		ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space8), s.PaddingX(theme.Space12)).Children(func() {
+			tool(e, locales.Undo, e.Core.LocalUndo).Disabled(func() bool { return !game.Get().CanUndo })
+			tool(e, func() string {
+				if over() {
+					return locales.PlayAgain()
+				}
+				return locales.Restart()
+			}, func() {
+				if game.Peek().Board.Status.Over {
+					e.Core.LocalRestart()
+				} else {
+					restarting.Set(true)
+				}
+			})
+			tool(e, locales.Resign, func() { resigning.Set(true) }).Disabled(over)
+			tool(e, locales.Leave, leave)
+		})
+	})
+}
+
+func sideName(c rules.Color) string {
+	if c == rules.Red {
+		return locales.SideRed()
+	}
+	return locales.SideBlack()
+}
+
+// paint draws el from what look reads of signals, again when it changes.
+func paint[T any](el ui.Element, look func() T, draw func(*ui.Painter, ui.Rect, T)) {
+	var now T
+	el.Draw(func(p *ui.Painter, r ui.Rect) { draw(p, r, now) })
+	ui.Effect(func() {
+		now = look()
+		el.Repaint()
+	})
+}
+
+// grow is r with d more on every side.
+func grow(r ui.Rect, d float32) ui.Rect {
+	return ui.Rect{X: r.X - d, Y: r.Y - d, W: r.W + 2*d, H: r.H + 2*d}
+}
+
+// scene is what lies behind the game, up to the edges of the screen.
+func scene(e Env) {
+	safe := ui.Current().SafeArea()
+	back := ui.Box().AccessHidden(true).Style(s.Position(s.Absolute), s.Dynamic(func() s.Attr {
+		in := safe.Get()
+		return s.Insets(-in.Top, -in.Right, -in.Bottom, -in.Left)
+	}))
+	paint(back, func() skin.Scene { return e.Skin.Get().Scene }, func(p *ui.Painter, r ui.Rect, look skin.Scene) {
+		p.FillGradient(r, look.Back, 0)
+		if look.Picture != nil {
+			p.Image(look.Picture, r, ui.Cover)
+		}
+	})
+}
+
+// plate is a player's name plate, lit while it is the player's turn.
+func plate(e Env, game *ui.Signal[local.Snapshot], side func() rules.Color, avatar func() *string, name, note func() string) {
+	turn := func() bool {
+		b := game.Get().Board
+		return !b.Status.Over && b.Turn == side()
+	}
+	look := func() skin.Plate {
+		if turn() {
+			return e.Skin.Get().PlateTurn
+		}
+		return e.Skin.Get().Plate
+	}
+	box := ui.Row().Label(func() string {
+		if turn() {
+			return name() + " " + locales.ToMove()
+		}
+		return name()
+	}).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Height(theme.PlateHeight), s.Padding(0, theme.Space8, 0, theme.Space4), s.Align(s.Center), s.Gap(theme.Space8))
+	paint(box, look, func(p *ui.Painter, r ui.Rect, k skin.Plate) {
+		if k.Glow.A > 0 {
+			p.Shadow(r, theme.RadiusMd, 0, 0, theme.Space8, 0, k.Glow)
+		}
+		p.FillGradient(r, k.Face, theme.RadiusMd)
+		p.Border(r, k.Edge, 1, theme.RadiusMd)
+	})
+	box.Children(func() {
+		ring := ui.Box().Style(s.NoShrink(true), s.Dynamic(func() s.Attr { return s.Padding(look().AvatarRing) }))
+		paint(ring, look, func(p *ui.Painter, r ui.Rect, k skin.Plate) {
+			p.Fill(r, k.Avatar, r.H/2)
+			p.Border(r, k.AvatarEdge, 1, r.H/2)
+			halo := grow(r, theme.PlateHaloGap)
+			p.Border(halo, k.Halo, theme.PlateHalo, halo.H/2)
+		})
+		ring.Children(func() {
+			component.AvatarSized(func() float32 { return look().AvatarSize - 2*look().AvatarRing }, avatar)
+		})
+		ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
+			ui.Text(name).Style(component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Name) }))
+			ui.Text(note).Style(component.TextStyle(theme.Text10), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Rank) }))
+		})
+		// A skin whose plates do not light up marks the turn with a stamp.
+		ui.Show(func() bool { return look().Stamp.Text.A > 0 }, func() {
+			stamp := ui.Row().AccessHidden(true).Style(s.NoShrink(true), s.PaddingX(theme.Space4), s.Radius(theme.RadiusSm))
+			paint(stamp, func() skin.Label { return look().Stamp }, func(p *ui.Painter, r ui.Rect, l skin.Label) { p.FillGradient(r, l.Face, theme.RadiusSm) })
+			stamp.Children(func() {
+				ui.Text(locales.TurnStamp).Style(component.TextStyle(theme.Kai12), s.Dynamic(func() s.Attr { return s.TextColor(look().Stamp.Text) }))
+			})
+		})
+	})
+}
+
+// tool is one of the buttons below the board.
+func tool(e Env, label func() string, onClick func()) ui.Element {
+	look := func() skin.Button { return e.Skin.Get().Tool }
+	return component.Pressable(onClick).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Height(theme.ToolHeight)).Children(func() {
+		face := ui.Row().Style(component.Sink, s.Grow(1), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Disabled(s.Opacity(0.4)))
+		paint(face, look, func(p *ui.Painter, r ui.Rect, k skin.Button) {
+			p.Fill(ui.Rect{X: r.X, Y: r.Y + theme.ToolBase, W: r.W, H: r.H}, k.Base, theme.RadiusSm)
+			p.FillGradient(r, k.Face, theme.RadiusSm)
+			p.Border(r, k.Edge, 1, theme.RadiusSm)
+			p.Border(grow(r, -theme.ToolInset), k.Inner, 1, theme.RadiusSm/2)
+		})
+		face.Children(func() {
+			ui.Text(label).Style(component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Ink) }))
+		})
+	})
+}

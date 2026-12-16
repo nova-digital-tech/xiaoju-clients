@@ -9,8 +9,11 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/nova-digital-tech/xiaoju-core/rules"
+
 	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/core/account"
+	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
 )
@@ -34,6 +37,16 @@ func (f *fakeCore) SendSmsCode(phone, purpose string) {
 func (f *fakeCore) SetProfile(name, avatar string) {
 	f.calls = append(f.calls, "profile "+name+" "+avatar)
 }
+
+func (f *fakeCore) StartLocalGame(cfg local.Config) error {
+	f.calls = append(f.calls, "start "+string(cfg.Level))
+	return nil
+}
+func (f *fakeCore) LocalTap(sq rules.Square) { f.calls = append(f.calls, "tap "+sq.String()) }
+func (f *fakeCore) LocalUndo()               { f.calls = append(f.calls, "undo") }
+func (f *fakeCore) LocalRestart()            { f.calls = append(f.calls, "restart") }
+func (f *fakeCore) LocalResign()             { f.calls = append(f.calls, "resign") }
+func (f *fakeCore) CloseLocalGame()          { f.calls = append(f.calls, "close") }
 
 func start(t *testing.T) (*fakeCore, *App, *ui.Tester) {
 	t.Helper()

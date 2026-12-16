@@ -792,6 +792,450 @@ func (msgs Messages) ProverbLabel() string {
 	return Catalog.Format(msgs.locale, "proverbLabel", nil)
 }
 
+// Computer says "人机"
+// in the language the app shows.
+func Computer() string {
+	return i18n.Say(func(l string) string { return In(l).Computer() })
+}
+
+// Computer says "人机"
+// in the language of msgs.
+func (msgs Messages) Computer() string {
+	return Catalog.Format(msgs.locale, "computer", nil)
+}
+
+// ComputerGame says "人机对战"
+// in the language the app shows.
+func ComputerGame() string {
+	return i18n.Say(func(l string) string { return In(l).ComputerGame() })
+}
+
+// ComputerGame says "人机对战"
+// in the language of msgs.
+func (msgs Messages) ComputerGame() string {
+	return Catalog.Format(msgs.locale, "computerGame", nil)
+}
+
+// ComputerLevel says "人机难度"
+// in the language the app shows.
+func ComputerLevel() string {
+	return i18n.Say(func(l string) string { return In(l).ComputerLevel() })
+}
+
+// ComputerLevel says "人机难度"
+// in the language of msgs.
+func (msgs Messages) ComputerLevel() string {
+	return Catalog.Format(msgs.locale, "computerLevel", nil)
+}
+
+// LevelNovice says "入门"
+// in the language the app shows.
+func LevelNovice() string {
+	return i18n.Say(func(l string) string { return In(l).LevelNovice() })
+}
+
+// LevelNovice says "入门"
+// in the language of msgs.
+func (msgs Messages) LevelNovice() string {
+	return Catalog.Format(msgs.locale, "levelNovice", nil)
+}
+
+// LevelBeginner says "初级"
+// in the language the app shows.
+func LevelBeginner() string {
+	return i18n.Say(func(l string) string { return In(l).LevelBeginner() })
+}
+
+// LevelBeginner says "初级"
+// in the language of msgs.
+func (msgs Messages) LevelBeginner() string {
+	return Catalog.Format(msgs.locale, "levelBeginner", nil)
+}
+
+// LevelMedium says "中级"
+// in the language the app shows.
+func LevelMedium() string {
+	return i18n.Say(func(l string) string { return In(l).LevelMedium() })
+}
+
+// LevelMedium says "中级"
+// in the language of msgs.
+func (msgs Messages) LevelMedium() string {
+	return Catalog.Format(msgs.locale, "levelMedium", nil)
+}
+
+// LevelAdvanced says "高级"
+// in the language the app shows.
+func LevelAdvanced() string {
+	return i18n.Say(func(l string) string { return In(l).LevelAdvanced() })
+}
+
+// LevelAdvanced says "高级"
+// in the language of msgs.
+func (msgs Messages) LevelAdvanced() string {
+	return Catalog.Format(msgs.locale, "levelAdvanced", nil)
+}
+
+// StartGame says "开始对局"
+// in the language the app shows.
+func StartGame() string {
+	return i18n.Say(func(l string) string { return In(l).StartGame() })
+}
+
+// StartGame says "开始对局"
+// in the language of msgs.
+func (msgs Messages) StartGame() string {
+	return Catalog.Format(msgs.locale, "startGame", nil)
+}
+
+// SideRed says "红方"
+// in the language the app shows.
+func SideRed() string {
+	return i18n.Say(func(l string) string { return In(l).SideRed() })
+}
+
+// SideRed says "红方"
+// in the language of msgs.
+func (msgs Messages) SideRed() string {
+	return Catalog.Format(msgs.locale, "sideRed", nil)
+}
+
+// SideBlack says "黑方"
+// in the language the app shows.
+func SideBlack() string {
+	return i18n.Say(func(l string) string { return In(l).SideBlack() })
+}
+
+// SideBlack says "黑方"
+// in the language of msgs.
+func (msgs Messages) SideBlack() string {
+	return Catalog.Format(msgs.locale, "sideBlack", nil)
+}
+
+// ToMove says "轮到走棋"
+// in the language the app shows.
+func ToMove() string {
+	return i18n.Say(func(l string) string { return In(l).ToMove() })
+}
+
+// ToMove says "轮到走棋"
+// in the language of msgs.
+func (msgs Messages) ToMove() string {
+	return Catalog.Format(msgs.locale, "toMove", nil)
+}
+
+// TurnStamp says "走"
+// in the language the app shows.
+func TurnStamp() string {
+	return i18n.Say(func(l string) string { return In(l).TurnStamp() })
+}
+
+// TurnStamp says "走"
+// in the language of msgs.
+func (msgs Messages) TurnStamp() string {
+	return Catalog.Format(msgs.locale, "turnStamp", nil)
+}
+
+// Undo says "悔棋"
+// in the language the app shows.
+func Undo() string {
+	return i18n.Say(func(l string) string { return In(l).Undo() })
+}
+
+// Undo says "悔棋"
+// in the language of msgs.
+func (msgs Messages) Undo() string {
+	return Catalog.Format(msgs.locale, "undo", nil)
+}
+
+// Restart says "重新开始"
+// in the language the app shows.
+func Restart() string {
+	return i18n.Say(func(l string) string { return In(l).Restart() })
+}
+
+// Restart says "重新开始"
+// in the language of msgs.
+func (msgs Messages) Restart() string {
+	return Catalog.Format(msgs.locale, "restart", nil)
+}
+
+// Resign says "认输"
+// in the language the app shows.
+func Resign() string {
+	return i18n.Say(func(l string) string { return In(l).Resign() })
+}
+
+// Resign says "认输"
+// in the language of msgs.
+func (msgs Messages) Resign() string {
+	return Catalog.Format(msgs.locale, "resign", nil)
+}
+
+// Leave says "退出"
+// in the language the app shows.
+func Leave() string {
+	return i18n.Say(func(l string) string { return In(l).Leave() })
+}
+
+// Leave says "退出"
+// in the language of msgs.
+func (msgs Messages) Leave() string {
+	return Catalog.Format(msgs.locale, "leave", nil)
+}
+
+// PlayAgain says "再来一局"
+// in the language the app shows.
+func PlayAgain() string {
+	return i18n.Say(func(l string) string { return In(l).PlayAgain() })
+}
+
+// PlayAgain says "再来一局"
+// in the language of msgs.
+func (msgs Messages) PlayAgain() string {
+	return Catalog.Format(msgs.locale, "playAgain", nil)
+}
+
+// Cancel says "取消"
+// in the language the app shows.
+func Cancel() string {
+	return i18n.Say(func(l string) string { return In(l).Cancel() })
+}
+
+// Cancel says "取消"
+// in the language of msgs.
+func (msgs Messages) Cancel() string {
+	return Catalog.Format(msgs.locale, "cancel", nil)
+}
+
+// ResignTitle says "确认认输？"
+// in the language the app shows.
+func ResignTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ResignTitle() })
+}
+
+// ResignTitle says "确认认输？"
+// in the language of msgs.
+func (msgs Messages) ResignTitle() string {
+	return Catalog.Format(msgs.locale, "resignTitle", nil)
+}
+
+// ResignText says "本局判负。"
+// in the language the app shows.
+func ResignText() string {
+	return i18n.Say(func(l string) string { return In(l).ResignText() })
+}
+
+// ResignText says "本局判负。"
+// in the language of msgs.
+func (msgs Messages) ResignText() string {
+	return Catalog.Format(msgs.locale, "resignText", nil)
+}
+
+// LeaveTitle says "退出并判负？"
+// in the language the app shows.
+func LeaveTitle() string {
+	return i18n.Say(func(l string) string { return In(l).LeaveTitle() })
+}
+
+// LeaveTitle says "退出并判负？"
+// in the language of msgs.
+func (msgs Messages) LeaveTitle() string {
+	return Catalog.Format(msgs.locale, "leaveTitle", nil)
+}
+
+// LeaveText says "退出后本局判负。"
+// in the language the app shows.
+func LeaveText() string {
+	return i18n.Say(func(l string) string { return In(l).LeaveText() })
+}
+
+// LeaveText says "退出后本局判负。"
+// in the language of msgs.
+func (msgs Messages) LeaveText() string {
+	return Catalog.Format(msgs.locale, "leaveText", nil)
+}
+
+// LeaveConfirm says "确认退出"
+// in the language the app shows.
+func LeaveConfirm() string {
+	return i18n.Say(func(l string) string { return In(l).LeaveConfirm() })
+}
+
+// LeaveConfirm says "确认退出"
+// in the language of msgs.
+func (msgs Messages) LeaveConfirm() string {
+	return Catalog.Format(msgs.locale, "leaveConfirm", nil)
+}
+
+// RestartTitle says "重新开始本局？"
+// in the language the app shows.
+func RestartTitle() string {
+	return i18n.Say(func(l string) string { return In(l).RestartTitle() })
+}
+
+// RestartTitle says "重新开始本局？"
+// in the language of msgs.
+func (msgs Messages) RestartTitle() string {
+	return Catalog.Format(msgs.locale, "restartTitle", nil)
+}
+
+// RestartText says "当前对局不会保留。"
+// in the language the app shows.
+func RestartText() string {
+	return i18n.Say(func(l string) string { return In(l).RestartText() })
+}
+
+// RestartText says "当前对局不会保留。"
+// in the language of msgs.
+func (msgs Messages) RestartText() string {
+	return Catalog.Format(msgs.locale, "restartText", nil)
+}
+
+// RedWins says "红方胜"
+// in the language the app shows.
+func RedWins() string {
+	return i18n.Say(func(l string) string { return In(l).RedWins() })
+}
+
+// RedWins says "红方胜"
+// in the language of msgs.
+func (msgs Messages) RedWins() string {
+	return Catalog.Format(msgs.locale, "redWins", nil)
+}
+
+// BlackWins says "黑方胜"
+// in the language the app shows.
+func BlackWins() string {
+	return i18n.Say(func(l string) string { return In(l).BlackWins() })
+}
+
+// BlackWins says "黑方胜"
+// in the language of msgs.
+func (msgs Messages) BlackWins() string {
+	return Catalog.Format(msgs.locale, "blackWins", nil)
+}
+
+// Draw says "和棋"
+// in the language the app shows.
+func Draw() string {
+	return i18n.Say(func(l string) string { return In(l).Draw() })
+}
+
+// Draw says "和棋"
+// in the language of msgs.
+func (msgs Messages) Draw() string {
+	return Catalog.Format(msgs.locale, "draw", nil)
+}
+
+// ReasonCheckmate says "绝杀"
+// in the language the app shows.
+func ReasonCheckmate() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonCheckmate() })
+}
+
+// ReasonCheckmate says "绝杀"
+// in the language of msgs.
+func (msgs Messages) ReasonCheckmate() string {
+	return Catalog.Format(msgs.locale, "reasonCheckmate", nil)
+}
+
+// ReasonStalemate says "困毙"
+// in the language the app shows.
+func ReasonStalemate() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonStalemate() })
+}
+
+// ReasonStalemate says "困毙"
+// in the language of msgs.
+func (msgs Messages) ReasonStalemate() string {
+	return Catalog.Format(msgs.locale, "reasonStalemate", nil)
+}
+
+// ReasonPerpetualCheck says "长将判负"
+// in the language the app shows.
+func ReasonPerpetualCheck() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonPerpetualCheck() })
+}
+
+// ReasonPerpetualCheck says "长将判负"
+// in the language of msgs.
+func (msgs Messages) ReasonPerpetualCheck() string {
+	return Catalog.Format(msgs.locale, "reasonPerpetualCheck", nil)
+}
+
+// ReasonInsufficientMaterial says "双方子力不足"
+// in the language the app shows.
+func ReasonInsufficientMaterial() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonInsufficientMaterial() })
+}
+
+// ReasonInsufficientMaterial says "双方子力不足"
+// in the language of msgs.
+func (msgs Messages) ReasonInsufficientMaterial() string {
+	return Catalog.Format(msgs.locale, "reasonInsufficientMaterial", nil)
+}
+
+// ReasonRepetition says "同一局面多次重复"
+// in the language the app shows.
+func ReasonRepetition() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonRepetition() })
+}
+
+// ReasonRepetition says "同一局面多次重复"
+// in the language of msgs.
+func (msgs Messages) ReasonRepetition() string {
+	return Catalog.Format(msgs.locale, "reasonRepetition", nil)
+}
+
+// ReasonNoCaptureLimit says "长时间没有吃子"
+// in the language the app shows.
+func ReasonNoCaptureLimit() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonNoCaptureLimit() })
+}
+
+// ReasonNoCaptureLimit says "长时间没有吃子"
+// in the language of msgs.
+func (msgs Messages) ReasonNoCaptureLimit() string {
+	return Catalog.Format(msgs.locale, "reasonNoCaptureLimit", nil)
+}
+
+// ReasonStepLimit says "步数达到上限"
+// in the language the app shows.
+func ReasonStepLimit() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonStepLimit() })
+}
+
+// ReasonStepLimit says "步数达到上限"
+// in the language of msgs.
+func (msgs Messages) ReasonStepLimit() string {
+	return Catalog.Format(msgs.locale, "reasonStepLimit", nil)
+}
+
+// ReasonResign says "认输"
+// in the language the app shows.
+func ReasonResign() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonResign() })
+}
+
+// ReasonResign says "认输"
+// in the language of msgs.
+func (msgs Messages) ReasonResign() string {
+	return Catalog.Format(msgs.locale, "reasonResign", nil)
+}
+
+// ReasonTimeout says "超时"
+// in the language the app shows.
+func ReasonTimeout() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonTimeout() })
+}
+
+// ReasonTimeout says "超时"
+// in the language of msgs.
+func (msgs Messages) ReasonTimeout() string {
+	return Catalog.Format(msgs.locale, "reasonTimeout", nil)
+}
+
 // CodeBadMessage says "操作没有成功，请重试"
 // in the language the app shows.
 func CodeBadMessage() string {
