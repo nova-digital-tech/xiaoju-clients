@@ -1,0 +1,208 @@
+# MyGo 用法摘要
+
+写界面代码前先读本文件。它记的是本仓库已经在用的 MyGo 写法（`v1.0.0-beta.13`，版本以 `go.mod` 为准），都能在 `view/` 里找到例子。本文件够用时，不要去读 MyGo 的源码。
+
+本文件没有的，按这个顺序查：
+
+1. `view/` 里已有的页面和组件，照着写。
+2. MyGo 自带的文档，一个主题一个文件，只读需要的那一个：
+   `$(go list -m -f '{{.Dir}}' github.com/egoist/mygo)/docs/ui/<主题>.md`
+   （常用：`layout` `styling` `text` `text-input` `image` `icon` `drawing` `scroll` `dialog` `overlays` `toast` `navigation` `transitions` `testing`；文案在上一级的 `docs/i18n.md`）。
+3. 还不够，再到源码里 `grep` 那一个函数的签名，不要整个文件读。
+
+用到一个本文件没有的写法并且验证可行后，在本文件加一两行。
+
+## 1. 基本写法
+
+```go
+import (
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+)
+
+ui.Column().Style(s.Grow(1), s.Gap(theme.Space8)).Children(func() {
+	ui.Text(locales.Slogan).Style(s.TextColor(theme.InkMuted))
+	ui.Row().Style(s.Align(s.Center)).Children(func() { … })
+})
+```
+
+- 元素在父元素的 `Children` 里按调用顺序创建，不用返回值拼装。容器是 `ui.Column`、`ui.Row`、`ui.Box`、`ui.ScrollView`。
+- 样式是 `s.Attr`，可以用 `s.Of(…)` 合成一个变量复用（如 `rowLook`、`inputLook`）。后写的覆盖先写的，`.Style` 可以多次调用。
+- 视图函数只运行一次。之后的变化靠信号，不靠重新运行。
+
+## 2. 信号
+
+| 写法 | 用途 |
+|---|---|
+| `ui.NewSignal(v)` | 可比较类型的状态。`Get()` 读并登记依赖，`Peek()` 只读，`Set(v)`，`Update(func(T) T)` |
+| `ui.NewSignalFunc(v, equal)` | 不可比较的类型（核心的快照）。`equal` 为 `nil` 时每次 `Set` 都通知 |
+| `ui.NewMemo(func() T)` | 从信号算出的值；页面从快照里取自己显示的那一部分时用它 |
+| `ui.Effect(func())` | 依赖变了就重新运行；里面用 `ui.OnCleanup(f)` 登记清理 |
+| `ui.Untrack(f)` | 读而不登记依赖（如 `ui.Untrack(e.Router.CanGoBack)`） |
+
+- 元素的文字、是否禁用、是否隐藏等参数既可以给值，也可以给 `func() string`、`func() bool`；给函数时它会随信号更新。例：`.Disabled(func() bool { return !ready() })`、`.Hidden(func() bool { … })`。
+- 在事件回调里读信号用 `Peek()`，在视图和上面这些函数里用 `Get()`。
+- 随信号变的样式：`s.Dynamic(func() s.Attr { … })`。
+- 随信号出现或消失的一段界面：`ui.Show(cond, func() { … })`。
+- 窗口：`c := ui.Current()`（只在视图函数里取，回调里用取好的 `c`）。`c.Now()`、`c.After(d, f)`（返回取消函数）、`c.Size()`、`c.SafeArea()`、`c.Post(f)`（从别的 goroutine 回到主线程）。计时一律用 `c.Now` 和 `c.After`，测试才能推进时间。
+
+## 3. 常用样式
+
+| 类别 | 函数 |
+|---|---|
+| 尺寸 | `s.Width` `s.Height` `s.Size(s.Px(w), s.Px(h))` `s.MinWidth` `s.MaxWidth` `s.MinHeight`；值可以是数字或 `s.Fill` |
+| 弹性 | `s.Grow(1)` `s.Basis(0)` `s.NoShrink(true)` `s.Wrap(true)` `s.Gap` `s.GapX` `s.GapY` |
+| 对齐 | `s.Align(s.Center)`（交叉轴）`s.Justify(s.Center)`（主轴，另有 `s.End` `s.SpaceBetween`）`s.AlignSelf` |
+| 间距 | `s.Padding(上, 左右, 下)` `s.PaddingX` `s.PaddingY` `s.PaddingLeft`… `s.Margin` `s.MarginX` `s.MarginTop`… |
+| 定位 | `s.Position(s.Absolute)` `s.Insets(0)` `s.Left` `s.Top` |
+| 外观 | `s.Background` `s.Radius` `s.BorderWidth` `s.BorderColor` `s.Shadow` `s.Opacity` `s.Overflow(s.Clip)` |
+| 文字 | `s.FontSize` `s.FontWeight(s.Semibold)` `s.FixedLineHeight` `s.LetterSpacing` `s.TextColor` `s.TextAlign(s.Center)` `s.SingleLine(true)` `s.NoWrap(true)` |
+| 状态 | `s.Disabled(…)` `s.Focused(…)` `s.Invalid(…)` `s.Pressed(…)`；父元素调用 `.Group()` 后，子元素可用 `s.GroupPressed(…)` |
+| 进出场 | `ui.Animate(&ui.Transition{Opacity: true, Animation: ui.Animation{Duration: …}})` 加 `s.Enter(s.Opacity(0))`、`s.Exit(…)`；位移用 `Pose: true` 和 `s.Y(…)` |
+
+要点：
+
+- 一行里要缩短的文字，给它 `s.Grow(1), s.Basis(0), s.MinWidth(0)`；可滚动的列给 `s.Grow(1), s.MinHeight(0)`。
+- `s.Padding`、`s.Margin` 的参数顺序和 CSS 一样：一个值是四边；两个是上下、左右；三个是上、左右、下；四个是上、右、下、左。
+- `s.FixedLineHeight` 给多少行高就是多少，即使比字体本身的高度小，字的墨迹会伸出行外。字阶里的行高照设计值用，不要为了省空间再调小。
+- 边框占盒子内部的空间。边框变粗时把内边距减去相同的量（见 `inputBorder`）。
+- 颜色、字号、间距、圆角、阴影全部取自 `view/theme`，不写字面值；也不读 `runtime.GOOS`。`view/rules_test.go` 会检查这两条。
+
+## 4. 先用本仓库已有的
+
+| 要做的 | 用 |
+|---|---|
+| 按钮 | `component.PrimaryButton(component.Normal, 文字, onClick)`、`SecondaryButton`；尺寸 `Normal`（44）或 `Small`（36）。宽度、禁用在返回的元素上设 |
+| 自己外观的可点区域 | `component.Pressable(onClick)`，里面的内容加 `component.Sink`（按下时下沉） |
+| 输入框 | `component.TextInput(值信号, 占位文字, 错误文字函数或 nil, onSubmit 或 nil)`；返回的元素上设 `.Keyboard(ui.KeyboardPhone)`、`.Autofill(…)`、`.OnChange(f)` |
+| 页头 | `component.Header(标题, onBack 或 nil, 右侧动作或 nil)`，右侧用 `component.HeaderAction` |
+| 确认框 | `component.ConfirmDialog(open 信号, component.Confirm{…})` |
+| 底部弹层 | `component.Sheet(open 信号, 标题, body)` |
+| 提示 | `component.ShowToast(c, 文字)`；核心发来的状态码由 `view` 包统一提示，页面不用管 |
+| 头像 | `component.Avatar(直径, func() *string)` |
+| 字阶 | `component.TextStyle(theme.Text14)`；页面里用 `text(文字, 字阶, 颜色)` |
+| 整页可滚动的内容 | `page` 包的 `scroll(func() { … })` |
+| 线条图标 | `page` 包的 `icon("路径")`，用 `ui.Icon(图标).Style(s.Size(…), s.TextColor(…))` 显示，颜色跟 `TextColor` |
+| 图片 | 素材嵌入在 `assets` 包；`ui.DecodeBitmap(字节)` 或 `ui.MustParseSVG(字节)` 在包级变量里解一次，`ui.Image(图)` 显示 |
+
+没有外观的底层部件名字以 `Base` 结尾（`ui.ButtonBase`、`ui.TextInputBase`、`ui.CheckboxBase`、`ui.DialogBase`、`ui.ToastViewportBase`）。本应用的外观都从它们做起，不用 MyGo 带外观的成品部件。
+
+## 5. 加一个页面
+
+1. 在 `view/page/` 写 `func Xxx(e Env)`。页面要调用核心的新方法时，把它加进 `page.Core` 接口，并在 `view/view_test.go` 的 `fakeCore` 里补上。
+2. 页面要读的快照，从 `view.App` 的信号经 `page.Env` 传进来（现在只传了 `Account`）。
+3. 在 `view/pages.go` 的 `pages` 表里把该页的 `view` 从 `nil` 换成调用它的函数。路径、层级、标题已经在表里。带参数的页面路径是 `/room/<参数>`，用 `r.Param("arg")` 取。
+4. 换页：用户点进下一页用 `e.Open(core.PageXxx, 参数)`；返回用 `e.Router.Back`；核心决定的换页由 `App.navigate` 处理，页面不自己做。
+5. 路由是 `ui.Router`：`Push` `Replace` `Back` `CanGoBack` `Path`。`Path` 和 `CanGoBack` 会登记依赖。另有 `ReplaceForward(target)`：替换当前页，但过场按前进的方向走，用于返回不该回去的页面（启动页、登录页之后的第一页）。
+6. 过场由 `Router.Transition` 决定，本应用没有设，用的是默认的 `ui.PageAuto`：路径加深时滑入，其余淡入。我们的路径不是层层嵌套的（`/home`、`/mode`、`/game`），所以现在各页之间都是淡入。`ui.PageSlide` 按前进后退的方向滑动，不看路径。换不换是设计上的决定，没有定之前不要改。
+7. 要拦截系统的返回（对局页）：在页面里 `ui.Shortcut(0, ui.KeyBack, f)`。弹层里用 `panel.OverlayShortcut(0, ui.KeyEscape, f)`；Escape 同时就是 Android 的返回键。
+
+核心在自己的 goroutine 里发快照和通知，`view.listener` 用 `App.post` 把它们转到主线程。页面里不要自己开 goroutine 改信号。
+
+## 6. 文案
+
+- 三个文件 `locales/zh-Hans.json`（源语言）、`en.json`、`zh-Hant.json`，键用小驼峰（`pageLogin`）。改完运行 `go tool mygo generate`，再运行 `go tool mygo i18n check`。
+- 生成的是函数：`locales.PageLogin`（`func() string`，可以直接当文字参数传，切换语言时自动更新）；带参数的如 `locales.ResendIn(n)`。
+- 状态码 `room-full` 的文案键是 `code_room_full`，由 `view/codes.go` 的 `codeText` 取。新增状态码要在三个文件里都加。
+
+## 7. 自己画
+
+```go
+ui.Box().Style(…).Draw(func(p *ui.Painter, r ui.Rect) {
+	p.Fill(r, theme.Paper, theme.RadiusSm)        // 填充，最后一个参数是圆角
+	p.Border(r, theme.LineCard, 1, theme.RadiusSm) // 描边
+	p.Line(x1, y1, x2, y2, 1, theme.Gold)
+	p.StrokePolyline([][2]float32{{x, y}, …}, 1, theme.Gold)
+	p.StrokePath((&ui.Path{}).MoveTo(x, y).LineTo(x2, y).Dash(0, 4, 4), 1, 颜色)
+	p.FillRadialGradient(r, ui.RadialGradient{Stops: []ui.GradientStop{{Color: a}, {Color: b, At: 1}}}, 圆角)
+	p.Clip(r, 圆角, func() { … })
+})
+```
+
+- `r` 是元素自己的矩形。`p.Disabled()`、`p.Pressed()` 可以读元素的状态。颜色的透明度：`theme.Gold.Alpha(0.5)`。
+- 直线和折线用 `p.Line`、`p.StrokePolyline`，不要用 `p.StrokePath`。每个 `StrokePath`、`FillPath` 都要占一块遮罩，数量多、每帧都变时遮罩不够用，会退回到 CPU 上画。棋盘的格线、落子标记这类线条都用折线；要断开的线在点之间放一个 NaN 点。曲线和虚线才用路径。
+
+## 8. 字体、棋盘和拖动
+
+这一节的写法来自技术验证样例（工作区的 `spike/mygo-verify/main.go`），已在三个平台上验证过。样例只是验证用的，照它的写法，不要照搬它的结构，也不要照它写死颜色。
+
+**字体**
+
+- 登记：`ui.RegisterFont(字节, "名字")`，在创建窗口之前做一次，返回 `error`。woff2 的子集字体可以直接登记。
+- 使用：`s.Font("名字")`。字体里没有的字由系统字体补上，不会出现方块。
+- 字阶统一走 `component.TextStyle`，字体族和登记名的对应关系只写在那一处。
+
+**在画布上写字**
+
+```go
+l := ui.ShapeText("帥", s.Of(s.Font("名字"), s.FontSize(size)), 0) // 0 是不换行
+p.Text(l, cx-l.Width/2, cy-l.Height/2, 颜色)                        // 居中
+```
+
+排好的文字可以反复画。同一个字、同一个字号只排一次，存起来复用，不要每帧每个棋子都排。
+
+**画图片和投影**
+
+- `p.Image(图, 矩形, ui.Cover)` 画位图或 SVG。
+- `p.Shadow(矩形, 圆角, x, y, 模糊, 扩散, 颜色)`，和 CSS 的 box-shadow 一样，只画在矩形外面。
+- 径向渐变的圆心：`ui.RadialGradient{…, Center: ui.Point{X: 0.38, Y: 0.34}}`，是矩形内的比例。
+
+**指针和拖动**
+
+```go
+ui.Box().Ref(&board).Label("棋盘").Draw(draw).OnPointer(func(ev ui.PointerEvent) {
+	switch ev.Kind {
+	case ui.PointerPress:   // 按下
+	case ui.PointerMove:    // 移动
+	case ui.PointerRelease: // 松开
+	case ui.PointerCancel:  // 被系统打断，当作没有落子
+	}
+})
+```
+
+- `ev.X`、`ev.Y` 是相对元素自己左上角的坐标。`Draw` 收到的矩形 `r` 是窗口里的坐标，所以画的时候要加上 `r.X`、`r.Y`。两处用同一个算格距的函数，传进去的矩形原点不同。
+- `board.Bounds()` 取元素的大小；数据变了但没有信号通知时用 `board.Repaint()` 重画。
+- 鼠标和手指都走这一套，不用分开写。
+
+**动画**
+
+在 `Draw` 里用 `p.Now()` 取这一帧的时间算位置，动画没结束就调用 `p.AnimationFrame()` 要下一帧。不要用 `time.Now()`：测试推进不了真实时间。
+
+**测试**
+
+- `tt.Drag(起点, 终点)` 按下、移动、松开；分开做用 `tt.Press(点, 0)`、`tt.MoveTo(点)`、`tt.Release(点)`。坐标是窗口里的，先用 `tt.Find("棋盘")` 取到棋盘的矩形再换算。
+- 松在棋盘外：`tt.Drag` 的终点给一个棋盘外的点。
+- `tt.Animating()` 看是否还在动。
+
+## 9. 测试
+
+```go
+tt := ui.NewTester(view, 360, 740) // 不开窗口
+t.Cleanup(tt.Close)
+tt.SetLocale("zh-Hans")
+```
+
+| 做什么 | 用 |
+|---|---|
+| 找元素 | `tt.Find("文字或标签")` 返回矩形；`tt.HasText(s)`；`tt.Texts()` 列出窗口里的全部文字，失败信息里带上它 |
+| 点 | `tt.Click("文字")`，或 `tt.ClickAt(点)`；手指用 `tt.FingerDown` `tt.FingerUp` |
+| 输入 | `tt.Focus("标签")` 后 `tt.Type("…")`；按键 `tt.Key(0, ui.KeyEnter)` |
+| 时间 | `tt.Frame()` 走一帧；`tt.Advance(d)` 推进时间，过场动画和 `c.After` 都跟着走 |
+| 看像素 | `tt.Image().RGBAAt(x, y)` |
+| 查写法上的错 | `tt.Untracked()` 列出在视图函数里直接读了信号、之后不会再更新的位置；`tt.DisposedMemos()` 列出所属界面已经销毁后还在用的 memo。新页面的测试里断言这两个都为空 |
+| 其他 | `tt.Resize(w, h)`、`tt.SetInsets(上, 右, 下, 左)`、`tt.Checked("标签")`、`tt.Focused("标签")` |
+
+- 页面的测试在 `view/` 包里，用 `start(t)` 得到假的核心、`App` 和测试窗口；核心发通知用 `notify`。组件的测试在 `view/component/component_test.go`，用那里的 `start`、`find`、`pressEach`。
+- 核心发完通知或换页后，先 `tt.Frame()` 再 `tt.Advance(time.Second)`，等过场结束再断言。
+- 元素要能被找到，得有文字或 `.Label(…)`。装饰性的元素加 `.AccessHidden(true)`。
+
+## 10. 已经踩过的坑
+
+- 不要在视图函数里直接写信号（`sig.Set(…)`）。初值在创建信号时给，能算出来的用 `ui.NewMemo`，其余放到事件回调里。`go tool mygo vet` 会报这种写法，提交前运行它；`make check` 目前不包含它。
+- 在 `ui.Effect` 里读一个值又去设它，会无限重跑。读的时候用 `ui.Untrack`，并且只在值确实变了时才设（见 `view.scale`）。
+- 滚动视图会伸到屏幕上下的安全区下面。要内容至少铺满一屏，取外层盒子的高度做 `MinHeight`（见 `page.scroll`）。
+- 可点区域本身不要随按下移动，只让里面的内容下沉；否则按在边缘时松手会落到区域外，点击不成立。
+- 按住回车会连续触发，按钮和输入框用 `.OnKey(onePress)` 只算一次。
+- 没有人处理的 Escape 不再让输入框失去焦点（beta.13 起）。要在 Escape 时收起键盘或失焦，在输入框的 `OnKey` 里自己处理。
+- 弹窗在关闭动画期间还能收到点击，回调里先看 `open.Peek()`。
+- 窗口统一按 360 宽排版，整体缩放只在 `view.scale` 一处做，页面里不要再算缩放。

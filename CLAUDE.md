@@ -26,6 +26,7 @@ go run scripts/sync_api.go -ref <tag-or-commit>   # copy xiaoju's api/ at that v
 ## Documents
 
 - `docs/architecture.md` — client architecture: stack, the split between core and UI, constraints, login per platform, the checks to run before development, the structure of the core (§6), of the UI (§7) and of the directories and tests (§8).
+- `docs/mygo-usage.md` — how this repository writes MyGo UI: layout, signals, styles, the shared components, adding a page, copy, drawing, fonts, the board and dragging, tests, known pitfalls. Read it before writing UI code, and before reading MyGo's own source; add a line when a new way of writing something is proven.
 - `docs/mygo-verification.md` — results of the MyGo checks. Kept locally and not committed (listed in `.git/info/exclude`); never add it to git.
 - The system overview and the API agreed with the server are in the `xiaoju` repository (`docs/architecture.md`, `docs/api.md`, files in `api/`).
 
