@@ -46,6 +46,22 @@ var (
 	BtnSecondaryBorder = style.Hex("#c2b796")
 	// 次按钮下方 3px 底边。
 	BtnSecondaryEdge = style.Hex("#ddd2b4")
+	// 主按钮不可用时的底色。去掉内框细线，文字仍用 btn-text。
+	BtnDisabled = style.Hex("#a0a89e")
+	// 主按钮不可用时的 3px 底边。
+	BtnDisabledEdge = style.Hex("#989d93")
+	// 危险按钮不可用时的底色。去掉内框细线，文字仍用 btn-text。
+	BtnDangerDisabled = style.Hex("#d9a699")
+	// 危险按钮不可用时的 3px 底边。
+	BtnDangerDisabledEdge = style.Hex("#c49d91")
+	// 次按钮不可用时的描边。
+	BtnSecondaryDisabledBorder = style.Hex("#d8d0b9")
+	// 次按钮不可用时的 3px 底边。
+	BtnSecondaryDisabledEdge = style.Hex("#e6dfcb")
+	// 次按钮不可用时的文字。
+	BtnSecondaryDisabledText = style.Hex("#a3a898")
+	// 轻提示的底：#18332f，92%。文字用 paper。
+	Toast = style.Hex("#18332feb")
 	// 只靠边框识别的控件（输入框、开关）的边框，在宣纸上不低于 3:1。也可以用 ink-muted。
 	ControlBorder = style.Hex("#918254")
 	// 工具键菜单的深木色底托。

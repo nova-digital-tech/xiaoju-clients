@@ -1,0 +1,105 @@
+// Package component holds the parts the pages are built from (visual spec,
+// chapter 三). A component takes values and callbacks and knows nothing of the
+// core; its size and colours are those of the spec.
+package component
+
+import (
+	"time"
+
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
+)
+
+// ButtonSize is the size of a button.
+type ButtonSize int
+
+const (
+	Normal ButtonSize = iota // 44 high
+	Small                    // 36 high: copy, get a code, invite
+)
+
+// buttonEdge is the height of the solid edge below a button. It lies outside
+// the button's own height.
+const buttonEdge = 3
+
+// buttonLook is what differs between the kinds of button.
+type buttonLook struct {
+	face s.Attr
+	// inner says the face has the light frame inside, while enabled.
+	inner bool
+}
+
+var (
+	primaryLook = buttonLook{inner: true, face: s.Of(
+		s.Background(theme.Ink), s.TextColor(theme.BtnText), edge(theme.BtnEdge),
+		s.Disabled(s.Background(theme.BtnDisabled), edge(theme.BtnDisabledEdge)),
+	)}
+	dangerLook = buttonLook{inner: true, face: s.Of(
+		s.Background(theme.Danger), s.TextColor(theme.BtnText), edge(theme.BtnDangerEdge),
+		s.Disabled(s.Background(theme.BtnDangerDisabled), edge(theme.BtnDangerDisabledEdge)),
+	)}
+	secondaryLook = buttonLook{face: s.Of(
+		s.Background(theme.Paper), s.TextColor(theme.Ink), edge(theme.BtnSecondaryEdge),
+		s.BorderWidth(1), s.BorderColor(theme.BtnSecondaryBorder),
+		s.Disabled(s.TextColor(theme.BtnSecondaryDisabledText), edge(theme.BtnSecondaryDisabledEdge),
+			s.BorderColor(theme.BtnSecondaryDisabledBorder)),
+	)}
+)
+
+func edge(c s.Color) s.Attr { return s.Shadow(s.BoxShadow{Y: buttonEdge, Color: c}) }
+
+// sink moves what is inside a pressable down while it is pressed.
+var sink = s.Of(
+	s.GroupPressed(s.Y(2)),
+	ui.Animate(&ui.Transition{Pose: true, Animation: ui.Animation{Duration: 100 * time.Millisecond}}),
+)
+
+// PrimaryButton is the button of a page's main action. Disabled, Style (its
+// width) and the like are set on the element it returns.
+func PrimaryButton[T ui.StringValue](size ButtonSize, label T, onClick func()) ui.Element {
+	return button(primaryLook, size, label, onClick)
+}
+
+// SecondaryButton is the button of any other action.
+func SecondaryButton[T ui.StringValue](size ButtonSize, label T, onClick func()) ui.Element {
+	return button(secondaryLook, size, label, onClick)
+}
+
+func button[T ui.StringValue](look buttonLook, size ButtonSize, label T, onClick func()) ui.Element {
+	height, text, spacing := float32(44), theme.Text16, float32(2)
+	if size == Small {
+		height, text, spacing = 36, theme.Text14, 1
+	}
+	return pressable(onClick).Style(s.Height(height)).Children(func() {
+		face := ui.Row().Style(look.face, sink, s.Grow(1), s.Height(s.Fill), s.PaddingX(theme.Space12),
+			s.Align(s.Center), s.Justify(s.Center), s.Radius(theme.RadiusSm))
+		if look.inner {
+			face.Draw(func(p *ui.Painter, r ui.Rect) {
+				if !p.Disabled() {
+					const in = 3.5
+					p.Border(ui.Rect{X: r.X + in, Y: r.Y + in, W: r.W - 2*in, H: r.H - 2*in}, theme.BtnInnerLine, 1, theme.RadiusSm/2)
+				}
+			})
+		}
+		face.Children(func() {
+			ui.Text(label).Style(textStyle(text), s.FontWeight(s.Semibold), s.LetterSpacing(spacing), s.SingleLine(true))
+		})
+	})
+}
+
+// pressable is a button without a look. It stays in place while what is inside
+// it sinks, so that a press at its very edge still ends on it.
+func pressable(onClick func()) ui.Element {
+	return ui.ButtonBase().Group().DimDisabled(false).OnClick(onClick).OnKey(onePress)
+}
+
+// onePress takes the repeats of Enter held down: that is still one press.
+func onePress(k ui.KeyEvent) bool { return k.Key == ui.KeyEnter && k.Repeat }
+
+// textStyle is a step of the type scale as a style. The font is the system's
+// until fonts are packaged.
+func textStyle(t theme.TextStyle) s.Attr {
+	return s.Of(s.FontSize(t.Size), s.FixedLineHeight(t.LineHeight), s.FontWeight(t.Weight))
+}

@@ -14,6 +14,7 @@
   "pageGame": "棋局",
   "pageRecords": "對局記錄",
   "pageSavedGames": "我的棋譜",
+  "back": "返回",
   "code_bad_message": "操作沒有成功，請重試",
   "code_unsupported_version": "目前版本過舊，請升級後再使用",
   "code_client_too_old": "目前版本過舊，請升級後再使用",
