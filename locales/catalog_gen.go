@@ -204,6 +204,18 @@ func (msgs Messages) PageSavedGames() string {
 	return Catalog.Format(msgs.locale, "pageSavedGames", nil)
 }
 
+// Back says "返回"
+// in the language the app shows.
+func Back() string {
+	return i18n.Say(func(l string) string { return In(l).Back() })
+}
+
+// Back says "返回"
+// in the language of msgs.
+func (msgs Messages) Back() string {
+	return Catalog.Format(msgs.locale, "back", nil)
+}
+
 // CodeBadMessage says "操作没有成功，请重试"
 // in the language the app shows.
 func CodeBadMessage() string {
