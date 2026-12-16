@@ -25,12 +25,12 @@ var backIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" v
 func Header[T ui.StringValue](title T, onBack, action func()) ui.Element {
 	return ui.Row().Style(s.Height(headerHeight), s.NoShrink(true), s.Align(s.Center)).Children(func() {
 		ui.Row().Style(s.Position(s.Absolute), s.Insets(0), s.PaddingX(headerSide), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-			ui.Text(title).Style(textStyle(theme.Title18), s.TextColor(theme.Ink), s.LetterSpacing(1), s.SingleLine(true))
+			ui.Text(title).Style(TextStyle(theme.Title18), s.TextColor(theme.Ink), s.LetterSpacing(1), s.SingleLine(true))
 		})
 		if onBack != nil {
 			// The icon's drawing starts at the page's margin.
-			pressable(onBack).Label(locales.Back).Style(s.Width(52), s.Height(s.Fill)).Children(func() {
-				ui.Icon(backIcon).Style(sink, s.Width(iconSize), s.Height(iconSize), s.TextColor(theme.Ink))
+			Pressable(onBack).Label(locales.Back).Style(s.Width(52), s.Height(s.Fill)).Children(func() {
+				ui.Icon(backIcon).Style(Sink, s.Width(iconSize), s.Height(iconSize), s.TextColor(theme.Ink))
 			})
 		}
 		ui.Box().Style(s.Grow(1))
@@ -42,8 +42,8 @@ func Header[T ui.StringValue](title T, onBack, action func()) ui.Element {
 
 // HeaderAction is the text button at the right of a Header.
 func HeaderAction[T ui.StringValue](label T, onClick func()) ui.Element {
-	return pressable(onClick).Style(s.Height(s.Fill), s.PaddingLeft(theme.Space8), s.PaddingRight(theme.Space20)).Children(func() {
-		ui.Text(label).Style(sink, textStyle(theme.Text14), s.FontWeight(s.Semibold), s.NoWrap(true),
+	return Pressable(onClick).Style(s.Height(s.Fill), s.PaddingLeft(theme.Space8), s.PaddingRight(theme.Space20)).Children(func() {
+		ui.Text(label).Style(Sink, TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.NoWrap(true),
 			s.TextColor(theme.Ink), s.Disabled(s.TextColor(theme.BtnSecondaryDisabledText)))
 	})
 }

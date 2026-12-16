@@ -176,8 +176,21 @@ func (a *Account) LoginQQ() {
 // Refresh reads the account again.
 func (a *Account) Refresh() { a.changeMe("GET", "/v1/me", nil) }
 
+// SetProfile saves the nickname and the preset avatar of the first-log-in
+// profile in one request; an empty one stays as it is.
+func (a *Account) SetProfile(name, avatar string) {
+	var in protocol.UpdateMe
+	if name != "" {
+		in.Name = &name
+	}
+	if avatar != "" {
+		in.Avatar = &avatar
+	}
+	a.changeMe("PATCH", "/v1/me", in)
+}
+
 // SetName changes the nickname; SetAvatar chooses a preset avatar (m, f).
-// Both serve the first-log-in profile and the profile page.
+// Both serve the profile page.
 func (a *Account) SetName(name string) {
 	a.changeMe("PATCH", "/v1/me", protocol.UpdateMe{Name: &name})
 }
@@ -257,6 +270,7 @@ func (a *Account) login(path string, in any) {
 		}
 		a.token, a.me, a.state = s.Token, s.Account, SignedIn
 		a.save()
+		a.publish() // first, as Start does: the page the event opens shows the account
 		a.signedIn(s.IsNew, false)
 	})
 }

@@ -9,6 +9,7 @@ import (
 
 	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
+	"github.com/nova-digital-tech/xiaoju-clients/view/page"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
@@ -24,12 +25,14 @@ type entry struct {
 	view func(a *App, arg string)
 }
 
-// pages is the table of the routed pages (client doc §7). The path "/" is the
-// app's start, before the core has said where to go.
+// startPath is the app's start, before the core has said where to go.
+const startPath = "/"
+
+// pages is the table of the routed pages (client doc §7).
 var pages = map[core.Page]entry{
-	core.PageLogin:        {"/login", 0, locales.PageLogin, nil},
-	core.PageProfileSetup: {"/profile-setup", 0, locales.PageProfileSetup, nil},
-	core.PageHome:         {"/home", 0, locales.PageHome, nil},
+	core.PageLogin:        {"/login", 0, locales.PageLogin, login},
+	core.PageProfileSetup: {"/profile-setup", 0, locales.PageProfileSetup, func(a *App, _ string) { page.ProfileSetup(a.env) }},
+	core.PageHome:         {"/home", 0, locales.PageHome, func(a *App, _ string) { page.Home(a.env) }},
 	core.PageProfile:      {"/profile", 1, locales.PageProfile, nil},
 	core.PageBindings:     {"/bindings", 1, locales.PageBindings, nil},
 	core.PageSettings:     {"/settings", 1, locales.PageSettings, nil},
@@ -43,8 +46,28 @@ var pages = map[core.Page]entry{
 	core.PageGame:         {"/game", 3, locales.PageGame, nil},
 }
 
+func login(a *App, arg string) {
+	if arg == page.PhoneArg {
+		page.Phone(a.env)
+	} else {
+		page.Login(a.env)
+	}
+}
+
+// target is what the router is told to show a page with its argument.
+func target(path, arg string) string {
+	if arg == "" {
+		return path
+	}
+	return path + "/" + url.PathEscape(arg)
+}
+
 // page makes the page of a route.
 func (a *App) page(r *ui.Route) {
+	if r.Match(startPath) {
+		page.Start()
+		return
+	}
 	for _, p := range pages {
 		if !r.Match(p.path) && !r.Match(p.path+"/{arg}") {
 			continue
@@ -69,18 +92,18 @@ func (a *App) navigate(n core.Navigate) {
 	if !ok {
 		return
 	}
-	path, target := p.path, p.path
+	path := p.path
 	if n.Arg != "" {
-		path, target = path+"/"+n.Arg, target+"/"+url.PathEscape(n.Arg)
+		path += "/" + n.Arg
 	}
 	r := a.Router
 	for r.Path() != path && depth(r.Path()) >= p.depth && r.CanGoBack() {
 		r.Back()
 	}
 	if depth(r.Path()) >= p.depth {
-		r.Replace(target) // does nothing when it is the page shown
+		r.Replace(target(p.path, n.Arg)) // does nothing when it is the page shown
 	} else {
-		r.Push(target)
+		r.Push(target(p.path, n.Arg))
 	}
 }
 

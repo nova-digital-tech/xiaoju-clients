@@ -216,6 +216,558 @@ func (msgs Messages) Back() string {
 	return Catalog.Format(msgs.locale, "back", nil)
 }
 
+// NotOpen says "暂未开放"
+// in the language the app shows.
+func NotOpen() string {
+	return i18n.Say(func(l string) string { return In(l).NotOpen() })
+}
+
+// NotOpen says "暂未开放"
+// in the language of msgs.
+func (msgs Messages) NotOpen() string {
+	return Catalog.Format(msgs.locale, "notOpen", nil)
+}
+
+// Slogan says "快乐对弈，以棋会友"
+// in the language the app shows.
+func Slogan() string {
+	return i18n.Say(func(l string) string { return In(l).Slogan() })
+}
+
+// Slogan says "快乐对弈，以棋会友"
+// in the language of msgs.
+func (msgs Messages) Slogan() string {
+	return Catalog.Format(msgs.locale, "slogan", nil)
+}
+
+// LogIn says "登录"
+// in the language the app shows.
+func LogIn() string {
+	return i18n.Say(func(l string) string { return In(l).LogIn() })
+}
+
+// LogIn says "登录"
+// in the language of msgs.
+func (msgs Messages) LogIn() string {
+	return Catalog.Format(msgs.locale, "logIn", nil)
+}
+
+// GuestLogIn says "游客登录"
+// in the language the app shows.
+func GuestLogIn() string {
+	return i18n.Say(func(l string) string { return In(l).GuestLogIn() })
+}
+
+// GuestLogIn says "游客登录"
+// in the language of msgs.
+func (msgs Messages) GuestLogIn() string {
+	return Catalog.Format(msgs.locale, "guestLogIn", nil)
+}
+
+// PhoneLogIn says "手机号登录"
+// in the language the app shows.
+func PhoneLogIn() string {
+	return i18n.Say(func(l string) string { return In(l).PhoneLogIn() })
+}
+
+// PhoneLogIn says "手机号登录"
+// in the language of msgs.
+func (msgs Messages) PhoneLogIn() string {
+	return Catalog.Format(msgs.locale, "phoneLogIn", nil)
+}
+
+// PhoneHint says "未注册的手机号验证后自动创建账号"
+// in the language the app shows.
+func PhoneHint() string {
+	return i18n.Say(func(l string) string { return In(l).PhoneHint() })
+}
+
+// PhoneHint says "未注册的手机号验证后自动创建账号"
+// in the language of msgs.
+func (msgs Messages) PhoneHint() string {
+	return Catalog.Format(msgs.locale, "phoneHint", nil)
+}
+
+// PhoneNumber says "请输入手机号"
+// in the language the app shows.
+func PhoneNumber() string {
+	return i18n.Say(func(l string) string { return In(l).PhoneNumber() })
+}
+
+// PhoneNumber says "请输入手机号"
+// in the language of msgs.
+func (msgs Messages) PhoneNumber() string {
+	return Catalog.Format(msgs.locale, "phoneNumber", nil)
+}
+
+// SmsCode says "6 位验证码"
+// in the language the app shows.
+func SmsCode() string {
+	return i18n.Say(func(l string) string { return In(l).SmsCode() })
+}
+
+// SmsCode says "6 位验证码"
+// in the language of msgs.
+func (msgs Messages) SmsCode() string {
+	return Catalog.Format(msgs.locale, "smsCode", nil)
+}
+
+// GetCode says "获取验证码"
+// in the language the app shows.
+func GetCode() string {
+	return i18n.Say(func(l string) string { return In(l).GetCode() })
+}
+
+// GetCode says "获取验证码"
+// in the language of msgs.
+func (msgs Messages) GetCode() string {
+	return Catalog.Format(msgs.locale, "getCode", nil)
+}
+
+// ResendIn says "{seconds} 秒后重发"
+// in the language the app shows.
+func ResendIn(seconds int) string {
+	return i18n.Say(func(l string) string { return In(l).ResendIn(seconds) })
+}
+
+// ResendIn says "{seconds} 秒后重发"
+// in the language of msgs.
+func (msgs Messages) ResendIn(seconds int) string {
+	return Catalog.Format(msgs.locale, "resendIn", map[string]any{"seconds": seconds})
+}
+
+// CodeSent says "验证码已发送至 {phone}"
+// in the language the app shows.
+func CodeSent(phone string) string {
+	return i18n.Say(func(l string) string { return In(l).CodeSent(phone) })
+}
+
+// CodeSent says "验证码已发送至 {phone}"
+// in the language of msgs.
+func (msgs Messages) CodeSent(phone string) string {
+	return Catalog.Format(msgs.locale, "codeSent", map[string]any{"phone": phone})
+}
+
+// CodeAutoLogIn says "输入 6 位验证码后自动登录"
+// in the language the app shows.
+func CodeAutoLogIn() string {
+	return i18n.Say(func(l string) string { return In(l).CodeAutoLogIn() })
+}
+
+// CodeAutoLogIn says "输入 6 位验证码后自动登录"
+// in the language of msgs.
+func (msgs Messages) CodeAutoLogIn() string {
+	return Catalog.Format(msgs.locale, "codeAutoLogIn", nil)
+}
+
+// AgreeRead says "我已阅读并同意"
+// in the language the app shows.
+func AgreeRead() string {
+	return i18n.Say(func(l string) string { return In(l).AgreeRead() })
+}
+
+// AgreeRead says "我已阅读并同意"
+// in the language of msgs.
+func (msgs Messages) AgreeRead() string {
+	return Catalog.Format(msgs.locale, "agreeRead", nil)
+}
+
+// TermsOfService says "《用户协议》"
+// in the language the app shows.
+func TermsOfService() string {
+	return i18n.Say(func(l string) string { return In(l).TermsOfService() })
+}
+
+// TermsOfService says "《用户协议》"
+// in the language of msgs.
+func (msgs Messages) TermsOfService() string {
+	return Catalog.Format(msgs.locale, "termsOfService", nil)
+}
+
+// PrivacyPolicy says "《隐私政策》"
+// in the language the app shows.
+func PrivacyPolicy() string {
+	return i18n.Say(func(l string) string { return In(l).PrivacyPolicy() })
+}
+
+// PrivacyPolicy says "《隐私政策》"
+// in the language of msgs.
+func (msgs Messages) PrivacyPolicy() string {
+	return Catalog.Format(msgs.locale, "privacyPolicy", nil)
+}
+
+// AgreeTitle says "请先阅读并同意"
+// in the language the app shows.
+func AgreeTitle() string {
+	return i18n.Say(func(l string) string { return In(l).AgreeTitle() })
+}
+
+// AgreeTitle says "请先阅读并同意"
+// in the language of msgs.
+func (msgs Messages) AgreeTitle() string {
+	return Catalog.Format(msgs.locale, "agreeTitle", nil)
+}
+
+// AgreeText says "登录前需同意以下协议\n《用户协议》和《隐私政策》"
+// in the language the app shows.
+func AgreeText() string {
+	return i18n.Say(func(l string) string { return In(l).AgreeText() })
+}
+
+// AgreeText says "登录前需同意以下协议\n《用户协议》和《隐私政策》"
+// in the language of msgs.
+func (msgs Messages) AgreeText() string {
+	return Catalog.Format(msgs.locale, "agreeText", nil)
+}
+
+// Disagree says "不同意"
+// in the language the app shows.
+func Disagree() string {
+	return i18n.Say(func(l string) string { return In(l).Disagree() })
+}
+
+// Disagree says "不同意"
+// in the language of msgs.
+func (msgs Messages) Disagree() string {
+	return Catalog.Format(msgs.locale, "disagree", nil)
+}
+
+// AgreeAndLogIn says "同意并登录"
+// in the language the app shows.
+func AgreeAndLogIn() string {
+	return i18n.Say(func(l string) string { return In(l).AgreeAndLogIn() })
+}
+
+// AgreeAndLogIn says "同意并登录"
+// in the language of msgs.
+func (msgs Messages) AgreeAndLogIn() string {
+	return Catalog.Format(msgs.locale, "agreeAndLogIn", nil)
+}
+
+// Welcome says "欢迎来到小J对弈"
+// in the language the app shows.
+func Welcome() string {
+	return i18n.Say(func(l string) string { return In(l).Welcome() })
+}
+
+// Welcome says "欢迎来到小J对弈"
+// in the language of msgs.
+func (msgs Messages) Welcome() string {
+	return Catalog.Format(msgs.locale, "welcome", nil)
+}
+
+// WelcomeHint says "对手会看到你的头像和昵称"
+// in the language the app shows.
+func WelcomeHint() string {
+	return i18n.Say(func(l string) string { return In(l).WelcomeHint() })
+}
+
+// WelcomeHint says "对手会看到你的头像和昵称"
+// in the language of msgs.
+func (msgs Messages) WelcomeHint() string {
+	return Catalog.Format(msgs.locale, "welcomeHint", nil)
+}
+
+// ChangeAvatar says "更换头像"
+// in the language the app shows.
+func ChangeAvatar() string {
+	return i18n.Say(func(l string) string { return In(l).ChangeAvatar() })
+}
+
+// ChangeAvatar says "更换头像"
+// in the language of msgs.
+func (msgs Messages) ChangeAvatar() string {
+	return Catalog.Format(msgs.locale, "changeAvatar", nil)
+}
+
+// ChooseAvatar says "选择头像"
+// in the language the app shows.
+func ChooseAvatar() string {
+	return i18n.Say(func(l string) string { return In(l).ChooseAvatar() })
+}
+
+// ChooseAvatar says "选择头像"
+// in the language of msgs.
+func (msgs Messages) ChooseAvatar() string {
+	return Catalog.Format(msgs.locale, "chooseAvatar", nil)
+}
+
+// AvatarMale says "男"
+// in the language the app shows.
+func AvatarMale() string {
+	return i18n.Say(func(l string) string { return In(l).AvatarMale() })
+}
+
+// AvatarMale says "男"
+// in the language of msgs.
+func (msgs Messages) AvatarMale() string {
+	return Catalog.Format(msgs.locale, "avatarMale", nil)
+}
+
+// AvatarFemale says "女"
+// in the language the app shows.
+func AvatarFemale() string {
+	return i18n.Say(func(l string) string { return In(l).AvatarFemale() })
+}
+
+// AvatarFemale says "女"
+// in the language of msgs.
+func (msgs Messages) AvatarFemale() string {
+	return Catalog.Format(msgs.locale, "avatarFemale", nil)
+}
+
+// Close says "关闭"
+// in the language the app shows.
+func Close() string {
+	return i18n.Say(func(l string) string { return In(l).Close() })
+}
+
+// Close says "关闭"
+// in the language of msgs.
+func (msgs Messages) Close() string {
+	return Catalog.Format(msgs.locale, "close", nil)
+}
+
+// Clear says "清空"
+// in the language the app shows.
+func Clear() string {
+	return i18n.Say(func(l string) string { return In(l).Clear() })
+}
+
+// Clear says "清空"
+// in the language of msgs.
+func (msgs Messages) Clear() string {
+	return Catalog.Format(msgs.locale, "clear", nil)
+}
+
+// Nickname says "请输入昵称"
+// in the language the app shows.
+func Nickname() string {
+	return i18n.Say(func(l string) string { return In(l).Nickname() })
+}
+
+// Nickname says "请输入昵称"
+// in the language of msgs.
+func (msgs Messages) Nickname() string {
+	return Catalog.Format(msgs.locale, "nickname", nil)
+}
+
+// NicknameLater says "可以稍后在个人资料里修改"
+// in the language the app shows.
+func NicknameLater() string {
+	return i18n.Say(func(l string) string { return In(l).NicknameLater() })
+}
+
+// NicknameLater says "可以稍后在个人资料里修改"
+// in the language of msgs.
+func (msgs Messages) NicknameLater() string {
+	return Catalog.Format(msgs.locale, "nicknameLater", nil)
+}
+
+// NicknameCount says "{count}/{max} 字"
+// in the language the app shows.
+func NicknameCount(count int, max int) string {
+	return i18n.Say(func(l string) string { return In(l).NicknameCount(count, max) })
+}
+
+// NicknameCount says "{count}/{max} 字"
+// in the language of msgs.
+func (msgs Messages) NicknameCount(count int, max int) string {
+	return Catalog.Format(msgs.locale, "nicknameCount", map[string]any{"count": count, "max": max})
+}
+
+// EnterApp says "进入小J对弈"
+// in the language the app shows.
+func EnterApp() string {
+	return i18n.Say(func(l string) string { return In(l).EnterApp() })
+}
+
+// EnterApp says "进入小J对弈"
+// in the language of msgs.
+func (msgs Messages) EnterApp() string {
+	return Catalog.Format(msgs.locale, "enterApp", nil)
+}
+
+// HomePlay says "对 弈"
+// in the language the app shows.
+func HomePlay() string {
+	return i18n.Say(func(l string) string { return In(l).HomePlay() })
+}
+
+// HomePlay says "对 弈"
+// in the language of msgs.
+func (msgs Messages) HomePlay() string {
+	return Catalog.Format(msgs.locale, "homePlay", nil)
+}
+
+// HomeXiangqiNote says "测评 · 自由场 · 人机"
+// in the language the app shows.
+func HomeXiangqiNote() string {
+	return i18n.Say(func(l string) string { return In(l).HomeXiangqiNote() })
+}
+
+// HomeXiangqiNote says "测评 · 自由场 · 人机"
+// in the language of msgs.
+func (msgs Messages) HomeXiangqiNote() string {
+	return Catalog.Format(msgs.locale, "homeXiangqiNote", nil)
+}
+
+// HomeJieqiNote says "测评 · 自由场"
+// in the language the app shows.
+func HomeJieqiNote() string {
+	return i18n.Say(func(l string) string { return In(l).HomeJieqiNote() })
+}
+
+// HomeJieqiNote says "测评 · 自由场"
+// in the language of msgs.
+func (msgs Messages) HomeJieqiNote() string {
+	return Catalog.Format(msgs.locale, "homeJieqiNote", nil)
+}
+
+// HomeFriendNote says "创建 · 加入房间"
+// in the language the app shows.
+func HomeFriendNote() string {
+	return i18n.Say(func(l string) string { return In(l).HomeFriendNote() })
+}
+
+// HomeFriendNote says "创建 · 加入房间"
+// in the language of msgs.
+func (msgs Messages) HomeFriendNote() string {
+	return Catalog.Format(msgs.locale, "homeFriendNote", nil)
+}
+
+// HomeEditor says "模拟棋局"
+// in the language the app shows.
+func HomeEditor() string {
+	return i18n.Say(func(l string) string { return In(l).HomeEditor() })
+}
+
+// HomeEditor says "模拟棋局"
+// in the language of msgs.
+func (msgs Messages) HomeEditor() string {
+	return Catalog.Format(msgs.locale, "homeEditor", nil)
+}
+
+// HomeEditorNote says "摆局 · 推演"
+// in the language the app shows.
+func HomeEditorNote() string {
+	return i18n.Say(func(l string) string { return In(l).HomeEditorNote() })
+}
+
+// HomeEditorNote says "摆局 · 推演"
+// in the language of msgs.
+func (msgs Messages) HomeEditorNote() string {
+	return Catalog.Format(msgs.locale, "homeEditorNote", nil)
+}
+
+// HomeGames says "我的对局"
+// in the language the app shows.
+func HomeGames() string {
+	return i18n.Say(func(l string) string { return In(l).HomeGames() })
+}
+
+// HomeGames says "我的对局"
+// in the language of msgs.
+func (msgs Messages) HomeGames() string {
+	return Catalog.Format(msgs.locale, "homeGames", nil)
+}
+
+// HomeRecords says "对局记录"
+// in the language the app shows.
+func HomeRecords() string {
+	return i18n.Say(func(l string) string { return In(l).HomeRecords() })
+}
+
+// HomeRecords says "对局记录"
+// in the language of msgs.
+func (msgs Messages) HomeRecords() string {
+	return Catalog.Format(msgs.locale, "homeRecords", nil)
+}
+
+// HomeSavedGames says "我的棋谱"
+// in the language the app shows.
+func HomeSavedGames() string {
+	return i18n.Say(func(l string) string { return In(l).HomeSavedGames() })
+}
+
+// HomeSavedGames says "我的棋谱"
+// in the language of msgs.
+func (msgs Messages) HomeSavedGames() string {
+	return Catalog.Format(msgs.locale, "homeSavedGames", nil)
+}
+
+// GuestNoRating says "登录后可测评"
+// in the language the app shows.
+func GuestNoRating() string {
+	return i18n.Say(func(l string) string { return In(l).GuestNoRating() })
+}
+
+// GuestNoRating says "登录后可测评"
+// in the language of msgs.
+func (msgs Messages) GuestNoRating() string {
+	return Catalog.Format(msgs.locale, "guestNoRating", nil)
+}
+
+// RatingNow says "当前"
+// in the language the app shows.
+func RatingNow() string {
+	return i18n.Say(func(l string) string { return In(l).RatingNow() })
+}
+
+// RatingNow says "当前"
+// in the language of msgs.
+func (msgs Messages) RatingNow() string {
+	return Catalog.Format(msgs.locale, "ratingNow", nil)
+}
+
+// Unrated says "未定级"
+// in the language the app shows.
+func Unrated() string {
+	return i18n.Say(func(l string) string { return In(l).Unrated() })
+}
+
+// Unrated says "未定级"
+// in the language of msgs.
+func (msgs Messages) Unrated() string {
+	return Catalog.Format(msgs.locale, "unrated", nil)
+}
+
+// RatingScore says "{score} 分"
+// in the language the app shows.
+func RatingScore(score int) string {
+	return i18n.Say(func(l string) string { return In(l).RatingScore(score) })
+}
+
+// RatingScore says "{score} 分"
+// in the language of msgs.
+func (msgs Messages) RatingScore(score int) string {
+	return Catalog.Format(msgs.locale, "ratingScore", map[string]any{"score": score})
+}
+
+// Proverb says "观棋不语，落子无悔"
+// in the language the app shows.
+func Proverb() string {
+	return i18n.Say(func(l string) string { return In(l).Proverb() })
+}
+
+// Proverb says "观棋不语，落子无悔"
+// in the language of msgs.
+func (msgs Messages) Proverb() string {
+	return Catalog.Format(msgs.locale, "proverb", nil)
+}
+
+// ProverbLabel says "棋谚"
+// in the language the app shows.
+func ProverbLabel() string {
+	return i18n.Say(func(l string) string { return In(l).ProverbLabel() })
+}
+
+// ProverbLabel says "棋谚"
+// in the language of msgs.
+func (msgs Messages) ProverbLabel() string {
+	return Catalog.Format(msgs.locale, "proverbLabel", nil)
+}
+
 // CodeBadMessage says "操作没有成功，请重试"
 // in the language the app shows.
 func CodeBadMessage() string {

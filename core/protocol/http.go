@@ -9,6 +9,7 @@ const (
 	CodeUnauthorized  = "unauthorized"
 	CodeUnavailable   = "unavailable"
 	CodeLoginFailed   = "login-failed"
+	CodeInvalidCode   = "invalid-code"
 	CodeAlreadyInGame = "already-in-game"
 	CodeNotQueued     = "not-queued"
 	CodeRoomNotFound  = "room-not-found"

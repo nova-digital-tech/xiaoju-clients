@@ -50,8 +50,8 @@ var (
 
 func edge(c s.Color) s.Attr { return s.Shadow(s.BoxShadow{Y: buttonEdge, Color: c}) }
 
-// sink moves what is inside a pressable down while it is pressed.
-var sink = s.Of(
+// Sink moves what is inside a Pressable down while it is pressed.
+var Sink = s.Of(
 	s.GroupPressed(s.Y(2)),
 	ui.Animate(&ui.Transition{Pose: true, Animation: ui.Animation{Duration: 100 * time.Millisecond}}),
 )
@@ -72,8 +72,8 @@ func button[T ui.StringValue](look buttonLook, size ButtonSize, label T, onClick
 	if size == Small {
 		height, text, spacing = 36, theme.Text14, 1
 	}
-	return pressable(onClick).Style(s.Height(height)).Children(func() {
-		face := ui.Row().Style(look.face, sink, s.Grow(1), s.Height(s.Fill), s.PaddingX(theme.Space12),
+	return Pressable(onClick).Style(s.Height(height)).Children(func() {
+		face := ui.Row().Style(look.face, Sink, s.Grow(1), s.Height(s.Fill), s.PaddingX(theme.Space12),
 			s.Align(s.Center), s.Justify(s.Center), s.Radius(theme.RadiusSm))
 		if look.inner {
 			face.Draw(func(p *ui.Painter, r ui.Rect) {
@@ -84,22 +84,22 @@ func button[T ui.StringValue](look buttonLook, size ButtonSize, label T, onClick
 			})
 		}
 		face.Children(func() {
-			ui.Text(label).Style(textStyle(text), s.FontWeight(s.Semibold), s.LetterSpacing(spacing), s.SingleLine(true))
+			ui.Text(label).Style(TextStyle(text), s.FontWeight(s.Semibold), s.LetterSpacing(spacing), s.SingleLine(true))
 		})
 	})
 }
 
-// pressable is a button without a look. It stays in place while what is inside
+// Pressable is a button without a look. It stays in place while what is inside
 // it sinks, so that a press at its very edge still ends on it.
-func pressable(onClick func()) ui.Element {
+func Pressable(onClick func()) ui.Element {
 	return ui.ButtonBase().Group().DimDisabled(false).OnClick(onClick).OnKey(onePress)
 }
 
 // onePress takes the repeats of Enter held down: that is still one press.
 func onePress(k ui.KeyEvent) bool { return k.Key == ui.KeyEnter && k.Repeat }
 
-// textStyle is a step of the type scale as a style. The font is the system's
+// TextStyle is a step of the type scale as a style. The font is the system's
 // until fonts are packaged.
-func textStyle(t theme.TextStyle) s.Attr {
+func TextStyle(t theme.TextStyle) s.Attr {
 	return s.Of(s.FontSize(t.Size), s.FixedLineHeight(t.LineHeight), s.FontWeight(t.Weight))
 }

@@ -1,0 +1,227 @@
+package view
+
+import (
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/nova-digital-tech/xiaoju-clients/core"
+	"github.com/nova-digital-tech/xiaoju-clients/core/account"
+	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
+)
+
+func ptr[T any](v T) *T { return &v }
+
+// publish sends an account snapshot and lets the page transition end.
+func publish(f *fakeCore, tt *ui.Tester, s account.Snapshot) {
+	f.l.Snapshot(s)
+	tt.Frame()
+	tt.Advance(time.Second)
+}
+
+func click(t *testing.T, tt *ui.Tester, label string) {
+	t.Helper()
+	if err := tt.Click(label); err != nil {
+		t.Fatalf("%v; the window shows %q", err, tt.Texts())
+	}
+	tt.Advance(time.Second)
+}
+
+func typeIn(t *testing.T, tt *ui.Tester, field, text string) {
+	t.Helper()
+	if err := tt.Focus(field); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type(text)
+}
+
+func wantCalls(t *testing.T, f *fakeCore, want ...string) {
+	t.Helper()
+	if !slices.Equal(f.calls, want) {
+		t.Fatalf("calls %q, want %q", f.calls, want)
+	}
+}
+
+var (
+	guestMe = &protocol.Me{ID: "g1", Name: "游客8372", Guest: true}
+	newMe   = &protocol.Me{ID: "u1", Name: "棋友123456", Avatar: ptr("m")}
+)
+
+// The start check waits for the core, then leaves for log-in or home (P01).
+func TestStart(t *testing.T) {
+	for name, c := range map[string]struct {
+		first, then account.Snapshot
+		waits       bool
+		path        string
+	}{
+		"nothing found":      {first: account.Snapshot{}, path: "/login"},
+		"session":            {first: account.Snapshot{State: account.SignedIn, Me: newMe}, path: "/home"},
+		"guest":              {first: account.Snapshot{State: account.Starting, Busy: true}, then: account.Snapshot{State: account.SignedIn, Me: guestMe}, waits: true, path: "/home"},
+		"guest log-in fails": {first: account.Snapshot{State: account.Starting, Busy: true}, then: account.Snapshot{}, waits: true, path: "/login"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f, a, tt := start(t)
+			tt.Frame()
+			wantPath(t, a, "/")
+			publish(f, tt, c.first)
+			if c.waits {
+				wantPath(t, a, "/")
+				publish(f, tt, c.then)
+			}
+			wantPath(t, a, c.path)
+		})
+	}
+}
+
+// Every log-in asks for the agreements first, and goes on once they are agreed to.
+func TestAgreement(t *testing.T) {
+	f, _, tt := start(t)
+	publish(f, tt, account.Snapshot{})
+	click(t, tt, "游客登录")
+	wantText(t, tt, "请先阅读并同意")
+	click(t, tt, "不同意")
+	wantCalls(t, f)
+	click(t, tt, "游客登录")
+	click(t, tt, "同意并登录")
+	wantCalls(t, f, "guest")
+	click(t, tt, "游客登录") // agreed already
+	wantCalls(t, f, "guest", "guest")
+}
+
+func TestPhone(t *testing.T) {
+	f, a, tt := start(t)
+	publish(f, tt, account.Snapshot{})
+	click(t, tt, "我已阅读并同意 《用户协议》 《隐私政策》")
+	click(t, tt, "手机号登录")
+	wantPath(t, a, "/login/phone")
+
+	click(t, tt, "获取验证码") // no number yet
+	wantCalls(t, f)
+	typeIn(t, tt, "请输入手机号", "+86 138-0000 1234")
+	click(t, tt, "获取验证码")
+	wantCalls(t, f, "send 13800001234 login")
+
+	// The button counts down and takes no press until it ends.
+	f.l.Snapshot(account.Snapshot{SmsResendAt: time.Unix(1_000_000, 0).Add(60 * time.Second)})
+	tt.Frame()
+	wantText(t, tt, "秒后重发")
+	wantText(t, tt, "验证码已发送至 138 0000 1234")
+	before := tt.Texts()
+	tt.Advance(5 * time.Second)
+	if slices.Equal(before, tt.Texts()) {
+		t.Error("the countdown stands still")
+	}
+	tt.Advance(60 * time.Second)
+	wantText(t, tt, "获取验证码")
+
+	// The sixth digit logs in.
+	typeIn(t, tt, "6 位验证码", "12345")
+	wantCalls(t, f, "send 13800001234 login")
+	tt.Type("0")
+	wantCalls(t, f, "send 13800001234 login", "sms 13800001234 123450")
+
+	// A wrong code shows at the input until it is edited; others are toasts.
+	f.l.Notify(core.Toast{Code: "invalid-code"})
+	tt.Frame()
+	wantText(t, tt, "验证码错误或已过期")
+	tt.Key(0, ui.KeyBackspace)
+	if tt.HasText("验证码错误或已过期") {
+		t.Error("the error is still shown after an edit")
+	}
+	for code, text := range map[string]string{
+		"rate-limited": "操作太频繁", "sms-too-fast": "验证码发送太频繁", "provider-unavailable": "登录或短信服务暂时不可用",
+		"bad-request": "操作没有成功", "unavailable": "暂时连不上服务器", "client-too-old": "当前版本过旧", "internal": "出了点问题",
+	} {
+		f.l.Notify(core.Toast{Code: code})
+		tt.Frame()
+		wantText(t, tt, text)
+	}
+
+	tt.Key(0, ui.KeyBack)
+	tt.Advance(time.Second)
+	wantPath(t, a, "/login")
+}
+
+func TestProfileSetup(t *testing.T) {
+	open := func(t *testing.T) (*fakeCore, *App, *ui.Tester) {
+		f, a, tt := start(t)
+		f.l.Snapshot(account.Snapshot{State: account.SignedIn, Me: newMe})
+		notify(f, tt, core.Navigate{To: core.PageProfileSetup})
+		wantPath(t, a, "/profile-setup")
+		return f, a, tt
+	}
+	t.Run("defaults", func(t *testing.T) {
+		f, a, tt := open(t)
+		click(t, tt, "进入小J对弈")
+		wantCalls(t, f)
+		wantPath(t, a, "/home")
+	})
+	t.Run("chosen", func(t *testing.T) {
+		f, a, tt := open(t)
+		click(t, tt, "更换头像")
+		click(t, tt, "女")
+		click(t, tt, "清空")
+		click(t, tt, "进入小J对弈") // no nickname
+		wantCalls(t, f)
+		typeIn(t, tt, "请输入昵称", "  一二三四五六七八九十一二三")
+		wantText(t, tt, "13/12 字")
+		click(t, tt, "进入小J对弈") // too long
+		wantCalls(t, f)
+		click(t, tt, "清空")
+		tt.Type("小橘 ") // clearing left the focus in the input
+		click(t, tt, "进入小J对弈")
+		wantCalls(t, f, "profile 小橘 f")
+
+		// The server refuses it: the page stays, and a second try may pass.
+		publish(f, tt, account.Snapshot{State: account.SignedIn, Me: newMe, Busy: true})
+		publish(f, tt, account.Snapshot{State: account.SignedIn, Me: newMe})
+		wantPath(t, a, "/profile-setup")
+		click(t, tt, "进入小J对弈")
+		me := &protocol.Me{ID: "u1", Name: "小橘", Avatar: ptr("f")}
+		publish(f, tt, account.Snapshot{State: account.SignedIn, Me: newMe, Busy: true})
+		publish(f, tt, account.Snapshot{State: account.SignedIn, Me: me})
+		wantPath(t, a, "/home")
+		wantText(t, tt, "小橘")
+	})
+}
+
+func TestHome(t *testing.T) {
+	f, a, tt := start(t)
+	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: guestMe})
+	wantText(t, tt, "游客8372")
+	wantText(t, tt, "登录后可测评")
+	for _, entry := range []string{"象棋", "揭棋", "好友对战", "模拟棋局", "对局记录", "我的棋谱"} {
+		if tt.HasText("暂未开放") {
+			t.Fatal("the last toast is still shown")
+		}
+		if err := tt.Click(entry); err != nil {
+			t.Fatal(err)
+		}
+		wantText(t, tt, "暂未开放")
+		wantPath(t, a, "/home")
+		tt.Advance(3 * time.Second)
+	}
+
+	// A guest may log in from here, or come back.
+	click(t, tt, "登录")
+	wantPath(t, a, "/login")
+	if tt.HasText("游客登录") {
+		t.Error("a guest is offered guest log-in")
+	}
+	click(t, tt, "返回")
+	wantPath(t, a, "/home")
+	click(t, tt, "登录")
+	click(t, tt, "手机号登录")
+	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: newMe})
+	notify(f, tt, core.Navigate{To: core.PageHome})
+	wantPath(t, a, "/home")
+	if a.Router.CanGoBack() {
+		t.Error("a log-in page lies below the home page")
+	}
+	wantText(t, tt, "未定级")
+	if tt.HasText("登录后可测评") {
+		t.Error("an account is told to log in")
+	}
+}

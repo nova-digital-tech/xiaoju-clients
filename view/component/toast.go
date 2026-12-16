@@ -26,7 +26,7 @@ func Toasts() {
 		v.Style(s.Margin(s.AutoMargin))
 	}, func(t ui.ToastParts) {
 		t.Root.Style(toastLook).Children(func() {
-			ui.Text(t.Title).Style(textStyle(theme.Text14), s.TextColor(theme.Paper), s.LetterSpacing(1), s.TextAlign(s.Center))
+			ui.Text(t.Title).Style(TextStyle(theme.Text14), s.TextColor(theme.Paper), s.LetterSpacing(1), s.TextAlign(s.Center))
 		})
 	})
 }

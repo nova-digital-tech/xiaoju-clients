@@ -1,0 +1,62 @@
+package component
+
+import (
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/nova-digital-tech/xiaoju-clients/assets"
+	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
+)
+
+// The codes of the preset avatars (API doc §3.3).
+const (
+	AvatarMale   = "m"
+	AvatarFemale = "f"
+)
+
+// portrait is an avatar's picture and how it is cropped (visual spec 3.10):
+// its side in diameters of the circle, and the point of it, in fractions of
+// the side, that lies in the circle's middle.
+type portrait struct {
+	image      *ui.Bitmap
+	side, x, y float32
+}
+
+var (
+	male   = portrait{bitmap(assets.AvatarM), 1.25, 0.5, 0.44}
+	female = portrait{bitmap(assets.AvatarF), 1.25, 0.56, 0.44}
+	guest  = portrait{bitmap(assets.AvatarGuest), 1.05, 0.5, 0.45}
+)
+
+func bitmap(data []byte) *ui.Bitmap {
+	b, err := ui.DecodeBitmap(data)
+	if err != nil {
+		panic(err) // an embedded file
+	}
+	return b
+}
+
+// portraitOf is the picture of an avatar: a preset code, or nil for a guest.
+// shortcut: the address of a WeChat or QQ avatar shows as the male preset; load it once those log-ins exist.
+func portraitOf(avatar *string) portrait {
+	switch {
+	case avatar == nil:
+		return guest
+	case *avatar == AvatarFemale:
+		return female
+	}
+	return male
+}
+
+// Avatar is a player's round picture, diameter wide. avatar gives what the
+// account holds (protocol.Me).
+func Avatar(diameter float32, avatar func() *string) ui.Element {
+	return ui.Box().AccessHidden(true).Style(s.Size(s.Px(diameter), s.Px(diameter)), s.NoShrink(true),
+		s.Radius(theme.RadiusFull), s.Overflow(s.Clip), s.Background(theme.SurfaceSoft)).Children(func() {
+		ui.Image(func() ui.ImageSource { return portraitOf(avatar()).image }).Style(s.Position(s.Absolute), s.Dynamic(func() s.Attr {
+			p := portraitOf(avatar())
+			side := p.side * diameter
+			return s.Of(s.Size(s.Px(side), s.Px(side)), s.Left(diameter/2-p.x*side), s.Top(diameter/2-p.y*side))
+		}))
+	})
+}

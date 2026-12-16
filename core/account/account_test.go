@@ -70,6 +70,10 @@ func newFixture(secure *mock.SecureStorage) *fixture {
 		Publish: func(s Snapshot) { f.last = s },
 		Events: Events{
 			SignedIn: func(id string, isNew, restored bool) {
+				// The event may open a page, which shows the last snapshot.
+				if f.last.Me == nil || f.last.Me.ID != id {
+					panic("SignedIn before the account's snapshot")
+				}
 				f.signins = append(f.signins, fmt.Sprintf("%s %v %v", id, isNew, restored))
 			},
 			SignedOut: func() { f.outs++ },
@@ -236,6 +240,8 @@ func TestProfileAndBindings(t *testing.T) {
 
 	f.a.SetName("小J")
 	f.a.SetAvatar("f")
+	f.a.SetProfile("小J", "f")
+	f.a.SetProfile("小J", "")
 	f.a.BindWeChat()
 	if got := f.last.Me.Bindings; fmt.Sprint(got) != "[phone wechat]" {
 		t.Fatalf("bindings after bind %v", got)
@@ -246,6 +252,8 @@ func TestProfileAndBindings(t *testing.T) {
 	want := []string{
 		`PATCH /v1/me {"name":"小J"}`,
 		`PATCH /v1/me {"avatar":"f"}`,
+		`PATCH /v1/me {"name":"小J","avatar":"f"}`,
+		`PATCH /v1/me {"name":"小J"}`,
 		`POST /v1/me/bindings/wechat {"code":"mock-credential"}`,
 		`DELETE /v1/me/bindings/wechat`,
 		`POST /v1/me/bindings/qq {"credential":"mock-credential"}`,
