@@ -828,6 +828,7 @@ func (x *Online) publish() {
 	// The server decides who may move: not after it ended the game, and not
 	// while a move or a sync waits for it.
 	s.Board.CanMove = s.Board.CanMove && !st.status.Over && !st.sent && !st.syncing && !st.offline
+	s.Board.Sending = st.sent && !st.status.Over && !st.offline
 	if a := st.clock.Active; a != nil {
 		s.Clock.Running, s.Clock.Active, s.Clock.Deadline = true, side(*a), x.d.Local(st.clock.DeadlineAt)
 	}

@@ -20,6 +20,8 @@ func pavilion() *Skin {
 			Face:       lit(ui.GradientStop{Color: theme.PieceShantingFaceCenter}, ui.GradientStop{Color: theme.PieceShantingFaceEdge, At: 1}),
 			HiddenFace: lit(ui.GradientStop{Color: theme.PieceShantingBackCenter}, ui.GradientStop{Color: theme.PieceShantingBackEdge, At: 1}),
 			FaceEdge:   theme.PieceShantingFaceBorder,
+			FaceDark:   theme.PieceShantingBevelDark.Alpha(0.35),
+			FaceLight:  theme.PieceShantingBevelLight.Alpha(0.55),
 			Ring:       ring,
 			HiddenRing: hiddenRing,
 			Text:       text,

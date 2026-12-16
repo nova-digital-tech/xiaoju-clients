@@ -5,6 +5,7 @@
 // that file by hand: change tokens.json and run `go generate ./view/theme`.
 // tokens.json is a copy of the Design System's project/tokens.json, whose
 // source is the visual spec (materials/design/ui/视觉V1.0.md in the workspace).
+// The sizes of the board, which it does not have, are in board.go.
 //
 // UI code takes colours and sizes from this package and writes no literal
 // colour or size of its own.

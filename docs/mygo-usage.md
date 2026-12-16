@@ -79,6 +79,7 @@ ui.Column().Style(s.Grow(1), s.Gap(theme.Space8)).Children(func() {
 | 确认框 | `component.ConfirmDialog(open 信号, component.Confirm{…})` |
 | 底部弹层 | `component.Sheet(open 信号, 标题, body)` |
 | 提示 | `component.ShowToast(c, 文字)`；核心发来的状态码由 `view` 包统一提示，页面不用管 |
+| 棋盘 | `component.Board(棋盘数据, 皮肤, 是否显示路标, onTap)`，前三个是读信号的函数（如 `app.Skin.Get`）。占满父元素给它的地方，棋盘按宽高中较小的一个放到最大并居中。点和拖都只通过 `onTap` 报告格子，把它接到核心的 `LocalTap`、`OnlineTap` 等；落子动画由前后两份数据的差别得出，页面不用管。拖动松手后棋子停在松手处，等核心给出结果再落下或回原位。尺寸在 `view/theme/board.go` |
 | 头像 | `component.Avatar(直径, func() *string)` |
 | 字阶 | `component.TextStyle(theme.Text14)`；页面里用 `text(文字, 字阶, 颜色)` |
 | 整页可滚动的内容 | `page` 包的 `scroll(func() { … })` |
@@ -167,6 +168,7 @@ ui.Box().Ref(&board).Label("棋盘").Draw(draw).OnPointer(func(ev ui.PointerEven
 ```
 
 - `ev.X`、`ev.Y` 是相对元素自己左上角的坐标。`Draw` 收到的矩形 `r` 是窗口里的坐标，所以画的时候要加上 `r.X`、`r.Y`。两处用同一个算格距的函数，传进去的矩形原点不同。
+- 不动的底（棋盘和棋线）和会动的棋子分成叠在一起的两个元素，拖动时只重画棋子那一个。
 - `board.Bounds()` 取元素的大小；数据变了但没有信号通知时用 `board.Repaint()` 重画。
 - 鼠标和手指都走这一套，不用分开写。
 
@@ -178,7 +180,7 @@ ui.Box().Ref(&board).Label("棋盘").Draw(draw).OnPointer(func(ev ui.PointerEven
 
 - `tt.Drag(起点, 终点)` 按下、移动、松开；分开做用 `tt.Press(点, 0)`、`tt.MoveTo(点)`、`tt.Release(点)`。坐标是窗口里的，先用 `tt.Find("棋盘")` 取到棋盘的矩形再换算。
 - 松在棋盘外：`tt.Drag` 的终点给一个棋盘外的点。
-- `tt.Animating()` 看是否还在动。
+- `tt.FrameRequested()` 看 `Draw` 里的动画是否还在动；`tt.Animating()` 只看样式过渡和 `ui.OnFrame`，不算 `p.AnimationFrame()`。
 
 ## 9. 测试
 
