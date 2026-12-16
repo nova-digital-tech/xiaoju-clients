@@ -25,6 +25,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 	"github.com/nova-digital-tech/xiaoju-clients/view/component"
 	"github.com/nova-digital-tech/xiaoju-clients/view/page"
+	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
@@ -53,6 +54,9 @@ type App struct {
 	Sandbox  *ui.Signal[local.SandboxSnapshot]
 	Replay   *ui.Signal[local.ReplaySnapshot]
 
+	// Skin is the look of the skin chosen in Settings.
+	Skin *ui.Signal[*skin.Skin]
+
 	env page.Env // what the pages get
 
 	set map[reflect.Type]func(any) // sets the signal of a snapshot type
@@ -78,6 +82,7 @@ func New(c Core) *App {
 	a.Editor = signal[local.EditorSnapshot](a)
 	a.Sandbox = signal[local.SandboxSnapshot](a)
 	a.Replay = signal[local.ReplaySnapshot](a)
+	a.Skin = ui.NewSignal(skin.Of(""))
 	a.env = page.Env{
 		Core: c, Router: a.Router, Account: a.Account,
 		Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false),
@@ -171,8 +176,11 @@ func (l listener) Snapshot(v any) {
 	}
 	l.a.post(func() {
 		set(v)
-		if s, ok := v.(account.Snapshot); ok {
-			l.a.leaveStart(s)
+		switch v := v.(type) {
+		case account.Snapshot:
+			l.a.leaveStart(v)
+		case settings.Snapshot:
+			l.a.Skin.Set(skin.Of(v.Skin))
 		}
 	})
 }

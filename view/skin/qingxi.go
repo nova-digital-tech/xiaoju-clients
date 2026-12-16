@@ -1,0 +1,68 @@
+package skin
+
+import (
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
+)
+
+// qingxi is 青溪石枰: an ink painting, whose board is a flat stone by a stream.
+// It has no table and no plates.
+func qingxi() *Skin {
+	colors := theme.Skins["qingxi"]
+	ink, red, paper := theme.QingxiInk, theme.QingxiCinnabar, theme.QingxiPaper
+	white := s.Hex("#f7f2e4") // on ink and cinnabar
+
+	piece := func(light, colour, dark s.Color) Piece {
+		face := lit(ui.GradientStop{Color: light}, ui.GradientStop{Color: colour, At: 0.7}, ui.GradientStop{Color: dark, At: 1})
+		return Piece{
+			Face: face, HiddenFace: face,
+			Ring: white.Alpha(0.75), HiddenRing: white.Alpha(0.75), HiddenDot: white.Alpha(0.85),
+			Text:   white,
+			Shadow: s.BoxShadow{X: 1, Y: 2.2, Blur: 2.8, Color: s.Hex("#2a2620").Alpha(0.22)},
+		}
+	}
+	plate := Plate{
+		Avatar: ink.Alpha(0.9),
+		Name:   ink, Rank: ink, Step: ink,
+		Clock: Label{Text: ink},
+	}
+	turn := plate
+	turn.Step = red
+	turn.Stamp = Label{Face: flat(red), Text: white}
+	bubble := Label{Face: flat(paper), Edge: ink, Text: ink}
+	outlined := Button{Face: flat(paper.Alpha(0.6)), Edge: ink.Alpha(0.9), Ink: ink}
+	filled := Button{Face: flat(ink), Edge: ink, Ink: white}
+
+	return &Skin{
+		SkinColors: colors,
+		Scene:      Scene{Back: flat(paper), Mode: Label{Text: ink.Alpha(0.7)}},
+		Board: Board{
+			Face:       flat(s.Hex("#eceae0").Alpha(0.95)),
+			Edge:       ink,
+			River:      ink.Alpha(0.5),
+			Coordinate: ink.Alpha(0.55),
+			Shadow:     ink.Alpha(0.25),
+		},
+		Red:   piece(s.Hex("#c8452f"), colors.PieceRed, s.Hex("#8f2415")),
+		Black: piece(s.Hex("#3d3a36"), colors.PieceBlack, s.Hex("#141311")),
+		Marks: Marks{
+			Last:       red,
+			Selected:   colors.Azure,
+			Target:     colors.Azure,
+			TargetEdge: white,
+			Check:      red,
+			CheckLabel: Label{Face: flat(red), Text: white},
+		},
+		Plate: plate, PlateTurn: turn,
+		Mine: bubble, Theirs: bubble,
+		Tool: outlined, ToolOn: filled,
+		Key: outlined, KeyOn: filled,
+		Unread:    Label{Face: flat(red), Edge: paper},
+		Overlay:   Overlay{Scrim: paper.Alpha(0.7), Face: paper, Edge: ink, Text: ink},
+		Primary:   filled,
+		Secondary: Button{Face: flat(paper), Edge: ink, Ink: ink},
+		Danger:    Button{Face: flat(red), Edge: s.Hex("#8a2415"), Ink: white},
+	}
+}

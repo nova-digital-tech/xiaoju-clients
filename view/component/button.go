@@ -97,9 +97,3 @@ func Pressable(onClick func()) ui.Element {
 
 // onePress takes the repeats of Enter held down: that is still one press.
 func onePress(k ui.KeyEvent) bool { return k.Key == ui.KeyEnter && k.Repeat }
-
-// TextStyle is a step of the type scale as a style. The font is the system's
-// until fonts are packaged.
-func TextStyle(t theme.TextStyle) s.Attr {
-	return s.Of(s.FontSize(t.Size), s.FixedLineHeight(t.LineHeight), s.FontWeight(t.Weight))
-}

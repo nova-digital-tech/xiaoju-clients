@@ -9,6 +9,7 @@ import (
 
 	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
+	"github.com/nova-digital-tech/xiaoju-clients/view/component"
 	"github.com/nova-digital-tech/xiaoju-clients/view/page"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
@@ -78,7 +79,7 @@ func (a *App) page(r *ui.Route) {
 			return
 		}
 		ui.Column().Style(s.Grow(1), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-			ui.Text(p.title).Style(s.FontSize(theme.Title18.Size), s.FontWeight(theme.Title18.Weight), s.TextColor(theme.Ink))
+			ui.Text(p.title).Style(component.TextStyle(theme.Title18), s.TextColor(theme.Ink))
 		})
 		return
 	}
