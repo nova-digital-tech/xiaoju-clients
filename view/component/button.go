@@ -84,7 +84,7 @@ func button[T ui.StringValue](look buttonLook, size ButtonSize, label T, onClick
 			})
 		}
 		face.Children(func() {
-			ui.Text(label).Style(textStyle(text), s.FontWeight(s.Semibold), s.LetterSpacing(spacing), s.NoWrap(true))
+			ui.Text(label).Style(textStyle(text), s.FontWeight(s.Semibold), s.LetterSpacing(spacing), s.SingleLine(true))
 		})
 	})
 }

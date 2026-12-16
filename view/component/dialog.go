@@ -62,13 +62,16 @@ func ConfirmDialog(open *ui.Signal[bool], d Confirm) {
 			if d.Text != nil {
 				ui.Text(d.Text).Style(textStyle(theme.Text14), s.TextColor(theme.InkMuted), s.TextAlign(s.Center), s.MarginTop(theme.Space16))
 			}
-			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space12), s.MarginTop(theme.Space20)).Children(func() {
-				SecondaryButton(Normal, d.Cancel, cancel).Style(s.MinWidth(92))
+			// Labels too long to stand side by side, as English ones may be, wrap
+			// the buttons onto two lines. Cancel then fills its line, while beside
+			// the other its share of the room left is next to nothing.
+			ui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.GapX(theme.Space12), s.GapY(theme.Space12+buttonEdge), s.MarginTop(theme.Space20)).Children(func() {
+				SecondaryButton(Normal, d.Cancel, cancel).Style(s.MinWidth(92), s.MaxWidth(s.Fill), s.Basis(s.Auto), s.Grow(1))
 				look := primaryLook
 				if d.Danger {
 					look = dangerLook
 				}
-				b := button(look, Normal, d.Confirm, confirm).Style(s.Grow(1))
+				b := button(look, Normal, d.Confirm, confirm).Style(s.MaxWidth(s.Fill), s.Basis(s.Auto), s.Grow(10000))
 				if d.Disabled != nil {
 					b.Disabled(d.Disabled)
 				}

@@ -352,6 +352,54 @@ func TestConfirmDialog(t *testing.T) {
 	}
 }
 
+// Whatever the labels, the buttons keep inside the dialog and hold their text:
+// side by side where both fit, else one above the other.
+func TestConfirmDialogLabels(t *testing.T) {
+	say := func(text string) func() string { return func() string { return text } }
+	for _, c := range []struct {
+		cancel, confirm string
+		stacked         bool
+	}{
+		{"取消", "退出", false},
+		{"不同意", "同意并登录", false},
+		{"Cancel", "Log out", false},
+		{"Disagree", "Agree and log in", true},
+		{"Cancel", "Verify and confirm", true},
+		{"Cancel", "Delete this account and all of its games", true},
+	} {
+		t.Run(c.confirm, func(t *testing.T) {
+			tt := start(t, func() {
+				ConfirmDialog(ui.NewSignal(true), Confirm{Title: say("Title"), Cancel: say(c.cancel), Confirm: say(c.confirm)})
+			})
+			tt.Advance(time.Second)
+			const left, right = (360-dialogWidth)/2 + 1 + theme.Space20, (360+dialogWidth)/2 - 1 - theme.Space20
+			var buttons [2]ui.Rect
+			for i, label := range []string{c.cancel, c.confirm} {
+				a, ok := tt.AccessByRole(ui.RoleButton, label)
+				if !ok {
+					t.Fatalf("no button %q", label)
+				}
+				b, text := a.Bounds, find(t, tt, label)
+				if b.X < left-0.1 || b.X+b.W > right+0.1 {
+					t.Errorf("button %q spans %v to %v, want within %v to %v", label, b.X, b.X+b.W, left, right)
+				}
+				if text.X < b.X || text.X+text.W > b.X+b.W {
+					t.Errorf("text %q spans %v to %v, its button %v to %v", label, text.X, text.X+text.W, b.X, b.X+b.W)
+				}
+				buttons[i] = b
+			}
+			l, r := buttons[0], buttons[1]
+			if c.stacked {
+				if r.Y < l.Y+l.H+buttonEdge || l.W < right-left-0.1 || r.W < right-left-0.1 {
+					t.Errorf("want full-width buttons one above the other, got %v and %v", l, r)
+				}
+			} else if l.Y != r.Y || l.W < 92 || l.W > 92.1 || r.X < l.X+l.W+theme.Space12-0.1 {
+				t.Errorf("want 92 and the rest side by side, got %v and %v", l, r)
+			}
+		})
+	}
+}
+
 // Components take values and callbacks: nothing of the core.
 func TestNoCore(t *testing.T) {
 	out, err := exec.Command("go", "list", "-deps", ".").Output()
