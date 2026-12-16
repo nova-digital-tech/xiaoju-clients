@@ -84,6 +84,8 @@ type Piece struct {
 	Face       ui.RadialGradient
 	HiddenFace ui.RadialGradient // of a piece of jieqi not yet turned
 	FaceEdge   s.Color
+	FaceDark   s.Color // inside the face's edge: the shade at the upper left
+	FaceLight  s.Color // and the light at the lower right, which sink it
 	Ring       s.Color // the rings around the character
 	HiddenRing s.Color
 	HiddenDot  s.Color // in the middle, in place of the character

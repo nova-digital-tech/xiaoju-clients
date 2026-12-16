@@ -216,6 +216,30 @@ func (msgs Messages) Back() string {
 	return Catalog.Format(msgs.locale, "back", nil)
 }
 
+// Board says "棋盘"
+// in the language the app shows.
+func Board() string {
+	return i18n.Say(func(l string) string { return In(l).Board() })
+}
+
+// Board says "棋盘"
+// in the language of msgs.
+func (msgs Messages) Board() string {
+	return Catalog.Format(msgs.locale, "board", nil)
+}
+
+// InCheck says "将军"
+// in the language the app shows.
+func InCheck() string {
+	return i18n.Say(func(l string) string { return In(l).InCheck() })
+}
+
+// InCheck says "将军"
+// in the language of msgs.
+func (msgs Messages) InCheck() string {
+	return Catalog.Format(msgs.locale, "inCheck", nil)
+}
+
 // NotOpen says "暂未开放"
 // in the language the app shows.
 func NotOpen() string {

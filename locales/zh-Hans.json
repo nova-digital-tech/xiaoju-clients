@@ -15,6 +15,8 @@
   "pageRecords": "对局记录",
   "pageSavedGames": "我的棋谱",
   "back": "返回",
+  "board": "棋盘",
+  "inCheck": "将军",
   "notOpen": "暂未开放",
   "slogan": "快乐对弈，以棋会友",
   "logIn": "登录",
