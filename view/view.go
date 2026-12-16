@@ -7,7 +7,6 @@ import (
 	"log"
 	"reflect"
 	"sync"
-	"time"
 
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
@@ -23,6 +22,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"github.com/nova-digital-tech/xiaoju-clients/core/room"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
+	"github.com/nova-digital-tech/xiaoju-clients/view/component"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
@@ -100,6 +100,7 @@ func (a *App) View() {
 	look := *ui.LightTheme()
 	look.Background = theme.Page
 	c.SetTheme(&look)
+	component.Toasts()
 	ui.Column().Style(s.Grow(1)).Children(func() {
 		a.Router.View(a.page)
 		// The app has no "forward": without these, a page the user or the core
@@ -170,8 +171,7 @@ func (l listener) Notify(n core.Notification) {
 	// BoardEvent and DealCheckFailed belong to the game page.
 }
 
-// toast shows the text of a status code: one at a time, for 2 seconds
-// (visual spec 3.12).
+// toast shows the text of a status code.
 func (a *App) toast(code string) {
-	a.window.AddToast(ui.Toast{ID: "code", Title: codeText(code), Timeout: 2 * time.Second})
+	component.ShowToast(a.window, codeText(code))
 }
