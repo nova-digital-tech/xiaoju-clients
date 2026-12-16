@@ -1,0 +1,240 @@
+package native
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"runtime/debug"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/coder/websocket"
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/apptest"
+
+	"github.com/nova-digital-tech/xiaoju-clients/platform"
+)
+
+// TestMain runs the tests on MyGo's fake system, so none touches the real keychain.
+func TestMain(m *testing.M) { os.Exit(apptest.Run(m)) }
+
+func TestStorage(t *testing.T) {
+	dir := t.TempDir()
+	mygo.App.SetPath(mygo.PathUserData, dir)
+	defer mygo.App.SetPath(mygo.PathUserData, "")
+	files, err := NewStorage()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, st := range map[string]platform.Storage{"files": files, "secure": SecureStorage{}} {
+		t.Run(name, func(t *testing.T) {
+			keys := []string{"settings/", "settings/a_1", "../../out", "records-guest"}
+			for _, k := range keys {
+				if _, err := st.Load(k); !errors.Is(err, platform.ErrNotFound) {
+					t.Fatalf("load missing %q: %v", k, err)
+				}
+				if err := st.Delete(k); err != nil {
+					t.Fatalf("delete missing %q: %v", k, err)
+				}
+				for _, v := range []string{"old " + k, k} { // the second save replaces the first
+					if err := st.Save(k, []byte(v)); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			for _, k := range keys {
+				if got, err := st.Load(k); err != nil || string(got) != k {
+					t.Fatalf("load %q: %q, %v", k, got, err)
+				}
+			}
+			if name == "files" {
+				// Every file is in the storage directory, and no temporary one is left.
+				in, _ := filepath.Glob(filepath.Join(dir, "storage", "*.dat"))
+				all, _ := os.ReadDir(filepath.Join(dir, "storage"))
+				if len(in) != len(keys) || len(all) != len(keys) {
+					t.Fatalf("files: %v", all)
+				}
+			}
+			for _, k := range keys {
+				if err := st.Delete(k); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := st.Load(k); !errors.Is(err, platform.ErrNotFound) {
+					t.Fatalf("%q not deleted: %v", k, err)
+				}
+			}
+		})
+	}
+}
+
+// serve starts a WebSocket server that runs h on each connection.
+func serve(t *testing.T, h func(ctx context.Context, ws *websocket.Conn)) string {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ws, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer ws.CloseNow()
+		h(r.Context(), ws)
+	}))
+	t.Cleanup(srv.Close)
+	return "ws" + strings.TrimPrefix(srv.URL, "http")
+}
+
+type events struct {
+	opened chan struct{}
+	msgs   chan string
+	closed chan int
+}
+
+func open(url string) (platform.Conn, events) {
+	e := events{make(chan struct{}, 9), make(chan string, 9), make(chan int, 9)}
+	return Socket{}.Open(url, platform.SocketEvents{
+		Opened:  func() { e.opened <- struct{}{} },
+		Message: func(d []byte) { e.msgs <- string(d) },
+		Closed:  func(code int) { e.closed <- code },
+	}), e
+}
+
+func next[T any](t *testing.T, what string, ch chan T) (v T) {
+	t.Helper()
+	select {
+	case v = <-ch:
+	case <-time.After(5 * time.Second):
+		t.Fatalf("no %s", what)
+	}
+	return v
+}
+
+func TestSocket(t *testing.T) {
+	big := strings.Repeat("x", 200<<10) // over the library's default limit
+	url := serve(t, func(ctx context.Context, ws *websocket.Conn) {
+		typ, d, err := ws.Read(ctx)
+		if err != nil || typ != websocket.MessageText {
+			return
+		}
+		_ = ws.Write(ctx, typ, append([]byte("re "), d...))
+		_ = ws.Write(ctx, typ, []byte(big))
+		_ = ws.Close(4002, "replaced")
+	})
+	c, e := open(url)
+	next(t, "opened", e.opened)
+	buf := []byte("ping")
+	if err := c.Send(buf); err != nil {
+		t.Fatal(err)
+	}
+	copy(buf, "xxxx") // the caller's buffer is its own again
+	if got := next(t, "reply", e.msgs); got != "re ping" {
+		t.Fatalf("got %q", got)
+	}
+	if got := next(t, "big message", e.msgs); got != big {
+		t.Fatalf("big message: %d bytes", len(got))
+	}
+	if code := next(t, "closed", e.closed); code != 4002 {
+		t.Fatalf("close code %d", code)
+	}
+	<-c.(*conn).ctx.Done()
+	if err := c.Send([]byte("late")); err == nil {
+		t.Fatal("send after close succeeded")
+	}
+	c.Close()
+	time.Sleep(50 * time.Millisecond)
+	if len(e.closed)+len(e.opened) != 0 {
+		t.Fatal("opened or closed reported twice")
+	}
+}
+
+// TestSocketClose: closing sends what is queued, then reports code 0.
+func TestSocketClose(t *testing.T) {
+	got, code := make(chan string, 99), make(chan websocket.StatusCode, 1)
+	url := serve(t, func(ctx context.Context, ws *websocket.Conn) {
+		for {
+			_, d, err := ws.Read(ctx)
+			if err != nil {
+				code <- websocket.CloseStatus(err)
+				return
+			}
+			got <- string(d)
+		}
+	})
+	c, e := open(url)
+	next(t, "opened", e.opened)
+	for range 20 {
+		if err := c.Send([]byte("m")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	c.Close()
+	if n := next(t, "closed", e.closed); n != 0 {
+		t.Fatalf("close code %d", n)
+	}
+	if s := next(t, "server's close", code); s != websocket.StatusNormalClosure || len(got) != 20 {
+		t.Fatalf("server saw code %d after %d messages", s, len(got))
+	}
+}
+
+func TestSocketWithoutCode(t *testing.T) {
+	drop := serve(t, func(_ context.Context, ws *websocket.Conn) { _ = ws.CloseNow() })
+	noCode := serve(t, func(_ context.Context, ws *websocket.Conn) { _ = ws.Close(websocket.StatusNoStatusRcvd, "") })
+	for _, url := range []string{drop, noCode} {
+		_, e := open(url)
+		next(t, "opened", e.opened)
+		if code := next(t, "closed", e.closed); code != 0 {
+			t.Fatalf("close code %d", code)
+		}
+	}
+
+	refused := httptest.NewServer(http.NotFoundHandler())
+	defer refused.Close()
+	_, e := open("ws" + strings.TrimPrefix(refused.URL, "http"))
+	if code := next(t, "closed", e.closed); code != 0 || len(e.opened) != 0 {
+		t.Fatalf("failed open: code %d, opened %d", code, len(e.opened))
+	}
+
+	// Close while still connecting: the server never answers.
+	release := make(chan struct{})
+	slow := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { <-release }))
+	defer slow.Close()
+	defer close(release)
+	c, e := open("ws" + strings.TrimPrefix(slow.URL, "http"))
+	c.Close()
+	if code := next(t, "closed", e.closed); code != 0 || len(e.opened) != 0 {
+		t.Fatalf("closed while opening: code %d, opened %d", code, len(e.opened))
+	}
+}
+
+func TestDevice(t *testing.T) {
+	fired := make(chan struct{})
+	Clock{}.AfterFunc(time.Millisecond, func() { close(fired) })
+	next(t, "timer", fired)
+	if !(Clock{}).AfterFunc(time.Hour, func() {}).Stop() {
+		t.Fatal("pending timer not stopped")
+	}
+
+	for _, m := range []platform.LoginMethod{platform.LoginOneTap, platform.LoginWeChat, platform.LoginQQ} {
+		calls := 0
+		Login{}.Authorize(m, func(cred string, err error) {
+			calls++
+			if cred != "" || !errors.Is(err, ErrLoginUnavailable) {
+				t.Errorf("authorize %d: %q, %v", m, cred, err)
+			}
+		})
+		if calls != 1 || (Login{}).Installed(m) {
+			t.Errorf("method %d: done called %d times, installed %v", m, calls, Login{}.Installed(m))
+		}
+	}
+
+	info := &debug.BuildInfo{Deps: []*debug.Module{{Path: "x", Version: "v9"}, {Path: "github.com/nova-digital-tech/xiaoju-core", Version: "v0.1.0"}}}
+	if a, b := rulesVersion(info), rulesVersion(nil); a != "v0.1.0" || b != "unknown" {
+		t.Errorf("rules version %q, %q", a, b)
+	}
+	api, err := os.ReadFile("../../api/ws.md")
+	if err != nil || !bytes.Contains(api, []byte("`"+App{}.Platform()+"`")) {
+		t.Errorf("platform %q is not one of the protocol's (%v)", App{}.Platform(), err)
+	}
+}
