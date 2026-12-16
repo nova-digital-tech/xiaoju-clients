@@ -19,7 +19,7 @@
 
 ## 本地运行
 
-现在的应用只有一个占位页，显示应用名、版本和构建时写入的服务端地址；页面、核心和真实平台适配（`platform/native`）在界面阶段接入。核心和人机引擎的测试自带替身服务端和替身时钟，不需要启动 `xiaoju`。
+现在的应用可以用游客身份或手机验证码登录，手机号首次登录时设置头像和昵称，然后进入首页；首页的五个入口还没有开放。登录需要先启动服务端 `xiaoju`。核心和人机引擎的测试自带替身服务端和替身时钟，不需要启动 `xiaoju`。
 
 需要 Go 1.27.5 或更高版本，以及能拉取私有仓库 `xiaoju-core` 的 GitHub 权限。命令由 Makefile 提供，按 macOS 编写；实际工作由 MyGo 的命令行工具完成（`go tool mygo`，版本锁定在 `go.mod`）。
 
@@ -72,6 +72,8 @@ make clean                                                # 删除 build/ 和 .m
 ```bash
 go test ./core/ -run TestOnline          # 只跑联机对局的用例
 go generate ./view/theme                 # tokens.json 改动后重新生成 tokens_gen.go
+go tool mygo generate                    # locales/*.json 改动后重新生成 catalog_gen.go
+go tool mygo i18n check                  # 检查三种语言的文案是否对应
 go run scripts/sync_api.go -ref <提交>   # 从 xiaoju 复制 api/ 并更新 scripts/api.sum
 ```
 
@@ -79,4 +81,4 @@ go run scripts/sync_api.go -ref <提交>   # 从 xiaoju 复制 api/ 并更新 sc
 
 ## 状态
 
-已有设计数值（`view/theme`，由 `tokens.json` 生成）、平台接口（`platform`）、客户端核心（`core/`：账号、设置、模式信息、匹配、好友房、本地对局、联机对局（象棋与揭棋）、记录、聊天）和人机引擎（`engine`），以及程序入口（`main.go`、`mygo.json`）和一个占位页。界面的页面还没有代码。
+已有设计数值（`view/theme`，由 `tokens.json` 生成）、平台接口和真实平台适配（`platform`、`platform/native`）、客户端核心（`core/`：账号、设置、模式信息、匹配、好友房、本地对局、联机对局（象棋与揭棋）、记录、聊天）、人机引擎（`engine`）、程序入口（`main.go`、`mygo.json`），以及界面的第一部分：核心与界面的连接（`view`）、首批公用组件（`view/component`）、三种语言的文案（`locales`），和启动、登录、首次登录资料、首页这几个页面（`view/page`）。其他页面还没有代码。
