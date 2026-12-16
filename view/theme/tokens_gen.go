@@ -76,12 +76,156 @@ var (
 	PlaqueGold = style.Hex("#d9b56a")
 	// 山亭夜弈对局页：深漆名牌上的昵称和文字。只用在深漆底上。
 	PlaqueText = style.Hex("#f6e7c1")
+	// 山亭夜弈对局页：阴影，按不同透明度用：棋桌、棋盘、工具键。
+	ShantingShade = style.Hex("#000000")
+	// 山亭夜弈对局页：深漆名牌和模式牌渐变的上端。
+	ShantingLacquerLight = style.Hex("#27413c")
+	// 山亭夜弈对局页：深漆名牌和模式牌渐变的下端。
+	ShantingLacquerDark = style.Hex("#15292a")
+	// 山亭夜弈对局页：描金细线：头像环的外沿、工具键内圈、对方气泡的描边。
+	ShantingGilt = style.Hex("#c9a45a")
+	// 山亭夜弈对局页：工具键键面渐变的上端、对方气泡的底。
+	ShantingCream = style.Hex("#fbf6e6")
+	// 山亭夜弈对局页：工具键键面渐变的下端。
+	ShantingToolFaceDark = style.Hex("#e2d6b4")
+	// 山亭夜弈对局页：工具键描边。
+	ShantingToolBorder = style.Hex("#b89a5c")
+	// 山亭夜弈对局页：菜单键、聊天键的底座。
+	ShantingKeyBase = style.Hex("#06100f")
+	// 山亭夜弈对局页：代码绘制的场景：最上端。取自草图的平均色，正式图到位后停用。
+	ShantingSceneTop = style.Hex("#525856")
+	// 山亭夜弈对局页：代码绘制的场景：天空。取自草图的平均色，正式图到位后停用。
+	ShantingSceneSky = style.Hex("#838178")
+	// 山亭夜弈对局页：代码绘制的场景：地面。取自草图的平均色，正式图到位后停用。
+	ShantingSceneGround = style.Hex("#252a2b")
+	// 山亭夜弈对局页：代码绘制的场景：最下端。取自草图的平均色，正式图到位后停用。
+	ShantingSceneBottom = style.Hex("#1f2426")
+	// 山亭夜弈对局页：棋桌桌面渐变的两端。
+	ShantingTableDark = style.Hex("#2a1c16")
+	// 山亭夜弈对局页：棋桌桌面渐变的中间。
+	ShantingTableLight = style.Hex("#412c22")
+	// 山亭夜弈对局页：灯光照在桌面上的暖光，按不同透明度用。
+	ShantingTableGlow = style.Hex("#ffdca0")
+	// 山亭夜弈对局页：棋桌桌面的边。
+	ShantingTableEdge = style.Hex("#120c0a")
+	// 山亭夜弈对局页：棋桌远端边沿的高光，70%。
+	ShantingTableHighlight = style.Hex("#c9a585")
+	// 山亭夜弈对局页：桌面内嵌的细线、束腰上的云纹，50%。
+	ShantingTableInlay = style.Hex("#b8935a")
+	// 山亭夜弈对局页：束腰渐变的上端。
+	ShantingApronDark = style.Hex("#231712")
+	// 山亭夜弈对局页：束腰渐变的下端。
+	ShantingApronLight = style.Hex("#3a271e")
+	// 山亭夜弈对局页：桌腿渐变的亮端。
+	ShantingLegLight = style.Hex("#4a3226")
+	// 山亭夜弈对局页：桌腿渐变的中间。
+	ShantingLegMid = style.Hex("#2e1f18")
+	// 山亭夜弈对局页：桌腿渐变的暗端。
+	ShantingLegDark = style.Hex("#170f0c")
+	// 山亭夜弈对局页：桌腿和束腰的边。
+	ShantingLegEdge = style.Hex("#0d0907")
+	// 山亭夜弈对局页：棋盘的边。
+	ShantingBoardEdge = style.Hex("#8a6a3c")
+	// 山亭夜弈对局页：棋盘受光的边沿（70%）、棋线的浅色高光（50%）。
+	ShantingBoardHighlight = style.Hex("#fff6dc")
+	// 山亭夜弈对局页：棋盘前侧厚边渐变的上端。
+	ShantingBoardSideLight = style.Hex("#b08a52")
+	// 山亭夜弈对局页：棋盘前侧厚边渐变的下端。
+	ShantingBoardSideDark = style.Hex("#7c5c31")
+	// 山亭夜弈对局页：棋盘四角的深铜角片。
+	ShantingCorner = style.Hex("#5c3d1e")
+	// 山亭夜弈对局页：铜角片的边。
+	ShantingCornerEdge = style.Hex("#2a1a0b")
+	// 山亭夜弈对局页：铜角片的高光，80%。
+	ShantingCornerHighlight = style.Hex("#c9a05a")
+	// 山亭夜弈对局页：楚河漢界。
+	ShantingRiver = style.Hex("#4a3520")
+	// 山亭夜弈对局页：刻在前侧厚边上的路标。
+	ShantingCoordinate = style.Hex("#fbeecb")
+	// 山亭夜弈对局页：棋子的厚度。
+	ShantingPieceSide = style.Hex("#b47a42")
+	// 山亭夜弈对局页：棋子厚边渐变的亮端。
+	ShantingPieceRimLight = style.Hex("#f8dfb5")
+	// 山亭夜弈对局页：棋子厚边渐变的中间。
+	ShantingPieceRimMid = style.Hex("#e6b679")
+	// 山亭夜弈对局页：棋子厚边渐变的暗端。
+	ShantingPieceRimDark = style.Hex("#c38a4f")
+	// 山亭夜弈对局页：棋子厚边的外沿。
+	ShantingPieceRimEdge = style.Hex("#a8743f")
+	// 山亭夜弈对局页：棋面渐变的中心。
+	ShantingPieceFaceLight = style.Hex("#f4d8ab")
+	// 山亭夜弈对局页：棋面渐变的外围。
+	ShantingPieceFaceDark = style.Hex("#e9c48e")
+	// 山亭夜弈对局页：棋面的边。
+	ShantingPieceFaceEdge = style.Hex("#b88450")
+	// 山亭夜弈对局页：揭棋暗子棋面渐变的中心。
+	ShantingPieceHiddenLight = style.Hex("#e3b97c")
+	// 山亭夜弈对局页：揭棋暗子棋面渐变的外围。
+	ShantingPieceHiddenDark = style.Hex("#cf9d5e")
+	// 山亭夜弈对局页：棋子上的字下方的浅色高光，55%。
+	ShantingPieceTextLight = style.Hex("#fff6e2")
+	// 山亭夜弈对局页：黑方明子字外的线圈。红方用 piece-red。
+	ShantingPieceRingBlack = style.Hex("#6b4a33")
+	// 山亭夜弈对局页：选中圈；轮到的一方头像外的亮环，90%。
+	ShantingMarkSelected = style.Hex("#ffd98a")
+	// 山亭夜弈对局页：可走点的描边；轮到的一方名牌上的局时。
+	ShantingMarkTargetEdge = style.Hex("#ffe9b8")
+	// 山亭夜弈对局页：将军的圈。
+	ShantingMarkCheck = style.Hex("#ff5a44")
+	// 山亭夜弈对局页：「将军」小签上的字、聊天未读红点的描边。
+	ShantingMarkText = style.Hex("#fff3d6")
+	// 山亭夜弈对局页：名牌上头像的环。
+	ShantingPlaqueRing = style.Hex("#8a6b33")
+	// 山亭夜弈对局页：名牌上的难度文字和步时。
+	ShantingPlaqueSub = style.Hex("#a9b8a8")
+	// 山亭夜弈对局页：名牌上局时的底。
+	ShantingClock = style.Hex("#0d1c1b")
+	// 山亭夜弈对局页：名牌上局时的描边。
+	ShantingClockBorder = style.Hex("#3c5852")
+	// 山亭夜弈对局页：名牌上的局时。
+	ShantingClockText = style.Hex("#cfd8cc")
+	// 山亭夜弈对局页：轮到的一方：名牌渐变的上端。
+	ShantingPlaqueTurnLight = style.Hex("#fff6dd")
+	// 山亭夜弈对局页：轮到的一方：名牌渐变的下端。
+	ShantingPlaqueTurnDark = style.Hex("#ecd9a8")
+	// 山亭夜弈对局页：轮到的一方：名牌的描边。
+	ShantingPlaqueTurnBorder = style.Hex("#b98f3e")
+	// 山亭夜弈对局页：轮到的一方：名牌外的暖光，50%。
+	ShantingPlaqueTurnGlow = style.Hex("#ffcf7a")
+	// 山亭夜弈对局页：轮到的一方：头像的环。
+	ShantingPlaqueTurnRing = style.Hex("#e9c26c")
+	// 山亭夜弈对局页：轮到的一方：头像环的外沿。
+	ShantingPlaqueTurnRingEdge = style.Hex("#fff3cf")
+	// 山亭夜弈对局页：轮到的一方：难度文字。
+	ShantingPlaqueTurnSub = style.Hex("#5c6b5a")
+	// 山亭夜弈对局页：轮到的一方：步时。
+	ShantingPlaqueTurnStep = style.Hex("#8a5a1e")
+	// 山亭夜弈对局页：轮到的一方：局时的描边。
+	ShantingClockTurnBorder = style.Hex("#0b1815")
+	// 山亭夜弈对局页：对局页弹层、确认弹框的描边。
+	ShantingOverlayBorder = style.Hex("#cdbf9c")
 	// 青溪石枰：墨。线框、文字、主按钮底、负印。在 qingxi-paper 上对比度 14 以上。
 	QingxiInk = style.Hex("#23211e")
 	// 青溪石枰：朱砂。危险按钮底、「走」印、上一步角标、将军圈、聊天未读点。等级徽章第 5 档「绯红」同值。
 	QingxiCinnabar = style.Hex("#b3321f")
 	// 青溪石枰：纸。弹层、确认框、结算卡的底，雾状遮罩的颜色。
 	QingxiPaper = style.Hex("#f4f0e3")
+	// 青溪石枰：墨底、朱砂底上的白字和图标，棋子上的白字和白圈。
+	QingxiWhite = style.Hex("#f7f2e4")
+	// 青溪石枰：棋盘的石面，95%。
+	QingxiStone = style.Hex("#eceae0")
+	// 青溪石枰：红方圆片渐变的中心。主体用 piece-red。
+	QingxiPieceRedLight = style.Hex("#c8452f")
+	// 青溪石枰：红方圆片渐变的外围。
+	QingxiPieceRedDark = style.Hex("#8f2415")
+	// 青溪石枰：黑方圆片渐变的中心。主体用 piece-black。
+	QingxiPieceBlackLight = style.Hex("#3d3a36")
+	// 青溪石枰：黑方圆片渐变的外围。
+	QingxiPieceBlackDark = style.Hex("#141311")
+	// 青溪石枰：棋子很淡的影子，22%。
+	QingxiPieceShadow = style.Hex("#2a2620")
+	// 青溪石枰：危险按钮的描边。
+	QingxiDangerEdge = style.Hex("#8a2415")
 	// 等级徽章第 1 档底色：麻褐（童生 / 士卒）。只用在徽章里。
 	Rank1 = style.Hex("#a08a6a")
 	// 等级徽章第 3 档底色：松绿（举人 / 什长）。第 2 档用 azure 的山亭值 #4f7f86。

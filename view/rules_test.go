@@ -14,8 +14,9 @@ import (
 	"testing"
 )
 
-// The rules for the code of pages and components: they do not read the
-// platform, and take every colour from view/theme or a skin.
+// The rules for the code of pages, components and skins: they do not read the
+// platform, and take every colour from view/theme, the first two also from a
+// skin.
 
 const stylePkg = "github.com/egoist/mygo/style"
 
@@ -80,12 +81,12 @@ func uses(f *ast.File, path string, match func(string) bool) (found []token.Pos)
 	return found
 }
 
-// violations applies rule to the Go files under view/page and view/component
-// in root, tests aside. A directory that does not exist yet has none.
+// violations applies rule to the Go files under view/page, view/component and
+// view/skin in root, tests aside. A directory that does not exist yet has none.
 func violations(t *testing.T, root string, rule func(*ast.File) []token.Pos) (found []string) {
 	t.Helper()
 	fset := token.NewFileSet()
-	for _, dir := range []string{"page", "component"} {
+	for _, dir := range []string{"page", "component", "skin"} {
 		err := filepath.WalkDir(filepath.Join(root, dir), func(path string, d fs.DirEntry, err error) error {
 			if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 				return err
@@ -114,7 +115,7 @@ func checkRule(t *testing.T, rule func(*ast.File) []token.Pos, good string, bad 
 		t.Errorf("violation at %s", at)
 	}
 	for i, src := range append([]string{good}, bad...) {
-		for _, dir := range []string{"page", "component"} {
+		for _, dir := range []string{"page", "component", "skin"} {
 			root := t.TempDir()
 			if err := os.Mkdir(filepath.Join(root, dir), 0o700); err != nil {
 				t.Fatal(err)

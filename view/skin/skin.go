@@ -2,8 +2,8 @@
 // of everything on the game page. The core gives the id of the chosen skin; Of
 // looks it up.
 //
-// The values are those of the visual spec (3.4, 3.5) and, where it gives none,
-// of the visual draft (v1.0.html). A colour view/theme has is taken from there.
+// Every colour comes from view/theme; here they are put together, with their
+// opacity.
 // The pictures of the scene, the board and the pieces join this data once the
 // final ones exist; until then all of it is drawn in code.
 package skin

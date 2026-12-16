@@ -130,7 +130,7 @@ ui.Box().Style(…).Draw(func(p *ui.Painter, r ui.Rect) {
 
 - 楷体、宋体的子集在 `assets/fonts/`，由 `view/component/font.go` 在程序启动时登记（`ui.RegisterFont`，woff2 可以直接登记）。字体族和登记名的对应关系只写在那一处。
 - 使用：字阶走 `component.TextStyle`，它已带字体族；不在字阶里的字（棋子、楚河漢界）用 `component.Font(theme.FamilyKai)`。字体里没有的字由系统字体补上，不会出现方块。
-- 霞鹜文楷打包进应用不能沿用原名，`assets/fonts/` 里的两份已把文件名和字体内部的名字改成 XJ Kai，字形没有动。换新的子集时要再改一次。
+- 霞鹜文楷打包进应用不能沿用原名，`assets/fonts/` 里的两份已把文件名和字体内部的名字改成 XJ Kai，字形没有动。换新的子集时要再改一次。两份许可文本由 `mygo.json` 的 `resources` 带进每个平台的安装包。
 
 **在画布上写字**
 
@@ -143,7 +143,7 @@ p.Text(l, cx-l.Width/2, cy-l.Height/2, 颜色)                        // 居中
 
 **皮肤**
 
-- 当前皮肤是信号 `App.Skin`（`*skin.Skin`），对局页的颜色都从它取，不从 `view/theme` 取。皮肤里没有的部分是零值，透明，照画即可，不用判断是哪一套皮肤。
+- 当前皮肤是信号 `App.Skin`（`*skin.Skin`），对局页的颜色都从它取，不从 `view/theme` 取。皮肤里没有的部分是零值，透明，照画即可，不用判断是哪一套皮肤。`view/skin` 只负责组合，颜色值都在 `view/theme`（`tokens.json` 里的 `shanting-`、`qingxi-` 两组），`view/rules_test.go` 会检查。
 - 在样式里用：`s.Dynamic(func() s.Attr { return s.Background(sk.Get().Overlay.Face) })`。
 - `Draw` 里读信号不登记依赖，换肤不会自己重画。里面用 `Peek()`，另写一个 `ui.Effect(func() { sk.Get(); board.Repaint() })`。例子见 `view/skin_test.go`。
 

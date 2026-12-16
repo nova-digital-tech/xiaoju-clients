@@ -12,7 +12,7 @@ import (
 func qingxi() *Skin {
 	colors := theme.Skins["qingxi"]
 	ink, red, paper := theme.QingxiInk, theme.QingxiCinnabar, theme.QingxiPaper
-	white := s.Hex("#f7f2e4") // on ink and cinnabar
+	white := theme.QingxiWhite // on ink and cinnabar
 
 	piece := func(light, colour, dark s.Color) Piece {
 		face := lit(ui.GradientStop{Color: light}, ui.GradientStop{Color: colour, At: 0.7}, ui.GradientStop{Color: dark, At: 1})
@@ -20,7 +20,7 @@ func qingxi() *Skin {
 			Face: face, HiddenFace: face,
 			Ring: white.Alpha(0.75), HiddenRing: white.Alpha(0.75), HiddenDot: white.Alpha(0.85),
 			Text:   white,
-			Shadow: s.BoxShadow{X: 1, Y: 2.2, Blur: 2.8, Color: s.Hex("#2a2620").Alpha(0.22)},
+			Shadow: s.BoxShadow{X: 1, Y: 2.2, Blur: 2.8, Color: theme.QingxiPieceShadow.Alpha(0.22)},
 		}
 	}
 	plate := Plate{
@@ -39,14 +39,14 @@ func qingxi() *Skin {
 		SkinColors: colors,
 		Scene:      Scene{Back: flat(paper), Mode: Label{Text: ink.Alpha(0.7)}},
 		Board: Board{
-			Face:       flat(s.Hex("#eceae0").Alpha(0.95)),
+			Face:       flat(theme.QingxiStone.Alpha(0.95)),
 			Edge:       ink,
 			River:      ink.Alpha(0.5),
 			Coordinate: ink.Alpha(0.55),
 			Shadow:     ink.Alpha(0.25),
 		},
-		Red:   piece(s.Hex("#c8452f"), colors.PieceRed, s.Hex("#8f2415")),
-		Black: piece(s.Hex("#3d3a36"), colors.PieceBlack, s.Hex("#141311")),
+		Red:   piece(theme.QingxiPieceRedLight, colors.PieceRed, theme.QingxiPieceRedDark),
+		Black: piece(theme.QingxiPieceBlackLight, colors.PieceBlack, theme.QingxiPieceBlackDark),
 		Marks: Marks{
 			Last:       red,
 			Selected:   colors.Azure,
@@ -63,6 +63,6 @@ func qingxi() *Skin {
 		Overlay:   Overlay{Scrim: paper.Alpha(0.7), Face: paper, Edge: ink, Text: ink},
 		Primary:   filled,
 		Secondary: Button{Face: flat(paper), Edge: ink, Ink: ink},
-		Danger:    Button{Face: flat(red), Edge: s.Hex("#8a2415"), Ink: white},
+		Danger:    Button{Face: flat(red), Edge: theme.QingxiDangerEdge, Ink: white},
 	}
 }
