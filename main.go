@@ -50,9 +50,14 @@ func main() {
 			URL:     url,
 		}))
 		// shortcut: the sample's portrait window; its final size is judged on devices.
-		mygo.NewWindow(mygo.WindowOptions{
+		window := mygo.NewWindow(mygo.WindowOptions{
 			Title: "小J对弈", Width: 400, Height: 820, MinWidth: 320, MinHeight: 560,
 			Content: ui.View(app.View),
+		})
+		window.OnClose(func(e *mygo.CloseEvent) {
+			if !app.MayClose() {
+				e.PreventDefault()
+			}
 		})
 	})
 	if err := mygo.App.Run(); err != nil {

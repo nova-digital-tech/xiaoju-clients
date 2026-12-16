@@ -111,6 +111,8 @@ type Plate struct {
 	Glow       s.Color // around the plate
 	Avatar     s.Color // the ring around the avatar
 	AvatarEdge s.Color
+	AvatarSize float32 // its diameter, with the ring
+	AvatarRing float32 // how wide the ring is
 	Halo       s.Color // around that ring
 	Name       s.Color
 	Rank       s.Color // a level in words

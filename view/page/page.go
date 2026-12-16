@@ -50,6 +50,10 @@ type Env struct {
 	// page, until the code is edited.
 	WrongCode *ui.Signal[bool]
 
+	// BeforeClose sets what is asked when the window is to close; false keeps
+	// it open. nil, which a page sets as it goes, lets it close.
+	BeforeClose func(func() bool)
+
 	// Open puts a page over this one; Go shows one as the core's own
 	// navigation does, leaving the pages as deep.
 	Open func(to core.Page, arg string)

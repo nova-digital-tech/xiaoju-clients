@@ -101,9 +101,21 @@ func ComputerGame(e Env) {
 	over := func() bool { return game.Get().Board.Status.Over }
 
 	leaving, resigning, restarting := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false)
+	// mayLeave asks when the game is under way. The window may ask over another
+	// question, which goes then.
+	mayLeave := func() bool {
+		if g := e.Local.Peek(); !g.Active || g.Board.Status.Over {
+			return true
+		}
+		resigning.Set(false)
+		restarting.Set(false)
+		leaving.Set(true)
+		return false
+	}
+	e.BeforeClose(mayLeave)
+	ui.OnCleanup(func() { e.BeforeClose(nil) })
 	leave := func() {
-		if g := game.Peek(); g.Active && !g.Board.Status.Over {
-			leaving.Set(true)
+		if !mayLeave() {
 			return
 		}
 		e.Core.CloseLocalGame()
@@ -154,7 +166,7 @@ func ComputerGame(e Env) {
 		})
 
 		// The room for the result is kept, so that the board stays where it is.
-		ui.Row().Style(s.Height(resultHeight), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+		ui.Row().Style(s.Height(theme.ResultHeight), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 			ui.Show(over, func() {
 				ui.Row().Style(s.Height(s.Fill), s.MaxWidth(s.Fill), s.PaddingX(theme.Space20), s.Align(s.Center), s.Radius(theme.RadiusSm), s.BorderWidth(1), s.Dynamic(func() s.Attr {
 					o := e.Skin.Get().Overlay
@@ -185,14 +197,6 @@ func ComputerGame(e Env) {
 	})
 }
 
-const (
-	plateHeight  = 60
-	plateAvatar  = 40
-	resultHeight = 40
-	toolHeight   = 40
-	toolBase     = 3 // the thickness seen below a button
-)
-
 func sideName(c rules.Color) string {
 	if c == rules.Red {
 		return locales.SideRed()
@@ -208,6 +212,11 @@ func paint[T any](el ui.Element, look func() T, draw func(*ui.Painter, ui.Rect, 
 		now = look()
 		el.Repaint()
 	})
+}
+
+// grow is r with d more on every side.
+func grow(r ui.Rect, d float32) ui.Rect {
+	return ui.Rect{X: r.X - d, Y: r.Y - d, W: r.W + 2*d, H: r.H + 2*d}
 }
 
 // scene is what lies behind the game, up to the edges of the screen.
@@ -242,7 +251,7 @@ func plate(e Env, game *ui.Signal[local.Snapshot], side func() rules.Color, avat
 			return name() + " " + locales.ToMove()
 		}
 		return name()
-	}).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Height(plateHeight), s.PaddingX(theme.Space8), s.Align(s.Center), s.Gap(theme.Space8))
+	}).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Height(theme.PlateHeight), s.Padding(0, theme.Space8, 0, theme.Space4), s.Align(s.Center), s.Gap(theme.Space8))
 	paint(box, look, func(p *ui.Painter, r ui.Rect, k skin.Plate) {
 		if k.Glow.A > 0 {
 			p.Shadow(r, theme.RadiusMd, 0, 0, theme.Space8, 0, k.Glow)
@@ -251,9 +260,16 @@ func plate(e Env, game *ui.Signal[local.Snapshot], side func() rules.Color, avat
 		p.Border(r, k.Edge, 1, theme.RadiusMd)
 	})
 	box.Children(func() {
-		ui.Box().Style(s.Padding(2), s.NoShrink(true), s.Radius(theme.RadiusFull), s.BorderWidth(1), s.Dynamic(func() s.Attr {
-			return s.Of(s.Background(look().Avatar), s.BorderColor(look().AvatarEdge))
-		})).Children(func() { component.Avatar(plateAvatar, avatar) })
+		ring := ui.Box().Style(s.NoShrink(true), s.Dynamic(func() s.Attr { return s.Padding(look().AvatarRing) }))
+		paint(ring, look, func(p *ui.Painter, r ui.Rect, k skin.Plate) {
+			p.Fill(r, k.Avatar, r.H/2)
+			p.Border(r, k.AvatarEdge, 1, r.H/2)
+			halo := grow(r, theme.PlateHaloGap)
+			p.Border(halo, k.Halo, theme.PlateHalo, halo.H/2)
+		})
+		ring.Children(func() {
+			component.AvatarSized(func() float32 { return look().AvatarSize - 2*look().AvatarRing }, avatar)
+		})
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
 			ui.Text(name).Style(component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Name) }))
 			ui.Text(note).Style(component.TextStyle(theme.Text10), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Rank) }))
@@ -272,13 +288,13 @@ func plate(e Env, game *ui.Signal[local.Snapshot], side func() rules.Color, avat
 // tool is one of the buttons below the board.
 func tool(e Env, label func() string, onClick func()) ui.Element {
 	look := func() skin.Button { return e.Skin.Get().Tool }
-	return component.Pressable(onClick).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Height(toolHeight)).Children(func() {
+	return component.Pressable(onClick).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Height(theme.ToolHeight)).Children(func() {
 		face := ui.Row().Style(component.Sink, s.Grow(1), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Disabled(s.Opacity(0.4)))
 		paint(face, look, func(p *ui.Painter, r ui.Rect, k skin.Button) {
-			p.Fill(ui.Rect{X: r.X, Y: r.Y + toolBase, W: r.W, H: r.H}, k.Base, theme.RadiusSm)
+			p.Fill(ui.Rect{X: r.X, Y: r.Y + theme.ToolBase, W: r.W, H: r.H}, k.Base, theme.RadiusSm)
 			p.FillGradient(r, k.Face, theme.RadiusSm)
 			p.Border(r, k.Edge, 1, theme.RadiusSm)
-			p.Border(ui.Rect{X: r.X + 2, Y: r.Y + 2, W: r.W - 4, H: r.H - 4}, k.Inner, 1, theme.RadiusSm/2)
+			p.Border(grow(r, -theme.ToolInset), k.Inner, 1, theme.RadiusSm/2)
 		})
 		face.Children(func() {
 			ui.Text(label).Style(component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Ink) }))

@@ -57,10 +57,15 @@ func portraitOf(avatar *string) portrait {
 // Avatar is a player's round picture, diameter wide. avatar gives what the
 // account holds (protocol.Me).
 func Avatar(diameter float32, avatar func() *string) ui.Element {
-	return ui.Box().AccessHidden(true).Style(s.Size(s.Px(diameter), s.Px(diameter)), s.NoShrink(true),
+	return AvatarSized(func() float32 { return diameter }, avatar)
+}
+
+// AvatarSized is Avatar with a diameter that may change, as with the skin.
+func AvatarSized(diameter func() float32, avatar func() *string) ui.Element {
+	return ui.Box().AccessHidden(true).Style(s.Dynamic(func() s.Attr { return s.Size(s.Px(diameter()), s.Px(diameter())) }), s.NoShrink(true),
 		s.Radius(theme.RadiusFull), s.Overflow(s.Clip), s.Background(theme.SurfaceSoft)).Children(func() {
 		ui.Image(func() ui.ImageSource { return portraitOf(avatar()).image }).Style(s.Position(s.Absolute), s.Dynamic(func() s.Attr {
-			p := portraitOf(avatar())
+			p, diameter := portraitOf(avatar()), diameter()
 			side := p.side * diameter
 			return s.Of(s.Size(s.Px(side), s.Px(side)), s.Left(diameter/2-p.x*side), s.Top(diameter/2-p.y*side))
 		}))

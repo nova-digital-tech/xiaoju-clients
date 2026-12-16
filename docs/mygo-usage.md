@@ -80,9 +80,9 @@ ui.Column().Style(s.Grow(1), s.Gap(theme.Space8)).Children(func() {
 | 确认框 | `component.ConfirmDialog(open 信号, component.Confirm{…})` |
 | 底部弹层 | `component.Sheet(open 信号, 标题, body)` |
 | 提示 | `component.ShowToast(c, 文字)`；核心发来的状态码由 `view` 包统一提示，页面不用管 |
-| 棋盘 | `component.Board(棋盘数据, 皮肤, 是否显示路标, onTap)`，前三个是读信号的函数（如 `app.Skin.Get`）。占满父元素给它的地方，棋盘按宽高中较小的一个放到最大并居中。点和拖都只通过 `onTap` 报告格子，把它接到核心的 `LocalTap`、`OnlineTap` 等；落子动画由前后两份数据的差别得出，页面不用管。拖动松手后棋子停在松手处，等核心给出结果再落下或回原位。尺寸在 `view/theme/board.go` |
+| 棋盘 | `component.Board(棋盘数据, 皮肤, 是否显示路标, onTap)`，前三个是读信号的函数（如 `app.Skin.Get`）。占满父元素给它的地方，棋盘按宽高中较小的一个放到最大并居中。点和拖都只通过 `onTap` 报告格子，把它接到核心的 `LocalTap`、`OnlineTap` 等；落子动画由前后两份数据的差别得出，页面不用管。拖动松手后棋子停在松手处，等核心给出结果再落下或回原位。尺寸在 `view/theme/board.go`；棋盘以外的（名牌、头像、按钮、分段选择）在 `view/theme/game.go`，两套皮肤不同的由 `skin` 给出 |
 | 几选一的短选项 | `component.Segmented(名称, 值信号, 选项, 选项的文字)`，宽度随父元素 |
-| 头像 | `component.Avatar(直径, func() *string)` |
+| 头像 | `component.Avatar(直径, func() *string)`；直径随皮肤变时用 `component.AvatarSized` |
 | 字阶 | `component.TextStyle(theme.Text14)`；页面里用 `text(文字, 字阶, 颜色)` |
 | 整页可滚动的内容 | `page` 包的 `scroll(func() { … })` |
 | 线条图标 | `page` 包的 `icon("路径")`，用 `ui.Icon(图标).Style(s.Size(…), s.TextColor(…))` 显示，颜色跟 `TextColor` |
@@ -98,7 +98,7 @@ ui.Column().Style(s.Grow(1), s.Gap(theme.Space8)).Children(func() {
 4. 换页：用户点进下一页用 `e.Open(core.PageXxx, 参数)`；返回用 `e.Router.Back`；核心决定的换页由 `App.navigate` 处理，页面不自己做。
 5. 路由是 `ui.Router`：`Push` `Replace` `Back` `CanGoBack` `Path`。`Path` 和 `CanGoBack` 会登记依赖。另有 `ReplaceForward(target)`：替换当前页，但过场按前进的方向走，用于返回不该回去的页面（启动页、登录页之后的第一页）。
 6. 过场由 `Router.Transition` 决定，本应用没有设，用的是默认的 `ui.PageAuto`：路径加深时滑入，其余淡入。我们的路径不是层层嵌套的（`/home`、`/mode`、`/game`），所以现在各页之间都是淡入。`ui.PageSlide` 按前进后退的方向滑动，不看路径。换不换是设计上的决定，没有定之前不要改。
-7. 要拦截系统的返回（对局页）：在页面里 `ui.Shortcut(0, ui.KeyBack, f)`，手机的侧滑也走它。桌面上路由还有自己的返回键，要一起拦：`ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, f)`、`ui.Shortcut(ui.Alt, ui.KeyLeft, f)`。例子见 `page.ComputerGame`。弹层里用 `panel.OverlayShortcut(0, ui.KeyEscape, f)`；Escape 同时就是 Android 的返回键。
+7. 要拦截系统的返回（对局页）：在页面里 `ui.Shortcut(0, ui.KeyBack, f)`，手机的侧滑也走它。桌面上路由还有自己的返回键，要一起拦：`ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, f)`、`ui.Shortcut(ui.Alt, ui.KeyLeft, f)`。桌面上关窗口和退出应用是另一条路：页面用 `e.BeforeClose(f)` 登记，`f` 返回 `false` 就不关，离开页面时用 `ui.OnCleanup` 登记回 `nil`；`main.go` 的 `Window.OnClose` 通过 `App.MayClose` 问它。例子见 `page.ComputerGame`。弹层里用 `panel.OverlayShortcut(0, ui.KeyEscape, f)`；Escape 同时就是 Android 的返回键。
 
 核心在自己的 goroutine 里发快照和通知，`view.listener` 用 `App.post` 把它们转到主线程。页面里不要自己开 goroutine 改信号。
 

@@ -203,6 +203,50 @@ func TestComputerGameUndoRestartResign(t *testing.T) {
 	}
 }
 
+// The window closes at once when nothing is at stake, and otherwise asks,
+// instead of whatever the page was asking.
+func TestComputerGameWindowClose(t *testing.T) {
+	g := startComputerGame(t, "入门")
+	g.move(parseMove(t, "h2e2"), false)
+	before := g.snap().Board
+	click(t, g.Tester, "重新开始")
+	if g.a.MayClose() {
+		t.Fatal("the window closes on a game under way")
+	}
+	g.sync()
+	wantText(t, g.Tester, "退出并判负？")
+	click(t, g.Tester, "取消")
+	g.sync()
+	if b := g.snap().Board; b.Squares != before.Squares || b.Status.Over || g.HasText("取消") {
+		t.Fatalf("after cancel: over %v; the window shows %q", b.Status.Over, g.Texts())
+	}
+	if g.a.MayClose() {
+		t.Fatal("the window closes the second time")
+	}
+	g.sync()
+	click(t, g.Tester, "确认退出")
+	g.sync()
+	wantPath(t, g.a, "/game/computer")
+	wantText(t, g.Tester, "黑方胜 · 认输")
+	if !g.a.MayClose() {
+		t.Error("the window asks after the game")
+	}
+	click(t, g.Tester, "再来一局")
+	g.sync()
+	if g.a.MayClose() {
+		t.Error("the window closes on a new game")
+	}
+	g.sync()
+	click(t, g.Tester, "确认退出")
+	g.sync()
+	click(t, g.Tester, "退出")
+	g.sync()
+	wantPath(t, g.a, "/home")
+	if !g.a.MayClose() {
+		t.Error("the window asks on the home page")
+	}
+}
+
 // confirm presses the right button of the dialog open, whose label the page
 // below may share: it is level with 取消.
 func (g *computerGame) confirm() {
