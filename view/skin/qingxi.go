@@ -20,7 +20,7 @@ func qingxi() *Skin {
 			Face: face, HiddenFace: face,
 			Ring: white.Alpha(0.75), HiddenRing: white.Alpha(0.75), HiddenDot: white.Alpha(0.85),
 			Text:   white,
-			Shadow: s.BoxShadow{X: 1, Y: 2.2, Blur: 2.8, Color: theme.QingxiPieceShadow.Alpha(0.22)},
+			Shadow: s.BoxShadow{X: 1, Y: 2.2, Blur: 2.8, Color: theme.PieceQingxiShadow.Alpha(0.22)},
 		}
 	}
 	plate := Plate{
@@ -39,14 +39,14 @@ func qingxi() *Skin {
 		SkinColors: colors,
 		Scene:      Scene{Back: flat(paper), Mode: Label{Text: ink.Alpha(0.7)}},
 		Board: Board{
-			Face:       flat(theme.QingxiStone.Alpha(0.95)),
+			Face:       flat(theme.BoardQingxiStone.Alpha(0.95)),
 			Edge:       ink,
 			River:      ink.Alpha(0.5),
 			Coordinate: ink.Alpha(0.55),
 			Shadow:     ink.Alpha(0.25),
 		},
-		Red:   piece(theme.QingxiPieceRedLight, colors.PieceRed, theme.QingxiPieceRedDark),
-		Black: piece(theme.QingxiPieceBlackLight, colors.PieceBlack, theme.QingxiPieceBlackDark),
+		Red:   piece(theme.PieceQingxiRedCenter, colors.PieceRed, theme.PieceQingxiRedEdge),
+		Black: piece(theme.PieceQingxiBlackCenter, colors.PieceBlack, theme.PieceQingxiBlackEdge),
 		Marks: Marks{
 			Last:       red,
 			Selected:   colors.Azure,
@@ -63,6 +63,6 @@ func qingxi() *Skin {
 		Overlay:   Overlay{Scrim: paper.Alpha(0.7), Face: paper, Edge: ink, Text: ink},
 		Primary:   filled,
 		Secondary: Button{Face: flat(paper), Edge: ink, Ink: ink},
-		Danger:    Button{Face: flat(red), Edge: theme.QingxiDangerEdge, Ink: white},
+		Danger:    Button{Face: flat(red), Edge: theme.QingxiCinnabarEdge, Ink: white},
 	}
 }

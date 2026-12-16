@@ -143,7 +143,7 @@ p.Text(l, cx-l.Width/2, cy-l.Height/2, 颜色)                        // 居中
 
 **皮肤**
 
-- 当前皮肤是信号 `App.Skin`（`*skin.Skin`），对局页的颜色都从它取，不从 `view/theme` 取。皮肤里没有的部分是零值，透明，照画即可，不用判断是哪一套皮肤。`view/skin` 只负责组合，颜色值都在 `view/theme`（`tokens.json` 里的 `shanting-`、`qingxi-` 两组），`view/rules_test.go` 会检查。
+- 当前皮肤是信号 `App.Skin`（`*skin.Skin`），对局页的颜色都从它取，不从 `view/theme` 取。皮肤里没有的部分是零值，透明，照画即可，不用判断是哪一套皮肤。`view/skin` 只负责组合，颜色值都在 `view/theme`，名字和 Design System 的 `tokens.json` 一致（`game-`、`board-`、`piece-`、`qingxi-` 开头的条目；名字里带 `shanting`、`qingxi` 的只属于那一套皮肤，不带的两套各有一个值，从 `theme.Skins[编号]` 取）。山亭夜弈的场景是背景图 `assets/bg-game-pavilion.jpg`，`view/rules_test.go` 会检查。
 - 在样式里用：`s.Dynamic(func() s.Attr { return s.Background(sk.Get().Overlay.Face) })`。
 - `Draw` 里读信号不登记依赖，换肤不会自己重画。里面用 `Peek()`，另写一个 `ui.Effect(func() { sk.Get(); board.Repaint() })`。例子见 `view/skin_test.go`。
 

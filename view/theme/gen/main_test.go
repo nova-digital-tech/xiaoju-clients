@@ -27,9 +27,10 @@ func TestGenerate(t *testing.T) {
 	const themes = `"themes":[{"id":"a","name":"A"},{"id":"b","name":"B"}]`
 	// Values that would compile but be wrong at run time must be refused.
 	for name, in := range map[string]string{
-		"colour not hex":     `{"color":{` + themes + `,"tokens":[{"name":"ink","value":"rgb(0,0,0)"}]}}`,
-		"missing skin value": `{"color":{` + themes + `,"tokens":[{"name":"ink","value":{"a":"#000000"}}]}}`,
-		"unitless length":    `{"spacing":{"tokens":[{"name":"space-4","value":"4"}]}}`,
+		"colour not hex":      `{"color":{` + themes + `,"tokens":[{"name":"ink","value":"rgb(0,0,0)"}]}}`,
+		"missing skin value":  `{"color":{` + themes + `,"tokens":[{"name":"ink","value":{"b":"#000000"}}]}}`,
+		"weight not a number": `{"type":{"groups":[{"name":"g","family":"vs","styles":[{"name":"vs-22","fontSize":"22px","lineHeight":"30px","fontWeight":"bold"}]}]}}`,
+		"unitless length":     `{"spacing":{"tokens":[{"name":"space-4","value":"4"}]}}`,
 	} {
 		if _, err := generate([]byte(in)); err == nil {
 			t.Errorf("%s: no error", name)
@@ -45,6 +46,22 @@ func TestGenerate(t *testing.T) {
 		"shadow":{"tokens":[{"name":"shadow-piece","value":"0 2.4px 2.4px #3b2a1647"}]}}`))
 	if err != nil {
 		t.Fatal(err)
+	}
+	// The Design System page spells the same content in its own way when it
+	// saves: a value that is the same in every skin names only the first skin,
+	// and a font weight is a string. Both spellings must give the same file.
+	page, err := generate([]byte(`{"color":{` + themes + `,"tokens":[
+		{"name":"ink-muted","value":{"a":"#55686180"},"usage":"u1\nline two"},
+		{"name":"azure","value":{"a":"#4f7f86","b":"#3f7f86"}}]},
+		"type":{"families":{"vs":"Georgia"},"groups":[{"name":"g","family":"vs","styles":[{"name":"vs-22","fontSize":"22px","lineHeight":"30px","fontWeight":"400","fontStyle":"italic","letterSpacing":"0"}]}]},
+		"spacing":{"tokens":[{"name":"space-4","value":{"a":"4px"}}]},
+		"radius":{"tokens":[{"name":"radius-sm","value":{"a":"4px"}}]},
+		"shadow":{"tokens":[{"name":"shadow-piece","value":{"a":"0 2.4px 2.4px #3b2a1647"}}]}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(page, out) {
+		t.Error("the page's spelling gives a different file")
 	}
 	// gofmt aligns a block, so compare with runs of spaces collapsed.
 	got := strings.Join(strings.Fields(string(out)), " ")

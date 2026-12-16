@@ -28,6 +28,9 @@ func TestOf(t *testing.T) {
 			t.Errorf("Of(%q) is another skin", c.ID)
 		}
 	}
+	if Of(settings.SkinPavilion).Scene.Picture == nil {
+		t.Error("山亭夜弈 has no picture of the scene")
+	}
 	for _, id := range []string{"", "gone"} {
 		if Of(id) != skins[settings.DefaultSkin] {
 			t.Errorf("Of(%q) is not the default skin", id)

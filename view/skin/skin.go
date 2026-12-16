@@ -12,6 +12,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/nova-digital-tech/xiaoju-clients/assets"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
@@ -41,8 +42,9 @@ type Skin struct {
 
 // Scene is what lies behind everything.
 type Scene struct {
-	Back ui.LinearGradient
-	Mode Label // the name of the mode, at the top
+	Picture *ui.Bitmap // drawn over Back, when the skin has one
+	Back    ui.LinearGradient
+	Mode    Label // the name of the mode, at the top
 }
 
 // Table is the table the board lies on.
@@ -151,6 +153,14 @@ var skins = map[string]*Skin{
 	settings.SkinPavilion: pavilion(),
 	settings.SkinQingxi:   qingxi(),
 }
+
+var scenePavilion = func() *ui.Bitmap {
+	b, err := ui.DecodeBitmap(assets.ScenePavilion)
+	if err != nil {
+		panic(err) // an embedded file
+	}
+	return b
+}()
 
 func flat(c s.Color) ui.LinearGradient { return ui.LinearGradient{From: c, To: c} }
 
