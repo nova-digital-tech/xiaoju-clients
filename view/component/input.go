@@ -11,7 +11,7 @@ import (
 // so the padding gives way to the thicker one and the text stays in place.
 var inputLook = s.Of(
 	s.Height(44), s.Radius(theme.RadiusMd), s.Overflow(s.Clip), s.Background(theme.Paper),
-	textStyle(theme.Text14), s.TextColor(theme.Ink), s.PlaceholderColor(theme.InkMuted), s.CaretColor(theme.Ink),
+	TextStyle(theme.Text14), s.TextColor(theme.Ink), s.PlaceholderColor(theme.InkMuted), s.CaretColor(theme.Ink),
 	inputBorder(1, theme.Line),
 	s.Focused(inputBorder(2, theme.Ink)),
 	s.Disabled(s.Background(theme.SurfaceSoft), s.TextColor(theme.BtnSecondaryDisabledText), s.PlaceholderColor(theme.BtnSecondaryDisabledText)),
@@ -40,7 +40,7 @@ func TextInput[P ui.StringValue](value *ui.Signal[string], placeholder P, err fu
 			in.Error(err)
 			// Assistive technology has the text from the input already.
 			ui.Text(err).AccessHidden(true).Hidden(func() bool { return err() == "" }).
-				Style(textStyle(theme.Text12), s.FontWeight(s.Bold), s.TextColor(theme.Danger))
+				Style(TextStyle(theme.Text12), s.FontWeight(s.Bold), s.TextColor(theme.Danger))
 		}
 	})
 	return in

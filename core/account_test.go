@@ -291,12 +291,15 @@ func TestTokenOnlyInSecureStorage(t *testing.T) {
 
 func TestGuestLogsInToFormalAccountReconnects(t *testing.T) {
 	e := newAccountEnv()
-	guest := strings.NewReplacer(testToken, "tok-guest", `"guest":false`, `"guest":true`).Replace(testSession(false))
+	guest := strings.NewReplacer(testToken, "tok-guest", `"guest":false`, `"guest":true`).Replace(testSession(true))
 	e.http.set("POST /v1/auth/guest", guest)
 	e.http.set("POST /v1/auth/sms/login", testSession(false))
 	c, rec := e.start(t)
 	c.LoginGuest()
 	c.Sync()
+	if got := notes(rec); len(got) != 1 || got[0] != toHome { // though new: a guest has no profile to confirm
+		t.Fatalf("notes of a new guest %q", got)
+	}
 	first := e.server.Last()
 	c.LoginSms("13800000000", "123456")
 	c.Sync()

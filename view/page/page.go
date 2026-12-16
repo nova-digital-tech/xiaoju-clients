@@ -1,0 +1,93 @@
+// Package page holds the routed pages (client doc §7). A page gets an Env from
+// package view, which keeps the table of pages and moves between them.
+package page
+
+import (
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/nova-digital-tech/xiaoju-clients/assets"
+	"github.com/nova-digital-tech/xiaoju-clients/core"
+	"github.com/nova-digital-tech/xiaoju-clients/core/account"
+	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
+	"github.com/nova-digital-tech/xiaoju-clients/view/component"
+	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
+)
+
+// Core is what the pages call of *core.Core.
+type Core interface {
+	LoginGuest()
+	LoginSms(phone, code string)
+	SendSmsCode(phone, purpose string)
+	SetProfile(name, avatar string)
+}
+
+// Env is what the pages work with.
+type Env struct {
+	Core    Core
+	Router  *ui.Router
+	Account *ui.Signal[account.Snapshot]
+
+	// Agreed is whether the user agreed to the two agreements since the app
+	// started; the log-in pages share it.
+	Agreed *ui.Signal[bool]
+	// WrongCode is true after the server refused the SMS code of PhoneArg's
+	// page, until the code is edited.
+	WrongCode *ui.Signal[bool]
+
+	// Open puts a page over this one; Go shows one as the core's own
+	// navigation does, leaving the pages as deep.
+	Open func(to core.Page, arg string)
+	Go   func(to core.Page)
+}
+
+// me is the account signed in, the zero Me when there is none.
+func (e Env) me() protocol.Me {
+	if me := e.Account.Get().Me; me != nil {
+		return *me
+	}
+	return protocol.Me{}
+}
+
+// scroll makes a page's content: as high as the window, scrolling when it
+// needs more.
+func scroll(body func()) {
+	// The scroll view itself goes on under the insets at the top and the
+	// bottom of the screen, so the height to fill is that of the box around it.
+	box := ui.Column()
+	size := box.Size()
+	box.Style(s.Grow(1), s.MinHeight(0)).Children(func() {
+		ui.ScrollView().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
+			ui.Column().Style(s.Dynamic(func() s.Attr { return s.MinHeight(size.Get().Height) })).Children(body)
+		})
+	})
+}
+
+// text is a line or more of text in a step of the type scale.
+func text[T ui.StringValue](t T, step theme.TextStyle, c s.Color) ui.Element {
+	return ui.Text(t).Style(component.TextStyle(step), s.TextColor(c))
+}
+
+// icon parses the drawing of one of the visual draft's 22-unit line icons.
+func icon(path string) *ui.SVG {
+	return ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="` + path + `"/></svg>`))
+}
+
+var (
+	logoImage = func() *ui.Bitmap {
+		b, err := ui.DecodeBitmap(assets.Logo)
+		if err != nil {
+			panic(err) // an embedded file
+		}
+		return b
+	}()
+	wordmark = ui.MustParseSVG(assets.Wordmark)
+)
+
+// logo is the upright lockup of the log-in and the start page (visual spec 3.9).
+func logo() {
+	ui.Column().Style(s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
+		ui.Image(logoImage).AccessHidden(true).Style(s.Size(s.Px(92), s.Px(92)))
+		ui.Image(wordmark).Label("小J对弈").Style(s.Size(s.Px(106.4), s.Px(34.7)))
+	})
+}

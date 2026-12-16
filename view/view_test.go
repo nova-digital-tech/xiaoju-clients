@@ -15,11 +15,25 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
 )
 
-// fakeCore lets a test send what the core would publish.
-type fakeCore struct{ l core.Listener }
+// fakeCore lets a test send what the core would publish, and records what the
+// pages call.
+type fakeCore struct {
+	l     core.Listener
+	calls []string
+}
 
 func (f *fakeCore) Subscribe(l core.Listener) func() { f.l = l; return func() {} }
 func (f *fakeCore) SetForeground(bool)               {}
+func (f *fakeCore) LoginGuest()                      { f.calls = append(f.calls, "guest") }
+func (f *fakeCore) LoginSms(phone, code string) {
+	f.calls = append(f.calls, "sms "+phone+" "+code)
+}
+func (f *fakeCore) SendSmsCode(phone, purpose string) {
+	f.calls = append(f.calls, "send "+phone+" "+purpose)
+}
+func (f *fakeCore) SetProfile(name, avatar string) {
+	f.calls = append(f.calls, "profile "+name+" "+avatar)
+}
 
 func start(t *testing.T) (*fakeCore, *App, *ui.Tester) {
 	t.Helper()
@@ -76,7 +90,9 @@ func TestNavigate(t *testing.T) {
 			for _, s := range c.steps {
 				notify(f, tt, core.Navigate{To: s.to, Arg: s.arg})
 				wantPath(t, a, s.path)
-				wantText(t, tt, pages[s.to].title())
+				if got, want := ui.Untrack(a.Router.Title), pages[s.to].title(); got != want {
+					t.Errorf("page title %q, want %q", got, want)
+				}
 			}
 			last := c.steps[len(c.steps)-1].path
 			tt.Key(0, ui.KeyBack)
