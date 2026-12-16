@@ -1,0 +1,195 @@
+package view
+
+import (
+	"os"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/nova-digital-tech/xiaoju-clients/core"
+	"github.com/nova-digital-tech/xiaoju-clients/core/account"
+	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
+	"github.com/nova-digital-tech/xiaoju-clients/locales"
+)
+
+// fakeCore lets a test send what the core would publish.
+type fakeCore struct{ l core.Listener }
+
+func (f *fakeCore) Subscribe(l core.Listener) func() { f.l = l; return func() {} }
+func (f *fakeCore) SetForeground(bool)               {}
+
+func start(t *testing.T) (*fakeCore, *App, *ui.Tester) {
+	t.Helper()
+	f := &fakeCore{}
+	a := New(f)
+	tt := ui.NewTester(a.View, 360, 740)
+	t.Cleanup(tt.Close)
+	tt.SetLocale("zh-Hans")
+	return f, a, tt
+}
+
+// notify sends n and lets the page transition end.
+func notify(f *fakeCore, tt *ui.Tester, n core.Notification) {
+	f.l.Notify(n)
+	tt.Frame()
+	tt.Advance(time.Second)
+}
+
+func wantPath(t *testing.T, a *App, want string) {
+	t.Helper()
+	if got := ui.Untrack(a.Router.Path); got != want {
+		t.Fatalf("page %s, want %s", got, want)
+	}
+}
+
+func wantText(t *testing.T, tt *ui.Tester, want string) {
+	t.Helper()
+	if !tt.HasText(want) {
+		t.Errorf("no text %q; the window shows %q", want, tt.Texts())
+	}
+}
+
+func TestNavigate(t *testing.T) {
+	type step struct {
+		to   core.Page
+		arg  string
+		path string // after the notification
+	}
+	home := step{core.PageHome, "", "/home"}
+	room := step{core.PageRoom, "1234567", "/room/1234567"}
+	for name, c := range map[string]struct {
+		steps []step
+		back  string // the page Back shows then; empty when there is none
+	}{
+		"log in":            {[]step{{core.PageLogin, "", "/login"}, home}, ""},
+		"log out of a room": {[]step{home, room, {core.PageLogin, "", "/login"}}, ""},
+		"match":             {[]step{home, {core.PageMode, "xiangqi/rated", "/mode/xiangqi/rated"}, {core.PageGame, "g1", "/game/g1"}}, "/mode/xiangqi/rated"},
+		"another game":      {[]step{home, {core.PageGame, "g1", "/game/g1"}, {core.PageGame, "g2", "/game/g2"}}, "/home"},
+		"room again":        {[]step{home, {core.PageFriend, "", "/friend"}, room, {core.PageGame, "g1", "/game/g1"}, room}, "/friend"},
+		"room closed":       {[]step{home, room, {core.PageFriend, "", "/friend"}}, "/home"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f, a, tt := start(t)
+			for _, s := range c.steps {
+				notify(f, tt, core.Navigate{To: s.to, Arg: s.arg})
+				wantPath(t, a, s.path)
+				wantText(t, tt, pages[s.to].title())
+			}
+			last := c.steps[len(c.steps)-1].path
+			tt.Key(0, ui.KeyBack)
+			tt.Advance(time.Second)
+			if c.back == "" {
+				wantPath(t, a, last)
+			} else {
+				wantPath(t, a, c.back)
+			}
+			// No page that was left comes back with the keys for "forward".
+			here := ui.Untrack(a.Router.Path)
+			tt.Key(0, ui.KeyForward)
+			tt.Key(ui.Cmd, ui.KeyBracketRight)
+			tt.Key(ui.Alt, ui.KeyRight)
+			wantPath(t, a, here)
+		})
+	}
+}
+
+// Every page of the core has its row in the table.
+func TestPages(t *testing.T) {
+	for p := core.PageLogin; p <= core.PageSavedGames; p++ {
+		if _, ok := pages[p]; !ok {
+			t.Errorf("page %d has no row", p)
+		}
+	}
+}
+
+// What the core sends before the window exists arrives once it does.
+func TestBeforeWindow(t *testing.T) {
+	f := &fakeCore{}
+	a := New(f)
+	f.l.Snapshot(account.Snapshot{State: account.SignedIn, Me: &protocol.Me{ID: "u1"}})
+	f.l.Notify(core.Navigate{To: core.PageHome})
+	tt := ui.NewTester(a.View, 360, 740)
+	defer tt.Close()
+	tt.Frame()
+	wantPath(t, a, "/home")
+	if got := a.Account.Peek(); got.Me == nil || got.Me.ID != "u1" {
+		t.Errorf("account signal holds %+v", got)
+	}
+}
+
+// Switching the language changes a page's text and a toast's, and leaves the
+// page stack alone.
+func TestLanguage(t *testing.T) {
+	f, a, tt := start(t)
+	notify(f, tt, core.Navigate{To: core.PageHome})
+	notify(f, tt, core.Navigate{To: core.PageFriend})
+	for _, c := range []struct{ lang, page, toast string }{
+		{"zh-Hans", "好友对战", "房间已满"},
+		{"en", "Play a friend", "The room is full."},
+		{"zh-Hant", "好友對戰", "房間已滿"},
+	} {
+		tt.SetLocale(c.lang)
+		wantText(t, tt, c.page)
+		f.l.Notify(core.Toast{Code: "room-full"})
+		tt.Frame()
+		wantText(t, tt, c.toast)
+		wantPath(t, a, "/friend")
+	}
+	tt.SetLocale("en") // while the toast still shows
+	wantText(t, tt, "The room is full.")
+	tt.Advance(3 * time.Second)
+	if tt.HasText("The room is full.") {
+		t.Error("the toast is still shown")
+	}
+	a.Router.Back()
+	tt.Frame()
+	wantPath(t, a, "/home")
+}
+
+// Every code the core may put in a Toast has its text in the three languages:
+// the status codes of codes.md §1 and the close codes that end the
+// connection, except 4003, which leads to log-in.
+func TestCodes(t *testing.T) {
+	doc, err := os.ReadFile("../api/codes.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, part, _ := strings.Cut(string(doc), "## 1. ")
+	part, _, _ = strings.Cut(part, "\n## ")
+	codes := []string{"4002", "4005"}
+	for _, m := range regexp.MustCompile("(?m)^\\| `([a-z-]+)`").FindAllStringSubmatch(part, -1) {
+		codes = append(codes, m[1])
+	}
+	if len(codes) < 40 {
+		t.Fatalf("read only %d codes from codes.md", len(codes))
+	}
+	for _, lang := range []string{"zh-Hans", "en", "zh-Hant"} {
+		for _, code := range codes {
+			if _, got, ok := locales.Catalog.Message(lang, codeKey(code)); !ok || got != lang {
+				t.Errorf("%s has no text for %s", lang, code)
+			}
+		}
+	}
+	if got := codeText("no-such-code"); got != locales.CodeInternal() {
+		t.Errorf("an unknown code reads %q", got)
+	}
+}
+
+// A page is laid out 360 wide whatever the window's width.
+func TestScale(t *testing.T) {
+	var c *ui.Context
+	a := New(&fakeCore{})
+	tt := ui.NewTester(func() { c = ui.Current(); a.View() }, 400, 820)
+	defer tt.Close()
+	for _, width := range []float32{400, 320, 393, 360, 1024} {
+		tt.Resize(width, 820)
+		tt.Frame()
+		got, zoom := c.Size().Peek(), c.Zoom()
+		if got.Width < 359.5 || got.Width > 360.5 || zoom < width/360-0.01 || zoom > width/360+0.01 {
+			t.Errorf("window %v wide: page %v wide, zoom %v", width, got.Width, zoom)
+		}
+	}
+}

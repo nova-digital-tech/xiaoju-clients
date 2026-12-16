@@ -1,0 +1,177 @@
+// Package view is the UI. App connects it to the core: each snapshot of the
+// core in a signal, the router and its pages, the core's notifications, and
+// the scaling every page shares (client doc §6, §7).
+package view
+
+import (
+	"log"
+	"reflect"
+	"sync"
+	"time"
+
+	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/nova-digital-tech/xiaoju-clients/core"
+	"github.com/nova-digital-tech/xiaoju-clients/core/account"
+	"github.com/nova-digital-tech/xiaoju-clients/core/chat"
+	"github.com/nova-digital-tech/xiaoju-clients/core/local"
+	"github.com/nova-digital-tech/xiaoju-clients/core/match"
+	"github.com/nova-digital-tech/xiaoju-clients/core/mode"
+	"github.com/nova-digital-tech/xiaoju-clients/core/online"
+	"github.com/nova-digital-tech/xiaoju-clients/core/record"
+	"github.com/nova-digital-tech/xiaoju-clients/core/room"
+	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
+	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
+)
+
+// Core is what the UI calls of *core.Core; tests give a fake one.
+type Core interface {
+	Subscribe(core.Listener) (unsubscribe func())
+	SetForeground(bool)
+}
+
+// App is the UI's state. The signals hold the core's latest snapshots, zero
+// before the first; read them on the main thread and never change a value.
+type App struct {
+	Router *ui.Router
+
+	Account  *ui.Signal[account.Snapshot]
+	Settings *ui.Signal[settings.Snapshot]
+	Mode     *ui.Signal[mode.Snapshot]
+	Match    *ui.Signal[match.Snapshot]
+	Room     *ui.Signal[room.Snapshot]
+	Online   *ui.Signal[online.Snapshot]
+	Chat     *ui.Signal[chat.Snapshot]
+	Record   *ui.Signal[record.Snapshot]
+	Local    *ui.Signal[local.Snapshot]
+	Editor   *ui.Signal[local.EditorSnapshot]
+	Sandbox  *ui.Signal[local.SandboxSnapshot]
+	Replay   *ui.Signal[local.ReplaySnapshot]
+
+	set map[reflect.Type]func(any) // sets the signal of a snapshot type
+
+	mu      sync.Mutex
+	window  *ui.Context // nil until the view is made
+	waiting []func()    // what the core sent before that
+}
+
+// New subscribes to c. Call it right after creating the core, which does not
+// repeat the notifications sent before.
+func New(c Core) *App {
+	a := &App{Router: ui.NewRouter("/"), set: map[reflect.Type]func(any){}}
+	a.Account = signal[account.Snapshot](a)
+	a.Settings = signal[settings.Snapshot](a)
+	a.Mode = signal[mode.Snapshot](a)
+	a.Match = signal[match.Snapshot](a)
+	a.Room = signal[room.Snapshot](a)
+	a.Online = signal[online.Snapshot](a)
+	a.Chat = signal[chat.Snapshot](a)
+	a.Record = signal[record.Snapshot](a)
+	a.Local = signal[local.Snapshot](a)
+	a.Editor = signal[local.EditorSnapshot](a)
+	a.Sandbox = signal[local.SandboxSnapshot](a)
+	a.Replay = signal[local.ReplaySnapshot](a)
+	c.Subscribe(listener{a})
+	// On phones these are the background and the foreground; on desktops the
+	// computer's sleep and wake, after which the connection needs the same check.
+	mygo.Power.OnSuspend(func() { c.SetForeground(false) })
+	mygo.Power.OnResume(func() { c.SetForeground(true) })
+	return a
+}
+
+// signal makes the signal of snapshot type T. Every Set wakes its readers:
+// snapshots are not comparable, so a page takes the part it shows with NewMemo.
+func signal[T any](a *App) *ui.Signal[T] {
+	var zero T
+	sig := ui.NewSignalFunc(zero, nil)
+	a.set[reflect.TypeFor[T]()] = func(v any) { sig.Set(v.(T)) }
+	return sig
+}
+
+// View makes the window's content.
+func (a *App) View() {
+	c := ui.Current()
+	a.attach(c)
+	scale(c)
+	// One look, light, whatever the system's appearance. Phones show the
+	// theme's background behind their bars, outside the pages.
+	look := *ui.LightTheme()
+	look.Background = theme.Page
+	c.SetTheme(&look)
+	ui.Column().Style(s.Grow(1)).Children(func() {
+		a.Router.View(a.page)
+		// The app has no "forward": without these, a page the user or the core
+		// left (after logging out, say) could be shown again from the keyboard.
+		ui.Shortcut(0, ui.KeyForward, func() {})
+		ui.Shortcut(ui.Cmd, ui.KeyBracketRight, func() {})
+		ui.Shortcut(ui.Alt, ui.KeyRight, func() {})
+	})
+}
+
+// baseWidth is the window width the pages are designed for.
+const baseWidth = 360
+
+// scale zooms the whole window so that pages are always laid out baseWidth
+// wide. It is the only place that computes the scaling.
+func scale(c *ui.Context) {
+	size := c.Size()
+	ui.Effect(func() {
+		// Size is in zoomed units. Within a thousandth it is right already;
+		// setting it again for a rounding error would run this effect forever.
+		if w := size.Get().Width; w > 0 && (w < baseWidth*0.999 || w > baseWidth*1.001) {
+			c.SetZoom(ui.Untrack(c.Zoom) * w / baseWidth)
+		}
+	})
+}
+
+// attach gives the app its window and hands it what the core sent so far.
+func (a *App) attach(c *ui.Context) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.window = c
+	for _, f := range a.waiting {
+		c.Post(f)
+	}
+	a.waiting = nil
+}
+
+// post runs f on the main thread, in order, once there is a window.
+func (a *App) post(f func()) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.window == nil {
+		a.waiting = append(a.waiting, f)
+		return
+	}
+	a.window.Post(f)
+}
+
+// listener moves what the core publishes from its goroutine to the main thread.
+type listener struct{ a *App }
+
+func (l listener) Snapshot(v any) {
+	set, ok := l.a.set[reflect.TypeOf(v)]
+	if !ok {
+		log.Printf("view: no signal for snapshot %T", v)
+		return
+	}
+	l.a.post(func() { set(v) })
+}
+
+func (l listener) Notify(n core.Notification) {
+	switch n := n.(type) {
+	case core.Navigate:
+		l.a.post(func() { l.a.navigate(n) })
+	case core.Toast:
+		l.a.post(func() { l.a.toast(n.Code) })
+	}
+	// BoardEvent and DealCheckFailed belong to the game page.
+}
+
+// toast shows the text of a status code: one at a time, for 2 seconds
+// (visual spec 3.12).
+func (a *App) toast(code string) {
+	a.window.AddToast(ui.Toast{ID: "code", Title: codeText(code), Timeout: 2 * time.Second})
+}
