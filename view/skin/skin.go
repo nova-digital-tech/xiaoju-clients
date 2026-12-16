@@ -4,8 +4,9 @@
 //
 // Every colour comes from view/theme; here they are put together, with their
 // opacity.
-// The pictures of the scene, the board and the pieces join this data once the
-// final ones exist; until then all of it is drawn in code.
+// The scene of 山亭夜弈 is a picture; the pictures of the other scene, the boards
+// and the pieces join this data once the final ones exist, and until then those
+// are drawn in code.
 package skin
 
 import (
