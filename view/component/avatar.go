@@ -14,6 +14,9 @@ const (
 	AvatarFemale = "f"
 )
 
+// AvatarComputer is the computer's avatar, which no account has.
+const AvatarComputer = "computer"
+
 // portrait is an avatar's picture and how it is cropped (visual spec 3.10):
 // its side in diameters of the circle, and the point of it, in fractions of
 // the side, that lies in the circle's middle.
@@ -23,9 +26,10 @@ type portrait struct {
 }
 
 var (
-	male   = portrait{bitmap(assets.AvatarM), 1.25, 0.5, 0.44}
-	female = portrait{bitmap(assets.AvatarF), 1.25, 0.56, 0.44}
-	guest  = portrait{bitmap(assets.AvatarGuest), 1.05, 0.5, 0.45}
+	male     = portrait{bitmap(assets.AvatarM), 1.25, 0.5, 0.44}
+	female   = portrait{bitmap(assets.AvatarF), 1.25, 0.56, 0.44}
+	computer = portrait{bitmap(assets.AvatarBot), 1.25, 0.5, 0.46}
+	guest    = portrait{bitmap(assets.AvatarGuest), 1.05, 0.5, 0.45}
 )
 
 func bitmap(data []byte) *ui.Bitmap {
@@ -44,6 +48,8 @@ func portraitOf(avatar *string) portrait {
 		return guest
 	case *avatar == AvatarFemale:
 		return female
+	case *avatar == AvatarComputer:
+		return computer
 	}
 	return male
 }

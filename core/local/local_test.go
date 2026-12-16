@@ -95,7 +95,7 @@ func heldEngine(release <-chan struct{}, started chan<- context.Context) Engine 
 }
 
 func TestGameAgainstEngineReachesResult(t *testing.T) {
-	h := newHarness(t, Config{Engine: [2]bool{false, true}, Depth: 1, Seed: 7}, nil)
+	h := newHarness(t, Config{Engine: [2]bool{false, true}, Level: LevelNovice, Seed: 7}, nil)
 	rng := rand.New(rand.NewPCG(1, 2))
 	for i := 0; i < 2*rules.StepLimit && !h.g.g.Status().Over; i++ {
 		if h.g.g.SideToMove() == rules.Red {
@@ -124,7 +124,7 @@ func TestUndoWhileThinkingDiscardsResult(t *testing.T) {
 	}{{"undo", (*Game).Undo}, {"restart", (*Game).Restart}} {
 		t.Run(stop.name, func(t *testing.T) {
 			release, started := make(chan struct{}), make(chan context.Context, 4)
-			h := newHarness(t, Config{Engine: [2]bool{false, true}, Depth: 3}, heldEngine(release, started))
+			h := newHarness(t, Config{Engine: [2]bool{false, true}, Level: LevelMedium}, heldEngine(release, started))
 			h.move(mv("h2e2"))
 			ctx := <-started
 			if !h.last().Thinking {
@@ -150,7 +150,7 @@ func TestUndoWhileThinkingDiscardsResult(t *testing.T) {
 func TestUndoAgainstEngineTakesBackBothMoves(t *testing.T) {
 	release, started := make(chan struct{}), make(chan context.Context, 4)
 	close(release)
-	h := newHarness(t, Config{Engine: [2]bool{true, false}, Depth: 2}, heldEngine(release, started))
+	h := newHarness(t, Config{Engine: [2]bool{true, false}, Level: LevelBeginner}, heldEngine(release, started))
 	if h.last().CanUndo {
 		t.Error("CanUndo before any move")
 	}
@@ -220,10 +220,11 @@ func TestConfigErrors(t *testing.T) {
 		"handicap king":     {Config{Handicap: []rules.Square{king}}, rules.ErrHandicapKing},
 		"handicap empty":    {Config{Handicap: []rules.Square{rules.NewSquare(0, 1)}}, rules.ErrHandicapSquare},
 		"handicap position": {Config{Start: rules.StartFEN, Handicap: []rules.Square{knight}}, ErrHandicapStart},
-		"random handicap":   {Config{Engine: [2]bool{false, true}, Depth: 1, RandomSide: true, Handicap: []rules.Square{knight}}, ErrRandomSide},
+		"random handicap":   {Config{Engine: [2]bool{false, true}, Level: LevelNovice, RandomSide: true, Handicap: []rules.Square{knight}}, ErrRandomSide},
 		"random no engine":  {Config{RandomSide: true}, ErrRandomSide},
-		"depth":             {Config{Engine: [2]bool{false, true}}, engine.ErrDepth},
-		"two engines":       {Config{Engine: [2]bool{true, true}, Depth: 1}, ErrSeats},
+		"no level":          {Config{Engine: [2]bool{false, true}}, ErrLevel},
+		"unknown level":     {Config{Engine: [2]bool{false, true}, Level: "master"}, ErrLevel},
+		"two engines":       {Config{Engine: [2]bool{true, true}, Level: LevelNovice}, ErrSeats},
 		"time":              {Config{Time: clock.Control{Main: -1}}, clock.ErrControl},
 	} {
 		if _, err := New(c.cfg, Deps{}); !errors.Is(err, c.want) {
@@ -238,7 +239,7 @@ func TestConfigErrors(t *testing.T) {
 func TestRandomSide(t *testing.T) {
 	seen := map[[2]bool]bool{}
 	for seed := uint64(1); seed <= 20; seed++ {
-		cfg := Config{Engine: [2]bool{false, true}, Depth: 1, RandomSide: true, Seed: seed}
+		cfg := Config{Engine: [2]bool{false, true}, Level: LevelNovice, RandomSide: true, Seed: seed}
 		g1, _ := New(cfg, Deps{})
 		g2, _ := New(cfg, Deps{})
 		if g1.cfg.Engine != g2.cfg.Engine {
@@ -279,7 +280,7 @@ func TestFlagFallLoses(t *testing.T) {
 
 func TestFlagFallStopsEngine(t *testing.T) {
 	release, started := make(chan struct{}), make(chan context.Context, 4)
-	h := newHarness(t, Config{Engine: [2]bool{false, true}, Depth: 1, Time: clock.Control{Main: 1000}}, heldEngine(release, started))
+	h := newHarness(t, Config{Engine: [2]bool{false, true}, Level: LevelNovice, Time: clock.Control{Main: 1000}}, heldEngine(release, started))
 	h.move(mv("h2e2"))
 	ctx := <-started
 	h.clk.Advance(time.Second)
@@ -372,8 +373,28 @@ func TestUndoNearDeadlineUsesOneTime(t *testing.T) {
 
 func TestSupportedSeats(t *testing.T) {
 	for _, seats := range [][2]bool{{false, false}, {true, false}, {false, true}} {
-		if _, err := New(Config{Engine: seats, Depth: 1}, Deps{}); err != nil {
+		if _, err := New(Config{Engine: seats, Level: LevelNovice}, Deps{}); err != nil {
 			t.Errorf("seats %v: %v", seats, err)
 		}
+	}
+}
+
+// Each level of the list searches its number of plies, and the snapshot names it.
+func TestLevels(t *testing.T) {
+	for level, depth := range map[Level]int{LevelNovice: 1, LevelBeginner: 2, LevelMedium: 3, LevelAdvanced: 4} {
+		asked := make(chan int, 1)
+		h := newHarness(t, Config{Engine: [2]bool{true, false}, Level: level}, func(_ context.Context, req engine.Request) (rules.Move, error) {
+			asked <- req.Depth
+			return mv("h2e2"), nil
+		})
+		if got := <-asked; got != depth {
+			t.Errorf("%s searches %d plies, want %d", level, got, depth)
+		}
+		if got := h.last().Level; got != level {
+			t.Errorf("snapshot level %q, want %q", got, level)
+		}
+	}
+	if len(Levels) != 4 {
+		t.Errorf("levels %v", Levels)
 	}
 }

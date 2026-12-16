@@ -202,7 +202,7 @@ func TestHome(t *testing.T) {
 	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: guestMe})
 	wantText(t, tt, "游客8372")
 	wantText(t, tt, "登录后可测评")
-	for _, entry := range []string{"象棋", "揭棋", "好友对战", "模拟棋局", "对局记录", "我的棋谱"} {
+	for _, entry := range []string{"揭棋", "好友对战", "模拟棋局", "对局记录", "我的棋谱"} {
 		if tt.HasText("暂未开放") {
 			t.Fatal("the last toast is still shown")
 		}
@@ -213,6 +213,22 @@ func TestHome(t *testing.T) {
 		wantPath(t, a, "/home")
 		tt.Advance(3 * time.Second)
 	}
+
+	// Xiangqi leads to a game against the computer at the level chosen.
+	click(t, tt, "象棋")
+	for _, level := range []string{"入门", "初级", "中级", "高级"} {
+		wantText(t, tt, level)
+		if checked := tt.Checked(level); checked != (level == "入门") {
+			t.Errorf("level %s: chosen %v", level, checked)
+		}
+	}
+	click(t, tt, "中级")
+	click(t, tt, "开始对局")
+	wantCalls(t, f, "start medium")
+	wantPath(t, a, "/game/computer")
+	tt.Key(0, ui.KeyBack) // no game has come from the core
+	tt.Advance(time.Second)
+	wantPath(t, a, "/home")
 
 	// A guest may log in from here, or come back.
 	click(t, tt, "登录")

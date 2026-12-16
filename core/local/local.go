@@ -37,9 +37,8 @@ type Config struct {
 	// seat and no handicap: who gives the handicap when sides are random is
 	// an open item (TODO.md 让子的数量).
 	RandomSide bool
-	// Depth is the engine's strength, 1 to engine.MaxDepth. The levels the
-	// user picks from are an open item (TODO.md 人机引擎).
-	Depth int
+	// Level is the engine's strength, one of Levels when it has a seat.
+	Level Level
 	// Time is the time control; the zero Control means no time limit.
 	Time clock.Control
 	// Seed makes the engine's choices and RandomSide repeatable.
@@ -51,6 +50,7 @@ var (
 	ErrHandicapStart = errors.New("local: a handicap needs the standard start")
 	ErrRandomSide    = errors.New("local: a random side needs one engine seat and no handicap")
 	ErrSeats         = errors.New("local: at least one seat must be the user's")
+	ErrLevel         = errors.New("local: the engine has no such level")
 )
 
 // Engine finds a move; engine.Search is the real one.
@@ -70,6 +70,7 @@ type Snapshot struct {
 	Active bool // a game is open; the zero Snapshot means none
 	Board  board.Snapshot
 	Engine [2]bool // the engine's seats
+	Level  Level   // the engine's, when it has a seat
 	Timed  bool
 	// Clock is what the clock shows at the time of the snapshot; the UI
 	// counts down to Clock.Deadline itself. In milliseconds since the epoch.
@@ -128,8 +129,8 @@ func New(cfg Config, d Deps) (*Game, error) {
 			cfg.Engine[0], cfg.Engine[1] = cfg.Engine[1], cfg.Engine[0]
 		}
 	}
-	if (cfg.Engine[0] || cfg.Engine[1]) && (cfg.Depth < 1 || cfg.Depth > engine.MaxDepth) {
-		return nil, engine.ErrDepth
+	if (cfg.Engine[0] || cfg.Engine[1]) && cfg.Level.depth() == 0 {
+		return nil, ErrLevel
 	}
 	if cfg.Time != (clock.Control{}) {
 		if _, err := clock.New(cfg.Time); err != nil {
@@ -321,7 +322,7 @@ func (x *Game) think() {
 	x.gen++
 	gen := x.gen
 	x.cancel = cancel
-	req := engine.Request{Start: x.start, Moves: x.g.Moves(), Depth: x.cfg.Depth, Seed: x.cfg.Seed + uint64(x.g.Plies())}
+	req := engine.Request{Start: x.start, Moves: x.g.Moves(), Depth: x.cfg.Level.depth(), Seed: x.cfg.Seed + uint64(x.g.Plies())}
 	search := x.d.Engine
 	go func() {
 		m, err := search(ctx, req)
@@ -372,6 +373,7 @@ func (x *Game) publish(now int64) {
 		Active:   true,
 		Board:    x.b.Snapshot(),
 		Engine:   x.cfg.Engine,
+		Level:    x.cfg.Level,
 		Timed:    x.timed(),
 		Thinking: x.cancel != nil,
 		CanUndo:  x.canUndo(),

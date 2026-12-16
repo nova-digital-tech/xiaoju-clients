@@ -38,6 +38,7 @@ ui.Column().Style(s.Grow(1), s.Gap(theme.Space8)).Children(func() {
 | `ui.NewSignalFunc(v, equal)` | 不可比较的类型（核心的快照）。`equal` 为 `nil` 时每次 `Set` 都通知 |
 | `ui.NewMemo(func() T)` | 从信号算出的值；页面从快照里取自己显示的那一部分时用它 |
 | `ui.Effect(func())` | 依赖变了就重新运行；里面用 `ui.OnCleanup(f)` 登记清理 |
+| `ui.WatchFunc(compute, apply, nil)` | 用一个信号去设另一个信号时用它，不用 `ui.Effect`：在 `Effect` 里 `Set` 会在运行时报「writes a signal」。`compute` 读，`apply` 里可以设。可比较的值用 `ui.Watch` |
 | `ui.Untrack(f)` | 读而不登记依赖（如 `ui.Untrack(e.Router.CanGoBack)`） |
 
 - 元素的文字、是否禁用、是否隐藏等参数既可以给值，也可以给 `func() string`、`func() bool`；给函数时它会随信号更新。例：`.Disabled(func() bool { return !ready() })`、`.Hidden(func() bool { … })`。
@@ -80,6 +81,7 @@ ui.Column().Style(s.Grow(1), s.Gap(theme.Space8)).Children(func() {
 | 底部弹层 | `component.Sheet(open 信号, 标题, body)` |
 | 提示 | `component.ShowToast(c, 文字)`；核心发来的状态码由 `view` 包统一提示，页面不用管 |
 | 棋盘 | `component.Board(棋盘数据, 皮肤, 是否显示路标, onTap)`，前三个是读信号的函数（如 `app.Skin.Get`）。占满父元素给它的地方，棋盘按宽高中较小的一个放到最大并居中。点和拖都只通过 `onTap` 报告格子，把它接到核心的 `LocalTap`、`OnlineTap` 等；落子动画由前后两份数据的差别得出，页面不用管。拖动松手后棋子停在松手处，等核心给出结果再落下或回原位。尺寸在 `view/theme/board.go` |
+| 几选一的短选项 | `component.Segmented(名称, 值信号, 选项, 选项的文字)`，宽度随父元素 |
 | 头像 | `component.Avatar(直径, func() *string)` |
 | 字阶 | `component.TextStyle(theme.Text14)`；页面里用 `text(文字, 字阶, 颜色)` |
 | 整页可滚动的内容 | `page` 包的 `scroll(func() { … })` |
@@ -96,7 +98,7 @@ ui.Column().Style(s.Grow(1), s.Gap(theme.Space8)).Children(func() {
 4. 换页：用户点进下一页用 `e.Open(core.PageXxx, 参数)`；返回用 `e.Router.Back`；核心决定的换页由 `App.navigate` 处理，页面不自己做。
 5. 路由是 `ui.Router`：`Push` `Replace` `Back` `CanGoBack` `Path`。`Path` 和 `CanGoBack` 会登记依赖。另有 `ReplaceForward(target)`：替换当前页，但过场按前进的方向走，用于返回不该回去的页面（启动页、登录页之后的第一页）。
 6. 过场由 `Router.Transition` 决定，本应用没有设，用的是默认的 `ui.PageAuto`：路径加深时滑入，其余淡入。我们的路径不是层层嵌套的（`/home`、`/mode`、`/game`），所以现在各页之间都是淡入。`ui.PageSlide` 按前进后退的方向滑动，不看路径。换不换是设计上的决定，没有定之前不要改。
-7. 要拦截系统的返回（对局页）：在页面里 `ui.Shortcut(0, ui.KeyBack, f)`。弹层里用 `panel.OverlayShortcut(0, ui.KeyEscape, f)`；Escape 同时就是 Android 的返回键。
+7. 要拦截系统的返回（对局页）：在页面里 `ui.Shortcut(0, ui.KeyBack, f)`，手机的侧滑也走它。桌面上路由还有自己的返回键，要一起拦：`ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, f)`、`ui.Shortcut(ui.Alt, ui.KeyLeft, f)`。例子见 `page.ComputerGame`。弹层里用 `panel.OverlayShortcut(0, ui.KeyEscape, f)`；Escape 同时就是 Android 的返回键。
 
 核心在自己的 goroutine 里发快照和通知，`view.listener` 用 `App.post` 把它们转到主线程。页面里不要自己开 goroutine 改信号。
 
@@ -147,6 +149,7 @@ p.Text(l, cx-l.Width/2, cy-l.Height/2, 颜色)                        // 居中
 - 当前皮肤是信号 `App.Skin`（`*skin.Skin`），对局页的颜色都从它取，不从 `view/theme` 取。皮肤里没有的部分是零值，透明，照画即可，不用判断是哪一套皮肤。`view/skin` 只负责组合，颜色值都在 `view/theme`，名字和 Design System 的 `tokens.json` 一致（`game-`、`board-`、`piece-`、`qingxi-` 开头的条目；名字里带 `shanting`、`qingxi` 的只属于那一套皮肤，不带的两套各有一个值，从 `theme.Skins[编号]` 取），`view/rules_test.go` 会检查。山亭夜弈的场景是背景图 `assets/bg-game-pavilion.jpg`，在皮肤里是 `Scene.Picture`；没有背景图的皮肤它是 `nil`，只画 `Scene.Back`。
 - 在样式里用：`s.Dynamic(func() s.Attr { return s.Background(sk.Get().Overlay.Face) })`。
 - `Draw` 里读信号不登记依赖，换肤不会自己重画。里面用 `Peek()`，另写一个 `ui.Effect(func() { sk.Get(); board.Repaint() })`。例子见 `view/skin_test.go`。
+- 背景要画到手机的状态栏和底部横条下面：绝对定位的盒子，四边取 `SafeArea` 的负值（见 `page.scene`）。
 
 **画图片和投影**
 
@@ -202,6 +205,7 @@ tt.SetLocale("zh-Hans")
 
 - 页面的测试在 `view/` 包里，用 `start(t)` 得到假的核心、`App` 和测试窗口；核心发通知用 `notify`。组件的测试在 `view/component/component_test.go`，用那里的 `start`、`find`、`pressEach`。
 - 核心发完通知或换页后，先 `tt.Frame()` 再 `tt.Advance(time.Second)`，等过场结束再断言。
+- 桌面窗口的真机检查可以用 MyGo 的 `plugins/automation`（只在临时构建里引入，不提交）：屏幕锁着也能点和截图，但没有画面时进场动画不走，弹层里的按钮要按名字点，不按坐标。
 - 元素要能被找到，得有文字或 `.Label(…)`。装饰性的元素加 `.AccessHidden(true)`。
 
 ## 10. 已经踩过的坑

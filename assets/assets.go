@@ -15,6 +15,8 @@ var (
 	AvatarF []byte
 	//go:embed avatar-guest.jpg
 	AvatarGuest []byte
+	//go:embed avatar-bot.jpg
+	AvatarBot []byte
 	//go:embed bg-game-pavilion.jpg
 	ScenePavilion []byte
 	//go:embed logo/png/logo-square-512.png

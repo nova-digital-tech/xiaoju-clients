@@ -84,7 +84,7 @@ func New(c Core) *App {
 	a.Replay = signal[local.ReplaySnapshot](a)
 	a.Skin = ui.NewSignal(skin.Of(""))
 	a.env = page.Env{
-		Core: c, Router: a.Router, Account: a.Account,
+		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Local: a.Local, Skin: a.Skin,
 		Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false),
 		Open: func(to core.Page, arg string) { a.Router.Push(target(pages[to].path, arg)) },
 		Go:   func(to core.Page) { a.navigate(core.Navigate{To: to}) },

@@ -291,7 +291,7 @@ func TestScenarioComputerGameReplayIntoSandbox(t *testing.T) {
 	c.LoginSms("13800000000", "123456")
 	c.Sync()
 
-	if err := c.StartLocalGame(local.Config{Engine: [2]bool{rules.Black: true}, Depth: 1}); err != nil {
+	if err := c.StartLocalGame(local.Config{Engine: [2]bool{rules.Black: true}, Level: local.LevelNovice}); err != nil {
 		t.Fatal(err)
 	}
 	for i := 0; i < len(mateLine); i += 2 {
