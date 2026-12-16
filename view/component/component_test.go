@@ -400,14 +400,21 @@ func TestConfirmDialogLabels(t *testing.T) {
 	}
 }
 
-// Components take values and callbacks: nothing of the core.
+// Components take values and callbacks: nothing of the core but the board data
+// Board draws, and what view/skin needs for the skins' ids.
 func TestNoCore(t *testing.T) {
+	const module = "github.com/nova-digital-tech/xiaoju-clients/"
+	allowed := map[string]bool{
+		module + "core/board":    true,
+		module + "core/settings": true,
+		module + "platform":      true, // the interfaces core/settings takes
+	}
 	out, err := exec.Command("go", "list", "-deps", ".").Output()
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, dep := range strings.Fields(string(out)) {
-		if strings.Contains(dep, "/xiaoju-clients/core") || strings.Contains(dep, "/xiaoju-clients/platform") {
+		if !allowed[dep] && (strings.HasPrefix(dep, module+"core") || strings.HasPrefix(dep, module+"platform")) {
 			t.Errorf("imports %s", dep)
 		}
 	}
