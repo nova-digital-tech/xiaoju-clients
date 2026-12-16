@@ -132,6 +132,37 @@ func TestOnlineJieqiCheckWaitsForTheWholeGame(t *testing.T) {
 	}
 }
 
+// A jieqi move is not on the board until the server takes it. The board data
+// tells that it is being sent, and no longer once the server ends the game or
+// the connection is lost, though the pieces stay as they were.
+func TestOnlineJieqiSendingEnds(t *testing.T) {
+	for _, how := range []string{"the game ends", "the connection is lost"} {
+		js := newJieqiServer(t)
+		c, gs, server, _ := onlineCore(t, js.pg)
+		gs.on = func(*mock.ServerConn, string, string) {} // no answer
+		before := onlineSnap(c).Board
+		if before.Sending {
+			t.Fatal("sending before any move")
+		}
+		m := js.full.LegalMoves()[0]
+		tap(c, m.From.String(), m.To.String())
+		if s := onlineSnap(c); !s.Board.Sending || s.Board.CanMove || s.Board.Squares != before.Squares {
+			t.Fatalf("%s: while sending: %+v", how, s.Board)
+		}
+		sc := server.Last()
+		if how == "the game ends" {
+			winner, reason := "black", "timeout"
+			push(sc, js.end("", protocol.Status{Over: true, Winner: &winner, Reason: &reason}, js.start))
+		} else {
+			sc.Drop()
+		}
+		c.Sync()
+		if s := onlineSnap(c); s.Board.Sending || s.Board.CanMove || s.Board.Squares != before.Squares {
+			t.Errorf("after %s: %+v", how, s.Board)
+		}
+	}
+}
+
 // While the connection is lost the game stays shown and takes no move: a
 // move being sent is taken back, and the handshake of the reconnect alone
 // does not unlock the board, only the server's game that follows it.

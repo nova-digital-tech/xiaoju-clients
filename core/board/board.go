@@ -37,8 +37,12 @@ type Snapshot struct {
 	Captured []Cell         // pieces taken so far, in order; a piece was taken by the opponent of its colour
 	Turn     rules.Color
 	CanMove  bool // the user may move now: it is a side the user plays, and the game is not over
-	Status   rules.Status
-	Flipped  bool // Black is at the bottom
+	// Sending: the user's move is with the server, and may not be on the
+	// board yet. Only an online game sets it, and not once it has ended or
+	// the connection is lost.
+	Sending bool
+	Status  rules.Status
+	Flipped bool // Black is at the bottom
 }
 
 // Clone returns a copy that shares nothing with s.

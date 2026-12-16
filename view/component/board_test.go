@@ -367,24 +367,27 @@ func TestBoardDropWaits(t *testing.T) {
 		t.Error("a piece without an answer did not go home")
 	}
 
-	// An online jieqi move is with the server: the board is as before, but the
-	// user cannot move. However long it takes, the piece waits; then refused.
-	b = startXiangqi(t, boardWidth, boardHeight, rules.StartFEN)
-	b.hold = true
-	b.Drag(b.at("h2"), b.at("e2"))
-	n := startXiangqi(t, boardWidth, boardHeight, rules.StartFEN).core.Snapshot()
-	n.CanMove = false
-	b.snap.Set(n)
-	b.Advance(3 * dropWait)
-	if !b.piece(b.at("e2")) || b.piece(b.at("h2")) {
-		t.Error("the piece did not wait for the server")
-	}
-	n.CanMove = true
-	b.snap.Set(n)
-	b.Frame()
-	b.Advance(moveTime + 20*time.Millisecond)
-	if !b.piece(b.at("h2")) || b.piece(b.at("e2")) {
-		t.Error("the piece the server refused did not go home")
+	// An online jieqi move is with the server, the board as before. However long
+	// it takes, the piece waits. Then the move is off: refused, or the game
+	// ended or the connection was lost, after which the user cannot move either.
+	for _, canMove := range []bool{true, false} {
+		b = startXiangqi(t, boardWidth, boardHeight, rules.StartFEN)
+		b.hold = true
+		b.Drag(b.at("h2"), b.at("e2"))
+		n := startXiangqi(t, boardWidth, boardHeight, rules.StartFEN).core.Snapshot()
+		n.CanMove, n.Sending = false, true
+		b.snap.Set(n)
+		b.Advance(3 * dropWait)
+		if !b.piece(b.at("e2")) || b.piece(b.at("h2")) {
+			t.Error("the piece did not wait for the server")
+		}
+		n.CanMove, n.Sending = canMove, false
+		b.snap.Set(n)
+		b.Frame()
+		b.Advance(moveTime + 20*time.Millisecond)
+		if !b.piece(b.at("h2")) || b.piece(b.at("e2")) {
+			t.Errorf("can move %v: the piece did not go home", canMove)
+		}
 	}
 }
 

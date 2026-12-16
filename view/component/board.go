@@ -121,9 +121,9 @@ func (b *boardView) show(n board.Snapshot) {
 	case n.Squares != old.Squares || n.Flipped != old.Flipped:
 		b.flight = nil
 	case b.flight != nil && b.flight.held:
-		// The core selects the piece first. While an online move is with the
-		// server, the user cannot move.
-		if n.Selected != b.flight.to && (n.CanMove || n.Status.Over) {
+		// The core selects the piece first; an online move may then be with
+		// the server. Anything else is the end of it.
+		if n.Selected != b.flight.to && !n.Sending {
 			b.flight.goHome()
 		}
 	}
@@ -480,7 +480,7 @@ func (b *boardView) advance(p *ui.Painter) bool {
 		f.start = p.Now()
 	}
 	if f.held {
-		if !b.snap.CanMove {
+		if b.snap.Sending {
 			return true // new board data will tell
 		}
 		if wait := dropWait - p.Now().Sub(f.start); wait > 0 {
