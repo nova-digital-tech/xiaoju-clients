@@ -249,3 +249,90 @@ func TestHome(t *testing.T) {
 		t.Error("an account is told to log in")
 	}
 }
+
+// openMenu opens the account menu with a tap on the avatar.
+func openMenu(t *testing.T, tt *ui.Tester) {
+	t.Helper()
+	click(t, tt, "账户")
+}
+
+func wantNoText(t *testing.T, tt *ui.Tester, texts ...string) {
+	t.Helper()
+	for _, text := range texts {
+		if tt.HasText(text) {
+			t.Errorf("the window shows %q", text)
+		}
+	}
+}
+
+// Every entry of the menu leads to its page and Back to the home page.
+func TestAccountMenu(t *testing.T) {
+	f, a, tt := start(t)
+	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: newMe})
+	for entry, path := range map[string]string{"个人资料": "/profile", "账号绑定与安全": "/bindings", "系统设置": "/settings"} {
+		openMenu(t, tt)
+		wantText(t, tt, "编号 u1")
+		wantNoText(t, tt, "登录 / 注册", "游客数据只保存在本机")
+		click(t, tt, entry)
+		wantPath(t, a, path)
+		a.Router.Back()
+		tt.Frame()
+		tt.Advance(time.Second)
+		wantPath(t, a, "/home")
+		wantNoText(t, tt, "编号 u1") // the menu is closed
+	}
+	if u, d := tt.Untracked(), tt.DisposedMemos(); len(u)+len(d) > 0 {
+		t.Errorf("untracked reads %v, disposed memos %v", u, d)
+	}
+}
+
+func TestLogOut(t *testing.T) {
+	f, a, tt := start(t)
+	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: newMe})
+	openMenu(t, tt)
+	click(t, tt, "退出登录")
+	wantText(t, tt, "退出当前账号？")
+	click(t, tt, "取消")
+	wantNoText(t, tt, "退出当前账号？")
+	wantCalls(t, f)
+	wantPath(t, a, "/home")
+	wantText(t, tt, newMe.Name)
+
+	openMenu(t, tt)
+	click(t, tt, "退出登录") // the entry; the dialog's button comes with the question
+	click(t, tt, "退出登录")
+	wantCalls(t, f, "logout")
+	publish(f, tt, account.Snapshot{})
+	notify(f, tt, core.Navigate{To: core.PageLogin})
+	wantPath(t, a, "/login")
+	if ui.Untrack(a.Router.CanGoBack) {
+		t.Error("Back leads to the account that logged out")
+	}
+	wantText(t, tt, "游客登录")
+}
+
+func TestGuestMenu(t *testing.T) {
+	f, a, tt := start(t)
+	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: guestMe})
+	openMenu(t, tt)
+	wantText(t, tt, "游客数据只保存在本机；测评和棋谱需登录")
+	wantText(t, tt, "系统设置")
+	wantNoText(t, tt, "编号", "个人资料", "账号绑定与安全", "退出登录")
+
+	// Back from the log-in page leaves the guest a guest.
+	click(t, tt, "登录 / 注册")
+	wantPath(t, a, "/login")
+	click(t, tt, "返回")
+	wantPath(t, a, "/home")
+	wantText(t, tt, guestMe.Name)
+	wantCalls(t, f)
+
+	openMenu(t, tt)
+	click(t, tt, "登录 / 注册")
+	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: newMe})
+	notify(f, tt, core.Navigate{To: core.PageHome})
+	wantPath(t, a, "/home")
+	wantText(t, tt, newMe.Name)
+	openMenu(t, tt)
+	wantText(t, tt, "退出登录")
+}
