@@ -48,18 +48,69 @@ make run    # 启动服务端，占用这个终端；Ctrl-C 停止
 
 ### 3. 启动客户端
 
-另开一个终端，在本仓库里选一个：
+另开一个终端，在本仓库里按要运行的平台选一个。几个平台可以同时开，各占一个终端。每个命令都是：出现 `Watching for changes` 时应用已打开，Ctrl-C 停止。
 
-| 命令 | 在哪里运行 | 默认的服务端地址 |
-|---|---|---|
-| `make dev` | 本机（macOS） | `ws://localhost:8080/ws` |
-| `make dev-ios` | iOS 模拟器 | `ws://localhost:8080/ws` |
-| `make dev-android DEVICE=<模拟器>` | Android 模拟器 | `ws://10.0.2.2:8080/ws`（模拟器里访问本机的地址） |
+`make devices` 列出本机能用的模拟器和设备，以及各自是否已启动（`booted` / `shutdown`）。
 
-- 出现 `Watching for changes` 时应用窗口已打开。Ctrl-C 停止。
-- `make devices` 列出可用的模拟器和设备，`DEVICE=<名称>` 指定一个。Android 没有已启动的模拟器时必须给 `DEVICE`，命令会启动它。
-- `SERVER=<地址>` 换一个服务端，例如 `make dev SERVER=ws://192.168.1.20:8080/ws`。
+#### macOS（本机）
+
+```bash
+make dev                    # 界面语言跟随系统
+make dev LOCALE=zh-Hans     # 这一次用简体中文
+```
+
+- 应用直接在桌面上打开一个窗口。关掉这个窗口也会结束 `make dev`。
 - 没有 Apple 开发证书时应用是临时签名，每次重新构建后 macOS 会再问一次权限和钥匙串。
+
+#### iOS 模拟器
+
+需要 Xcode 和它的 iOS 模拟器（`make doctor` 的 `xcode`、`ios sdk`、`simulators` 三行）。
+
+```bash
+open -a DeviceHub                       # 打开模拟器的窗口
+make dev-ios                            # 用已启动的那一台，界面语言跟随模拟器的系统
+make dev-ios LOCALE=zh-Hans             # 这一次用简体中文
+make dev-ios DEVICE='iPhone 18 Pro'     # 指定一台，没启动的会被启动；名称取自 make devices
+```
+
+- `make dev-ios` 只把应用装进模拟器并运行，不打开模拟器的窗口，所以要先开 DeviceHub，在设备列表里选那一台。Xcode 27 起模拟器由 Xcode 自带的 DeviceHub 显示，不再有 Simulator 这个程序；更早的 Xcode 用 `open -a Simulator`。
+- 模拟器和本机共用网络，服务端地址就是 `ws://localhost:8080/ws`。
+- 试中文输入要先在模拟器里加键盘：设置 → 通用 → 键盘 → 键盘 → 添加新键盘 → 简体中文。连着 Mac 键盘时不弹出屏幕键盘，用的是 Mac 的输入法。
+
+#### Android 模拟器
+
+需要 Android SDK、NDK、JDK 和至少一个模拟器（`make doctor` 的 `android`、`ndk`、`jdk`、`emulators` 四行）。
+
+```bash
+make dev-android DEVICE=Medium_Phone_API_37.0                  # 名称取自 make devices
+make dev-android                                               # 已经有一台启动着时可以不给 DEVICE
+make dev-android DEVICE=Medium_Phone_API_37.0 LOCALE=zh-Hans   # 这一次用简体中文
+```
+
+- 没有已启动的模拟器时必须给 `DEVICE`，命令会启动它并等它开机。`make dev-android` 结束后模拟器继续运行。
+- 模拟器里的 `localhost` 是模拟器自己，访问本机要用 `10.0.2.2`，所以默认的服务端地址是 `ws://10.0.2.2:8080/ws`，不用自己改。
+- 第一次构建要几分钟，之后快得多。
+
+#### 真机和 Windows
+
+- **iPhone、Android 手机**：`make devices` 里 `KIND` 为 `device` 的就是连着的真机，用 `DEVICE=<名称>` 指定。手机访问不到本机的 `localhost`，要用 `SERVER` 给出本机在局域网里的地址，例如 `make dev-ios DEVICE='<手机名称>' SERVER=ws://192.168.1.20:8080/ws`。iPhone 还需要 Apple 开发证书和描述文件（`make doctor` 的 `signing`、`profiles` 两行）。
+- **Windows**：没有 `dev` 命令。在 Mac 上用 `make build-windows SERVER=…` 出包（见下面的「打包」），拿到 Windows 机器上运行。
+
+#### 换一种语言
+
+界面语言跟随系统，模拟器跟随模拟器自己的系统语言。三个 `dev` 命令都可以加 `LOCALE=<语言>`，只在这一次运行里换语言，可取 `zh-Hans`、`en`、`zh-Hant`。
+
+`LOCALE` 做的事是把环境变量 `MYGO_LOCALE` 交给应用。直接写环境变量也可以，但各平台写法不同，所以推荐用 `LOCALE`：
+
+| 平台 | 等价的环境变量写法 |
+|---|---|
+| macOS | `MYGO_LOCALE=zh-Hans make dev` |
+| iOS 模拟器 | `SIMCTL_CHILD_MYGO_LOCALE=zh-Hans make dev-ios`。终端里的变量传不进模拟器，要加 `SIMCTL_CHILD_` 前缀；只写 `MYGO_LOCALE=…` 不起作用 |
+| Android 模拟器 | 没有环境变量的写法，用 `LOCALE` |
+
+#### 换一个服务端
+
+三个 `dev` 命令都可以用 `SERVER=<地址>` 换服务端，例如 `make dev SERVER=ws://192.168.1.20:8080/ws`。
 
 ### 4. 改代码
 

@@ -16,6 +16,11 @@ ANDROID := ws://10.0.2.2:8080/ws
 DEVICE  ?=
 VERSION ?=
 
+# An optional language for one run of a dev target, such as zh-Hans, en or
+# zh-Hant; without it the app follows the system's.
+LOCALE  ?=
+lang     = $(if $(LOCALE),-lang $(LOCALE))
+
 # mygo dev on a desktop reads the address from the environment; the phone and
 # production builds have it written in.
 dev_env   = XIAOJU_SERVER_URL='$(1)' MYGO_LDFLAGS='-X main.serverURL=$(1)'
@@ -26,13 +31,13 @@ build     = $(build_env) $(MYGO) build -platform $(1) $(if $(VERSION),-version $
 	check test clean doctor devices
 
 dev: ## run on this Mac, rebuilding as the code changes
-	$(call dev_env,$(or $(SERVER),$(LOCAL))) $(MYGO) dev
+	$(call dev_env,$(or $(SERVER),$(LOCAL))) $(MYGO) dev $(lang)
 
 dev-ios: ## run on the iOS simulator
-	$(call dev_env,$(or $(SERVER),$(LOCAL))) $(MYGO) dev -platform ios $(if $(DEVICE),-device '$(DEVICE)')
+	$(call dev_env,$(or $(SERVER),$(LOCAL))) $(MYGO) dev -platform ios $(lang) $(if $(DEVICE),-device '$(DEVICE)')
 
 dev-android: ## run on the Android emulator
-	$(call dev_env,$(or $(SERVER),$(ANDROID))) $(MYGO) dev -platform android $(if $(DEVICE),-device '$(DEVICE)')
+	$(call dev_env,$(or $(SERVER),$(ANDROID))) $(MYGO) dev -platform android $(lang) $(if $(DEVICE),-device '$(DEVICE)')
 
 build: build-macos ## the package of this Mac
 
