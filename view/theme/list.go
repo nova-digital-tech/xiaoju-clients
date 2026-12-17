@@ -1,8 +1,9 @@
 package theme
 
-// The sizes of the list row, the switch, the choice card and the menu (visual
-// spec 3.2, 3.3 and 3.12), in DIPs of a window 360 wide. Where the spec gives
-// none they are those of the visual draft, which has no menu: its are our own.
+// The sizes of the list row, the switch, the choice card, the menu and the
+// account's framed avatar (visual spec 3.2, 3.3 and 3.12), in DIPs of a window
+// 360 wide. Where the spec gives none they are those of the visual draft, which
+// has no menu: its are our own.
 const (
 	RowHeight = 52
 	RowIcon   = 22
@@ -20,4 +21,8 @@ const (
 	MenuMinWidth = 240
 	MenuBorder   = 1
 	MenuRise     = 8 // how far above its place the menu starts as it opens
+
+	AccountAvatar      = 38 // the picture's diameter, on the home page and in its menu
+	AccountFrame       = 3  // the wooden ring around it
+	AccountFrameBorder = 1
 )

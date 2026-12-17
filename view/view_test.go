@@ -37,6 +37,7 @@ func (f *fakeCore) SendSmsCode(phone, purpose string) {
 func (f *fakeCore) SetProfile(name, avatar string) {
 	f.calls = append(f.calls, "profile "+name+" "+avatar)
 }
+func (f *fakeCore) Logout() { f.calls = append(f.calls, "logout") }
 
 func (f *fakeCore) StartLocalGame(cfg local.Config) error {
 	f.calls = append(f.calls, "start "+string(cfg.Level))

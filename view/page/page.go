@@ -25,6 +25,7 @@ type Core interface {
 	LoginSms(phone, code string)
 	SendSmsCode(phone, purpose string)
 	SetProfile(name, avatar string)
+	Logout()
 
 	StartLocalGame(local.Config) error
 	LocalTap(rules.Square)
