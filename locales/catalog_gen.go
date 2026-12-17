@@ -612,6 +612,90 @@ func (msgs Messages) EnterApp() string {
 	return Catalog.Format(msgs.locale, "enterApp", nil)
 }
 
+// Account says "账户"
+// in the language the app shows.
+func Account() string {
+	return i18n.Say(func(l string) string { return In(l).Account() })
+}
+
+// Account says "账户"
+// in the language of msgs.
+func (msgs Messages) Account() string {
+	return Catalog.Format(msgs.locale, "account", nil)
+}
+
+// UserNumber says "编号 {id}"
+// in the language the app shows.
+func UserNumber(id string) string {
+	return i18n.Say(func(l string) string { return In(l).UserNumber(id) })
+}
+
+// UserNumber says "编号 {id}"
+// in the language of msgs.
+func (msgs Messages) UserNumber(id string) string {
+	return Catalog.Format(msgs.locale, "userNumber", map[string]any{"id": id})
+}
+
+// GuestNote says "游客数据只保存在本机；测评和棋谱需登录"
+// in the language the app shows.
+func GuestNote() string {
+	return i18n.Say(func(l string) string { return In(l).GuestNote() })
+}
+
+// GuestNote says "游客数据只保存在本机；测评和棋谱需登录"
+// in the language of msgs.
+func (msgs Messages) GuestNote() string {
+	return Catalog.Format(msgs.locale, "guestNote", nil)
+}
+
+// LogInOrSignUp says "登录 / 注册"
+// in the language the app shows.
+func LogInOrSignUp() string {
+	return i18n.Say(func(l string) string { return In(l).LogInOrSignUp() })
+}
+
+// LogInOrSignUp says "登录 / 注册"
+// in the language of msgs.
+func (msgs Messages) LogInOrSignUp() string {
+	return Catalog.Format(msgs.locale, "logInOrSignUp", nil)
+}
+
+// LogOut says "退出登录"
+// in the language the app shows.
+func LogOut() string {
+	return i18n.Say(func(l string) string { return In(l).LogOut() })
+}
+
+// LogOut says "退出登录"
+// in the language of msgs.
+func (msgs Messages) LogOut() string {
+	return Catalog.Format(msgs.locale, "logOut", nil)
+}
+
+// LogOutTitle says "退出当前账号？"
+// in the language the app shows.
+func LogOutTitle() string {
+	return i18n.Say(func(l string) string { return In(l).LogOutTitle() })
+}
+
+// LogOutTitle says "退出当前账号？"
+// in the language of msgs.
+func (msgs Messages) LogOutTitle() string {
+	return Catalog.Format(msgs.locale, "logOutTitle", nil)
+}
+
+// LogOutText says "棋谱和测评分保存在账号里，\n重新登录即可找回。"
+// in the language the app shows.
+func LogOutText() string {
+	return i18n.Say(func(l string) string { return In(l).LogOutText() })
+}
+
+// LogOutText says "棋谱和测评分保存在账号里，\n重新登录即可找回。"
+// in the language of msgs.
+func (msgs Messages) LogOutText() string {
+	return Catalog.Format(msgs.locale, "logOutText", nil)
+}
+
 // HomePlay says "对 弈"
 // in the language the app shows.
 func HomePlay() string {

@@ -24,13 +24,15 @@ func Home(e Env) {
 	guest := func() bool { return e.me().Guest }
 	setup := ui.NewSignal(false)
 	computerSheet(e, setup)
+	menu := ui.NewSignal(false)
 
 	scroll(func() {
 		ui.Column().Style(s.Grow(1), s.Padding(theme.Space12, theme.Space20, theme.Space16)).Children(func() {
 			ui.Row().Style(s.MinHeight(48), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
-				ui.Box().Style(s.Padding(3), s.NoShrink(true), s.Radius(theme.RadiusFull), s.BorderWidth(1), s.BorderColor(theme.WoodLine), s.Background(theme.BoardWoodDark)).Children(func() {
-					component.Avatar(38, func() *string { return e.me().Avatar })
+				avatar := component.Pressable(func() { menu.Set(true) }).Label(locales.Account).Style(s.NoShrink(true)).Children(func() {
+					framedAvatar(e).Style(component.Sink)
 				})
+				accountMenu(e, avatar, menu)
 				text(func() string { return e.me().Name }, theme.Text16, theme.Ink).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.SingleLine(true))
 				ui.Show(guest, func() {
 					component.SecondaryButton(component.Small, locales.LogIn, func() { e.Open(core.PageLogin, "") }).Style(s.NoShrink(true))
@@ -59,6 +61,13 @@ func Home(e Env) {
 			text(locales.Proverb, theme.Kai16, theme.InkMuted).Style(s.AlignSelf(s.Center), s.LetterSpacing(1), s.TextAlign(s.Center))
 			text(locales.ProverbLabel, theme.Text10, theme.InkMuted).Style(s.AlignSelf(s.Center), s.FontWeight(s.Regular))
 		})
+	})
+}
+
+// framedAvatar is the account's avatar in its wooden ring.
+func framedAvatar(e Env) ui.Element {
+	return ui.Box().Style(s.Padding(3), s.NoShrink(true), s.Radius(theme.RadiusFull), s.BorderWidth(1), s.BorderColor(theme.WoodLine), s.Background(theme.BoardWoodDark)).Children(func() {
+		component.Avatar(38, func() *string { return e.me().Avatar })
 	})
 }
 
