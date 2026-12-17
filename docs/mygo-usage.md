@@ -83,6 +83,10 @@ ui.Column().Style(s.Grow(1), s.Gap(theme.Space8)).Children(func() {
 | 棋盘 | `component.Board(棋盘数据, 皮肤, 是否显示路标, onTap)`，前三个是读信号的函数（如 `app.Skin.Get`）。占满父元素给它的地方，棋盘按宽高中较小的一个放到最大并居中。点和拖都只通过 `onTap` 报告格子，把它接到核心的 `LocalTap`、`OnlineTap` 等；落子动画由前后两份数据的差别得出，页面不用管。拖动松手后棋子停在松手处，等核心给出结果再落下或回原位。尺寸在 `view/theme/board.go`；棋盘以外的（名牌、头像、按钮、分段选择）在 `view/theme/game.go`，两套皮肤不同的由 `skin` 给出 |
 | 棋盘外的单个棋子 | `component.Piece(直径, 皮肤, 棋子)`，画法与棋盘上的相同；`Dark: true` 是背面朝上的暗子。首页的象棋、揭棋卡片用它，皮肤取默认的 `skin.Of("")` |
 | 几选一的短选项 | `component.Segmented(名称, 值信号, 选项, 选项的文字)`，宽度随父元素 |
+| 两选一的设置（开启 / 关闭、显示 / 隐藏） | `component.Switch(名称, 当前值函数, 开的文字, 关的文字, onChange)`，宽 180。视觉规范 3.12 不做开关，它就是两段的分段选择；点已选中的一段不会调用 `onChange`。当前值来自核心的快照时用它，不用另建信号 |
+| 列表行 | `component.ListRow(component.Row{Icon, Label, Value, Arrow, Danger}, onClick)`，除 `Label` 外都可省，自带下边的细线。禁用在返回的元素上设 |
+| 带图的选择卡 | `component.ChoiceCard(component.Choice{Picture, Title, Text, Note, Selected}, onClick)`，高 85，图最高 65。点击只调用 `onClick`，选没选中由 `Selected` 说了算 |
+| 在被点的元素下面展开的菜单 | `component.Menu(触发的元素, open 信号, 名称, body)`，`body` 里放 `ListRow`；行的 `onClick` 自己把 `open` 设为 `false`。下面放不下时展开在上面；点外面或按返回键关闭，那一下不会点到页面上 |
 | 头像 | `component.Avatar(直径, func() *string)`；直径随皮肤变时用 `component.AvatarSized` |
 | 字阶 | `component.TextStyle(theme.Text14)`；页面里用 `text(文字, 字阶, 颜色)` |
 | 整页可滚动的内容 | `page` 包的 `scroll(func() { … })` |
@@ -217,5 +221,6 @@ tt.SetLocale("zh-Hans")
 - 可点区域本身不要随按下移动，只让里面的内容下沉；否则按在边缘时松手会落到区域外，点击不成立。
 - 按住回车会连续触发，按钮和输入框用 `.OnKey(onePress)` 只算一次。
 - 没有人处理的 Escape 不再让输入框失去焦点（beta.13 起）。要在 Escape 时收起键盘或失焦，在输入框的 `OnKey` 里自己处理。
+- `ui.Popover`、`ui.PopoverBase` 和 `ui.MenuBase` 点外面关闭时，那一下会继续落到下面的页面上。要拦住它，在 `ui.DialogBase` 里用 `ui.AttachTo` 把面板挂到触发的元素旁（见 `component.Menu`）；点触发元素本身不算「外面」，要在背景上另外处理。
 - 弹窗在关闭动画期间还能收到点击，回调里先看 `open.Peek()`。
 - 窗口统一按 360 宽排版，整体缩放只在 `view.scale` 一处做，页面里不要再算缩放。
