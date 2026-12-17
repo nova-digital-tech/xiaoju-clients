@@ -20,7 +20,7 @@ func ProfileSetup(e Env) {
 			text(locales.Welcome, theme.Title22, theme.Ink)
 			text(locales.WelcomeHint, theme.Text12, theme.InkMuted).Style(s.MarginTop(theme.Space4))
 
-			component.Pressable(func() { choose.Set(true) }).Label(locales.ChangeAvatar).Style(s.MarginTop(theme.Space32)).Children(func() {
+			component.Pressable(func() { choose.Set(true) }).Label(locales.ChangeAvatar).Disabled(f.saving.Get).Style(s.MarginTop(theme.Space32)).Children(func() {
 				ui.Column().Style(component.Sink, s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
 					ui.Box().Children(func() {
 						component.Avatar(88, func() *string { a := f.avatar.Get(); return &a }).Style(s.BorderWidth(1), s.BorderColor(theme.Line))

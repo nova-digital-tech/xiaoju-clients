@@ -85,13 +85,16 @@ func (f *profileForm) save() {
 	}
 }
 
-// nameInput is the input of the nickname, with the button that clears it.
+// nameInput is the input of the nickname, with the button that clears it. Like
+// the avatar, it takes no change while a save is on its way: the answer is
+// compared with what the form shows.
 func (f *profileForm) nameInput() *ui.TextInputElement {
 	in := component.TextInput(f.name, locales.Nickname, nil, f.save)
+	in.Disabled(f.saving.Get)
 	in.ReturnKey(ui.ReturnDone)
 	in.MaxLength(maxName) // typing stops at the limit; a name the account came with may be longer
 	in.Style(s.PaddingRight(44), s.Focused(s.PaddingRight(43)))
-	component.Pressable(func() { f.name.Set(""); in.Focus() }).Label(locales.Clear).Hidden(func() bool { return f.name.Get() == "" }).
+	component.Pressable(func() { f.name.Set(""); in.Focus() }).Label(locales.Clear).Disabled(f.saving.Get).Hidden(func() bool { return f.name.Get() == "" }).
 		Style(s.Position(s.Absolute), s.Right(0), s.Top(0), s.Size(s.Px(44), s.Px(44)), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 		ui.Row().Style(s.Size(s.Px(16), s.Px(16)), s.Align(s.Center), s.Justify(s.Center), s.Radius(theme.RadiusFull), s.Background(theme.Line)).Children(func() {
 			ui.Icon(crossIcon).Style(s.Size(s.Px(12), s.Px(12)), s.TextColor(theme.Paper))

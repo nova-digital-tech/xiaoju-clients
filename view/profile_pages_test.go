@@ -183,3 +183,43 @@ func TestRankNames(t *testing.T) {
 		}
 	}
 }
+
+// While a save is on its way the nickname and the avatar cannot be changed, so
+// the answer is about what the page shows: saved, it returns to the profile;
+// refused, it keeps the draft, which can be changed again.
+func TestProfileSaveInFlight(t *testing.T) {
+	for _, saved := range []bool{true, false} {
+		old := ratedMe("小橘", "f")
+		f, _, tt := openPage(t, core.PageProfile, signedIn(old))
+		click(t, tt, "编辑")
+		click(t, tt, "清空")
+		tt.Type("松风")
+		click(t, tt, "保存")
+		busy := signedIn(old)
+		busy.Busy = true
+		publish(f, tt, busy)
+
+		tt.Type("又改")
+		tt.Click("清空")
+		tt.Click("更换头像")
+		tt.Frame()
+		tt.Advance(time.Second)
+		wantText(t, tt, "2/12 字")
+		wantNoText(t, tt, "选择头像")
+
+		if saved {
+			publish(f, tt, signedIn(ratedMe("松风", "f")))
+			wantText(t, tt, "编辑")
+			wantText(t, tt, "松风")
+		} else {
+			publish(f, tt, signedIn(old))
+			wantText(t, tt, "2/12 字")
+			wantNoText(t, tt, "编辑")
+			click(t, tt, "更换头像")
+			click(t, tt, "男")
+			click(t, tt, "保存")
+			wantCalls(t, f, "profile 松风 ", "profile 松风 m")
+		}
+		checkReads(t, tt)
+	}
+}

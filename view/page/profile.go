@@ -47,7 +47,7 @@ func editProfile(e Env, done func()) {
 		component.HeaderAction(locales.Save, f.save).Disabled(func() bool { return !f.valid() || e.Account.Get().Busy })
 	})
 	profileBody(e, true, func() {
-		component.Pressable(func() { choose.Set(true) }).Label(locales.ChangeAvatar).Children(func() {
+		component.Pressable(func() { choose.Set(true) }).Label(locales.ChangeAvatar).Disabled(f.saving.Get).Children(func() {
 			ui.Box().Style(component.Sink).Children(func() {
 				profileAvatar(func() *string { a := f.avatar.Get(); return &a })
 				badge(swapIcon, theme.ProfileBadge).Style(s.Right(0), s.Bottom(0))
