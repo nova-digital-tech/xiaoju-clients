@@ -224,8 +224,7 @@ func TestComputerGameWindowClose(t *testing.T) {
 		t.Fatal("the window closes the second time")
 	}
 	g.sync()
-	click(t, g.Tester, "确认退出")
-	g.sync()
+	g.confirmLeave()
 	wantPath(t, g.a, "/game/computer")
 	wantText(t, g.Tester, "黑方胜 · 认输")
 	if !g.a.MayClose() {
@@ -238,13 +237,22 @@ func TestComputerGameWindowClose(t *testing.T) {
 	}
 	g.sync()
 	click(t, g.Tester, "确认退出")
-	g.sync()
-	click(t, g.Tester, "退出")
-	g.sync()
+	g.sync() // two seconds have passed: the page has closed by itself
 	wantPath(t, g.a, "/home")
 	if !g.a.MayClose() {
 		t.Error("the window asks on the home page")
 	}
+}
+
+// confirmLeave says yes to leaving and stops before the page closes by itself.
+func (g *computerGame) confirmLeave() {
+	g.t.Helper()
+	if err := g.Click("确认退出"); err != nil {
+		g.t.Fatalf("%v; the window shows %q", err, g.Texts())
+	}
+	g.core.Sync()
+	g.Frame()
+	g.Advance(time.Second)
 }
 
 // confirm presses the right button of the dialog open, whose label the page
@@ -259,8 +267,8 @@ func (g *computerGame) confirm() {
 	g.sync()
 }
 
-// Every way back asks first while the game goes on. Yes loses it and shows
-// the result; after that the page closes at once.
+// Every way back asks first while the game goes on. Yes loses it, shows the
+// result and closes the page two seconds later.
 func TestComputerGameLeave(t *testing.T) {
 	for name, back := range map[string]func(*computerGame){
 		"button":           func(g *computerGame) { click(g.t, g.Tester, "退出") },
@@ -282,11 +290,10 @@ func TestComputerGameLeave(t *testing.T) {
 			}
 			back(g)
 			g.sync()
-			click(t, g.Tester, "确认退出")
-			g.sync()
+			g.confirmLeave()
 			wantPath(t, g.a, "/game/computer")
 			wantText(t, g.Tester, "黑方胜 · 认输")
-			back(g)
+			g.Advance(2 * time.Second)
 			g.sync()
 			wantPath(t, g.a, "/home")
 			if g.snap().Active {

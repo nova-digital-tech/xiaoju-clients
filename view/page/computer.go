@@ -1,6 +1,8 @@
 package page
 
 import (
+	"time"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -86,6 +88,10 @@ func result(st rules.Status) string {
 	return end()
 }
 
+// leaveWait is how long the result shows after a confirmed leave before the
+// page closes.
+const leaveWait = 2 * time.Second
+
 // ComputerGame is the game against the computer (P20) in its smallest form.
 // The user leaves a game under way only by losing it, and sees the result
 // before the page closes (product doc §13.2).
@@ -114,12 +120,27 @@ func ComputerGame(e Env) {
 	}
 	e.BeforeClose(mayLeave)
 	ui.OnCleanup(func() { e.BeforeClose(nil) })
+	// stop cancels the page closing by itself, which follows a confirmed leave.
+	stop := func() {}
+	ui.OnCleanup(func() { stop() })
 	leave := func() {
 		if !mayLeave() {
 			return
 		}
+		stop()
 		e.Core.CloseLocalGame()
 		e.Router.Back()
+	}
+	// Leaving, unlike resigning, goes on to close the page once the result has
+	// been seen, unless the user starts a new game meanwhile.
+	c := ui.Current()
+	resignAndLeave := func() {
+		e.Core.LocalResign()
+		stop()
+		stop = c.After(leaveWait, func() {
+			e.Core.CloseLocalGame()
+			e.Router.Back()
+		})
 	}
 	// The system's Back, the swipe on a phone and the router's own keys.
 	ui.Shortcut(0, ui.KeyBack, leave)
@@ -128,7 +149,7 @@ func ComputerGame(e Env) {
 	ask := func(open *ui.Signal[bool], title, text, confirm func() string, danger bool, then func()) {
 		component.ConfirmDialog(open, component.Confirm{Title: title, Text: text, Cancel: locales.Cancel, Confirm: confirm, Danger: danger, OnConfirm: then})
 	}
-	ask(leaving, locales.LeaveTitle, locales.LeaveText, locales.LeaveConfirm, true, e.Core.LocalResign)
+	ask(leaving, locales.LeaveTitle, locales.LeaveText, locales.LeaveConfirm, true, resignAndLeave)
 	ask(resigning, locales.ResignTitle, locales.ResignText, locales.Resign, true, e.Core.LocalResign)
 	ask(restarting, locales.RestartTitle, locales.RestartText, locales.Restart, false, e.Core.LocalRestart)
 
@@ -186,6 +207,7 @@ func ComputerGame(e Env) {
 				return locales.Restart()
 			}, func() {
 				if game.Peek().Board.Status.Over {
+					stop()
 					e.Core.LocalRestart()
 				} else {
 					restarting.Set(true)

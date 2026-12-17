@@ -1,6 +1,7 @@
 package component
 
 import (
+	"image/color"
 	"slices"
 	"testing"
 	"time"
@@ -423,5 +424,32 @@ func TestBoardCheckLabel(t *testing.T) {
 				wantColour(t, b.Tester, "the label ("+locale+")", p.X, p.Y, label)
 			}
 		}
+	}
+}
+
+// A piece off the board is the board's own: its rim has the colour the rook's
+// has on a board of the same scale, face up or face down.
+func TestPiece(t *testing.T) {
+	size := float32(2 * theme.PieceRadius) // the board's scale 1
+	tt := start(t, func() {
+		ui.Row().Children(func() {
+			Piece(size, skin.Of(""), board.Cell{Piece: rules.Piece{Color: rules.Red, Kind: rules.King}})
+			Piece(size, skin.Of(""), board.Cell{Piece: rules.Piece{Color: rules.Black}, Dark: true})
+		})
+	})
+	rim := func(i int) color.RGBA {
+		return tt.Image().RGBAAt(int(float32(i)*size+size/2-theme.PieceRadius*0.93), int(size/2-3))
+	}
+	blank := tt.Image().RGBAAt(int(3*size), int(size/2))
+	near := func(a, b color.RGBA) bool { // gradients round by one
+		d := func(x, y uint8) bool { return max(x, y)-min(x, y) <= 3 }
+		return d(a.R, b.R) && d(a.G, b.G) && d(a.B, b.B)
+	}
+	if near(rim(0), blank) || !near(rim(0), rim(1)) {
+		t.Errorf("the rims are %v and %v beside %v", rim(0), rim(1), blank)
+	}
+	up, down := tt.Image().RGBAAt(int(size/2), int(size/2)), tt.Image().RGBAAt(int(size+size/2), int(size/2))
+	if up == down {
+		t.Errorf("face up and face down show the same middle, %v", up)
 	}
 }

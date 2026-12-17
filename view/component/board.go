@@ -26,7 +26,7 @@ const (
 
 	// dragSlop is how far, in DIPs, a press moves before it drags.
 	dragSlop = 5
-	moveTime = 180 * time.Millisecond
+	moveTime = 300 * time.Millisecond
 	// dropWait is how long a piece let go waits for the core to take the taps.
 	dropWait = time.Second
 )
@@ -61,6 +61,15 @@ func Board(data func() board.Snapshot, look func() *skin.Skin, coordinates func(
 			}
 			b.men.Repaint()
 		})
+	})
+}
+
+// Piece draws one piece as the board draws it in look, size across, for a place
+// off the board. A dark cell is a piece face down.
+func Piece(size float32, look *skin.Skin, c board.Cell) ui.Element {
+	b := &boardView{skin: look, names: map[string]*ui.TextLayout{}}
+	return ui.Box().AccessHidden(true).Style(s.Size(s.Px(size), s.Px(size)), s.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
+		b.drawPiece(p, r.W/(2*theme.PieceRadius), r.X+r.W/2, r.Y+r.H/2, 0, c)
 	})
 }
 

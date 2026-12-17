@@ -175,10 +175,8 @@ func TestProfileSetup(t *testing.T) {
 		click(t, tt, "清空")
 		click(t, tt, "进入小J对弈") // no nickname
 		wantCalls(t, f)
-		typeIn(t, tt, "请输入昵称", "  一二三四五六七八九十一二三")
-		wantText(t, tt, "13/12 字")
-		click(t, tt, "进入小J对弈") // too long
-		wantCalls(t, f)
+		typeIn(t, tt, "请输入昵称", "一二三四五六七八九十一二三") // one more than fits
+		wantText(t, tt, "12/12 字")
 		click(t, tt, "清空")
 		tt.Type("小橘 ") // clearing left the focus in the input
 		click(t, tt, "进入小J对弈")

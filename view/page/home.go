@@ -4,10 +4,14 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/nova-digital-tech/xiaoju-core/rules"
+
 	"github.com/nova-digital-tech/xiaoju-clients/core"
+	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
 	"github.com/nova-digital-tech/xiaoju-clients/view/component"
+	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
@@ -37,9 +41,10 @@ func Home(e Env) {
 				ui.Box().Style(s.Size(s.Px(20), s.Px(1)), s.Background(theme.InkMuted))
 				text(locales.HomePlay, theme.Text12, theme.InkMuted).Style(s.LetterSpacing(4))
 			})
-			shanting := theme.Skins["shanting"]
-			card(locales.PageXiangqi, locales.HomeXiangqiNote, "帥", shanting.PieceRed, e, func(r protocol.Ratings) protocol.Strength { return r.Xiangqi }, func() { setup.Set(true) })
-			card(locales.PageJieqi, locales.HomeJieqiNote, "", theme.PieceHiddenBlack, e, func(r protocol.Ratings) protocol.Strength { return r.Jieqi }, closed)
+			// The pieces of the game page, in the default skin: the home page has no skin.
+			king := board.Cell{Piece: rules.Piece{Color: rules.Red, Kind: rules.King}}
+			card(locales.PageXiangqi, locales.HomeXiangqiNote, king, e, func(r protocol.Ratings) protocol.Strength { return r.Xiangqi }, func() { setup.Set(true) })
+			card(locales.PageJieqi, locales.HomeJieqiNote, board.Cell{Piece: rules.Piece{Color: rules.Black}, Dark: true}, e, func(r protocol.Ratings) protocol.Strength { return r.Jieqi }, closed)
 
 			row(peopleIcon, locales.PageFriend, locales.HomeFriendNote, closed)
 			row(editIcon, locales.HomeEditor, locales.HomeEditorNote, closed)
@@ -66,12 +71,12 @@ const (
 // card is the entry of xiangqi or jieqi, a ticket (入口票据卡, visual spec 3.2)
 // with the player's rating on its stub.
 // shortcut: the stub shows the score without the rank, whose names are in no catalog yet.
-func card(title, note func() string, glyph string, ink s.Color, e Env, of func(protocol.Ratings) protocol.Strength, onClick func()) {
+func card(title, note func() string, mark board.Cell, e Env, of func(protocol.Ratings) protocol.Strength, onClick func()) {
 	component.Pressable(onClick).Label(title).Style(s.MarginBottom(theme.Space12)).Children(func() {
 		ui.Column().Style(component.Sink, s.Grow(1), s.Radius(theme.RadiusMd), s.BorderWidth(1), s.BorderColor(theme.LineCard),
 			s.Background(theme.Paper), s.Shadow(theme.ShadowCard)).Draw(drawNotches).Children(func() {
 			ui.Row().Style(s.Height(cardTop), s.PaddingLeft(theme.Space24), s.PaddingRight(theme.Space16), s.Align(s.Center), s.Gap(theme.Space24)).Children(func() {
-				piece(glyph, ink)
+				component.Piece(cardPiece, skin.Of(""), mark)
 				ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(theme.Space4)).Children(func() {
 					text(title, theme.Title18, theme.Ink)
 					text(note, theme.Text12, theme.InkMuted)
@@ -113,23 +118,8 @@ func drawNotches(p *ui.Painter, r ui.Rect) {
 	})
 }
 
-// piece is the mark of a card: a piece with its character, or face down
-// without one.
-func piece(glyph string, ink s.Color) {
-	const size = 48
-	ui.Row().AccessHidden(true).Style(s.Size(s.Px(size), s.Px(size)), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
-		s.Radius(theme.RadiusFull), s.Shadow(theme.ShadowPiece)).Draw(func(p *ui.Painter, r ui.Rect) {
-		p.FillRadialGradient(r, ui.RadialGradient{Stops: []ui.GradientStop{{Color: theme.BoardWoodLight}, {Color: theme.BoardWoodDark, At: 1}}}, size/2)
-		width := float32(1)
-		if glyph == "" {
-			width = 4
-		}
-		p.Border(ui.Rect{X: r.X + 5, Y: r.Y + 5, W: r.W - 10, H: r.H - 10}, ink, width, size/2)
-	}).Children(func() {
-		// The character scales with the piece and is outside the type scale.
-		ui.Text(glyph).Style(component.Font(theme.FamilyKai), s.FontSize(size*0.5), s.FontWeight(s.Medium), s.TextColor(ink))
-	})
-}
+// cardPiece is how large the piece of a card is.
+const cardPiece = 48
 
 var rowLook = s.Of(s.Height(52), s.Align(s.Center), s.BorderWidth(0, 0, 1), s.BorderColor(theme.Line))
 

@@ -75,6 +75,7 @@ func ProfileSetup(e Env) {
 			ui.Box().Style(s.Width(s.Fill), s.MarginTop(theme.Space24)).Children(func() {
 				in := component.TextInput(name, locales.Nickname, nil, enter)
 				in.ReturnKey(ui.ReturnDone)
+				in.MaxLength(maxName) // typing stops at the limit; a name the account came with may be longer
 				in.Style(s.PaddingRight(44), s.Focused(s.PaddingRight(43)))
 				component.Pressable(func() { name.Set(""); in.Focus() }).Label(locales.Clear).Hidden(func() bool { return name.Get() == "" }).
 					Style(s.Position(s.Absolute), s.Right(0), s.Top(0), s.Size(s.Px(44), s.Px(44)), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
