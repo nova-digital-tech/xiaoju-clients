@@ -66,8 +66,8 @@ func Home(e Env) {
 
 // framedAvatar is the account's avatar in its wooden ring.
 func framedAvatar(e Env) ui.Element {
-	return ui.Box().Style(s.Padding(3), s.NoShrink(true), s.Radius(theme.RadiusFull), s.BorderWidth(1), s.BorderColor(theme.WoodLine), s.Background(theme.BoardWoodDark)).Children(func() {
-		component.Avatar(38, func() *string { return e.me().Avatar })
+	return ui.Box().Style(s.Padding(theme.AccountFrame), s.NoShrink(true), s.Radius(theme.RadiusFull), s.BorderWidth(theme.AccountFrameBorder), s.BorderColor(theme.WoodLine), s.Background(theme.BoardWoodDark)).Children(func() {
+		component.Avatar(theme.AccountAvatar, func() *string { return e.me().Avatar })
 	})
 }
 
