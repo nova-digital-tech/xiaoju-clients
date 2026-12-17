@@ -7,11 +7,6 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
-const (
-	choiceHeight = 85
-	choiceInset  = 11 // from the card's edge to the picture
-)
-
 // Choice is what a ChoiceCard shows.
 type Choice struct {
 	Picture  func() // makes the picture at the left, 65 high at most
@@ -27,16 +22,16 @@ type Choice struct {
 func ChoiceCard(c Choice, onClick func()) ui.Element {
 	off := s.Disabled(s.TextColor(theme.BtnSecondaryDisabledText))
 	return Pressable(onClick).Role(ui.RoleRadio).Checked(c.Selected).Label(c.Title).Description(c.Text).
-		Style(s.Width(s.Fill), s.Height(choiceHeight), s.NoShrink(true)).Children(func() {
+		Style(s.Width(s.Fill), s.Height(theme.ChoiceHeight), s.NoShrink(true)).Children(func() {
 		ui.Row().Style(Sink, s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Gap(theme.Space16), s.Radius(theme.RadiusMd), s.Background(theme.Paper),
 			s.Dynamic(func() s.Attr {
-				width, colour := float32(1), theme.Line
+				width, colour := float32(theme.ChoiceBorder), theme.Line
 				if c.Selected() {
-					width, colour = 1.6, theme.Ink
+					width, colour = theme.ChoiceBorderSelected, theme.Ink
 				}
-				return s.Of(s.BorderWidth(width), s.BorderColor(colour), s.PaddingX(choiceInset-width))
+				return s.Of(s.BorderWidth(width), s.BorderColor(colour), s.PaddingX(theme.ChoiceInset-width))
 			})).Children(func() {
-			ui.Box().AccessHidden(true).Style(s.NoShrink(true), s.Disabled(s.Opacity(0.4))).Children(c.Picture)
+			ui.Box().AccessHidden(true).Style(s.NoShrink(true), s.Disabled(s.Opacity(theme.ChoicePictureOff))).Children(c.Picture)
 			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
 				ui.Text(c.Title).Style(TextStyle(theme.Text16), s.SingleLine(true), s.TextColor(theme.Ink), off)
 				ui.Text(c.Text).Style(TextStyle(theme.Text12), s.TextColor(theme.InkMuted), off)

@@ -29,11 +29,9 @@ func Menu(anchor ui.Element, open *ui.Signal[bool], title func() string, body fu
 		})
 		dialog.Label(title)
 		ui.AttachTo(anchor, ui.Placement{Side: ui.SideBottom, Align: s.Start, Offset: theme.Space4, EdgeMargin: theme.Space20}, func(panel ui.Element) {
-			panel.Role(ui.RoleGroup).Label(title).Style(s.MinWidth(menuWidth), s.PaddingX(theme.Space16), s.Radius(theme.RadiusMd), s.Background(theme.Paper),
-				s.BorderWidth(1), s.BorderColor(theme.LineCard), s.Shadow(theme.ShadowDialog), fade, s.Enter(s.Opacity(0), s.Y(-8)), s.Exit(s.Opacity(0)))
+			panel.Role(ui.RoleGroup).Label(title).Style(s.MinWidth(theme.MenuMinWidth), s.PaddingX(theme.Space16), s.Radius(theme.RadiusMd), s.Background(theme.Paper),
+				s.BorderWidth(theme.MenuBorder), s.BorderColor(theme.LineCard), s.Shadow(theme.ShadowDialog), fade, s.Enter(s.Opacity(0), s.Y(-theme.MenuRise)), s.Exit(s.Opacity(0)))
 			body()
 		})
 	})
 }
-
-const menuWidth = 240

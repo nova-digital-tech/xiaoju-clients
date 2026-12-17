@@ -92,7 +92,7 @@ func TestSwitch(t *testing.T) {
 	tt := start(t, func() {
 		Switch(say("落子音效"), on.Get, say("开启"), say("关闭"), func(v bool) { got = append(got, v); on.Set(v) })
 	})
-	if r := find(t, tt, "落子音效"); r.W != switchWidth || r.H != 36 {
+	if r := find(t, tt, "落子音效"); r.W != 180 || r.H != 36 {
 		t.Errorf("size %v × %v, want 180 × 36", r.W, r.H)
 	}
 	look := func(chosen, other string) {

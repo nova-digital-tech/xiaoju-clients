@@ -1,0 +1,23 @@
+package theme
+
+// The sizes of the list row, the switch, the choice card and the menu (visual
+// spec 3.2, 3.3 and 3.12), in DIPs of a window 360 wide. Where the spec gives
+// none they are those of the visual draft, which has no menu: its are our own.
+const (
+	RowHeight = 52
+	RowIcon   = 22
+	RowArrow  = 16
+	RowLine   = 1 // below the row
+
+	SwitchWidth = 180
+
+	ChoiceHeight         = 85
+	ChoiceInset          = 11 // from the card's edge to the picture
+	ChoiceBorder         = 1
+	ChoiceBorderSelected = 1.6
+	ChoicePictureOff     = 0.4 // the opacity of a disabled card's picture
+
+	MenuMinWidth = 240
+	MenuBorder   = 1
+	MenuRise     = 8 // how far above its place the menu starts as it opens
+)

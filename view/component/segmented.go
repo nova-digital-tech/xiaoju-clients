@@ -27,10 +27,8 @@ func Switch(label func() string, on func() bool, onText, offText func() string, 
 			return onText()
 		}
 		return offText()
-	}).Style(s.Width(switchWidth))
+	}).Style(s.Width(theme.SwitchWidth))
 }
-
-const switchWidth = 180
 
 func segmented[T comparable](label func() string, value func() T, set func(T), options []T, name func(T) string) ui.Element {
 	return ui.Row().Role(ui.RoleRadioGroup).Label(label).Style(s.Height(theme.SegmentedHeight), s.Padding(theme.SegmentedInset), s.Gap(2*theme.SegmentedInset),
