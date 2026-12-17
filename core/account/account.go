@@ -44,6 +44,8 @@ type Snapshot struct {
 	Busy bool
 	// SmsResendAt is when another SMS code may be asked for; zero before any.
 	SmsResendAt time.Time
+	// WeChat and QQ say whether the device offers that log-in method.
+	WeChat, QQ bool
 }
 
 func (s Snapshot) Clone() Snapshot {
@@ -389,7 +391,8 @@ func (a *Account) setBusy(b bool) {
 }
 
 func (a *Account) publish() {
-	s := Snapshot{State: a.state, Busy: a.busy, SmsResendAt: a.sms}
+	s := Snapshot{State: a.state, Busy: a.busy, SmsResendAt: a.sms,
+		WeChat: a.cfg.Login.Installed(platform.LoginWeChat), QQ: a.cfg.Login.Installed(platform.LoginQQ)}
 	if a.state == SignedIn {
 		me := a.me.Clone()
 		s.Me = &me

@@ -86,6 +86,18 @@ func TestListRow(t *testing.T) {
 	clean(t, tt)
 }
 
+// A row without an onClick shows the same and is no button.
+func TestListRowStatic(t *testing.T) {
+	tt := start(t, func() { ListRow(Row{Label: say("手机号"), Value: say("已绑定")}, nil) })
+	if label, value := find(t, tt, "手机号"), find(t, tt, "已绑定"); label.Y+label.H > 52 || value.X+value.W != 360 {
+		t.Errorf("label at %v, value at %v", label, value)
+	}
+	if _, ok := tt.AccessByRole(ui.RoleButton, "手机号"); ok {
+		t.Error("the row is a button")
+	}
+	clean(t, tt)
+}
+
 func TestSwitch(t *testing.T) {
 	on := ui.NewSignal(true)
 	var got []bool

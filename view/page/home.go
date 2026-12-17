@@ -30,7 +30,7 @@ func Home(e Env) {
 		ui.Column().Style(s.Grow(1), s.Padding(theme.Space12, theme.Space20, theme.Space16)).Children(func() {
 			ui.Row().Style(s.MinHeight(48), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
 				avatar := component.Pressable(func() { menu.Set(true) }).Label(locales.Account).Style(s.NoShrink(true)).Children(func() {
-					framedAvatar(e).Style(component.Sink)
+					accountAvatar(e).Style(component.Sink)
 				})
 				accountMenu(e, avatar, menu)
 				text(func() string { return e.me().Name }, theme.Text16, theme.Ink).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.SingleLine(true))
@@ -64,10 +64,15 @@ func Home(e Env) {
 	})
 }
 
-// framedAvatar is the account's avatar in its wooden ring.
-func framedAvatar(e Env) ui.Element {
-	return ui.Box().Style(s.Padding(theme.AccountFrame), s.NoShrink(true), s.Radius(theme.RadiusFull), s.BorderWidth(theme.AccountFrameBorder), s.BorderColor(theme.WoodLine), s.Background(theme.BoardWoodDark)).Children(func() {
-		component.Avatar(theme.AccountAvatar, func() *string { return e.me().Avatar })
+// accountAvatar is the account's avatar on the home page and in its menu.
+func accountAvatar(e Env) ui.Element {
+	return framedAvatar(theme.AccountAvatar, theme.AccountFrame, func() *string { return e.me().Avatar })
+}
+
+// framedAvatar is an avatar in its wooden ring, frame wide inside the border.
+func framedAvatar(diameter, frame float32, avatar func() *string) ui.Element {
+	return ui.Box().Style(s.Padding(frame), s.NoShrink(true), s.Radius(theme.RadiusFull), s.BorderWidth(theme.AccountFrameBorder), s.BorderColor(theme.WoodLine), s.Background(theme.BoardWoodDark)).Children(func() {
+		component.Avatar(diameter, avatar)
 	})
 }
 
@@ -79,7 +84,7 @@ const (
 
 // card is the entry of xiangqi or jieqi, a ticket (入口票据卡, visual spec 3.2)
 // with the player's rating on its stub.
-// shortcut: the stub shows the score without the rank, whose names are in no catalog yet.
+// shortcut: the stub shows the score without the rank (rankName); add it with the rating pages.
 func card(title, note func() string, mark board.Cell, e Env, of func(protocol.Ratings) protocol.Strength, onClick func()) {
 	component.Pressable(onClick).Label(title).Style(s.MarginBottom(theme.Space12)).Children(func() {
 		ui.Column().Style(component.Sink, s.Grow(1), s.Radius(theme.RadiusMd), s.BorderWidth(1), s.BorderColor(theme.LineCard),

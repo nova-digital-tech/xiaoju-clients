@@ -33,7 +33,7 @@ func accountMenu(e Env, anchor ui.Element, open *ui.Signal[bool]) {
 	component.Menu(anchor, open, locales.Account, func() {
 		guest := ui.Untrack(e.me).Guest // it changes only with a log-in, which leaves this page
 		ui.Row().Style(s.PaddingY(theme.Space12), s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
-			framedAvatar(e)
+			accountAvatar(e)
 			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
 				text(func() string { return e.me().Name }, theme.Text16, theme.Ink).Style(s.SingleLine(true))
 				if guest {
