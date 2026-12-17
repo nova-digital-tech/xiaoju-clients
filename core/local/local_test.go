@@ -106,6 +106,7 @@ func TestGameAgainstEngineReachesResult(t *testing.T) {
 				t.Fatal("engine to move but not thinking")
 			}
 			h.runPost()
+			h.clk.Advance(replyTime)
 		}
 	}
 	s := h.last()
@@ -154,12 +155,17 @@ func TestUndoAgainstEngineTakesBackBothMoves(t *testing.T) {
 	if h.last().CanUndo {
 		t.Error("CanUndo before any move")
 	}
-	h.runPost() // engine's first move
+	h.runPost() // the engine has its first move, and waits before it plays it
+	if h.g.g.Plies() != 0 || !h.last().Thinking {
+		t.Fatalf("the engine played at once: plies %d, thinking %v", h.g.g.Plies(), h.last().Thinking)
+	}
+	h.clk.Advance(replyTime)
 	if h.last().CanUndo {
 		t.Error("CanUndo with only the engine's move")
 	}
 	h.move(h.g.g.LegalMoves()[0])
 	h.runPost() // engine's reply
+	h.clk.Advance(replyTime)
 	if !h.last().CanUndo || h.g.g.Plies() != 3 {
 		t.Fatalf("plies %d", h.g.g.Plies())
 	}

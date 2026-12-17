@@ -310,6 +310,10 @@ func (x *Game) settle(ev []board.Event, now int64) {
 	}
 }
 
+// replyTime is the least time the computer takes over a move: a fast search
+// would answer before the move it answers has been seen landing.
+const replyTime = 600 * time.Millisecond
+
 // think starts the engine on its own goroutine when one of its seats is to
 // move. Its move comes back through Post and is played only if nothing
 // stopped the search meanwhile.
@@ -324,9 +328,10 @@ func (x *Game) think() {
 	x.cancel = cancel
 	req := engine.Request{Start: x.start, Moves: x.g.Moves(), Depth: x.cfg.Level.depth(), Seed: x.cfg.Seed + uint64(x.g.Plies())}
 	search := x.d.Engine
+	began := x.now()
 	go func() {
 		m, err := search(ctx, req)
-		x.d.Post(func() {
+		answer := func() {
 			if gen != x.gen || x.closed {
 				return // stopped: undo, restart, resignation, flag fall or close
 			}
@@ -339,6 +344,13 @@ func (x *Game) think() {
 				return
 			}
 			x.play(m, now)
+		}
+		x.d.Post(func() {
+			if wait := replyTime - time.Duration(x.now()-began)*time.Millisecond; wait > 0 && gen == x.gen && !x.closed {
+				x.d.Clock.AfterFunc(wait, answer)
+				return
+			}
+			answer()
 		})
 	}()
 }

@@ -453,3 +453,22 @@ func TestPiece(t *testing.T) {
 		t.Errorf("face up and face down show the same middle, %v", up)
 	}
 }
+
+// A move the user did not make takes longer on its way than the user's own.
+func TestOtherMoveTime(t *testing.T) {
+	b := &boardView{}
+	from, to := rules.Square(0), rules.Square(9)
+	old := board.Snapshot{Selected: board.NoSquare}
+	old.Squares[from] = board.Cell{Piece: rules.Piece{Color: rules.Red, Kind: rules.Rook}}
+	n := old
+	n.Squares[to], n.Squares[from] = old.Squares[from], board.Cell{}
+	n.LastMove, n.HasLast = rules.Move{From: from, To: to}, true
+	for canMove, want := range map[bool]time.Duration{true: moveTime, false: otherMoveTime} {
+		old.CanMove = canMove
+		b.snap, b.flight = old, nil
+		b.show(n)
+		if b.flight == nil || b.flight.time != want {
+			t.Errorf("the user could move %v: flight %+v, want %v", canMove, b.flight, want)
+		}
+	}
+}

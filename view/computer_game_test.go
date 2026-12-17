@@ -26,17 +26,19 @@ type computerGame struct {
 	t    *testing.T
 	a    *App
 	core *core.Core
+	clk  *mock.Clock // the core's
 }
 
 func startComputerGame(t *testing.T, level string) *computerGame {
 	t.Helper()
+	clk := mock.NewClock(time.Unix(1000, 0))
 	c := core.New(core.Platform{
-		Storage: mock.NewStorage(), Secure: mock.NewSecureStorage(), Clock: mock.NewClock(time.Unix(1000, 0)),
+		Storage: mock.NewStorage(), Secure: mock.NewSecureStorage(), Clock: clk,
 		Socket: mock.NewServer(), Login: mock.NewLogin(), App: mock.App{},
 	})
 	t.Cleanup(c.Close)
 	a := New(c)
-	g := &computerGame{Tester: ui.NewTester(a.View, 360, 740), t: t, a: a, core: c}
+	g := &computerGame{Tester: ui.NewTester(a.View, 360, 740), t: t, a: a, core: c, clk: clk}
 	t.Cleanup(g.Close)
 	g.SetLocale("zh-Hans")
 	g.sync()
@@ -50,8 +52,11 @@ func startComputerGame(t *testing.T, level string) *computerGame {
 	return g
 }
 
-// sync shows what the core has done so far.
+// sync shows what the core has done so far, a second of its clock on: the
+// computer does not answer at once.
 func (g *computerGame) sync() {
+	g.core.Sync()
+	g.clk.Advance(time.Second)
 	g.core.Sync()
 	g.Frame()
 	g.Advance(time.Second)
@@ -237,7 +242,7 @@ func TestComputerGameWindowClose(t *testing.T) {
 	}
 	g.sync()
 	click(t, g.Tester, "确认退出")
-	g.sync() // two seconds have passed: the page has closed by itself
+	g.sync() // a second has passed: the page has closed by itself
 	wantPath(t, g.a, "/home")
 	if !g.a.MayClose() {
 		t.Error("the window asks on the home page")
@@ -252,7 +257,6 @@ func (g *computerGame) confirmLeave() {
 	}
 	g.core.Sync()
 	g.Frame()
-	g.Advance(time.Second)
 }
 
 // confirm presses the right button of the dialog open, whose label the page
@@ -268,7 +272,7 @@ func (g *computerGame) confirm() {
 }
 
 // Every way back asks first while the game goes on. Yes loses it, shows the
-// result and closes the page two seconds later.
+// result and closes the page a second later.
 func TestComputerGameLeave(t *testing.T) {
 	for name, back := range map[string]func(*computerGame){
 		"button":           func(g *computerGame) { click(g.t, g.Tester, "退出") },
@@ -293,7 +297,7 @@ func TestComputerGameLeave(t *testing.T) {
 			g.confirmLeave()
 			wantPath(t, g.a, "/game/computer")
 			wantText(t, g.Tester, "黑方胜 · 认输")
-			g.Advance(2 * time.Second)
+			g.Advance(time.Second)
 			g.sync()
 			wantPath(t, g.a, "/home")
 			if g.snap().Active {

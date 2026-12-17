@@ -27,6 +27,9 @@ const (
 	// dragSlop is how far, in DIPs, a press moves before it drags.
 	dragSlop = 5
 	moveTime = 300 * time.Millisecond
+	// otherMoveTime is for a move the user did not make, the computer's or the
+	// opponent's: slower, to be followed by eye.
+	otherMoveTime = 450 * time.Millisecond
 	// dropWait is how long a piece let go waits for the core to take the taps.
 	dropWait = time.Second
 )
@@ -107,6 +110,7 @@ type flight struct {
 	fromX, fromY float32
 	x, y         float32 // where it was last drawn
 	start        time.Time
+	time         time.Duration // how long the way takes
 }
 
 // show takes new board data and starts the animation of a move.
@@ -121,7 +125,10 @@ func (b *boardView) show(n board.Snapshot) {
 	case moved(old, n):
 		m := n.LastMove
 		col, row := board.ToView(m.From, n.Flipped)
-		f := &flight{to: m.To, cell: old.Squares[m.From], taken: old.Squares[m.To], fromX: float32(col), fromY: float32(row)}
+		f := &flight{to: m.To, cell: old.Squares[m.From], taken: old.Squares[m.To], fromX: float32(col), fromY: float32(row), time: moveTime}
+		if !old.CanMove { // not the user's turn: someone else moved
+			f.time = otherMoveTime
+		}
 		if b.flight != nil && b.flight.to == m.From { // let go there after a drag
 			f.fromX, f.fromY = b.flight.x, b.flight.y
 		}
@@ -196,7 +203,7 @@ func (b *boardView) pointer(ev ui.PointerEvent) {
 
 	b.press = nil
 	if h.dragging {
-		b.flight = &flight{to: h.square, held: ev.Kind == ui.PointerRelease && at.Valid() && at != h.square,
+		b.flight = &flight{to: h.square, time: moveTime, held: ev.Kind == ui.PointerRelease && at.Valid() && at != h.square,
 			cell: b.snap.Squares[h.square], fromX: h.x, fromY: h.y, x: h.x, y: h.y}
 		b.men.Repaint()
 	}
@@ -499,7 +506,7 @@ func (b *boardView) advance(p *ui.Painter) bool {
 		f.goHome() // no answer
 		f.start = p.Now()
 	}
-	t := float32(p.Now().Sub(f.start)) / float32(moveTime)
+	t := float32(p.Now().Sub(f.start)) / float32(f.time)
 	if t >= 1 || p.ReduceMotion() {
 		return false
 	}

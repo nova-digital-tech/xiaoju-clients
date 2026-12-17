@@ -90,7 +90,7 @@ func result(st rules.Status) string {
 
 // leaveWait is how long the result shows after a confirmed leave before the
 // page closes.
-const leaveWait = 2 * time.Second
+const leaveWait = time.Second
 
 // ComputerGame is the game against the computer (P20) in its smallest form.
 // The user leaves a game under way only by losing it, and sees the result

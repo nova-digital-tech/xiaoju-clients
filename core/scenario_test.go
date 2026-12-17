@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/account"
 	"github.com/nova-digital-tech/xiaoju-clients/core/conn"
@@ -286,7 +287,7 @@ func settle(t *testing.T, c *Core, done func() bool) {
 }
 
 func TestScenarioComputerGameReplayIntoSandbox(t *testing.T) {
-	c, rec, _, _ := scenarioCore(t, testSession(false))
+	c, rec, e, _ := scenarioCore(t, testSession(false))
 	c.engine = scriptedEngine // read by StartLocalGame on this goroutine
 	c.LoginSms("13800000000", "123456")
 	c.Sync()
@@ -299,7 +300,11 @@ func TestScenarioComputerGameReplayIntoSandbox(t *testing.T) {
 		c.LocalTap(m.From)
 		c.LocalTap(m.To)
 		last, _ := rules.ParseMove(mateLine[min(i+1, len(mateLine)-1)])
-		settle(t, c, func() bool { b := snapOf[local.Snapshot](c).Board; return b.HasLast && b.LastMove == last })
+		settle(t, c, func() bool {
+			e.clock.Advance(time.Second) // the computer does not answer at once
+			b := snapOf[local.Snapshot](c).Board
+			return b.HasLast && b.LastMove == last
+		})
 	}
 	if g := snapOf[local.Snapshot](c); !g.Board.Status.Over || g.Board.Status.Winner != rules.Red || g.Board.Status.Reason != rules.ReasonCheckmate {
 		t.Fatalf("local game: %+v", g.Board.Status)
