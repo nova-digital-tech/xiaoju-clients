@@ -31,6 +31,13 @@ type computerGame struct {
 
 func startComputerGame(t *testing.T, level string) *computerGame {
 	t.Helper()
+	return startComputerGameWith(t, func(g *computerGame) { click(t, g.Tester, level) })
+}
+
+// startComputerGameWith opens the settings, lets choose make its choices,
+// and starts the game.
+func startComputerGameWith(t *testing.T, choose func(*computerGame)) *computerGame {
+	t.Helper()
 	clk := mock.NewClock(time.Unix(1000, 0))
 	c := core.New(core.Platform{
 		Storage: mock.NewStorage(), Secure: mock.NewSecureStorage(), Clock: clk,
@@ -45,7 +52,7 @@ func startComputerGame(t *testing.T, level string) *computerGame {
 	a.navigate(core.Navigate{To: core.PageHome})
 	g.sync()
 	click(t, g.Tester, "象棋")
-	click(t, g.Tester, level)
+	choose(g)
 	click(t, g.Tester, "开始对局")
 	g.sync()
 	wantPath(t, a, "/game/computer")

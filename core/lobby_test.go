@@ -533,3 +533,22 @@ func TestRoomClosedAfterGameNavigates(t *testing.T) {
 		t.Errorf("room %+v", s)
 	}
 }
+
+// When the modes fail at sign-in, a later LoadModes brings them, the times
+// of friend rooms included.
+func TestModesLoadAfterFailure(t *testing.T) {
+	e := newAccountEnv()
+	e.http.set("GET /v1/modes", &protocol.Error{Code: "rate-limited"})
+	c, _ := e.start(t)
+	c.LoginGuest()
+	c.Sync()
+	if s := snapOf[mode.Snapshot](c); s.Loaded {
+		t.Fatalf("loaded after a failure: %+v", s)
+	}
+	e.http.set("GET /v1/modes", testModes)
+	c.LoadModes()
+	c.Sync()
+	if s := snapOf[mode.Snapshot](c); !s.Loaded || len(s.Friend.BaseMs) == 0 {
+		t.Errorf("after the reload: %+v", s)
+	}
+}

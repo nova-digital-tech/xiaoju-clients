@@ -22,8 +22,9 @@ import (
 // fakeCore lets a test send what the core would publish, and records what the
 // pages call.
 type fakeCore struct {
-	l     core.Listener
-	calls []string
+	l       core.Listener
+	calls   []string
+	started []local.Config // by StartLocalGame
 }
 
 func (f *fakeCore) Subscribe(l core.Listener) func() { f.l = l; return func() {} }
@@ -44,8 +45,11 @@ func (f *fakeCore) SetSkin(id string)      { f.calls = append(f.calls, "skin "+i
 func (f *fakeCore) SetMoveSound(on bool)   { f.calls = append(f.calls, fmt.Sprint("sound ", on)) }
 func (f *fakeCore) SetCoordinates(on bool) { f.calls = append(f.calls, fmt.Sprint("coordinates ", on)) }
 
+func (f *fakeCore) LoadModes() { f.calls = append(f.calls, "modes") }
+
 func (f *fakeCore) StartLocalGame(cfg local.Config) error {
 	f.calls = append(f.calls, "start "+string(cfg.Level))
+	f.started = append(f.started, cfg)
 	return nil
 }
 func (f *fakeCore) LocalTap(sq rules.Square) { f.calls = append(f.calls, "tap "+sq.String()) }
