@@ -36,7 +36,7 @@ var pages = map[core.Page]entry{
 	core.PageHome:         {"/home", 0, locales.PageHome, func(a *App, _ string) { page.Home(a.env) }},
 	core.PageProfile:      {"/profile", 1, locales.PageProfile, func(a *App, _ string) { page.Profile(a.env) }},
 	core.PageBindings:     {"/bindings", 1, locales.PageBindings, func(a *App, _ string) { page.Bindings(a.env) }},
-	core.PageSettings:     {"/settings", 1, locales.PageSettings, nil},
+	core.PageSettings:     {"/settings", 1, locales.PageSettings, func(a *App, _ string) { page.Settings(a.env) }},
 	core.PageXiangqi:      {"/xiangqi", 1, locales.PageXiangqi, nil},
 	core.PageJieqi:        {"/jieqi", 1, locales.PageJieqi, nil},
 	core.PageFriend:       {"/friend", 1, locales.PageFriend, nil},

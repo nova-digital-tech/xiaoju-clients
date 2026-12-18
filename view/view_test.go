@@ -1,6 +1,7 @@
 package view
 
 import (
+	"fmt"
 	"os"
 	"regexp"
 	"strings"
@@ -39,6 +40,10 @@ func (f *fakeCore) SetProfile(name, avatar string) {
 }
 func (f *fakeCore) Logout() { f.calls = append(f.calls, "logout") }
 
+func (f *fakeCore) SetSkin(id string)      { f.calls = append(f.calls, "skin "+id) }
+func (f *fakeCore) SetMoveSound(on bool)   { f.calls = append(f.calls, fmt.Sprint("sound ", on)) }
+func (f *fakeCore) SetCoordinates(on bool) { f.calls = append(f.calls, fmt.Sprint("coordinates ", on)) }
+
 func (f *fakeCore) StartLocalGame(cfg local.Config) error {
 	f.calls = append(f.calls, "start "+string(cfg.Level))
 	return nil
@@ -52,8 +57,20 @@ func (f *fakeCore) CloseLocalGame()          { f.calls = append(f.calls, "close"
 func start(t *testing.T) (*fakeCore, *App, *ui.Tester) {
 	t.Helper()
 	f := &fakeCore{}
+	var tt *ui.Tester
+	// The language chosen on the settings page goes to the Tester, not to the
+	// device, whose language ("" follows it) is English here.
+	chosen := ""
+	language.chosen = func() string { return chosen }
+	language.set = func(tag string) {
+		chosen = tag
+		if tag == "" {
+			tag = "en"
+		}
+		tt.SetLocale(tag)
+	}
 	a := New(f)
-	tt := ui.NewTester(a.View, 360, 740)
+	tt = ui.NewTester(a.View, 360, 740)
 	t.Cleanup(tt.Close)
 	tt.SetLocale("zh-Hans")
 	return f, a, tt

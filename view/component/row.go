@@ -10,6 +10,9 @@ import (
 // nextIcon is the icon 「进入」 of the visual draft.
 var nextIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l6 6-6 6"/></svg>`))
 
+// checkIcon marks the option chosen in a list, as the visual draft's language list does.
+var checkIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l5 5 9-10"/></svg>`))
+
 // Row is what a ListRow shows.
 type Row struct {
 	Icon *ui.SVG // nil for none
@@ -23,6 +26,9 @@ type Row struct {
 	Arrow bool
 	// Danger gives the label the colour of what cannot be undone.
 	Danger bool
+	// Checked, when set, makes the line one option of a list to choose from,
+	// with a check mark at the right while it is chosen.
+	Checked func() bool
 }
 
 // ListRow is a line of a list (列表行), as wide as its parent, with a thin line
@@ -37,6 +43,9 @@ func ListRow(r Row, onClick func()) ui.Element {
 	line := ui.Box()
 	if onClick != nil {
 		line = Pressable(onClick)
+	}
+	if r.Checked != nil {
+		line.Role(ui.RoleRadio).Checked(r.Checked).Label(r.Label)
 	}
 	return line.Style(s.Width(s.Fill), s.Height(theme.RowHeight), s.NoShrink(true)).Children(func() {
 		ui.Row().Style(Sink, s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
@@ -62,6 +71,11 @@ func ListRow(r Row, onClick func()) ui.Element {
 					s.TextAlign(s.End), s.TextColor(theme.InkMuted), off)
 			} else {
 				ui.Box().Style(s.Grow(1))
+			}
+			if r.Checked != nil {
+				ui.Show(r.Checked, func() {
+					ui.Icon(checkIcon).Style(s.Size(s.Px(theme.RowIcon), s.Px(theme.RowIcon)), s.NoShrink(true), s.TextColor(theme.Ink), off)
+				})
 			}
 			if r.Arrow {
 				ui.Icon(nextIcon).Style(s.Size(s.Px(theme.RowArrow), s.Px(theme.RowArrow)), s.NoShrink(true), s.TextColor(theme.Ink), off)

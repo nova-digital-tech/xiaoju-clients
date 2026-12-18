@@ -19,6 +19,12 @@ const (
 	ChoiceBorderSelected = 1.6
 	ChoicePictureOff     = 0.4 // the opacity of a disabled card's picture
 
+	// The small board on a skin's card: the top of the board, in the skin.
+	SkinPreviewWidth  = 120
+	SkinPreviewHeight = 65
+	SkinPreviewBoard  = 150 // the height the whole board is laid out in, of which the top shows
+	SkinPreviewRise   = 12  // how far that rises above the preview
+
 	MenuMinWidth = 240
 	MenuBorder   = 1
 	MenuRise     = 8 // how far above its place the menu starts as it opens

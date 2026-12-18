@@ -88,6 +88,7 @@ func New(c Core) *App {
 	a.env = page.Env{
 		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Local: a.Local, Skin: a.Skin,
 		Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false),
+		Language: language.chosen, SetLanguage: language.set,
 		BeforeClose: func(ask func() bool) { a.beforeClose = ask },
 		Open:        func(to core.Page, arg string) { a.Router.Push(target(pages[to].path, arg)) },
 		Go:          func(to core.Page) { a.navigate(core.Navigate{To: to}) },
@@ -99,6 +100,13 @@ func New(c Core) *App {
 	mygo.Power.OnResume(func() { c.SetForeground(true) })
 	return a
 }
+
+// language is where the interface language is kept: by MyGo, on the device.
+// Tests replace it, so as to keep nothing.
+var language = struct {
+	chosen func() string
+	set    func(string)
+}{mygo.App.ChosenLocale, mygo.App.SetLocale}
 
 // signal makes the signal of snapshot type T. Every Set wakes its readers:
 // snapshots are not comparable, so a page takes the part it shows with NewMemo.
