@@ -208,8 +208,18 @@ func (l listener) Notify(n core.Notification) {
 		l.a.post(func() { l.a.navigate(n) })
 	case core.Toast:
 		l.a.post(func() { l.a.toast(n.Code) })
+	case core.BoardEvent:
+		// Every move of every game, the user's and the other side's; a
+		// capture is a move too. The switch is read as each move arrives.
+		if n.Kind == core.BoardMove || n.Kind == core.BoardCapture {
+			l.a.post(func() {
+				if l.a.Settings.Peek().MoveSound {
+					playMove()
+				}
+			})
+		}
 	}
-	// BoardEvent and DealCheckFailed belong to the game page.
+	// DealCheckFailed belongs to the game page.
 }
 
 // leaveStart ends the start check (P01) once the core knows the account; the
