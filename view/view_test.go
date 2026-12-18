@@ -47,6 +47,10 @@ func (f *fakeCore) SetPieceVoice(on bool)  { f.calls = append(f.calls, fmt.Sprin
 func (f *fakeCore) SetCoordinates(on bool) { f.calls = append(f.calls, fmt.Sprint("coordinates ", on)) }
 
 func (f *fakeCore) LoadModes() { f.calls = append(f.calls, "modes") }
+func (f *fakeCore) StartMatch(game, mode string) {
+	f.calls = append(f.calls, "match "+game+" "+mode)
+}
+func (f *fakeCore) CancelMatch() { f.calls = append(f.calls, "cancel match") }
 
 func (f *fakeCore) StartLocalGame(cfg local.Config) error {
 	f.calls = append(f.calls, "start "+string(cfg.Level))

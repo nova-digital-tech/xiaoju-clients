@@ -13,6 +13,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/account"
 	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
+	"github.com/nova-digital-tech/xiaoju-clients/core/match"
 	"github.com/nova-digital-tech/xiaoju-clients/core/mode"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
@@ -35,6 +36,8 @@ type Core interface {
 	SetCoordinates(on bool)
 
 	LoadModes()
+	StartMatch(game, mode string)
+	CancelMatch()
 
 	StartLocalGame(local.Config) error
 	LocalTap(rules.Square)
@@ -51,6 +54,7 @@ type Env struct {
 	Account  *ui.Signal[account.Snapshot]
 	Settings *ui.Signal[settings.Snapshot]
 	Mode     *ui.Signal[mode.Snapshot]
+	Match    *ui.Signal[match.Snapshot]
 	Local    *ui.Signal[local.Snapshot]
 	Skin     *ui.Signal[*skin.Skin]
 
