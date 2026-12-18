@@ -70,7 +70,10 @@ type Session struct {
 
 // Me is one's own account (the Account schema of openapi.yaml).
 type Me struct {
+	// ID is the account's internal id; users are shown Number.
 	ID string `json:"id"`
+	// Number is the user number: 7 characters, only for a registered account.
+	Number string `json:"number"`
 	// Name is the nickname.
 	Name string `json:"name"`
 	// Avatar is a preset avatar code (m, f) or the address of the WeChat or

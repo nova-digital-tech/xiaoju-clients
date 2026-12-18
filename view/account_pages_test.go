@@ -46,7 +46,7 @@ func wantCalls(t *testing.T, f *fakeCore, want ...string) {
 
 var (
 	guestMe = &protocol.Me{ID: "g1", Name: "游客8372", Guest: true}
-	newMe   = &protocol.Me{ID: "u1", Name: "棋友123456", Avatar: ptr("m")}
+	newMe   = &protocol.Me{ID: "u1", Number: "K7M3PQ9", Name: "棋友123456", Avatar: ptr("m")}
 )
 
 // The start check waits for the core, then leaves for log-in or home (P01).
@@ -187,7 +187,7 @@ func TestProfileSetup(t *testing.T) {
 		publish(f, tt, account.Snapshot{State: account.SignedIn, Me: newMe})
 		wantPath(t, a, "/profile-setup")
 		click(t, tt, "进入小J对弈")
-		me := &protocol.Me{ID: "u1", Name: "小橘", Avatar: ptr("f")}
+		me := &protocol.Me{ID: "u1", Number: "K7M3PQ9", Name: "小橘", Avatar: ptr("f")}
 		publish(f, tt, account.Snapshot{State: account.SignedIn, Me: newMe, Busy: true})
 		publish(f, tt, account.Snapshot{State: account.SignedIn, Me: me})
 		wantPath(t, a, "/home")
@@ -271,7 +271,7 @@ func TestAccountMenu(t *testing.T) {
 	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: newMe})
 	for entry, path := range map[string]string{"个人资料": "/profile", "账号绑定与安全": "/bindings", "系统设置": "/settings"} {
 		openMenu(t, tt)
-		wantText(t, tt, "编号 u1")
+		wantText(t, tt, "编号 XJ K7M 3PQ9")
 		wantNoText(t, tt, "登录 / 注册", "游客数据只保存在本机")
 		click(t, tt, entry)
 		wantPath(t, a, path)
@@ -279,7 +279,7 @@ func TestAccountMenu(t *testing.T) {
 		tt.Frame()
 		tt.Advance(time.Second)
 		wantPath(t, a, "/home")
-		wantNoText(t, tt, "编号 u1") // the menu is closed
+		wantNoText(t, tt, "编号 XJ K7M 3PQ9") // the menu is closed
 	}
 	if u, d := tt.Untracked(), tt.DisposedMemos(); len(u)+len(d) > 0 {
 		t.Errorf("untracked reads %v, disposed memos %v", u, d)

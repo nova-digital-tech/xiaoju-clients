@@ -39,7 +39,7 @@ func accountMenu(e Env, anchor ui.Element, open *ui.Signal[bool]) {
 				if guest {
 					text(locales.GuestNote, theme.Text12, theme.InkMuted)
 				} else {
-					text(func() string { return locales.UserNumber(e.me().ID) }, theme.Text12, theme.InkMuted)
+					text(func() string { return userNumber(e) }, theme.Text12, theme.InkMuted)
 				}
 			})
 		})
@@ -61,3 +61,13 @@ var (
 	gearIcon   = icon("M11 8a3 3 0 1 0 .01 0M11 2v3M11 17v3M2 11h3M17 11h3M4.6 4.6l2.1 2.1M15.3 15.3l2.1 2.1M4.6 17.4l2.1-2.1M15.3 6.7l2.1-2.1")
 	logOutIcon = icon("M13 3H5v16h8M10 11h10M16 7l4 4-4 4")
 )
+
+// userNumber is the line of the account's user number, as 「编号 XJ K7M 3PQ9」
+// (product doc 用户编号), "" for an account that has none.
+func userNumber(e Env) string {
+	n := e.me().Number
+	if len(n) != 7 {
+		return ""
+	}
+	return locales.UserNumber("XJ " + n[:3] + " " + n[3:])
+}

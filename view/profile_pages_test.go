@@ -15,7 +15,7 @@ import (
 
 // ratedMe is an account rated in xiangqi and on its way to a rank in jieqi.
 func ratedMe(name, avatar string) *protocol.Me {
-	return &protocol.Me{ID: "u1", Name: name, Avatar: ptr(avatar), Bindings: []string{protocol.MethodPhone}, Ratings: protocol.Ratings{
+	return &protocol.Me{ID: "u1", Number: "K7M3PQ9", Name: name, Avatar: ptr(avatar), Bindings: []string{protocol.MethodPhone}, Ratings: protocol.Ratings{
 		Xiangqi: protocol.Strength{Placed: true, PlacementGames: 5, PlacementTotal: 5, Score: ptr(456), Level: ptr(8), BestLevel: ptr(8), Games: 128, Wins: 62, Draws: 8, Losses: 58},
 		Jieqi:   protocol.Strength{PlacementGames: 2, PlacementTotal: 5, Games: 2, Wins: 1, Losses: 1},
 	}}
@@ -43,7 +43,7 @@ func checkReads(t *testing.T, tt *ui.Tester) {
 
 func TestProfile(t *testing.T) {
 	f, a, tt := openPage(t, core.PageProfile, signedIn(ratedMe("小橘", "f")))
-	for _, text := range []string{"小橘", "编号 u1", "举人·中", "456 分", "128 局　62 胜　8 和　58 负", "未定级", "定级中 2/5", "2 局　1 胜　0 和　1 负"} {
+	for _, text := range []string{"小橘", "编号 XJ K7M 3PQ9", "举人·中", "456 分", "128 局　62 胜　8 和　58 负", "未定级", "定级中 2/5", "2 局　1 胜　0 和　1 负"} {
 		wantText(t, tt, text)
 	}
 	for lang, rank := range map[string]string{"en": "Provincial Graduate II", "zh-Hant": "舉人·中", "zh-Hans": "举人·中"} {
@@ -56,7 +56,7 @@ func TestProfile(t *testing.T) {
 	wantPath(t, a, "/profile")
 
 	// Nothing rated yet.
-	publish(f, tt, signedIn(&protocol.Me{ID: "u1", Name: "小橘", Avatar: ptr("f"), Ratings: protocol.Ratings{
+	publish(f, tt, signedIn(&protocol.Me{ID: "u1", Number: "K7M3PQ9", Name: "小橘", Avatar: ptr("f"), Ratings: protocol.Ratings{
 		Xiangqi: protocol.Strength{PlacementTotal: 5}, Jieqi: protocol.Strength{PlacementTotal: 5}}}))
 	wantText(t, tt, "定级中 0/5")
 	wantText(t, tt, "尚未参加测评")

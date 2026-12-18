@@ -20,7 +20,7 @@ func Profile(e Env) {
 		profileBody(e, false, func() {
 			profileAvatar(func() *string { return e.me().Avatar })
 			text(func() string { return e.me().Name }, theme.Title18, theme.Ink).Style(s.MarginTop(theme.Space12), s.TextAlign(s.Center))
-			text(func() string { return locales.UserNumber(e.me().ID) }, theme.Text12, theme.InkMuted).Style(s.MarginTop(theme.Space4))
+			text(func() string { return userNumber(e) }, theme.Text12, theme.InkMuted).Style(s.MarginTop(theme.Space4))
 		})
 	})
 }
@@ -57,7 +57,7 @@ func editProfile(e Env, done func()) {
 			f.nameInput().Style(s.TextAlign(s.Center))
 		})
 		f.nameCount().Style(s.MarginTop(theme.Space4))
-		text(func() string { return locales.UserNumber(e.me().ID) }, theme.Text12, theme.BtnSecondaryDisabledText).Style(s.MarginTop(theme.Space4))
+		text(func() string { return userNumber(e) }, theme.Text12, theme.BtnSecondaryDisabledText).Style(s.MarginTop(theme.Space4))
 	})
 }
 
