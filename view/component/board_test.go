@@ -31,6 +31,7 @@ type boardTest struct {
 	taps []rules.Square
 	late []func() // what the core publishes, when hold is set
 	hold bool
+	land int // how many moves came down
 }
 
 func startBoard(t *testing.T, w, h float32, core *board.Board, play func(rules.Move)) *boardTest {
@@ -45,7 +46,7 @@ func startBoard(t *testing.T, w, h float32, core *board.Board, play func(rules.M
 				return
 			}
 			b.publish()
-		})
+		}, func() { b.land++ })
 	}, w, h)
 	t.Cleanup(b.Close)
 	b.SetLocale("zh-Hans")
@@ -227,9 +228,16 @@ func TestBoardMoveAnimation(t *testing.T) {
 	if b.piece(b.at("e2")) || b.piece(b.at("h2")) {
 		t.Error("the piece is at an end of its way while it moves")
 	}
+	if b.land != 0 {
+		t.Error("the move sounds before the piece lands")
+	}
 	b.Advance(moveTime + 50*time.Millisecond)
 	if b.FrameRequested() {
 		t.Error("the animation does not end")
+	}
+	b.Advance(moveTime)
+	if b.land != 1 {
+		t.Errorf("the move came down %d times, want once", b.land)
 	}
 	if !b.piece(b.at("e2")) || b.piece(b.at("h2")) {
 		t.Error("the piece did not arrive")

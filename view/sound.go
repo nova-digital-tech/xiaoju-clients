@@ -33,14 +33,22 @@ var theKnocker = sync.OnceValue(func() *knocker {
 func (lazyKnocker) move()  { theKnocker().move() }
 func (lazyKnocker) clear() { theKnocker().clear() }
 
-// moveSound is a short knock made in code.
+// moveSound is a piece set down on a wooden board, made in code: a sharp click
+// of noise for the hit, then three short bright wooden tones.
 // shortcut: synthesized, replace with the final move sound file (PLAN series F).
 func moveSound() *audio.Sound {
-	const rate, ms, hz = 44100, 60, 660
+	const rate, ms = 44100, 60
+	body := [...]struct{ hz, decay, gain float64 }{{420, 70, 0.28}, {1150, 110, 0.26}, {2600, 220, 0.16}}
 	samples := make([]float32, rate*ms/1000)
+	seed := uint32(1)
 	for i := range samples {
 		t := float64(i) / rate
-		samples[i] = float32(0.5 * math.Exp(-t*60) * math.Sin(2*math.Pi*hz*t))
+		seed = seed*1664525 + 1013904223 // fixed noise, so every knock is the same
+		v := 0.5 * (float64(seed>>8)/(1<<24)*2 - 1) * math.Exp(-t*700)
+		for _, m := range body {
+			v += m.gain * math.Exp(-t*m.decay) * math.Sin(2*math.Pi*m.hz*t)
+		}
+		samples[i] = float32(v * min(1, t*4000)) // 0.25 ms fade-in, no pop
 	}
 	return audio.NewSound(rate, 1, samples)
 }
@@ -51,15 +59,11 @@ type voice interface {
 	Position() time.Duration
 }
 
-const (
-	// maxPending is the most moves waiting for their knock; more in one
-	// burst are not sounded, which bounds how late a knock comes.
-	maxPending = 4
-	// maxDelay is the longest a move waits for the knock before it to be
-	// heard. Past it the output is not playing (opening, or the app is
-	// suspended) and the moves waiting are dropped, not sounded late.
-	maxDelay = 500 * time.Millisecond
-)
+// maxDelay is the longest a knock may start after its own move. A move whose
+// knock cannot start by then is not sounded (the Lead's rule, NOVA-72): in a
+// fast burst, or while the output is not playing, the sound keeps up with the
+// board instead of trailing it.
+const maxDelay = 300 * time.Millisecond
 
 // knocker plays one knock per move, one after another: a knock starts only
 // once the one before was heard in full, so knocks are never cut, never
@@ -72,22 +76,15 @@ type knocker struct {
 	now   func() time.Time
 
 	mu      sync.Mutex
-	last    voice     // the knock played last, nil before the first
-	pending int       // moves not sounded yet
-	since   time.Time // when the first of them began to wait
-	ticking bool      // a timer will call step
+	last    voice       // the knock played last, nil before the first
+	pending []time.Time // when each move not sounded yet was made, oldest first
+	ticking bool        // a timer will call step
 }
 
 func (k *knocker) move() {
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	if k.pending == maxPending {
-		return
-	}
-	if k.pending == 0 {
-		k.since = k.now()
-	}
-	k.pending++
+	k.pending = append(k.pending, k.now())
 	if !k.ticking {
 		k.step()
 	}
@@ -96,7 +93,7 @@ func (k *knocker) move() {
 func (k *knocker) clear() {
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	k.pending = 0
+	k.pending = nil
 }
 
 func (k *knocker) tick() {
@@ -108,9 +105,11 @@ func (k *knocker) tick() {
 
 // step sounds the moves waiting, one knock at a time. k.mu is held.
 func (k *knocker) step() {
-	for k.pending > 0 {
-		if k.now().Sub(k.since) > maxDelay {
-			k.pending = 0
+	for {
+		for len(k.pending) > 0 && k.now().Sub(k.pending[0]) > maxDelay {
+			k.pending = k.pending[1:]
+		}
+		if len(k.pending) == 0 {
 			return
 		}
 		if k.last != nil {
@@ -121,7 +120,6 @@ func (k *knocker) step() {
 			}
 		}
 		k.last = k.play()
-		k.pending--
-		k.since = k.now()
+		k.pending = k.pending[1:]
 	}
 }

@@ -5,7 +5,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 )
 
@@ -15,15 +14,14 @@ type fakeSounds struct{ calls []string }
 func (f *fakeSounds) move()  { f.calls = append(f.calls, "move") }
 func (f *fakeSounds) clear() { f.calls = append(f.calls, "clear") }
 
-// A move or a capture, of either side, plays the move sound while the switch
-// is on, also right after it changes; check and the end of the game do not.
-// Turning it off forgets the moves not sounded yet.
+// A piece landing plays the move sound while the switch is on, also right
+// after it changes; turning it off forgets the moves not sounded yet.
 func TestMoveSound(t *testing.T) {
 	fs := &fakeSounds{}
 	old := moveSounds
 	moveSounds = fs
 	t.Cleanup(func() { moveSounds = old })
-	f, _, tt := start(t)
+	f, a, tt := start(t)
 	want := func(calls ...string) {
 		t.Helper()
 		if !slices.Equal(fs.calls, calls) {
@@ -32,15 +30,13 @@ func TestMoveSound(t *testing.T) {
 		fs.calls = nil
 	}
 	publishSettings(f, tt, settings.Snapshot{MoveSound: true})
-	for _, k := range []core.BoardEventKind{core.BoardMove, core.BoardCapture, core.BoardCheck, core.BoardEnd} {
-		notify(f, tt, core.BoardEvent{Kind: k})
-	}
-	want("move", "move")
+	a.env.Landed()
+	want("move")
 	publishSettings(f, tt, settings.Snapshot{MoveSound: false})
-	notify(f, tt, core.BoardEvent{Kind: core.BoardMove})
+	a.env.Landed()
 	want("clear")
 	publishSettings(f, tt, settings.Snapshot{MoveSound: true})
-	notify(f, tt, core.BoardEvent{Kind: core.BoardMove})
+	a.env.Landed()
 	want("move")
 }
 
@@ -134,20 +130,55 @@ func TestKnocksOnePerMove(t *testing.T) {
 	}
 }
 
-// A burst sounds at most maxPending knocks after the one playing.
-func TestKnockBurstIsBounded(t *testing.T) {
+// Ten moves at once: knocks play one after another, none starts later than
+// maxDelay after its move, and the moves that cannot are not sounded.
+func TestKnockBurstKeepsUp(t *testing.T) {
 	kt := newKnockTest(t)
 	for range 10 {
 		kt.k.move()
 	}
+	for range 60 {
+		kt.wait(gap/4, true)
+	}
+	if n := len(kt.knocks); n < 5 || n == 10 {
+		t.Fatalf("%d knocks for 10 moves at once", n)
+	}
+	for i, f := range kt.knocks {
+		if f.start > maxDelay {
+			t.Errorf("knock %d starts %v after its move", i, f.start)
+		}
+		if i > 0 && f.start-kt.knocks[i-1].start < gap {
+			t.Errorf("knock %d overlaps the one before", i)
+		}
+	}
+	kt.want(len(kt.knocks), 0)
+}
+
+// The deadline is each move's own: moves 40 ms apart fall behind by 20 ms a
+// knock, so all six sound, the last 100 ms after its move.
+func TestKnockDeadlineIsPerMove(t *testing.T) {
+	kt := newKnockTest(t)
+	var made []time.Duration
+	for i := range 24 {
+		if i%4 == 0 && len(made) < 6 {
+			made = append(made, kt.clock)
+			kt.k.move()
+		}
+		kt.wait(10*time.Millisecond, true)
+	}
 	for range 40 {
 		kt.wait(gap/4, true)
 	}
-	kt.want(1+maxPending, 0)
+	kt.want(6, 0)
+	for i, f := range kt.knocks {
+		if d := f.start - made[i]; d > maxDelay {
+			t.Errorf("knock %d starts %v after its move", i, d)
+		}
+	}
 }
 
-// While the output does not play, no second knock starts; moves waiting
-// longer than maxDelay are dropped, and once the output plays again a new
+// While the output does not play, no second knock starts; a move waiting
+// longer than maxDelay is dropped, and once the output plays again a new
 // move sounds after the knock before was heard.
 func TestKnocksStaySerialWhileOutputWaits(t *testing.T) {
 	kt := newKnockTest(t)

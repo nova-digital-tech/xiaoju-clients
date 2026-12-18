@@ -45,8 +45,8 @@ var pieceNames = [2][]rune{[]rune("帥仕相馬車炮兵"), []rune("將士象馬
 // whose taps reach what is under it. A drag of a piece is the tap on its square,
 // unless it is selected already, and then the tap where it is let go. Both
 // come at the end: a drag let go off the board is no tap at all.
-func Board(data func() board.Snapshot, look func() *skin.Skin, coordinates func() bool, onTap func(rules.Square)) ui.Element {
-	b := &boardView{onTap: onTap}
+func Board(data func() board.Snapshot, look func() *skin.Skin, coordinates func() bool, onTap func(rules.Square), onLand func()) ui.Element {
+	b := &boardView{onTap: onTap, onLand: onLand}
 	fill := s.Of(s.Position(s.Absolute), s.Insets(0))
 	// The board lies in an element of its own, which a drag does not repaint.
 	return ui.Box().Style(s.Size(s.Fill, s.Fill)).Children(func() {
@@ -82,6 +82,7 @@ func Piece(size float32, look *skin.Skin, c board.Cell) ui.Element {
 
 type boardView struct {
 	onTap       func(rules.Square)
+	onLand      func() // a moved piece came down on its square; may be nil
 	men         ui.Element
 	snap        board.Snapshot
 	skin        *skin.Skin
@@ -109,6 +110,7 @@ type press struct {
 // then it goes on to its new square, or home.
 type flight struct {
 	held         bool
+	move         bool // a move of the game, which sounds as it lands
 	to           rules.Square
 	cell, taken  board.Cell // the piece, and what stands on to until it lands
 	fromX, fromY float32
@@ -136,9 +138,11 @@ func (b *boardView) show(n board.Snapshot) {
 		if b.flight != nil && b.flight.to == m.From { // let go there after a drag
 			f.fromX, f.fromY = b.flight.x, b.flight.y
 		}
-		f.x, f.y = f.fromX, f.fromY
+		f.x, f.y, f.move = f.fromX, f.fromY, true
+		b.land() // a move still on its way comes down at once
 		b.flight = f
 	case n.Squares != old.Squares || n.Flipped != old.Flipped:
+		b.land()
 		b.flight = nil
 	case b.flight != nil && b.flight.held:
 		// The core selects the piece first; an online move may then be with
@@ -512,6 +516,7 @@ func (b *boardView) advance(p *ui.Painter) bool {
 	}
 	t := float32(p.Now().Sub(f.start)) / float32(f.time)
 	if t >= 1 || p.ReduceMotion() {
+		b.land()
 		return false
 	}
 	left := (1 - t) * (1 - t) * (1 - t) // fast, then slowing
@@ -520,6 +525,17 @@ func (b *boardView) advance(p *ui.Painter) bool {
 	f.y = float32(row) + (f.fromY-float32(row))*left
 	p.AnimationFrame()
 	return true
+}
+
+// land tells, once, that the move flying has come down: the sound of a piece
+// set down comes as it lands, not as it is lifted.
+func (b *boardView) land() {
+	if f := b.flight; f != nil && f.move {
+		f.move = false
+		if b.onLand != nil {
+			b.onLand()
+		}
+	}
 }
 
 func (b *boardView) drawCheck(p *ui.Painter, k, x, y float32) {
