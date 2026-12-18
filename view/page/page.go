@@ -94,14 +94,8 @@ func icon(path string) *ui.SVG {
 }
 
 var (
-	logoImage = func() *ui.Bitmap {
-		b, err := ui.DecodeBitmap(assets.Logo)
-		if err != nil {
-			panic(err) // an embedded file
-		}
-		return b
-	}()
-	wordmark = ui.MustParseSVG(assets.Wordmark)
+	logoImage = bitmap(assets.Logo)
+	wordmark  = ui.MustParseSVG(assets.Wordmark)
 )
 
 // logo is the upright lockup of the log-in and the start page (visual spec 3.9).
@@ -110,4 +104,12 @@ func logo() {
 		ui.Image(logoImage).AccessHidden(true).Style(s.Size(s.Px(92), s.Px(92)))
 		ui.Image(wordmark).Label("小J对弈").Style(s.Size(s.Px(106.4), s.Px(34.7)))
 	})
+}
+
+func bitmap(data []byte) *ui.Bitmap {
+	b, err := ui.DecodeBitmap(data)
+	if err != nil {
+		panic(err) // an embedded file
+	}
+	return b
 }

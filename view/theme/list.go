@@ -8,7 +8,8 @@ const (
 	RowHeight = 52
 	RowIcon   = 22
 	RowArrow  = 16
-	RowLine   = 1 // below the row
+	RowLine   = 1  // below the row
+	RowBase   = 30 // the round base of a log-in method's icon
 
 	SwitchWidth = 180
 
