@@ -14,6 +14,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
+	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
 // openGame shows g on the game page over the home page, with the fake core.
@@ -46,26 +47,47 @@ func TestGameMenu(t *testing.T) {
 	f, a, tt := openGame(t, userGame())
 	key, _ := tt.Find("棋局菜单")
 	click(t, tt, "棋局菜单")
-	var last float32
+	var ys []float32
 	for _, label := range []string{"悔棋", "重新开始", "设置", "认输", "退出"} {
 		r, ok := tt.Find(label)
 		if !ok {
 			t.Fatalf("no %s; the window shows %q", label, tt.Texts())
 		}
-		if r.Y <= last || r.Y >= key.Y {
+		if len(ys) > 0 && r.Y <= ys[len(ys)-1] || r.Y >= key.Y {
 			t.Errorf("%s at %v: not in order above the key at %v", label, r.Y, key.Y)
 		}
-		last = r.Y
+		ys = append(ys, r.Y)
+	}
+	// 认输 and 退出 stand apart, below a wider gap.
+	if step, apart := ys[2]-ys[1], ys[3]-ys[2]; apart <= step {
+		t.Errorf("the keys that end the game are %v below the rest, the others %v apart", apart, step)
 	}
 	wantText(t, tt, "尚未走棋")
 	click(t, tt, "悔棋")
 	if slices.Contains(f.calls, "undo") || !tt.HasText("尚未走棋") {
 		t.Fatalf("a grey 悔棋 did something: %q", f.calls)
 	}
-	tt.Key(0, ui.KeyEscape)
-	tt.Advance(time.Second)
-	if tt.HasText("尚未走棋") {
-		t.Fatal("the menu does not close")
+	// The menu key shows 关闭 in its place while the menu is open.
+	if r, ok := tt.Find("关闭"); !ok || r != key {
+		t.Fatalf("关闭 at %v, want it on the menu key at %v", r, key)
+	}
+	// It closes by that key, by a press outside, and by Escape.
+	for _, shut := range []func(){
+		func() { tt.ClickAt(ui.Point{X: key.X + key.W/2, Y: key.Y + key.H/2}) },
+		func() { tt.ClickAt(ui.Point{X: 300, Y: 100}) },
+		func() { tt.Key(0, ui.KeyEscape) },
+	} {
+		if !tt.HasText("尚未走棋") {
+			click(t, tt, "棋局菜单")
+		}
+		shut()
+		tt.Advance(time.Second)
+		if tt.HasText("尚未走棋") || tt.HasText("认输") {
+			t.Fatal("the menu does not close")
+		}
+	}
+	if len(f.calls) > 0 {
+		t.Fatalf("closing the menu did something: %q", f.calls)
 	}
 
 	g := userGame()
@@ -215,5 +237,49 @@ func TestBoardSettingsInGame(t *testing.T) {
 	tt.ClickAt(ui.Point{X: b.X + b.W/2, Y: b.Y + b.H/2})
 	if !slices.ContainsFunc(f.calls, func(s string) bool { return len(s) > 3 && s[:3] == "tap" }) {
 		t.Errorf("the board takes no tap after the settings: %q", f.calls)
+	}
+}
+
+// A game that ends with the menu open, as on time, closes it for the result.
+func TestGameMenuClosesAtTheEnd(t *testing.T) {
+	g := userGame()
+	_, a, tt := openGame(t, g)
+	click(t, tt, "棋局菜单")
+	wantText(t, tt, "尚未走棋")
+	g.Board.Status = rules.Status{Over: true, Winner: rules.Black, Reason: rules.ReasonTimeout}
+	a.Local.Set(g)
+	tt.Frame()
+	tt.Advance(time.Second)
+	if tt.HasText("对局已结束") || tt.HasText("尚未走棋") {
+		t.Errorf("the menu stays open under the result; the window shows %q", tt.Texts())
+	}
+	wantText(t, tt, "黑方胜 · 超时")
+}
+
+// The seal takes the colour of the outcome in each skin: in 青溪石枰 a loss is
+// ink (visual spec 3.8).
+func TestResultSealColours(t *testing.T) {
+	for _, id := range []string{settings.SkinPavilion, settings.SkinQingxi} {
+		for outcome, st := range []rules.Status{
+			{Over: true, Winner: rules.Red, Reason: rules.ReasonCheckmate},
+			{Over: true, Winner: rules.Black, Reason: rules.ReasonTimeout},
+			{Over: true, Drawn: true, Reason: rules.ReasonRepetition},
+		} {
+			g := userGame()
+			g.Board.Status = st
+			f, _, tt := openGame(t, g)
+			publishSettings(f, tt, settings.Snapshot{Skin: id, Coordinates: true})
+			tt.Advance(time.Second)
+			r, ok := tt.Find([]string{"胜", "负", "和"}[outcome])
+			if !ok {
+				t.Fatalf("no seal; the window shows %q", tt.Texts())
+			}
+			// Left of the character, inside the frame, halfway down the seal.
+			at := tt.Image().RGBAAt(int(r.X+theme.ResultSealFrame+theme.Space4), int(r.Y+r.H/2))
+			want := skin.Of(id).Seals[outcome]
+			if at.R != want.R || at.G != want.G || at.B != want.B {
+				t.Errorf("%s, outcome %d: seal %v, want %v", id, outcome, at, want)
+			}
+		}
 	}
 }

@@ -201,15 +201,11 @@ func result(st rules.Status) string {
 	return end()
 }
 
-// leaveWait is how long the result shows after a confirmed leave before the
-// page closes.
-const leaveWait = time.Second
-
 // ComputerGame is the game against the computer (P20): the players with their
 // clocks, the pieces each has taken, the board, the game menu at the lower left
 // and the result over the final board (P21). The user leaves a game under way
-// only by losing it, and sees the result before the page closes (product doc
-// §13.2).
+// only by losing it; the result then stays on the final board until the user
+// plays again or goes back (product doc §12.2, §13.2).
 func ComputerGame(e Env) {
 	// The page keeps the game's last picture while it goes away, after the
 	// core has closed the game.
@@ -278,26 +274,12 @@ func ComputerGame(e Env) {
 	}
 	e.BeforeClose(mayLeave)
 	ui.OnCleanup(func() { e.BeforeClose(nil) })
-	// stop cancels the page closing by itself, which follows a confirmed leave.
-	stop := func() {}
-	ui.OnCleanup(func() { stop() })
 	leave := func() {
 		if !mayLeave() {
 			return
 		}
-		stop()
 		e.Core.CloseLocalGame()
 		e.Router.Back()
-	}
-	// Leaving, unlike resigning, goes on to close the page once the result has
-	// been seen, unless the user starts a new game meanwhile.
-	resignAndLeave := func() {
-		e.Core.LocalResign()
-		stop()
-		stop = c.After(leaveWait, func() {
-			e.Core.CloseLocalGame()
-			e.Router.Back()
-		})
 	}
 	// The system's Back, the swipe on a phone and the router's own keys.
 	ui.Shortcut(0, ui.KeyBack, leave)
@@ -306,18 +288,19 @@ func ComputerGame(e Env) {
 	ask := func(open *ui.Signal[bool], title, text, confirm func() string, danger bool, then func()) {
 		component.ConfirmDialog(open, component.Confirm{Title: title, Text: text, Cancel: locales.Cancel, Confirm: confirm, Danger: danger, OnConfirm: then})
 	}
-	ask(leaving, locales.LeaveTitle, locales.LeaveText, locales.LeaveConfirm, true, resignAndLeave)
+	ask(leaving, locales.LeaveTitle, locales.LeaveText, locales.LeaveConfirm, true, e.Core.LocalResign)
 	ask(resigning, locales.ResignTitle, locales.ResignText, locales.Resign, true, e.Core.LocalResign)
 	ask(restarting, locales.RestartTitle, locales.RestartText, locales.Restart, false, e.Core.LocalRestart)
-	playAgain := func() {
-		stop()
-		e.Core.LocalRestart()
-	}
 	setting := ui.NewSignal(false)
 	// The result shows over the final board, until a new game or the user
 	// leaves.
-	showing := ui.NewSignal(false)
-	ui.Watch(over, func(now, _ bool) { showing.Set(now) })
+	showing, menu := ui.NewSignal(false), ui.NewSignal(false)
+	ui.Watch(over, func(now, _ bool) {
+		showing.Set(now)
+		if now {
+			menu.Set(false) // the game may end on time with the menu open
+		}
+	})
 
 	scene(e)
 	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
@@ -369,7 +352,7 @@ func ComputerGame(e Env) {
 				}
 				return ""
 			}
-			gameMenu(e, []menuItem{
+			gameMenu(e, menu, []menuItem{
 				{icon: undoIcon, label: locales.Undo, do: e.Core.LocalUndo, off: func() string {
 					if g := game.Get(); g.CanUndo {
 						return ""
@@ -380,7 +363,7 @@ func ComputerGame(e Env) {
 				}},
 				{icon: restartIcon, label: locales.Restart, do: func() {
 					if game.Peek().Board.Status.Over {
-						playAgain()
+						e.Core.LocalRestart()
 					} else {
 						restarting.Set(true)
 					}
@@ -392,16 +375,16 @@ func ComputerGame(e Env) {
 		})
 	})
 	boardSettings(e, setting)
-	resultCard(e, showing, func() string {
+	resultCard(e, showing, func() int {
 		st := game.Get().Board.Status
 		switch {
 		case st.Drawn:
-			return locales.SealDraw()
+			return drawn
 		case st.Winner == user():
-			return locales.SealWin()
+			return won
 		}
-		return locales.SealLoss()
-	}, func() string { return result(game.Get().Board.Status) }, playAgain, leave)
+		return lost
+	}, func() string { return result(game.Get().Board.Status) }, e.Core.LocalRestart, leave)
 }
 
 // clockTick is how often a running clock's text changes.

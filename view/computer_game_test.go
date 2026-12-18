@@ -256,7 +256,9 @@ func TestComputerGameWindowClose(t *testing.T) {
 	}
 	g.sync()
 	click(t, g.Tester, "确认退出")
-	g.sync() // a second has passed: the page has closed by itself
+	g.sync()
+	wantPath(t, g.a, "/game/computer") // on the result, until the user goes
+	click(t, g.Tester, "返回")
 	wantPath(t, g.a, "/home")
 	if !g.a.MayClose() {
 		t.Error("the window asks on the home page")
@@ -270,7 +272,7 @@ func (g *computerGame) menu(label string) {
 	click(g.t, g.Tester, label)
 }
 
-// confirmLeave says yes to leaving and stops before the page closes by itself.
+// confirmLeave says yes to leaving.
 func (g *computerGame) confirmLeave() {
 	g.t.Helper()
 	if err := g.Click("确认退出"); err != nil {
@@ -292,8 +294,8 @@ func (g *computerGame) confirm() {
 	g.sync()
 }
 
-// Every way back asks first while the game goes on. Yes loses it, shows the
-// result and closes the page a second later.
+// Every way back asks first while the game goes on. Yes loses it and shows
+// the result on the final board until the user plays again or goes back.
 func TestComputerGameLeave(t *testing.T) {
 	for name, back := range map[string]func(*computerGame){
 		"menu":             func(g *computerGame) { g.menu("退出") },
@@ -313,13 +315,22 @@ func TestComputerGameLeave(t *testing.T) {
 			if g.HasText("退出并判负？") || g.snap().Board.Status.Over {
 				t.Fatal("the question did not end with the game going on")
 			}
-			back(g)
-			g.sync()
-			g.confirmLeave()
-			wantPath(t, g.a, "/game/computer")
-			wantText(t, g.Tester, "黑方胜 · 认输")
-			g.Advance(time.Second)
-			g.sync()
+			// Each of the result's actions, once after a confirmed leave.
+			for _, action := range []string{"再来一局", "返回"} {
+				back(g)
+				g.sync()
+				g.confirmLeave()
+				for range 3 { // well past the second after which the page used to close
+					g.sync()
+				}
+				wantPath(t, g.a, "/game/computer")
+				for _, text := range []string{"负", "黑方胜 · 认输", "再来一局", "返回"} {
+					wantText(t, g.Tester, text)
+				}
+				click(t, g.Tester, action)
+				g.sync()
+			}
+			// 再来一局 started a game, from which 返回 then left.
 			wantPath(t, g.a, "/home")
 			if g.snap().Active {
 				t.Error("the core still holds the game")
