@@ -22,7 +22,7 @@ func (r *settingsRec) Notify(Notification) {}
 func TestSettingsSurviveRebuild(t *testing.T) {
 	st := mock.NewStorage()
 	build := func() (*Core, *settingsRec) {
-		c := New(Platform{Storage: st, Secure: mock.NewSecureStorage(), Clock: mock.NewClock(time.Unix(0, 0))})
+		c := New(Platform{Storage: st, Secure: mock.NewSecureStorage(), Clock: mock.NewClock(time.Unix(0, 0)), Login: mock.NewLogin()})
 		t.Cleanup(c.Close)
 		r := &settingsRec{}
 		c.Subscribe(r)
@@ -53,7 +53,7 @@ func TestSettingsSurviveRebuild(t *testing.T) {
 func TestCorruptSettingsDoNotCrashCore(t *testing.T) {
 	st := mock.NewStorage()
 	st.Save("settings/u1", []byte("\x00not json"))
-	c := New(Platform{Storage: st, Secure: mock.NewSecureStorage(), Clock: mock.NewClock(time.Unix(0, 0))})
+	c := New(Platform{Storage: st, Secure: mock.NewSecureStorage(), Clock: mock.NewClock(time.Unix(0, 0)), Login: mock.NewLogin()})
 	t.Cleanup(c.Close)
 	r := &settingsRec{}
 	c.Subscribe(r)

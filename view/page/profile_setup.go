@@ -1,9 +1,6 @@
 package page
 
 import (
-	"strings"
-	"unicode/utf8"
-
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -13,59 +10,20 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
-// maxName is the greatest length of a nickname, in characters; the server
-// checks it with the other rules (name-invalid).
-const maxName = 12
-
 // ProfileSetup is the profile a new account confirms at its first log-in (P32).
 func ProfileSetup(e Env) {
-	me := ui.Untrack(e.me)
-	first := component.AvatarMale
-	if me.Avatar != nil {
-		first = *me.Avatar
-	}
-	name, avatar := ui.NewSignal(me.Name), ui.NewSignal(first)
-	trimmed := func() string { return strings.TrimSpace(name.Get()) }
-	valid := func() bool { n := utf8.RuneCountInString(trimmed()); return n > 0 && n <= maxName }
-
-	// saved says the account holds what the page shows.
-	saved := func() bool {
-		me := e.me()
-		return me.Name == trimmed() && me.Avatar != nil && *me.Avatar == avatar.Get()
-	}
-	saving := false
-	// The account after the request: as asked, or unchanged when it failed,
-	// which the core has told with a toast.
-	ui.Effect(func() {
-		if busy := e.Account.Get().Busy; saving && !busy {
-			saving = false
-			if ui.Untrack(saved) {
-				e.Go(core.PageHome)
-			}
-		}
-	})
-	enter := func() {
-		switch {
-		case !valid() || saving:
-		case saved():
-			e.Go(core.PageHome)
-		default:
-			saving = true
-			e.Core.SetProfile(trimmed(), avatar.Peek())
-		}
-	}
-
+	f := newProfileForm(e, func() { e.Go(core.PageHome) })
 	choose := ui.NewSignal(false)
-	avatarSheet(choose, avatar)
+	avatarSheet(choose, f.avatar)
 	scroll(func() {
 		ui.Column().Style(s.Padding(theme.Space32*2, theme.Space20, theme.Space24), s.Align(s.Center)).Children(func() {
 			text(locales.Welcome, theme.Title22, theme.Ink)
 			text(locales.WelcomeHint, theme.Text12, theme.InkMuted).Style(s.MarginTop(theme.Space4))
 
-			component.Pressable(func() { choose.Set(true) }).Label(locales.ChangeAvatar).Style(s.MarginTop(theme.Space32)).Children(func() {
+			component.Pressable(func() { choose.Set(true) }).Label(locales.ChangeAvatar).Disabled(f.saving.Get).Style(s.MarginTop(theme.Space32)).Children(func() {
 				ui.Column().Style(component.Sink, s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
 					ui.Box().Children(func() {
-						component.Avatar(88, func() *string { a := avatar.Get(); return &a }).Style(s.BorderWidth(1), s.BorderColor(theme.Line))
+						component.Avatar(88, func() *string { a := f.avatar.Get(); return &a }).Style(s.BorderWidth(1), s.BorderColor(theme.Line))
 						badge(swapIcon, 24).Style(s.Right(0), s.Bottom(0))
 					})
 					text(locales.ChangeAvatar, theme.Text12, theme.Ink).Style(s.FontWeight(s.Semibold))
@@ -73,29 +31,14 @@ func ProfileSetup(e Env) {
 			})
 
 			ui.Box().Style(s.Width(s.Fill), s.MarginTop(theme.Space24)).Children(func() {
-				in := component.TextInput(name, locales.Nickname, nil, enter)
-				in.ReturnKey(ui.ReturnDone)
-				in.MaxLength(maxName) // typing stops at the limit; a name the account came with may be longer
-				in.Style(s.PaddingRight(44), s.Focused(s.PaddingRight(43)))
-				component.Pressable(func() { name.Set(""); in.Focus() }).Label(locales.Clear).Hidden(func() bool { return name.Get() == "" }).
-					Style(s.Position(s.Absolute), s.Right(0), s.Top(0), s.Size(s.Px(44), s.Px(44)), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-					ui.Row().Style(s.Size(s.Px(16), s.Px(16)), s.Align(s.Center), s.Justify(s.Center), s.Radius(theme.RadiusFull), s.Background(theme.Line)).Children(func() {
-						ui.Icon(crossIcon).Style(s.Size(s.Px(12), s.Px(12)), s.TextColor(theme.Paper))
-					})
-				})
+				f.nameInput()
 			})
 			ui.Row().Style(s.Width(s.Fill), s.MarginTop(theme.Space8), s.Gap(theme.Space8)).Children(func() {
 				text(locales.NicknameLater, theme.Text12, theme.InkMuted).Style(s.Grow(1), s.Basis(0))
-				text(func() string { return locales.NicknameCount(utf8.RuneCountInString(trimmed()), maxName) }, theme.Text12, theme.InkMuted).
-					Style(s.Dynamic(func() s.Attr {
-						if utf8.RuneCountInString(trimmed()) > maxName {
-							return s.TextColor(theme.Danger)
-						}
-						return s.Of()
-					}))
+				f.nameCount()
 			})
-			component.PrimaryButton(component.Normal, locales.EnterApp, enter).Style(s.Width(s.Fill), s.MarginTop(theme.Space24)).
-				Disabled(func() bool { return !valid() })
+			component.PrimaryButton(component.Normal, locales.EnterApp, f.save).Style(s.Width(s.Fill), s.MarginTop(theme.Space24)).
+				Disabled(func() bool { return !f.valid() })
 		})
 	})
 }

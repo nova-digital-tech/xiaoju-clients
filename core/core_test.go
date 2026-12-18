@@ -208,7 +208,7 @@ func (s *reusingSocket) deliver(msg string) {
 
 func TestQueuedMessageSurvivesBufferReuse(t *testing.T) {
 	sock := &reusingSocket{buf: make([]byte, 0, 16)}
-	c := New(Platform{Secure: mock.NewSecureStorage(), Clock: mock.NewClock(time.Unix(0, 0)), Socket: sock})
+	c := New(Platform{Secure: mock.NewSecureStorage(), Clock: mock.NewClock(time.Unix(0, 0)), Socket: sock, Login: mock.NewLogin()})
 	t.Cleanup(c.Close)
 	var got []string
 	block := make(chan struct{})
