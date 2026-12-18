@@ -1764,6 +1764,198 @@ func (msgs Messages) SideBlack() string {
 	return Catalog.Format(msgs.locale, "sideBlack", nil)
 }
 
+// ComputerSide says "执子方"
+// in the language the app shows.
+func ComputerSide() string {
+	return i18n.Say(func(l string) string { return In(l).ComputerSide() })
+}
+
+// ComputerSide says "执子方"
+// in the language of msgs.
+func (msgs Messages) ComputerSide() string {
+	return Catalog.Format(msgs.locale, "computerSide", nil)
+}
+
+// SideRandom says "随机"
+// in the language the app shows.
+func SideRandom() string {
+	return i18n.Say(func(l string) string { return In(l).SideRandom() })
+}
+
+// SideRandom says "随机"
+// in the language of msgs.
+func (msgs Messages) SideRandom() string {
+	return Catalog.Format(msgs.locale, "sideRandom", nil)
+}
+
+// GameTime says "局时"
+// in the language the app shows.
+func GameTime() string {
+	return i18n.Say(func(l string) string { return In(l).GameTime() })
+}
+
+// GameTime says "局时"
+// in the language of msgs.
+func (msgs Messages) GameTime() string {
+	return Catalog.Format(msgs.locale, "gameTime", nil)
+}
+
+// MoveTime says "步时"
+// in the language the app shows.
+func MoveTime() string {
+	return i18n.Say(func(l string) string { return In(l).MoveTime() })
+}
+
+// MoveTime says "步时"
+// in the language of msgs.
+func (msgs Messages) MoveTime() string {
+	return Catalog.Format(msgs.locale, "moveTime", nil)
+}
+
+// NoTimeLimit says "不限时"
+// in the language the app shows.
+func NoTimeLimit() string {
+	return i18n.Say(func(l string) string { return In(l).NoTimeLimit() })
+}
+
+// NoTimeLimit says "不限时"
+// in the language of msgs.
+func (msgs Messages) NoTimeLimit() string {
+	return Catalog.Format(msgs.locale, "noTimeLimit", nil)
+}
+
+// NoMoveLimit says "不限"
+// in the language the app shows.
+func NoMoveLimit() string {
+	return i18n.Say(func(l string) string { return In(l).NoMoveLimit() })
+}
+
+// NoMoveLimit says "不限"
+// in the language of msgs.
+func (msgs Messages) NoMoveLimit() string {
+	return Catalog.Format(msgs.locale, "noMoveLimit", nil)
+}
+
+// Minutes says "{n} 分钟"
+// in the language the app shows.
+func Minutes(n int) string {
+	return i18n.Say(func(l string) string { return In(l).Minutes(n) })
+}
+
+// Minutes says "{n} 分钟"
+// in the language of msgs.
+func (msgs Messages) Minutes(n int) string {
+	return Catalog.Format(msgs.locale, "minutes", map[string]any{"n": n})
+}
+
+// SecondsLimit says "{n} 秒"
+// in the language the app shows.
+func SecondsLimit(n int) string {
+	return i18n.Say(func(l string) string { return In(l).SecondsLimit(n) })
+}
+
+// SecondsLimit says "{n} 秒"
+// in the language of msgs.
+func (msgs Messages) SecondsLimit(n int) string {
+	return Catalog.Format(msgs.locale, "secondsLimit", map[string]any{"n": n})
+}
+
+// MoveClock says "步时 {time}"
+// in the language the app shows.
+func MoveClock(time_ string) string {
+	return i18n.Say(func(l string) string { return In(l).MoveClock(time_) })
+}
+
+// MoveClock says "步时 {time}"
+// in the language of msgs.
+func (msgs Messages) MoveClock(time_ string) string {
+	return Catalog.Format(msgs.locale, "moveClock", map[string]any{"time": time_})
+}
+
+// HandicapTitle says "让子设置"
+// in the language the app shows.
+func HandicapTitle() string {
+	return i18n.Say(func(l string) string { return In(l).HandicapTitle() })
+}
+
+// HandicapTitle says "让子设置"
+// in the language of msgs.
+func (msgs Messages) HandicapTitle() string {
+	return Catalog.Format(msgs.locale, "handicapTitle", nil)
+}
+
+// HandicapNone says "· 未让子"
+// in the language the app shows.
+func HandicapNone() string {
+	return i18n.Say(func(l string) string { return In(l).HandicapNone() })
+}
+
+// HandicapNone says "· 未让子"
+// in the language of msgs.
+func (msgs Messages) HandicapNone() string {
+	return Catalog.Format(msgs.locale, "handicapNone", nil)
+}
+
+// HandicapCount says "· 已让 {n} 子"
+// in the language the app shows.
+func HandicapCount(n int) string {
+	return i18n.Say(func(l string) string { return In(l).HandicapCount(n) })
+}
+
+// HandicapCount says "· 已让 {n} 子"
+// in the language of msgs.
+func (msgs Messages) HandicapCount(n int) string {
+	return Catalog.Format(msgs.locale, "handicapCount", map[string]any{"n": n})
+}
+
+// HandicapHint says "点选要让出的棋子"
+// in the language the app shows.
+func HandicapHint() string {
+	return i18n.Say(func(l string) string { return In(l).HandicapHint() })
+}
+
+// HandicapHint says "点选要让出的棋子"
+// in the language of msgs.
+func (msgs Messages) HandicapHint() string {
+	return Catalog.Format(msgs.locale, "handicapHint", nil)
+}
+
+// ClearHandicap says "清除"
+// in the language the app shows.
+func ClearHandicap() string {
+	return i18n.Say(func(l string) string { return In(l).ClearHandicap() })
+}
+
+// ClearHandicap says "清除"
+// in the language of msgs.
+func (msgs Messages) ClearHandicap() string {
+	return Catalog.Format(msgs.locale, "clearHandicap", nil)
+}
+
+// HandicapBoard says "让子棋盘"
+// in the language the app shows.
+func HandicapBoard() string {
+	return i18n.Say(func(l string) string { return In(l).HandicapBoard() })
+}
+
+// HandicapBoard says "让子棋盘"
+// in the language of msgs.
+func (msgs Messages) HandicapBoard() string {
+	return Catalog.Format(msgs.locale, "handicapBoard", nil)
+}
+
+// HandicapMark says "让"
+// in the language the app shows.
+func HandicapMark() string {
+	return i18n.Say(func(l string) string { return In(l).HandicapMark() })
+}
+
+// HandicapMark says "让"
+// in the language of msgs.
+func (msgs Messages) HandicapMark() string {
+	return Catalog.Format(msgs.locale, "handicapMark", nil)
+}
+
 // ToMove says "轮到走棋"
 // in the language the app shows.
 func ToMove() string {

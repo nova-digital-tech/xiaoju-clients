@@ -78,9 +78,14 @@ type Snapshot struct {
 	Timed  bool
 	// Clock is what the clock shows at the time of the snapshot; the UI
 	// counts down to Clock.Deadline itself. In milliseconds since the epoch.
-	Clock    clock.View
-	Thinking bool // the engine is looking for a move
-	CanUndo  bool
+	Clock clock.View
+	// At is when the snapshot was taken, in milliseconds since the epoch:
+	// the side to move has Clock.Deadline - At left for its move.
+	At int64
+	// MoveLimit is the longest time for one move in main time, 0 for none.
+	MoveLimit int64
+	Thinking  bool // the engine is looking for a move
+	CanUndo   bool
 }
 
 // Clone returns a copy that shares nothing with s.
@@ -408,7 +413,7 @@ func (x *Game) publish(now int64) {
 		CanUndo:  x.canUndo(),
 	}
 	if s.Timed {
-		s.Clock = x.clk.View(now)
+		s.Clock, s.At, s.MoveLimit = x.clk.View(now), now, x.cfg.Time.MoveLimit
 	}
 	x.d.Publish(s)
 }

@@ -326,8 +326,8 @@ func TestRandomSide(t *testing.T) {
 
 func TestFlagFallLoses(t *testing.T) {
 	h := newHarness(t, Config{Time: clock.Control{Main: 1000}}, nil)
-	if v := h.last().Clock; !v.HasDeadline || v.Deadline != h.clk.Now().UnixMilli()+1000 {
-		t.Fatalf("clock %+v", v)
+	if s := h.last(); !s.Clock.HasDeadline || s.Clock.Deadline != h.clk.Now().UnixMilli()+1000 || s.At != h.clk.Now().UnixMilli() || s.MoveLimit != 0 {
+		t.Fatalf("clock %+v at %d, move limit %d", s.Clock, s.At, s.MoveLimit)
 	}
 	h.clk.Advance(400 * time.Millisecond)
 	h.move(mv("h2e2"))
