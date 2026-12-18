@@ -93,10 +93,8 @@ func rowOf(tt interface{ HasText(string) bool }, texts ...string) string {
 	return texts[0]
 }
 
-// The log-in pages show the system's language whatever was chosen (product
-// doc §15.3), their toasts too; MyGo keeps the choice, which shows again on
-// leaving them and after a restart, also one made before the app was closed
-// on a log-in page.
+// The log-in pages show the language chosen, as every page does (product doc
+// §15.3), their toasts too, also after the app was closed on a log-in page.
 func TestLogInLanguage(t *testing.T) {
 	testLanguage.system = "en"
 	t.Cleanup(func() { testLanguage.system = "zh-Hans" })
@@ -113,25 +111,20 @@ func TestLogInLanguage(t *testing.T) {
 		click(t, tt, zh.Account())
 		click(t, tt, zh.LogInOrSignUp())
 		if arg != "" {
-			click(t, tt, en.PhoneLogIn())
+			click(t, tt, zh.PhoneLogIn())
 		}
 		wantPath(t, a, target("/login", arg))
-		wantText(t, tt, en.PageLogin())
-		wantNoText(t, tt, zh.PageLogin())
+		wantNoText(t, tt, en.TermsOfService())
 		if arg == "" {
-			wantText(t, tt, en.Slogan())
+			wantText(t, tt, zh.Slogan())
 		} else {
-			wantText(t, tt, en.PhoneHint())
+			wantText(t, tt, zh.PhoneHint())
 		}
-		wantText(t, tt, en.TermsOfService())
-		wantText(t, tt, en.Back())
+		wantText(t, tt, zh.TermsOfService())
 		f.l.Notify(core.Toast{Code: "rate-limited"})
 		tt.Frame()
-		wantText(t, tt, en.CodeRateLimited())
+		wantText(t, tt, zh.CodeRateLimited())
 		tt.Advance(3 * time.Second)
-		if testLanguage.chosen != "zh-Hant" {
-			t.Errorf("on log-in: chosen %q, want zh-Hant still", testLanguage.chosen)
-		}
 		for ui.Untrack(a.Router.Path) != "/home" {
 			a.Router.Back()
 			tt.Frame()
@@ -140,16 +133,13 @@ func TestLogInLanguage(t *testing.T) {
 		wantText(t, tt, zh.HomePlay())
 	}
 
-	// Closed on the log-in page, the app opens there again in the system's
-	// language, and after logging in shows the choice kept.
+	// Closed on the log-in page, the app opens there again in the language
+	// chosen.
 	notify(f, tt, core.Navigate{To: core.PageLogin})
 	tt.Close()
 	f, a, tt = startKept(t, testLanguage.chosen)
 	notify(f, tt, core.Navigate{To: core.PageLogin})
-	wantText(t, tt, en.PageLogin())
-	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: guestMe})
-	notify(f, tt, core.Navigate{To: core.PageHome})
-	wantPath(t, a, "/home")
-	wantText(t, tt, zh.HomePlay())
+	wantText(t, tt, zh.Slogan())
+	wantNoText(t, tt, en.Slogan())
 	checkReads(t, tt)
 }

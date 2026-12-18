@@ -78,7 +78,6 @@ func init() {
 			testLanguage.tester.SetLocale(shown(tag))
 		}
 	}
-	language.system = func() string { return testLanguage.system }
 }
 
 func start(t *testing.T) (*fakeCore, *App, *ui.Tester) {

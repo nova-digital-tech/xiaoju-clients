@@ -59,9 +59,6 @@ type Env struct {
 	// follows the system's; SetLanguage changes it at once and keeps it.
 	Language    func() string
 	SetLanguage func(tag string)
-	// SystemLanguage is the language the log-in pages show: the system's,
-	// whatever was chosen (product doc §15.3).
-	SystemLanguage func() string
 
 	// BeforeClose sets what is asked when the window is to close; false keeps
 	// it open. nil, which a page sets as it goes, lets it close.
