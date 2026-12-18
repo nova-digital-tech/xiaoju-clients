@@ -251,5 +251,19 @@
   "code_record_quota_full": "棋譜數量已達上限",
   "code_internal": "出了點問題，請稍後再試",
   "code_4002": "帳號已在其他裝置登入",
-  "code_4005": "目前版本過舊，請升級後再使用"
+  "code_4005": "目前版本過舊，請升級後再使用",
+  "xiangqiRated": "棋力測評",
+  "xiangqiRatedNote": "正式匹配 · 計入測評分",
+  "jieqiRated": "揭棋測評",
+  "jieqiRatedNote": "正式匹配 · 計入揭棋測評分",
+  "guest": "遊客",
+  "bestRank": "歷史最高",
+  "hubPractice": "練 習",
+  "freePlay": "自由場",
+  "freePlayNote": "不計分 · 隨機匹配",
+  "computerNote": "選難度 · 可讓子",
+  "proverbXiangqi": "一著不慎，滿盤皆輸",
+  "proverbJieqi": "勝不驕，敗不餒",
+  "guestRatingTitle": "登入後可參加測評",
+  "guestRatingText": "測評分和段位記在正式帳號上"
 }

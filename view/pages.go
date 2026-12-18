@@ -37,8 +37,8 @@ var pages = map[core.Page]entry{
 	core.PageProfile:      {"/profile", 1, locales.PageProfile, func(a *App, _ string) { page.Profile(a.env) }},
 	core.PageBindings:     {"/bindings", 1, locales.PageBindings, func(a *App, _ string) { page.Bindings(a.env) }},
 	core.PageSettings:     {"/settings", 1, locales.PageSettings, func(a *App, _ string) { page.Settings(a.env) }},
-	core.PageXiangqi:      {"/xiangqi", 1, locales.PageXiangqi, nil},
-	core.PageJieqi:        {"/jieqi", 1, locales.PageJieqi, nil},
+	core.PageXiangqi:      {"/xiangqi", 1, locales.PageXiangqi, func(a *App, _ string) { page.Xiangqi(a.env) }},
+	core.PageJieqi:        {"/jieqi", 1, locales.PageJieqi, func(a *App, _ string) { page.Jieqi(a.env) }},
 	core.PageFriend:       {"/friend", 1, locales.PageFriend, nil},
 	core.PageRecords:      {"/records", 1, locales.PageRecords, nil},
 	core.PageSavedGames:   {"/saved-games", 1, locales.PageSavedGames, nil},
@@ -105,6 +105,15 @@ func (a *App) navigate(n core.Navigate) {
 	p, ok := pages[n.To]
 	if !ok {
 		return
+	}
+	// A log-in from a page that asked for it returns there, after the
+	// first-log-in profile when there is one; any other move forgets it.
+	back := a.resume
+	if n.To != core.PageProfileSetup {
+		a.resume = ""
+	}
+	if n.To == core.PageHome && back != "" {
+		defer a.Router.Push(back)
 	}
 	path := p.path
 	if n.Arg != "" {

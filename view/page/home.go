@@ -16,14 +16,11 @@ import (
 )
 
 // Home is the home page (P04): the account and the five entries. Until the
-// pages behind them are built, the entries say so; the one of xiangqi leads to
-// the settings of a game against the computer meanwhile.
+// pages behind them are built, the entries say so.
 func Home(e Env) {
 	c := ui.Current()
 	closed := func() { component.ShowToast(c, locales.NotOpen()) }
 	guest := func() bool { return e.me().Guest }
-	setup := ui.NewSignal(false)
-	computerSheet(e, setup)
 	menu := ui.NewSignal(false)
 
 	scroll(func() {
@@ -55,14 +52,11 @@ func Home(e Env) {
 				})
 			})
 
-			ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space8), s.Margin(theme.Space16, 0, theme.Space8)).Children(func() {
-				ui.Box().Style(s.Size(s.Px(20), s.Px(1)), s.Background(theme.InkMuted))
-				text(locales.HomePlay, theme.Text12, theme.InkMuted).Style(s.LetterSpacing(4))
-			})
+			section(locales.HomePlay).Style(s.Margin(theme.Space16, 0, theme.Space8))
 			// The pieces of the game page, in the default skin: the home page has no skin.
 			king := board.Cell{Piece: rules.Piece{Color: rules.Red, Kind: rules.King}}
-			card(locales.PageXiangqi, locales.HomeXiangqiNote, king, e, func(r protocol.Ratings) protocol.Strength { return r.Xiangqi }, func() { setup.Set(true) })
-			card(locales.PageJieqi, locales.HomeJieqiNote, board.Cell{Piece: rules.Piece{Color: rules.Black}, Dark: true}, e, func(r protocol.Ratings) protocol.Strength { return r.Jieqi }, closed)
+			card(locales.PageXiangqi, locales.HomeXiangqiNote, king, e, func(r protocol.Ratings) protocol.Strength { return r.Xiangqi }, func() { e.Open(core.PageXiangqi, "") })
+			card(locales.PageJieqi, locales.HomeJieqiNote, board.Cell{Piece: rules.Piece{Color: rules.Black}, Dark: true}, e, func(r protocol.Ratings) protocol.Strength { return r.Jieqi }, func() { e.Open(core.PageJieqi, "") })
 
 			row(peopleIcon, locales.PageFriend, locales.HomeFriendNote, closed)
 			row(editIcon, locales.HomeEditor, locales.HomeEditorNote, closed)
@@ -73,21 +67,34 @@ func Home(e Env) {
 				rowLink(locales.HomeSavedGames, closed).Style(s.PaddingRight(0))
 			})
 
-			ui.Box().Style(s.Grow(1), s.MinHeight(theme.Space16))
-			ui.Row().Style(s.AlignSelf(s.Center), s.Align(s.Center), s.Gap(theme.Space16)).Children(func() {
-				ui.Box().Style(s.Size(s.Px(34), s.Px(1)), s.Background(theme.BtnSecondaryBorder))
-				text(locales.Proverb, theme.Kai16, theme.Ink).Style(s.LetterSpacing(3), s.TextAlign(s.Center))
-				ui.Box().Style(s.Size(s.Px(34), s.Px(1)), s.Background(theme.BtnSecondaryBorder))
-			})
-			text(locales.ProverbLabel, theme.Text10, theme.InkMuted).Style(s.AlignSelf(s.Center), s.FontWeight(s.Regular))
+			proverb(locales.Proverb)
 		})
 	})
 }
 
-// rank is a game's small seal and the account's rank in it, 未定级 before one
-// (visual spec: 首页账户区 shows no badge).
-func rank(e Env, mark string, c s.Color, game string, of func(protocol.Ratings) protocol.Strength) {
-	ui.Box().Style(s.Size(s.Px(16), s.Px(16)), s.NoShrink(true), s.Rotate(-4), s.Align(s.Center), s.Justify(s.Center)).Draw(func(p *ui.Painter, r ui.Rect) {
+// proverb is the saying at the foot of a page, pushed to the bottom.
+func proverb(saying func() string) {
+	ui.Box().Style(s.Grow(1), s.MinHeight(theme.Space16))
+	ui.Row().Style(s.AlignSelf(s.Center), s.Align(s.Center), s.Gap(theme.Space16)).Children(func() {
+		ui.Box().Style(s.Size(s.Px(theme.ProverbRule), s.Px(theme.RuleWidth)), s.Background(theme.BtnSecondaryBorder))
+		text(saying, theme.Kai16, theme.Ink).Style(s.LetterSpacing(3), s.TextAlign(s.Center))
+		ui.Box().Style(s.Size(s.Px(theme.ProverbRule), s.Px(theme.RuleWidth)), s.Background(theme.BtnSecondaryBorder))
+	})
+	text(locales.ProverbLabel, theme.Text10, theme.InkMuted).Style(s.AlignSelf(s.Center), s.FontWeight(s.Regular))
+}
+
+// section is a section's title after a short rule.
+func section(label func() string) ui.Element {
+	return ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
+		ui.Box().Style(s.Size(s.Px(theme.SectionRule), s.Px(theme.RuleWidth)), s.Background(theme.InkMuted))
+		text(label, theme.Text12, theme.InkMuted).Style(s.LetterSpacing(4))
+	})
+}
+
+// seal is a game's seal (象, 揭) as side wide, with its character in textStyle
+// at size.
+func seal(side float32, mark string, c s.Color, textStyle theme.TextStyle, size float32) ui.Element {
+	return ui.Box().Style(s.Size(s.Px(side), s.Px(side)), s.NoShrink(true), s.Rotate(theme.SealTilt), s.Align(s.Center), s.Justify(s.Center)).Draw(func(p *ui.Painter, r ui.Rect) {
 		// the outline of the draft's small seal, on its 20-unit square: sides a little uneven
 		pts := [...][2]float32{{2, 1.7}, {10, 1.1}, {15.6, 1.5}, {18.5, 4.6}, {18.8, 10}, {18.1, 18.4}, {10, 18.9}, {1.6, 18.2}, {1.2, 10}}
 		path := &ui.Path{}
@@ -101,8 +108,14 @@ func rank(e Env, mark string, c s.Color, game string, of func(protocol.Ratings) 
 		}
 		p.FillPath(path.Close(), c)
 	}).Children(func() {
-		text(mark, theme.Kai12, theme.BtnText).Style(s.FontSize(11), s.LineHeight(12), s.FontWeight(s.Bold))
+		text(mark, textStyle, theme.BtnText).Style(s.FontSize(size), s.LineHeight(size+1), s.FontWeight(s.Bold))
 	})
+}
+
+// rank is a game's small seal and the account's rank in it, 未定级 before one
+// (visual spec: 首页账户区 shows no badge).
+func rank(e Env, mark string, c s.Color, game string, of func(protocol.Ratings) protocol.Strength) {
+	seal(16, mark, c, theme.Kai12, 11)
 	text(func() string {
 		if l := of(e.me().Ratings).Level; l != nil {
 			return rankName(game, *l)
@@ -123,20 +136,14 @@ func framedAvatar(diameter, frame float32, avatar func() *string) ui.Element {
 	})
 }
 
-const (
-	cardTop  = 92 // the part of a card above its dashed line
-	cardStub = 36
-	notch    = 8 // the radius of the cuts at the ends of the dashed line
-)
-
 // card is the entry of xiangqi or jieqi, a ticket (入口票据卡, visual spec 3.2)
 // with the player's rating on its stub.
 // shortcut: the stub shows the score without the rank (rankName); add it with the rating pages.
 func card(title, note func() string, mark board.Cell, e Env, of func(protocol.Ratings) protocol.Strength, onClick func()) {
 	component.Pressable(onClick).Label(title).Style(s.MarginBottom(theme.Space12)).Children(func() {
-		ui.Column().Style(component.Sink, s.Grow(1), s.Radius(theme.RadiusMd), s.BorderWidth(1), s.BorderColor(theme.LineCard),
-			s.Background(theme.Paper), s.Shadow(theme.ShadowCard)).Draw(drawNotches).Children(func() {
-			ui.Row().Style(s.Height(cardTop), s.PaddingLeft(theme.Space24), s.PaddingRight(theme.Space16), s.Align(s.Center), s.Gap(theme.Space24)).Children(func() {
+		ui.Column().Style(component.Sink, s.Grow(1), s.Radius(theme.RadiusMd), s.BorderWidth(theme.TicketBorder), s.BorderColor(theme.LineCard),
+			s.Background(theme.Paper), s.Shadow(theme.ShadowCard)).Draw(notches(theme.TicketTop)).Children(func() {
+			ui.Row().Style(s.Height(theme.TicketTop), s.PaddingLeft(theme.Space24), s.PaddingRight(theme.Space16), s.Align(s.Center), s.Gap(theme.Space24)).Children(func() {
 				component.Piece(cardPiece, skin.Of(""), mark)
 				ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(theme.Space4)).Children(func() {
 					text(title, theme.Title18, theme.Ink)
@@ -144,7 +151,7 @@ func card(title, note func() string, mark board.Cell, e Env, of func(protocol.Ra
 				})
 				ui.Icon(nextIcon).Style(s.Size(s.Px(16), s.Px(16)), s.TextColor(theme.Ink))
 			})
-			ui.Row().Style(s.Height(cardStub), s.PaddingX(theme.Space20), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
+			ui.Row().Style(s.Height(theme.TicketStub), s.PaddingX(theme.Space20), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
 				text(func() string {
 					if e.me().Guest {
 						return locales.GuestNoRating()
@@ -166,17 +173,21 @@ func card(title, note func() string, mark board.Cell, e Env, of func(protocol.Ra
 	})
 }
 
-// drawNotches draws the dashed line above a card's stub and cuts its ends.
-func drawNotches(p *ui.Painter, r ui.Rect) {
-	y := r.Y + cardTop
-	p.StrokePath((&ui.Path{}).MoveTo(r.X+14, y).LineTo(r.X+r.W-14, y).Dash(0, 4, 4), 1, theme.BtnSecondaryBorder)
-	p.Clip(r, theme.RadiusMd, func() {
-		for _, x := range []float32{r.X, r.X + r.W} {
-			cut := ui.Rect{X: x - notch, Y: y - notch, W: 2 * notch, H: 2 * notch}
-			p.Fill(cut, theme.Page, notch)
-			p.Border(cut, theme.LineCard, 1, notch)
-		}
-	})
+// notches draws the dashed line at the top of a ticket's stub, top below the
+// inside of its border, and cuts its ends.
+func notches(top float32) func(p *ui.Painter, r ui.Rect) {
+	return func(p *ui.Painter, r ui.Rect) {
+		const n = theme.TicketNotch
+		y := r.Y + theme.TicketBorder + top // the top of the stub
+		p.StrokePath((&ui.Path{}).MoveTo(r.X+theme.TicketInset, y).LineTo(r.X+r.W-theme.TicketInset, y).Dash(0, theme.TicketDash, theme.TicketDash), theme.RuleWidth, theme.BtnSecondaryBorder)
+		p.Clip(r, theme.RadiusMd, func() {
+			for _, x := range []float32{r.X, r.X + r.W} {
+				cut := ui.Rect{X: x - n, Y: y - n, W: 2 * n, H: 2 * n}
+				p.Fill(cut, theme.Page, n)
+				p.Border(cut, theme.LineCard, theme.TicketBorder, n)
+			}
+		})
+	}
 }
 
 // cardPiece is how large the piece of a card is.
