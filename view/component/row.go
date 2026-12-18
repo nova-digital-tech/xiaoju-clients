@@ -12,7 +12,12 @@ var nextIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" v
 
 // Row is what a ListRow shows.
 type Row struct {
-	Icon  *ui.SVG // nil for none
+	Icon *ui.SVG // nil for none
+	// Picture stands in place of Icon, shown as it is: never coloured.
+	Picture ui.ImageSource
+	// Round puts the icon or the picture on a light round base, as the
+	// log-in methods have it (visual spec 3.6).
+	Round bool
 	Label func() string
 	Value func() string // the note at the right; nil for none
 	Arrow bool
@@ -35,8 +40,20 @@ func ListRow(r Row, onClick func()) ui.Element {
 	}
 	return line.Style(s.Width(s.Fill), s.Height(theme.RowHeight), s.NoShrink(true)).Children(func() {
 		ui.Row().Style(Sink, s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
-			if r.Icon != nil {
-				ui.Icon(r.Icon).Style(s.Size(s.Px(theme.RowIcon), s.Px(theme.RowIcon)), s.NoShrink(true), s.TextColor(theme.Ink), off)
+			mark := func() {
+				size := s.Size(s.Px(theme.RowIcon), s.Px(theme.RowIcon))
+				switch {
+				case r.Picture != nil:
+					ui.Image(func() ui.ImageSource { return r.Picture }).AccessHidden(true).Style(size, s.NoShrink(true))
+				case r.Icon != nil:
+					ui.Icon(r.Icon).Style(size, s.NoShrink(true), s.TextColor(theme.Ink), off)
+				}
+			}
+			if r.Round {
+				ui.Row().Style(s.Size(s.Px(theme.RowBase), s.Px(theme.RowBase)), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
+					s.Radius(theme.RadiusFull), s.BorderWidth(1), s.BorderColor(theme.Line), s.Background(theme.Paper)).Children(mark)
+			} else {
+				mark()
 			}
 			ui.Text(r.Label).Style(TextStyle(theme.Text16), s.MinWidth(0), s.SingleLine(true), s.TextColor(ink), off)
 			// The label keeps its room; a long value is cut.

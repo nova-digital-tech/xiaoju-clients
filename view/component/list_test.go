@@ -267,3 +267,20 @@ func TestMenu(t *testing.T) {
 		})
 	}
 }
+
+// A log-in method's mark sits on a round base 30 wide, the picture 22 wide
+// and in its own colours.
+func TestListRowRound(t *testing.T) {
+	pic := ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22"><rect width="22" height="22" fill="#e02020"/></svg>`))
+	tt := start(t, func() {
+		ListRow(Row{Picture: pic, Round: true, Label: say("微信")}, nil)
+		ListRow(Row{Icon: closeIcon, Round: true, Label: say("手机号")}, nil)
+	})
+	for _, y := range []float32{26, 78} {
+		wantColour(t, tt, "base", 2, y, theme.Paper)
+		wantColour(t, tt, "base edge", 15, y-14.5, theme.Line)
+	}
+	wantColour(t, tt, "picture", 15, 26, s.Hex("#e02020"))
+	wantColour(t, tt, "beside the picture", 3.5, 26, theme.Paper)
+	clean(t, tt)
+}
