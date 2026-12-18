@@ -97,7 +97,7 @@ func pavilion() *Skin {
 		Tool:   tool, ToolOn: tool,
 		Key: key, KeyOn: key,
 		Unread:    Label{Face: flat(theme.SealRed), Edge: colors.GameKeyDotEdge},
-		Overlay:   Overlay{Scrim: theme.Scrim, Face: theme.Paper, Edge: theme.DialogBorder, Text: theme.Ink},
+		Overlay:   Overlay{Scrim: theme.Scrim, Faint: colors.GameResultScrim.Alpha(0.16), Face: theme.Paper, Edge: theme.DialogBorder, Text: theme.Ink},
 		Primary:   Button{Face: flat(theme.Ink), Base: theme.BtnEdge, Inner: theme.BtnInnerLine, Ink: theme.BtnText},
 		Secondary: Button{Face: flat(theme.Paper), Edge: theme.BtnSecondaryBorder, Base: theme.BtnSecondaryEdge, Ink: theme.Ink},
 		Danger:    Button{Face: flat(theme.Danger), Base: theme.BtnDangerEdge, Inner: theme.BtnInnerLine, Ink: theme.BtnText},

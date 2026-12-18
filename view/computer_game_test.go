@@ -140,8 +140,14 @@ func TestComputerGameToTheEnd(t *testing.T) {
 			if !slices.ContainsFunc(g.Texts(), func(s string) bool { return strings.HasPrefix(s, end) }) {
 				t.Errorf("%+v: no result; the window shows %q", st, g.Texts())
 			}
+			// The result shows over the board, with the seal of the user's side.
+			seal := map[bool]string{true: "胜", false: "负"}[st.Winner == rules.Red]
+			if st.Drawn {
+				seal = "和"
+			}
+			wantText(t, g.Tester, seal)
 			// Nothing is at stake any more: the page closes without asking.
-			click(t, g.Tester, "退出")
+			click(t, g.Tester, "返回")
 			wantPath(t, g.a, "/home")
 		})
 	}
@@ -173,12 +179,12 @@ func TestComputerGameUndoRestartResign(t *testing.T) {
 	g.move(parseMove(t, "h2e2"), false)
 	second := g.snap().Board
 	g.move(parseMove(t, "h0g2"), true)
-	click(t, g.Tester, "悔棋")
+	g.menu("悔棋")
 	g.sync()
 	if b := g.snap().Board; b.Squares != second.Squares || b.LastMove != second.LastMove || !b.CanMove {
 		t.Fatalf("after one undo: last move %v, want %v", b.LastMove, second.LastMove)
 	}
-	click(t, g.Tester, "悔棋")
+	g.menu("悔棋")
 	g.sync()
 	if b := g.snap().Board; b.Squares != first || b.HasLast || g.snap().CanUndo {
 		t.Fatal("two undos do not lead back to the start")
@@ -186,22 +192,23 @@ func TestComputerGameUndoRestartResign(t *testing.T) {
 
 	// A restart asks first.
 	g.move(parseMove(t, "b2e2"), false)
-	click(t, g.Tester, "重新开始")
+	g.menu("重新开始")
 	click(t, g.Tester, "取消")
 	g.sync()
 	if !g.snap().Board.HasLast {
 		t.Fatal("restarted without a yes")
 	}
-	click(t, g.Tester, "重新开始")
+	g.menu("重新开始")
 	g.confirm()
 	if g.snap().Board.Squares != first || g.snap().Level != local.LevelBeginner {
 		t.Fatal("not restarted at the same level")
 	}
 
 	// So does resigning, and then the game can be played again.
-	click(t, g.Tester, "认输")
+	g.menu("认输")
 	g.confirm()
 	wantText(t, g.Tester, "黑方胜 · 认输")
+	wantText(t, g.Tester, "负")
 	click(t, g.Tester, "再来一局")
 	g.sync()
 	if g.snap().Board.Status.Over || g.snap().Board.Squares != first {
@@ -221,7 +228,7 @@ func TestComputerGameWindowClose(t *testing.T) {
 	g := startComputerGame(t, "入门")
 	g.move(parseMove(t, "h2e2"), false)
 	before := g.snap().Board
-	click(t, g.Tester, "重新开始")
+	g.menu("重新开始")
 	if g.a.MayClose() {
 		t.Fatal("the window closes on a game under way")
 	}
@@ -256,6 +263,13 @@ func TestComputerGameWindowClose(t *testing.T) {
 	}
 }
 
+// menu opens the game menu and chooses label in it.
+func (g *computerGame) menu(label string) {
+	g.t.Helper()
+	click(g.t, g.Tester, "棋局菜单")
+	click(g.t, g.Tester, label)
+}
+
 // confirmLeave says yes to leaving and stops before the page closes by itself.
 func (g *computerGame) confirmLeave() {
 	g.t.Helper()
@@ -282,7 +296,7 @@ func (g *computerGame) confirm() {
 // result and closes the page a second later.
 func TestComputerGameLeave(t *testing.T) {
 	for name, back := range map[string]func(*computerGame){
-		"button":           func(g *computerGame) { click(g.t, g.Tester, "退出") },
+		"menu":             func(g *computerGame) { g.menu("退出") },
 		"system back":      func(g *computerGame) { g.Key(0, ui.KeyBack) },
 		"command bracket":  func(g *computerGame) { g.Key(ui.Cmd, ui.KeyBracketLeft) },
 		"alt and an arrow": func(g *computerGame) { g.Key(ui.Alt, ui.KeyLeft) },

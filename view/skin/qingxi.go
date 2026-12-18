@@ -61,7 +61,7 @@ func qingxi() *Skin {
 		Tool: outlined, ToolOn: filled,
 		Key: outlined, KeyOn: filled,
 		Unread:    Label{Face: flat(red), Edge: paper},
-		Overlay:   Overlay{Scrim: paper.Alpha(0.7), Face: paper, Edge: ink, Text: ink},
+		Overlay:   Overlay{Scrim: paper.Alpha(0.7), Faint: colors.GameResultScrim.Alpha(0.45), Face: paper, Edge: ink, Text: ink},
 		Primary:   filled,
 		Secondary: Button{Face: flat(paper), Edge: ink, Ink: ink},
 		Danger:    Button{Face: flat(red), Edge: theme.QingxiCinnabarEdge, Ink: white},

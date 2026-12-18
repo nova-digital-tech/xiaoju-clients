@@ -140,6 +140,7 @@ type Button struct {
 // Overlay is a sheet, a dialog or the result card over the game.
 type Overlay struct {
 	Scrim s.Color
+	Faint s.Color // below the result card, which leaves the final board in sight
 	Face  s.Color
 	Edge  s.Color
 	Text  s.Color

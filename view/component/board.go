@@ -603,3 +603,27 @@ func (b *boardView) drawBlank(p *ui.Painter, k, x, y float32, look *skin.Piece, 
 	p.Border(in, look.FaceEdge, theme.PieceFaceEdge*k, inner)
 	return inner
 }
+
+// Captured draws in a row, in look, the pieces of cells, which one side has
+// taken; label names the row, whose own label lists them.
+func Captured(label func() string, cells func() []board.Cell, look func() *skin.Skin) ui.Element {
+	b := &boardView{names: map[string]*ui.TextLayout{}}
+	var now []board.Cell
+	row := ui.Box().Label(func() string {
+		text := []rune(label())
+		for _, c := range cells() {
+			text = append(text, ' ', pieceNames[c.Piece.Color][c.Piece.Kind-rules.King])
+		}
+		return string(text)
+	}).Style(s.Width(s.Fill), s.Height(theme.CapturedPiece), s.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
+		const d, step = theme.CapturedPiece, theme.CapturedPiece - theme.CapturedOverlap
+		for i, c := range now {
+			b.drawPiece(p, d/(2*theme.PieceRadius), r.X+d/2+float32(i)*step, r.Y+d/2, 0, c)
+		}
+	})
+	ui.Effect(func() {
+		b.skin, now = look(), cells()
+		row.Repaint()
+	})
+	return row
+}

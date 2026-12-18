@@ -205,9 +205,11 @@ func result(st rules.Status) string {
 // page closes.
 const leaveWait = time.Second
 
-// ComputerGame is the game against the computer (P20) in its smallest form.
-// The user leaves a game under way only by losing it, and sees the result
-// before the page closes (product doc §13.2).
+// ComputerGame is the game against the computer (P20): the players with their
+// clocks, the pieces each has taken, the board, the game menu at the lower left
+// and the result over the final board (P21). The user leaves a game under way
+// only by losing it, and sees the result before the page closes (product doc
+// §13.2).
 func ComputerGame(e Env) {
 	// The page keeps the game's last picture while it goes away, after the
 	// core has closed the game.
@@ -254,6 +256,13 @@ func ComputerGame(e Env) {
 		return clockString(mainMs), step
 	}
 	over := func() bool { return game.Get().Board.Status.Over }
+	computer := func() rules.Color {
+		if game.Get().Engine[rules.Red] {
+			return rules.Red
+		}
+		return rules.Black
+	}
+	user := func() rules.Color { return computer().Opponent() }
 
 	leaving, resigning, restarting := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false)
 	// mayLeave asks when the game is under way. The window may ask over another
@@ -300,6 +309,15 @@ func ComputerGame(e Env) {
 	ask(leaving, locales.LeaveTitle, locales.LeaveText, locales.LeaveConfirm, true, resignAndLeave)
 	ask(resigning, locales.ResignTitle, locales.ResignText, locales.Resign, true, e.Core.LocalResign)
 	ask(restarting, locales.RestartTitle, locales.RestartText, locales.Restart, false, e.Core.LocalRestart)
+	playAgain := func() {
+		stop()
+		e.Core.LocalRestart()
+	}
+	setting := ui.NewSignal(false)
+	// The result shows over the final board, until a new game or the user
+	// leaves.
+	showing := ui.NewSignal(false)
+	ui.Watch(over, func(now, _ bool) { showing.Set(now) })
 
 	scene(e)
 	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
@@ -313,58 +331,77 @@ func ComputerGame(e Env) {
 		})
 
 		ui.Row().Style(s.Gap(theme.Space8)).Children(func() {
-			computer := func() rules.Color {
-				if game.Get().Engine[rules.Red] {
-					return rules.Red
-				}
-				return rules.Black
-			}
 			bot := component.AvatarComputer
 			plate(e, game, computer, func() *string { return &bot }, locales.Computer, func() string {
 				return sideName(computer()) + " · " + levelName(game.Get().Level)
 			}, func() (string, string) { return clock(computer()) })
-			user := func() rules.Color { return computer().Opponent() }
 			plate(e, game, user, func() *string { return e.me().Avatar }, func() string { return e.me().Name }, func() string { return sideName(user()) }, func() (string, string) { return clock(user()) })
 		})
 
+		// Each side's captures by its plate: those of the computer above the
+		// board, the user's below it.
+		captured := func(by func() rules.Color) {
+			ui.Row().Style(s.PaddingX(theme.Space8), s.NoShrink(true)).Children(func() {
+				component.Captured(func() string { return locales.CapturedBy(sideName(by())) }, func() []board.Cell {
+					var taken []board.Cell
+					for _, c := range game.Get().Board.Captured {
+						if c.Piece.Color != by() {
+							taken = append(taken, c)
+						}
+					}
+					return taken
+				}, e.Skin.Get)
+			})
+		}
+		captured(computer)
 		ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
 			ui.Show(func() bool { return game.Get().Active }, func() {
 				component.Board(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
 					func() bool { return e.Settings.Get().Coordinates }, e.Core.LocalTap)
 			})
 		})
+		captured(user)
 
-		// The room for the result is kept, so that the board stays where it is.
-		ui.Row().Style(s.Height(theme.ResultHeight), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-			ui.Show(over, func() {
-				ui.Row().Style(s.Height(s.Fill), s.MaxWidth(s.Fill), s.PaddingX(theme.Space20), s.Align(s.Center), s.Radius(theme.RadiusSm), s.BorderWidth(1), s.Dynamic(func() s.Attr {
-					o := e.Skin.Get().Overlay
-					return s.Of(s.Background(o.Face), s.BorderColor(o.Edge), s.TextColor(o.Text))
-				})).Children(func() {
-					ui.Text(func() string { return result(game.Get().Board.Status) }).Style(component.TextStyle(theme.Text16))
-				})
-			})
-		})
-
-		ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space8), s.PaddingX(theme.Space12)).Children(func() {
-			tool(e, locales.Undo, e.Core.LocalUndo).Disabled(func() bool { return !game.Get().CanUndo })
-			tool(e, func() string {
+		ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4)).Children(func() {
+			ended := func() string {
 				if over() {
-					return locales.PlayAgain()
+					return locales.GameEnded()
 				}
-				return locales.Restart()
-			}, func() {
-				if game.Peek().Board.Status.Over {
-					stop()
-					e.Core.LocalRestart()
-				} else {
-					restarting.Set(true)
-				}
-			})
-			tool(e, locales.Resign, func() { resigning.Set(true) }).Disabled(over)
-			tool(e, locales.Leave, leave)
+				return ""
+			}
+			gameMenu(e, []menuItem{
+				{icon: undoIcon, label: locales.Undo, do: e.Core.LocalUndo, off: func() string {
+					if g := game.Get(); g.CanUndo {
+						return ""
+					} else if g.Board.Status.Over {
+						return locales.GameEnded()
+					}
+					return locales.NoMoveToUndo()
+				}},
+				{icon: restartIcon, label: locales.Restart, do: func() {
+					if game.Peek().Board.Status.Over {
+						playAgain()
+					} else {
+						restarting.Set(true)
+					}
+				}},
+				{icon: gearIcon, label: locales.GameSettings, do: func() { setting.Set(true) }},
+				{icon: resignIcon, label: locales.Resign, danger: true, off: ended, do: func() { resigning.Set(true) }},
+				{icon: logOutIcon, label: locales.Leave, danger: true, do: leave},
+			}, 3)
 		})
 	})
+	boardSettings(e, setting)
+	resultCard(e, showing, func() string {
+		st := game.Get().Board.Status
+		switch {
+		case st.Drawn:
+			return locales.SealDraw()
+		case st.Winner == user():
+			return locales.SealWin()
+		}
+		return locales.SealLoss()
+	}, func() string { return result(game.Get().Board.Status) }, playAgain, leave)
 }
 
 // clockTick is how often a running clock's text changes.
@@ -470,23 +507,6 @@ func plate(e Env, game *ui.Signal[local.Snapshot], side func() rules.Color, avat
 			stamp.Children(func() {
 				ui.Text(locales.TurnStamp).Style(component.TextStyle(theme.Kai12), s.Dynamic(func() s.Attr { return s.TextColor(look().Stamp.Text) }))
 			})
-		})
-	})
-}
-
-// tool is one of the buttons below the board.
-func tool(e Env, label func() string, onClick func()) ui.Element {
-	look := func() skin.Button { return e.Skin.Get().Tool }
-	return component.Pressable(onClick).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Height(theme.ToolHeight)).Children(func() {
-		face := ui.Row().Style(component.Sink, s.Grow(1), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Disabled(s.Opacity(0.4)))
-		paint(face, look, func(p *ui.Painter, r ui.Rect, k skin.Button) {
-			p.Fill(ui.Rect{X: r.X, Y: r.Y + theme.ToolBase, W: r.W, H: r.H}, k.Base, theme.RadiusSm)
-			p.FillGradient(r, k.Face, theme.RadiusSm)
-			p.Border(r, k.Edge, 1, theme.RadiusSm)
-			p.Border(grow(r, -theme.ToolInset), k.Inner, 1, theme.RadiusSm/2)
-		})
-		face.Children(func() {
-			ui.Text(label).Style(component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Ink) }))
 		})
 	})
 }
