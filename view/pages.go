@@ -59,7 +59,7 @@ func game(a *App, arg string) {
 	if arg == page.ComputerArg {
 		page.ComputerGame(a.env)
 	} else {
-		titleOnly(locales.PageGame) // an online game
+		page.OnlineGame(a.env)
 	}
 }
 

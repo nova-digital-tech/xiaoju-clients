@@ -91,8 +91,8 @@ func New(c Core) *App {
 	a.Replay = signal[local.ReplaySnapshot](a)
 	a.Skin = ui.NewSignal(skin.Of(""))
 	a.env = page.Env{
-		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Local: a.Local, Skin: a.Skin,
-		Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false),
+		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Local: a.Local, Online: a.Online, Skin: a.Skin,
+		Starting: ui.NewSignal(false), Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false),
 		Language: language.chosen, SetLanguage: language.set,
 		BeforeClose: func(ask func() bool) { a.beforeClose = ask },
 		Open: func(to core.Page, arg string) {
@@ -105,7 +105,7 @@ func New(c Core) *App {
 			a.Router.Push(target(pages[core.PageLogin].path, ""))
 			a.resume = target(pages[back].path, "")
 		},
-		Go: func(to core.Page) { a.navigate(core.Navigate{To: to}) },
+		Go: func(to core.Page, arg string) { a.navigate(core.Navigate{To: to, Arg: arg}) },
 		Landed: func(check bool) {
 			if s := a.Settings.Peek(); s.MoveSound {
 				moveSounds.move()
@@ -223,6 +223,8 @@ func (l listener) Snapshot(v any) {
 		switch v := v.(type) {
 		case account.Snapshot:
 			l.a.leaveStart(v)
+		case match.Snapshot:
+			l.a.env.Starting.Set(false)
 		case settings.Snapshot:
 			l.a.Skin.Set(skin.Of(v.Skin))
 			if !v.MoveSound {

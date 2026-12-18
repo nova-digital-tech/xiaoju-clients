@@ -49,11 +49,7 @@ func Mode(e Env, arg string) {
 		}
 		return match.Snapshot{}
 	})
-	// pending: start was pressed and the core has not published since. The
-	// call reaches the core later, so until then Back must cancel too.
-	pending := ui.NewSignal(false)
-	ui.WatchFunc(e.Match.Get, func(match.Snapshot, match.Snapshot) { pending.Set(false) }, nil)
-	waiting := func() bool { return pending.Get() || state.Get().State != match.Idle }
+	waiting := func() bool { return e.Starting.Get() || state.Get().State != match.Idle }
 	// While waiting, Back leaves the queue and the page stays (visual draft, P17).
 	back := func() {
 		if ui.Untrack(waiting) {
@@ -90,7 +86,7 @@ func Mode(e Env, arg string) {
 			component.PrimaryButton(component.Normal, start, func() {
 				// The core ignores a start while it waits in another queue.
 				if e.Match.Peek().State == match.Idle {
-					pending.Set(true)
+					e.Starting.Set(true)
 				}
 				e.Core.StartMatch(game, mode)
 			}).Style(s.Width(s.Fill))

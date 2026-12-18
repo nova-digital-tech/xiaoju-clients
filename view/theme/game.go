@@ -29,6 +29,10 @@ const (
 	ResultSeal     = 68
 	ResultSealText = 40
 	ResultSealTilt = -4
+	// The new rank in the result of a rated game: its badge's width; and the
+	// opacity of the card's lesser text.
+	ResultBadge = 26
+	ResultFaint = 0.7
 
 	// The tool keys of the game menu (visual spec 3, 工具键菜单): a key's
 	// height and least width, its icon, the gap between keys and between the

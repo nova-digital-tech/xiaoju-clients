@@ -63,6 +63,15 @@ func (f *fakeCore) LocalRestart()            { f.calls = append(f.calls, "restar
 func (f *fakeCore) LocalResign()             { f.calls = append(f.calls, "resign") }
 func (f *fakeCore) CloseLocalGame()          { f.calls = append(f.calls, "close") }
 
+func (f *fakeCore) OnlineTap(sq rules.Square) { f.calls = append(f.calls, "online tap "+sq.String()) }
+func (f *fakeCore) OnlineAsk(kind string)     { f.calls = append(f.calls, "ask "+kind) }
+func (f *fakeCore) OnlineWithdrawAsk()        { f.calls = append(f.calls, "withdraw") }
+func (f *fakeCore) OnlineAnswer(accept bool) {
+	f.calls = append(f.calls, fmt.Sprint("answer ", accept))
+}
+func (f *fakeCore) OnlineResign() { f.calls = append(f.calls, "online resign") }
+func (f *fakeCore) OnlineLeave()  { f.calls = append(f.calls, "online leave") }
+
 // testLanguage is the device's language in the tests: the choice MyGo keeps
 // ("" follows the system) and the system's. What MyGo would show goes to the
 // Tester of start, not to the device.
