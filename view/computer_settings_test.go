@@ -8,8 +8,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/nova-digital-tech/xiaoju-core/clock"
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 
+	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/core/mode"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
@@ -77,12 +79,23 @@ func TestComputerSettingsHandicapAndTime(t *testing.T) {
 	if v := s.Clock; v.Ms[rules.Red] > 300000 || v.Ms[rules.Black] != 300000 {
 		t.Errorf("clocks %v", v.Ms)
 	}
-	g.Advance(2 * time.Second) // the UI counts down by itself
-	for _, prefix := range []string{"红方 · 入门 · 4:", "黑方 · 4:5"} {
-		if !slices.ContainsFunc(g.Texts(), func(s string) bool { return strings.HasPrefix(s, prefix) }) {
-			t.Errorf("no clock %q; the window shows %q", prefix, g.Texts())
+	// The UI counts down by itself: the user's main time and move time, the
+	// computer's main time with its whole move time.
+	g.Advance(10 * time.Second)
+	g.wantClock("红方 · 入门 · 4:5", "步时 0:30")
+	g.wantClock("黑方 · 4:50", "步时 0:20")
+
+	// A move starts the user's move time again after the computer's reply.
+	g.core.LocalTap(parseSquare(t, "h9"))
+	g.core.LocalTap(parseSquare(t, "g7"))
+	g.sync()
+	for deadline := time.Now().Add(time.Minute); g.snap().Thinking || g.snap().Board.Turn != rules.Black; g.sync() {
+		if time.Now().After(deadline) {
+			t.Fatal("the computer does not move")
 		}
+		time.Sleep(time.Millisecond)
 	}
+	g.wantClock("黑方 · ", "步时 0:29", "步时 0:30")
 
 	// Nobody moves: the move limit runs out first.
 	g.clk.Advance(31 * time.Second)
@@ -112,4 +125,58 @@ func TestComputerSettingsRandomSide(t *testing.T) {
 		}
 	}
 	t.Error("random gave the same side twenty times")
+}
+
+func parseSquare(t *testing.T, s string) rules.Square {
+	t.Helper()
+	sq, err := rules.ParseSquare(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return sq
+}
+
+// wantClock checks that a plate's note starts with prefix and holds one of
+// steps.
+func (g *computerGame) wantClock(prefix string, steps ...string) {
+	g.t.Helper()
+	for _, s := range g.Texts() {
+		if strings.HasPrefix(s, prefix) && slices.ContainsFunc(steps, func(step string) bool { return strings.Contains(s, step) }) {
+			return
+		}
+	}
+	g.t.Errorf("no clock %q with %q; the window shows %q", prefix, steps, g.Texts())
+}
+
+// When the modes did not load at sign-in, opening the settings reads them
+// again; untimed play needs none, and the times appear once they come.
+func TestComputerSettingsReloadsTimes(t *testing.T) {
+	f, a, tt := start(t)
+	f.l.Snapshot(signedIn(&protocol.Me{ID: "u1", Name: "n"}))
+	notify(f, tt, core.Navigate{To: core.PageHome})
+	click(t, tt, "象棋")
+	if !slices.Contains(f.calls, "modes") {
+		t.Fatalf("the modes are not read again; calls %q", f.calls)
+	}
+	if tt.HasText("局时") {
+		t.Fatal("time choices without the modes")
+	}
+	f.l.Snapshot(friendTimes)
+	tt.Frame()
+	click(t, tt, "5 分钟")
+	click(t, tt, "30 秒")
+	click(t, tt, "开始对局")
+	tt.Frame()
+	if len(f.started) != 1 || f.started[0].Time != (clock.Control{Main: 300000, MoveLimit: 30000}) {
+		t.Fatalf("started %+v", f.started)
+	}
+	// Loaded, they are not read again.
+	f.calls = nil
+	notify(f, tt, core.Navigate{To: core.PageHome})
+	wantPath(t, a, "/home")
+	click(t, tt, "象棋")
+	wantText(t, tt, "局时")
+	if slices.Contains(f.calls, "modes") {
+		t.Errorf("the modes are read again; calls %q", f.calls)
+	}
 }

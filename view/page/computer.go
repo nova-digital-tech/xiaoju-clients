@@ -11,6 +11,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core"
+	"github.com/nova-digital-tech/xiaoju-clients/core/account"
 	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
@@ -89,6 +90,13 @@ func computerSheet(e Env, open *ui.Signal[bool]) {
 	base := ui.NewSignal(int64(0))
 	var step *ui.Signal[int64] // made with the time's choices
 	given := ui.NewSignal(component.Handicap{})
+	// The times come with the modes, read once at sign-in; when that failed,
+	// opening the settings reads them again. Untimed play needs none.
+	ui.Watch(open.Get, func(now, _ bool) {
+		if now && !e.Mode.Peek().Loaded && e.Account.Peek().State == account.SignedIn {
+			e.Core.LoadModes()
+		}
+	})
 	start := func() {
 		if !open.Peek() {
 			return // pressed already; the sheet is sliding out
@@ -223,18 +231,28 @@ func ComputerGame(e Env) {
 	}
 	stopTick = c.After(clockTick, again)
 	ui.OnCleanup(func() { stopTick() })
-	// clockText is the time left of a side, "" in a game without a limit.
+	// clockText is the main time left of a side and, with a move limit, the
+	// time left for its move; "" in a game without a limit (product doc §11.1).
 	clockText := func(side rules.Color) string {
 		g := game.Get()
 		if !g.Timed {
 			return ""
 		}
-		v, ms := g.Clock, g.Clock.Ms[side]
+		v, main := g.Clock, g.Clock.Ms[side]
+		step := min(g.MoveLimit, main) // a waiting side has its whole move
 		if v.Running && v.Turn == side && !g.Board.Status.Over {
 			tick.Get()
-			ms -= c.Now().Sub(got).Milliseconds()
+			spent := c.Now().Sub(got).Milliseconds()
+			main -= spent
+			if v.HasDeadline {
+				step = v.Deadline - g.At - spent // when the side loses on time
+			}
 		}
-		return " · " + clockString(ms)
+		text := " · " + clockString(main)
+		if g.MoveLimit > 0 {
+			text += " · " + locales.MoveClock(clockString(step))
+		}
+		return text
 	}
 	over := func() bool { return game.Get().Board.Status.Over }
 

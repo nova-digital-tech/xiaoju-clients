@@ -32,6 +32,8 @@ type Core interface {
 	SetMoveSound(on bool)
 	SetCoordinates(on bool)
 
+	LoadModes()
+
 	StartLocalGame(local.Config) error
 	LocalTap(rules.Square)
 	LocalUndo()

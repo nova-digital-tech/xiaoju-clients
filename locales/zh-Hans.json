@@ -162,6 +162,8 @@
   "@minutes": {"placeholders": {"n": {"type": "int"}}},
   "secondsLimit": "{n} 秒",
   "@secondsLimit": {"placeholders": {"n": {"type": "int"}}},
+  "moveClock": "步时 {time}",
+  "@moveClock": {"placeholders": {"time": {"type": "String", "example": "0:30"}}},
   "handicapTitle": "让子设置",
   "handicapNone": "· 未让子",
   "handicapCount": "· 已让 {n} 子",

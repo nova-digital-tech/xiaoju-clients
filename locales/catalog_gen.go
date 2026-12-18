@@ -1860,6 +1860,18 @@ func (msgs Messages) SecondsLimit(n int) string {
 	return Catalog.Format(msgs.locale, "secondsLimit", map[string]any{"n": n})
 }
 
+// MoveClock says "步时 {time}"
+// in the language the app shows.
+func MoveClock(time_ string) string {
+	return i18n.Say(func(l string) string { return In(l).MoveClock(time_) })
+}
+
+// MoveClock says "步时 {time}"
+// in the language of msgs.
+func (msgs Messages) MoveClock(time_ string) string {
+	return Catalog.Format(msgs.locale, "moveClock", map[string]any{"time": time_})
+}
+
 // HandicapTitle says "让子设置"
 // in the language the app shows.
 func HandicapTitle() string {

@@ -154,6 +154,8 @@
   "@minutes": {"placeholders": {"n": {"type": "int"}}},
   "secondsLimit": "{n} s",
   "@secondsLimit": {"placeholders": {"n": {"type": "int"}}},
+  "moveClock": "move {time}",
+  "@moveClock": {"placeholders": {"time": {"type": "String", "example": "0:30"}}},
   "handicapTitle": "Handicap",
   "handicapNone": "· none",
   "handicapCount": "· {n} given",

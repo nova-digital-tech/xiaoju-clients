@@ -154,6 +154,8 @@
   "@minutes": {"placeholders": {"n": {"type": "int"}}},
   "secondsLimit": "{n} 秒",
   "@secondsLimit": {"placeholders": {"n": {"type": "int"}}},
+  "moveClock": "步時 {time}",
+  "@moveClock": {"placeholders": {"time": {"type": "String", "example": "0:30"}}},
   "handicapTitle": "讓子設定",
   "handicapNone": "· 未讓子",
   "handicapCount": "· 已讓 {n} 子",

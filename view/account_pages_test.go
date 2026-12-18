@@ -223,7 +223,7 @@ func TestHome(t *testing.T) {
 	}
 	click(t, tt, "中级")
 	click(t, tt, "开始对局")
-	wantCalls(t, f, "start medium")
+	wantCalls(t, f, "modes", "start medium") // no modes yet: opening reads them
 	wantPath(t, a, "/game/computer")
 	tt.Key(0, ui.KeyBack) // no game has come from the core
 	tt.Advance(time.Second)
