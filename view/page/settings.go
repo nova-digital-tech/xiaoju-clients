@@ -24,13 +24,7 @@ func Settings(e Env) {
 	languageSheet(e, choosing, chosen)
 	scroll(func() {
 		ui.Column().Style(s.Padding(theme.Space24, theme.Space20)).Children(func() {
-			pref(locales.MoveSound, func() ui.Element {
-				return component.Switch(locales.MoveSound, func() bool { return e.Settings.Get().MoveSound }, locales.SwitchOn, locales.SwitchOff, e.Core.SetMoveSound)
-			})
-			pref(locales.Coordinates, func() ui.Element {
-				return component.Switch(locales.Coordinates, func() bool { return e.Settings.Get().Coordinates }, locales.Show, locales.Hide, e.Core.SetCoordinates)
-			})
-			skins(e)
+			boardPrefs(e)
 			component.ListRow(component.Row{Label: locales.Language, Value: func() string { return languageName(chosen.Get()) }, Arrow: true},
 				func() { choosing.Set(true) })
 		})
