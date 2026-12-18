@@ -2,6 +2,7 @@ package view
 
 import (
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -266,6 +267,24 @@ func wantNoText(t *testing.T, tt *ui.Tester, texts ...string) {
 }
 
 // Every entry of the menu leads to its page and Back to the home page.
+// Under the name the home page shows the rank in each game, 未定级 before one;
+// a guest has no such line.
+func TestHomeRanks(t *testing.T) {
+	f, _, tt := start(t)
+	level := 3
+	me := *newMe
+	me.Ratings.Xiangqi.Level = &level
+	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: &me})
+	for _, want := range []string{"象", "童生·拔萃", "揭", "观棋不语，落子无悔"} {
+		wantText(t, tt, want)
+	}
+	if n := strings.Count(strings.Join(tt.Texts(), "\n"), "未定级"); n != 3 {
+		t.Errorf("未定级 shows %d times, want 3: the jieqi rank and the two cards; the window shows %q", n, tt.Texts())
+	}
+	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: guestMe})
+	wantNoText(t, tt, "童生·拔萃", "未定级")
+}
+
 func TestAccountMenu(t *testing.T) {
 	f, a, tt := start(t)
 	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: newMe})

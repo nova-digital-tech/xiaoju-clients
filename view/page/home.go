@@ -33,9 +33,25 @@ func Home(e Env) {
 					accountAvatar(e).Style(component.Sink)
 				})
 				accountMenu(e, avatar, menu)
-				text(func() string { return e.me().Name }, theme.Text16, theme.Ink).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.SingleLine(true))
+				ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(theme.Space4)).Children(func() {
+					text(func() string { return e.me().Name }, theme.Text16, theme.Ink).Style(s.FontWeight(s.Semibold), s.SingleLine(true))
+					ui.Show(func() bool { return !guest() }, func() {
+						ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space4)).Children(func() {
+							rank(e, "象", theme.SealRed, "xiangqi", func(r protocol.Ratings) protocol.Strength { return r.Xiangqi })
+							ui.Box().Style(s.Width(theme.Space8))
+							rank(e, "揭", theme.Ink, "jieqi", func(r protocol.Ratings) protocol.Strength { return r.Jieqi })
+						})
+					})
+				})
 				ui.Show(guest, func() {
 					component.SecondaryButton(component.Small, locales.LogIn, func() { e.Open(core.PageLogin, "") }).Style(s.NoShrink(true))
+				})
+				// The second way into the account menu, which the avatar alone does not show.
+				component.Pressable(func() { menu.Set(true) }).Label(locales.Account).Style(s.Size(s.Px(44), s.Px(44)), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+					ui.Row().Style(component.Sink, s.Size(s.Px(34), s.Px(34)), s.Radius(theme.RadiusFull), s.Background(theme.Paper),
+						s.BorderWidth(1), s.BorderColor(theme.BtnSecondaryBorder), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+						ui.Icon(slidersIcon).Style(s.Size(s.Px(22), s.Px(22)), s.TextColor(theme.Ink))
+					})
 				})
 			})
 
@@ -58,10 +74,41 @@ func Home(e Env) {
 			})
 
 			ui.Box().Style(s.Grow(1), s.MinHeight(theme.Space16))
-			text(locales.Proverb, theme.Kai16, theme.InkMuted).Style(s.AlignSelf(s.Center), s.LetterSpacing(1), s.TextAlign(s.Center))
+			ui.Row().Style(s.AlignSelf(s.Center), s.Align(s.Center), s.Gap(theme.Space16)).Children(func() {
+				ui.Box().Style(s.Size(s.Px(34), s.Px(1)), s.Background(theme.BtnSecondaryBorder))
+				text(locales.Proverb, theme.Kai16, theme.Ink).Style(s.LetterSpacing(3), s.TextAlign(s.Center))
+				ui.Box().Style(s.Size(s.Px(34), s.Px(1)), s.Background(theme.BtnSecondaryBorder))
+			})
 			text(locales.ProverbLabel, theme.Text10, theme.InkMuted).Style(s.AlignSelf(s.Center), s.FontWeight(s.Regular))
 		})
 	})
+}
+
+// rank is a game's small seal and the account's rank in it, 未定级 before one
+// (visual spec: 首页账户区 shows no badge).
+func rank(e Env, mark string, c s.Color, game string, of func(protocol.Ratings) protocol.Strength) {
+	ui.Box().Style(s.Size(s.Px(16), s.Px(16)), s.NoShrink(true), s.Rotate(-4), s.Align(s.Center), s.Justify(s.Center)).Draw(func(p *ui.Painter, r ui.Rect) {
+		// the outline of the draft's small seal, on its 20-unit square: sides a little uneven
+		pts := [...][2]float32{{2, 1.7}, {10, 1.1}, {15.6, 1.5}, {18.5, 4.6}, {18.8, 10}, {18.1, 18.4}, {10, 18.9}, {1.6, 18.2}, {1.2, 10}}
+		path := &ui.Path{}
+		for i, pt := range pts {
+			x, y := r.X+pt[0]*r.W/20, r.Y+pt[1]*r.H/20
+			if i == 0 {
+				path.MoveTo(x, y)
+			} else {
+				path.LineTo(x, y)
+			}
+		}
+		p.FillPath(path.Close(), c)
+	}).Children(func() {
+		text(mark, theme.Kai12, theme.BtnText).Style(s.FontSize(11), s.LineHeight(12), s.FontWeight(s.Bold))
+	})
+	text(func() string {
+		if l := of(e.me().Ratings).Level; l != nil {
+			return rankName(game, *l)
+		}
+		return locales.Unrated()
+	}, theme.Text12, theme.Ink).Style(s.FontWeight(s.Semibold), s.SingleLine(true))
 }
 
 // accountAvatar is the account's avatar on the home page and in its menu.
@@ -163,8 +210,9 @@ func rowLink(label func() string, onClick func()) ui.Element {
 }
 
 var (
-	nextIcon   = icon("M8 5l6 6-6 6")
-	peopleIcon = icon("M3 19q0-6 6-6t6 6m-2-14a3 3 0 1 1-6 0a3 3 0 0 1 6 0m2 6q5 0 5 5")
-	editIcon   = icon("M2 18l2-5L15 2l4 4L8 17z M4 13l4 4")
-	bookIcon   = icon("M3 3h7q2 0 2 2 0-2 2-2h5v15h-5q-2 0-2 2 0-2-2-2H3zM12 5v14")
+	nextIcon    = icon("M8 5l6 6-6 6")
+	peopleIcon  = icon("M3 19q0-6 6-6t6 6m-2-14a3 3 0 1 1-6 0a3 3 0 0 1 6 0m2 6q5 0 5 5")
+	editIcon    = icon("M2 18l2-5L15 2l4 4L8 17z M4 13l4 4")
+	slidersIcon = icon("M4 8h5m4 0h5M4 14h2m4 0h8M11 6.5a1.5 1.5 0 1 0 .01 0M8 12.5a1.5 1.5 0 1 0 .01 0")
+	bookIcon    = icon("M3 3h7q2 0 2 2 0-2 2-2h5v15h-5q-2 0-2 2 0-2-2-2H3zM12 5v14")
 )
