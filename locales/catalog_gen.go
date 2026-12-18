@@ -3575,3 +3575,327 @@ func SpanMinutesSeconds(n int, s string) string {
 func (msgs Messages) SpanMinutesSeconds(n int, s string) string {
 	return Catalog.Format(msgs.locale, "spanMinutesSeconds", map[string]any{"n": n, "s": s})
 }
+
+// ReasonQuit says "主动退出"
+// in the language the app shows.
+func ReasonQuit() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonQuit() })
+}
+
+// ReasonQuit says "主动退出"
+// in the language of msgs.
+func (msgs Messages) ReasonQuit() string {
+	return Catalog.Format(msgs.locale, "reasonQuit", nil)
+}
+
+// ReasonAbandoned says "断线超时"
+// in the language the app shows.
+func ReasonAbandoned() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonAbandoned() })
+}
+
+// ReasonAbandoned says "断线超时"
+// in the language of msgs.
+func (msgs Messages) ReasonAbandoned() string {
+	return Catalog.Format(msgs.locale, "reasonAbandoned", nil)
+}
+
+// ReasonDrawAgreed says "双方同意和棋"
+// in the language the app shows.
+func ReasonDrawAgreed() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonDrawAgreed() })
+}
+
+// ReasonDrawAgreed says "双方同意和棋"
+// in the language of msgs.
+func (msgs Messages) ReasonDrawAgreed() string {
+	return Catalog.Format(msgs.locale, "reasonDrawAgreed", nil)
+}
+
+// ResignTextRated says "本局判负，测评分将会变化。"
+// in the language the app shows.
+func ResignTextRated() string {
+	return i18n.Say(func(l string) string { return In(l).ResignTextRated() })
+}
+
+// ResignTextRated says "本局判负，测评分将会变化。"
+// in the language of msgs.
+func (msgs Messages) ResignTextRated() string {
+	return Catalog.Format(msgs.locale, "resignTextRated", nil)
+}
+
+// LeaveTextRated says "退出后本局判负，测评分将会变化。"
+// in the language the app shows.
+func LeaveTextRated() string {
+	return i18n.Say(func(l string) string { return In(l).LeaveTextRated() })
+}
+
+// LeaveTextRated says "退出后本局判负，测评分将会变化。"
+// in the language of msgs.
+func (msgs Messages) LeaveTextRated() string {
+	return Catalog.Format(msgs.locale, "leaveTextRated", nil)
+}
+
+// AskDraw says "求和"
+// in the language the app shows.
+func AskDraw() string {
+	return i18n.Say(func(l string) string { return In(l).AskDraw() })
+}
+
+// AskDraw says "求和"
+// in the language of msgs.
+func (msgs Messages) AskDraw() string {
+	return Catalog.Format(msgs.locale, "askDraw", nil)
+}
+
+// AskDrawTitle says "向对方求和？"
+// in the language the app shows.
+func AskDrawTitle() string {
+	return i18n.Say(func(l string) string { return In(l).AskDrawTitle() })
+}
+
+// AskDrawTitle says "向对方求和？"
+// in the language of msgs.
+func (msgs Messages) AskDrawTitle() string {
+	return Catalog.Format(msgs.locale, "askDrawTitle", nil)
+}
+
+// AskDrawText says "对方同意后，本局为和棋。本局还可求和 {n} 次。"
+// in the language the app shows.
+func AskDrawText(n int) string {
+	return i18n.Say(func(l string) string { return In(l).AskDrawText(n) })
+}
+
+// AskDrawText says "对方同意后，本局为和棋。本局还可求和 {n} 次。"
+// in the language of msgs.
+func (msgs Messages) AskDrawText(n int) string {
+	return Catalog.Format(msgs.locale, "askDrawText", map[string]any{"n": n})
+}
+
+// AskDrawConfirm says "发送求和"
+// in the language the app shows.
+func AskDrawConfirm() string {
+	return i18n.Say(func(l string) string { return In(l).AskDrawConfirm() })
+}
+
+// AskDrawConfirm says "发送求和"
+// in the language of msgs.
+func (msgs Messages) AskDrawConfirm() string {
+	return Catalog.Format(msgs.locale, "askDrawConfirm", nil)
+}
+
+// AskUndoTitle says "请求悔棋？"
+// in the language the app shows.
+func AskUndoTitle() string {
+	return i18n.Say(func(l string) string { return In(l).AskUndoTitle() })
+}
+
+// AskUndoTitle says "请求悔棋？"
+// in the language of msgs.
+func (msgs Messages) AskUndoTitle() string {
+	return Catalog.Format(msgs.locale, "askUndoTitle", nil)
+}
+
+// AskUndoText says "对方同意后，撤回你的上一步。本局还可请求 {n} 次。"
+// in the language the app shows.
+func AskUndoText(n int) string {
+	return i18n.Say(func(l string) string { return In(l).AskUndoText(n) })
+}
+
+// AskUndoText says "对方同意后，撤回你的上一步。本局还可请求 {n} 次。"
+// in the language of msgs.
+func (msgs Messages) AskUndoText(n int) string {
+	return Catalog.Format(msgs.locale, "askUndoText", map[string]any{"n": n})
+}
+
+// AskUndoConfirm says "发送请求"
+// in the language the app shows.
+func AskUndoConfirm() string {
+	return i18n.Say(func(l string) string { return In(l).AskUndoConfirm() })
+}
+
+// AskUndoConfirm says "发送请求"
+// in the language of msgs.
+func (msgs Messages) AskUndoConfirm() string {
+	return Catalog.Format(msgs.locale, "askUndoConfirm", nil)
+}
+
+// AsksUsedUp says "次数已用完"
+// in the language the app shows.
+func AsksUsedUp() string {
+	return i18n.Say(func(l string) string { return In(l).AsksUsedUp() })
+}
+
+// AsksUsedUp says "次数已用完"
+// in the language of msgs.
+func (msgs Messages) AsksUsedUp() string {
+	return Catalog.Format(msgs.locale, "asksUsedUp", nil)
+}
+
+// NoUndoJieqi says "揭棋不可悔棋"
+// in the language the app shows.
+func NoUndoJieqi() string {
+	return i18n.Say(func(l string) string { return In(l).NoUndoJieqi() })
+}
+
+// NoUndoJieqi says "揭棋不可悔棋"
+// in the language of msgs.
+func (msgs Messages) NoUndoJieqi() string {
+	return Catalog.Format(msgs.locale, "noUndoJieqi", nil)
+}
+
+// NoUndoMode says "本模式不可悔棋"
+// in the language the app shows.
+func NoUndoMode() string {
+	return i18n.Say(func(l string) string { return In(l).NoUndoMode() })
+}
+
+// NoUndoMode says "本模式不可悔棋"
+// in the language of msgs.
+func (msgs Messages) NoUndoMode() string {
+	return Catalog.Format(msgs.locale, "noUndoMode", nil)
+}
+
+// Reconnecting says "连接中断，正在重新连接…"
+// in the language the app shows.
+func Reconnecting() string {
+	return i18n.Say(func(l string) string { return In(l).Reconnecting() })
+}
+
+// Reconnecting says "连接中断，正在重新连接…"
+// in the language of msgs.
+func (msgs Messages) Reconnecting() string {
+	return Catalog.Format(msgs.locale, "reconnecting", nil)
+}
+
+// WaitingDraw says "已向对方求和，等待回应 {n} 秒"
+// in the language the app shows.
+func WaitingDraw(n int) string {
+	return i18n.Say(func(l string) string { return In(l).WaitingDraw(n) })
+}
+
+// WaitingDraw says "已向对方求和，等待回应 {n} 秒"
+// in the language of msgs.
+func (msgs Messages) WaitingDraw(n int) string {
+	return Catalog.Format(msgs.locale, "waitingDraw", map[string]any{"n": n})
+}
+
+// WaitingUndo says "已请求悔棋，等待回应 {n} 秒"
+// in the language the app shows.
+func WaitingUndo(n int) string {
+	return i18n.Say(func(l string) string { return In(l).WaitingUndo(n) })
+}
+
+// WaitingUndo says "已请求悔棋，等待回应 {n} 秒"
+// in the language of msgs.
+func (msgs Messages) WaitingUndo(n int) string {
+	return Catalog.Format(msgs.locale, "waitingUndo", map[string]any{"n": n})
+}
+
+// IncomingDraw says "对方请求和棋，{n} 秒内回应"
+// in the language the app shows.
+func IncomingDraw(n int) string {
+	return i18n.Say(func(l string) string { return In(l).IncomingDraw(n) })
+}
+
+// IncomingDraw says "对方请求和棋，{n} 秒内回应"
+// in the language of msgs.
+func (msgs Messages) IncomingDraw(n int) string {
+	return Catalog.Format(msgs.locale, "incomingDraw", map[string]any{"n": n})
+}
+
+// IncomingUndo says "对方请求悔棋，{n} 秒内回应"
+// in the language the app shows.
+func IncomingUndo(n int) string {
+	return i18n.Say(func(l string) string { return In(l).IncomingUndo(n) })
+}
+
+// IncomingUndo says "对方请求悔棋，{n} 秒内回应"
+// in the language of msgs.
+func (msgs Messages) IncomingUndo(n int) string {
+	return Catalog.Format(msgs.locale, "incomingUndo", map[string]any{"n": n})
+}
+
+// OpponentOffline says "对方已断线，{n} 秒内未连回判负"
+// in the language the app shows.
+func OpponentOffline(n int) string {
+	return i18n.Say(func(l string) string { return In(l).OpponentOffline(n) })
+}
+
+// OpponentOffline says "对方已断线，{n} 秒内未连回判负"
+// in the language of msgs.
+func (msgs Messages) OpponentOffline(n int) string {
+	return Catalog.Format(msgs.locale, "opponentOffline", map[string]any{"n": n})
+}
+
+// Withdraw says "撤回"
+// in the language the app shows.
+func Withdraw() string {
+	return i18n.Say(func(l string) string { return In(l).Withdraw() })
+}
+
+// Withdraw says "撤回"
+// in the language of msgs.
+func (msgs Messages) Withdraw() string {
+	return Catalog.Format(msgs.locale, "withdraw", nil)
+}
+
+// Refuse says "拒绝"
+// in the language the app shows.
+func Refuse() string {
+	return i18n.Say(func(l string) string { return In(l).Refuse() })
+}
+
+// Refuse says "拒绝"
+// in the language of msgs.
+func (msgs Messages) Refuse() string {
+	return Catalog.Format(msgs.locale, "refuse", nil)
+}
+
+// Accept says "同意"
+// in the language the app shows.
+func Accept() string {
+	return i18n.Say(func(l string) string { return In(l).Accept() })
+}
+
+// Accept says "同意"
+// in the language of msgs.
+func (msgs Messages) Accept() string {
+	return Catalog.Format(msgs.locale, "accept", nil)
+}
+
+// RatingTitle says "测评分"
+// in the language the app shows.
+func RatingTitle() string {
+	return i18n.Say(func(l string) string { return In(l).RatingTitle() })
+}
+
+// RatingTitle says "测评分"
+// in the language of msgs.
+func (msgs Messages) RatingTitle() string {
+	return Catalog.Format(msgs.locale, "ratingTitle", nil)
+}
+
+// RatingChange says "{before} → {after} 分（{delta}）"
+// in the language the app shows.
+func RatingChange(before int, after int, delta string) string {
+	return i18n.Say(func(l string) string { return In(l).RatingChange(before, after, delta) })
+}
+
+// RatingChange says "{before} → {after} 分（{delta}）"
+// in the language of msgs.
+func (msgs Messages) RatingChange(before int, after int, delta string) string {
+	return Catalog.Format(msgs.locale, "ratingChange", map[string]any{"before": before, "after": after, "delta": delta})
+}
+
+// NewRank says "新等级"
+// in the language the app shows.
+func NewRank() string {
+	return i18n.Say(func(l string) string { return In(l).NewRank() })
+}
+
+// NewRank says "新等级"
+// in the language of msgs.
+func (msgs Messages) NewRank() string {
+	return Catalog.Format(msgs.locale, "newRank", nil)
+}
