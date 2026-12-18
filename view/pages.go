@@ -106,6 +106,15 @@ func (a *App) navigate(n core.Navigate) {
 	if !ok {
 		return
 	}
+	// A log-in from a page that asked for it returns there, after the
+	// first-log-in profile when there is one; any other move forgets it.
+	back := a.resume
+	if n.To != core.PageProfileSetup {
+		a.resume = ""
+	}
+	if n.To == core.PageHome && back != "" {
+		defer a.Router.Push(back)
+	}
 	path := p.path
 	if n.Arg != "" {
 		path += "/" + n.Arg

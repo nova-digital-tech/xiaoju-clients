@@ -62,6 +62,10 @@ type App struct {
 
 	beforeClose func() bool // of the page shown, nil when it lets the window close
 
+	// resume is the page a log-in returns to, over the home page the core
+	// sends the UI to; "" for none.
+	resume string
+
 	set map[reflect.Type]func(any) // sets the signal of a snapshot type
 
 	mu      sync.Mutex
@@ -91,8 +95,17 @@ func New(c Core) *App {
 		Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false),
 		Language: language.chosen, SetLanguage: language.set,
 		BeforeClose: func(ask func() bool) { a.beforeClose = ask },
-		Open:        func(to core.Page, arg string) { a.Router.Push(target(pages[to].path, arg)) },
-		Go:          func(to core.Page) { a.navigate(core.Navigate{To: to}) },
+		Open: func(to core.Page, arg string) {
+			if to == core.PageLogin && arg == "" {
+				a.resume = "" // a log-in of its own, after which home is the place
+			}
+			a.Router.Push(target(pages[to].path, arg))
+		},
+		LogIn: func(back core.Page) {
+			a.Router.Push(target(pages[core.PageLogin].path, ""))
+			a.resume = target(pages[back].path, "")
+		},
+		Go: func(to core.Page) { a.navigate(core.Navigate{To: to}) },
 		Landed: func(check bool) {
 			if s := a.Settings.Peek(); s.MoveSound {
 				moveSounds.move()
