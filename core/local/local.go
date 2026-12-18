@@ -12,6 +12,7 @@ package local
 import (
 	"context"
 	"errors"
+	"fmt"
 	"math/rand/v2"
 	"time"
 
@@ -26,16 +27,16 @@ import (
 type Config struct {
 	// Start is the FEN to start from; empty means the standard start.
 	Start string
-	// Handicap lists the squares whose pieces are taken off the standard
-	// start (rules.HandicapStart). It needs an empty Start.
-	// shortcut: no limit on how many pieces, since the maximum is an open item (TODO.md 让子的数量); enforce it once decided.
+	// Handicap lists the pieces the engine gives the user (product doc §19:
+	// any but the king, any number), as squares of Red's half of the
+	// standard start. They are taken from the engine's half, turned round
+	// when the engine plays Black. It needs an empty Start and an engine seat.
 	Handicap []rules.Square
 	// Engine says which seats, indexed by rules.Color, the engine plays:
 	// one for a game against the computer, none for a simulated game.
 	Engine [2]bool
 	// RandomSide swaps the seats or not, by Seed. It needs exactly one engine
-	// seat and no handicap: who gives the handicap when sides are random is
-	// an open item (TODO.md 让子的数量).
+	// seat.
 	RandomSide bool
 	// Level is the engine's strength, one of Levels when it has a seat.
 	Level Level
@@ -48,7 +49,8 @@ type Config struct {
 // Errors of New.
 var (
 	ErrHandicapStart = errors.New("local: a handicap needs the standard start")
-	ErrRandomSide    = errors.New("local: a random side needs one engine seat and no handicap")
+	ErrHandicapSeat  = errors.New("local: a handicap needs an engine seat to give it")
+	ErrRandomSide    = errors.New("local: a random side needs one engine seat")
 	ErrSeats         = errors.New("local: at least one seat must be the user's")
 	ErrLevel         = errors.New("local: the engine has no such level")
 )
@@ -107,27 +109,41 @@ func New(cfg Config, d Deps) (*Game, error) {
 		d.Engine = engine.Search
 	}
 	start := cfg.Start
-	switch {
-	case cfg.Engine[0] && cfg.Engine[1]:
+	if cfg.Engine[0] && cfg.Engine[1] {
 		return nil, ErrSeats
+	}
+	if cfg.RandomSide {
+		if cfg.Engine[0] == cfg.Engine[1] {
+			return nil, ErrRandomSide
+		}
+		if rand.New(rand.NewPCG(cfg.Seed, 1)).IntN(2) == 1 {
+			cfg.Engine[0], cfg.Engine[1] = cfg.Engine[1], cfg.Engine[0]
+		}
+	}
+	switch {
 	case len(cfg.Handicap) > 0 && start != "":
 		return nil, ErrHandicapStart
 	case len(cfg.Handicap) > 0:
-		p, err := rules.HandicapStart(cfg.Handicap...)
+		if !cfg.Engine[0] && !cfg.Engine[1] {
+			return nil, ErrHandicapSeat
+		}
+		removed := make([]rules.Square, len(cfg.Handicap))
+		for i, s := range cfg.Handicap {
+			if !s.Valid() || s.Rank() >= rules.Ranks/2 {
+				return nil, fmt.Errorf("%w: %v is not on Red's half", rules.ErrHandicapSquare, s)
+			}
+			removed[i] = s
+			if cfg.Engine[rules.Black] {
+				removed[i] = rules.Squares - 1 - s // turned round to Black's half
+			}
+		}
+		p, err := rules.HandicapStart(removed...)
 		if err != nil {
 			return nil, err
 		}
 		start = p.FEN()
 	case start == "":
 		start = rules.StartFEN
-	}
-	if cfg.RandomSide {
-		if cfg.Engine[0] == cfg.Engine[1] || len(cfg.Handicap) > 0 {
-			return nil, ErrRandomSide
-		}
-		if rand.New(rand.NewPCG(cfg.Seed, 1)).IntN(2) == 1 {
-			cfg.Engine[0], cfg.Engine[1] = cfg.Engine[1], cfg.Engine[0]
-		}
 	}
 	if (cfg.Engine[0] || cfg.Engine[1]) && cfg.Level.depth() == 0 {
 		return nil, ErrLevel
