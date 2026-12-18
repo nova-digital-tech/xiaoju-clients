@@ -284,3 +284,23 @@ func TestListRowRound(t *testing.T) {
 	wantColour(t, tt, "beside the picture", 3.5, 26, theme.Paper)
 	clean(t, tt)
 }
+
+// An option of a list is a radio, with a check mark while it is chosen.
+func TestListRowChecked(t *testing.T) {
+	chosen := ui.NewSignal("a")
+	tt := start(t, func() {
+		for _, o := range []string{"a", "b"} {
+			ListRow(Row{Label: say(o), Checked: func() bool { return chosen.Get() == o }}, func() { chosen.Set(o) })
+		}
+	})
+	mark := func(y float32) ui.Rect { return ui.Rect{X: 360 - 22, Y: y + 15, W: 22, H: 22} }
+	wantShown(t, tt, "mark of a", mark(0), theme.Ink, true)
+	wantShown(t, tt, "mark of b", mark(52), theme.Ink, false)
+	if err := tt.Click("b"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(time.Second)
+	wantShown(t, tt, "mark of a", mark(0), theme.Ink, false)
+	wantShown(t, tt, "mark of b", mark(52), theme.Ink, true)
+	clean(t, tt)
+}
