@@ -7,6 +7,7 @@ import (
 	"log"
 	"reflect"
 	"sync"
+	"time"
 
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
@@ -92,9 +93,9 @@ func New(c Core) *App {
 		BeforeClose: func(ask func() bool) { a.beforeClose = ask },
 		Open:        func(to core.Page, arg string) { a.Router.Push(target(pages[to].path, arg)) },
 		Go:          func(to core.Page) { a.navigate(core.Navigate{To: to}) },
-		Landed: func() {
+		Landed: func(arrived time.Time) {
 			if a.Settings.Peek().MoveSound {
-				moveSounds.move()
+				moveSounds.move(arrived)
 			}
 		},
 	}

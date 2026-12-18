@@ -13,8 +13,8 @@ var moveSounds sounds = lazyKnocker{}
 
 // sounds is what the listener asks of the move sound.
 type sounds interface {
-	move()  // a move was made
-	clear() // the switch went off: forget the moves not sounded yet
+	move(arrived time.Time) // a moved piece landed; arrived is when the move reached the board
+	clear()                 // the switch went off: forget the moves not sounded yet
 }
 
 // lazyKnocker makes the sound and its knocker when first used.
@@ -30,8 +30,8 @@ var theKnocker = sync.OnceValue(func() *knocker {
 	}
 })
 
-func (lazyKnocker) move()  { theKnocker().move() }
-func (lazyKnocker) clear() { theKnocker().clear() }
+func (lazyKnocker) move(at time.Time) { theKnocker().move(at) }
+func (lazyKnocker) clear()            { theKnocker().clear() }
 
 // moveSound is a piece set down on a wooden board, made in code: a sharp click
 // of noise for the hit, then three short bright wooden tones.
@@ -59,11 +59,12 @@ type voice interface {
 	Position() time.Duration
 }
 
-// maxDelay is the longest a knock may start after its own move. A move whose
-// knock cannot start by then is not sounded (the Lead's rule, NOVA-72): in a
-// fast burst, or while the output is not playing, the sound keeps up with the
-// board instead of trailing it.
-const maxDelay = 300 * time.Millisecond
+// maxDelay is the longest a knock may start after its move reached the board
+// (the Lead's rule, NOVA-72). The knock comes as the piece lands, 300 ms after
+// the user's move and 450 ms after the other side's; a knock that cannot start
+// by maxDelay is not sounded, so that in a fast burst, or while the output is
+// not playing, the sound keeps up with the board instead of trailing it.
+const maxDelay = 600 * time.Millisecond
 
 // knocker plays one knock per move, one after another: a knock starts only
 // once the one before was heard in full, so knocks are never cut, never
@@ -77,14 +78,14 @@ type knocker struct {
 
 	mu      sync.Mutex
 	last    voice       // the knock played last, nil before the first
-	pending []time.Time // when each move not sounded yet was made, oldest first
+	pending []time.Time // when each move not sounded yet reached the board, oldest first
 	ticking bool        // a timer will call step
 }
 
-func (k *knocker) move() {
+func (k *knocker) move(arrived time.Time) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	k.pending = append(k.pending, k.now())
+	k.pending = append(k.pending, arrived)
 	if !k.ticking {
 		k.step()
 	}

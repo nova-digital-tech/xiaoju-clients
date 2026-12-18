@@ -11,8 +11,8 @@ import (
 // fakeSounds records what the listener asks of the move sound.
 type fakeSounds struct{ calls []string }
 
-func (f *fakeSounds) move()  { f.calls = append(f.calls, "move") }
-func (f *fakeSounds) clear() { f.calls = append(f.calls, "clear") }
+func (f *fakeSounds) move(time.Time) { f.calls = append(f.calls, "move") }
+func (f *fakeSounds) clear()         { f.calls = append(f.calls, "clear") }
 
 // A piece landing plays the move sound while the switch is on, also right
 // after it changes; turning it off forgets the moves not sounded yet.
@@ -30,13 +30,13 @@ func TestMoveSound(t *testing.T) {
 		fs.calls = nil
 	}
 	publishSettings(f, tt, settings.Snapshot{MoveSound: true})
-	a.env.Landed()
+	a.env.Landed(time.Now())
 	want("move")
 	publishSettings(f, tt, settings.Snapshot{MoveSound: false})
-	a.env.Landed()
+	a.env.Landed(time.Now())
 	want("clear")
 	publishSettings(f, tt, settings.Snapshot{MoveSound: true})
-	a.env.Landed()
+	a.env.Landed(time.Now())
 	want("move")
 }
 
@@ -47,7 +47,7 @@ func TestMoveSoundIsShort(t *testing.T) {
 	}
 	start := time.Now()
 	for range 20 {
-		lazyKnocker{}.move()
+		lazyKnocker{}.move(time.Now())
 	}
 	if d := time.Since(start); d > 100*time.Millisecond {
 		t.Fatalf("20 moves took %v", d)
@@ -116,7 +116,7 @@ func (kt *knockTest) want(knocks, timers int) {
 func TestKnocksOnePerMove(t *testing.T) {
 	kt := newKnockTest(t)
 	for range 3 {
-		kt.k.move()
+		kt.k.move(kt.k.now())
 	}
 	kt.want(1, 1)
 	for range 20 {
@@ -130,18 +130,18 @@ func TestKnocksOnePerMove(t *testing.T) {
 	}
 }
 
-// Ten moves at once: knocks play one after another, none starts later than
+// Fifteen moves at once: knocks play one after another, none starts later than
 // maxDelay after its move, and the moves that cannot are not sounded.
 func TestKnockBurstKeepsUp(t *testing.T) {
 	kt := newKnockTest(t)
-	for range 10 {
-		kt.k.move()
+	for range 15 {
+		kt.k.move(kt.k.now())
 	}
-	for range 60 {
+	for range 80 {
 		kt.wait(gap/4, true)
 	}
-	if n := len(kt.knocks); n < 5 || n == 10 {
-		t.Fatalf("%d knocks for 10 moves at once", n)
+	if n := len(kt.knocks); n < 8 || n == 15 {
+		t.Fatalf("%d knocks for 15 moves at once", n)
 	}
 	for i, f := range kt.knocks {
 		if f.start > maxDelay {
@@ -162,7 +162,7 @@ func TestKnockDeadlineIsPerMove(t *testing.T) {
 	for i := range 24 {
 		if i%4 == 0 && len(made) < 6 {
 			made = append(made, kt.clock)
-			kt.k.move()
+			kt.k.move(kt.k.now())
 		}
 		kt.wait(10*time.Millisecond, true)
 	}
@@ -182,15 +182,15 @@ func TestKnockDeadlineIsPerMove(t *testing.T) {
 // move sounds after the knock before was heard.
 func TestKnocksStaySerialWhileOutputWaits(t *testing.T) {
 	kt := newKnockTest(t)
-	kt.k.move()
-	kt.k.move()
+	kt.k.move(kt.k.now())
+	kt.k.move(kt.k.now())
 	for kt.clock <= maxDelay {
 		kt.want(1, 1)
 		kt.wait(gap/4, false)
 	}
 	kt.want(1, 0) // dropped, not played over the first
 	kt.wait(gap, true)
-	kt.k.move()
+	kt.k.move(kt.k.now())
 	kt.want(2, 0)
 }
 
@@ -198,12 +198,33 @@ func TestKnocksStaySerialWhileOutputWaits(t *testing.T) {
 // fires, nor after the switch is on again.
 func TestKnockClear(t *testing.T) {
 	kt := newKnockTest(t)
-	kt.k.move()
-	kt.k.move()
+	kt.k.move(kt.k.now())
+	kt.k.move(kt.k.now())
 	kt.want(1, 1)
 	kt.k.clear()
 	kt.wait(gap, true)
 	kt.want(1, 0)
 	kt.wait(gap, true)
 	kt.want(1, 0)
+}
+
+// The deadline runs from when the move reached the board, not from when its
+// piece landed: the other side's piece lands 450 ms after its move and still
+// sounds; one that waits for the knock before it sounds while it is within
+// maxDelay of its move, and not after.
+func TestKnockDeadlineFromArrival(t *testing.T) {
+	kt := newKnockTest(t)
+	ago := func(d time.Duration) time.Time { return kt.k.now().Add(-d) }
+	kt.k.move(ago(450 * time.Millisecond))
+	kt.want(1, 0)
+	kt.wait(gap, true)
+	kt.k.move(ago(maxDelay + time.Millisecond))
+	kt.want(1, 0) // too late to sound at all
+	kt.k.move(ago(0))
+	kt.k.move(ago(maxDelay - gap - gap/2)) // waits a knock, then still in time
+	kt.k.move(ago(maxDelay - gap/2))       // waits two knocks: too late
+	for range 20 {
+		kt.wait(gap/4, true)
+	}
+	kt.want(3, 0)
 }
