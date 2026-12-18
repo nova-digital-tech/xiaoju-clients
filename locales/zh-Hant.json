@@ -81,6 +81,7 @@
   "bound": "已綁定",
   "notBound": "未綁定",
   "moveSound": "落子音效",
+  "pieceVoice": "棋子語音",
   "coordinates": "棋盤座標",
   "switchOn": "開啟",
   "switchOff": "關閉",

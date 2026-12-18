@@ -1008,6 +1008,18 @@ func (msgs Messages) MoveSound() string {
 	return Catalog.Format(msgs.locale, "moveSound", nil)
 }
 
+// PieceVoice says "棋子语音"
+// in the language the app shows.
+func PieceVoice() string {
+	return i18n.Say(func(l string) string { return In(l).PieceVoice() })
+}
+
+// PieceVoice says "棋子语音"
+// in the language of msgs.
+func (msgs Messages) PieceVoice() string {
+	return Catalog.Format(msgs.locale, "pieceVoice", nil)
+}
+
 // Coordinates says "棋盘坐标"
 // in the language the app shows.
 func Coordinates() string {

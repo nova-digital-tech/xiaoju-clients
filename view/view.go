@@ -14,6 +14,7 @@ import (
 
 	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/core/account"
+	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-clients/core/chat"
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/match"
@@ -92,9 +93,17 @@ func New(c Core) *App {
 		BeforeClose: func(ask func() bool) { a.beforeClose = ask },
 		Open:        func(to core.Page, arg string) { a.Router.Push(target(pages[to].path, arg)) },
 		Go:          func(to core.Page) { a.navigate(core.Navigate{To: to}) },
-		Landed: func() {
-			if a.Settings.Peek().MoveSound {
+		Landed: func(check bool) {
+			if s := a.Settings.Peek(); s.MoveSound {
 				moveSounds.move()
+				if check && s.PieceVoice {
+					moveVoices.check()
+				}
+			}
+		},
+		Lifted: func(c board.Call) {
+			if s := a.Settings.Peek(); s.MoveSound && s.PieceVoice {
+				moveVoices.lift(c)
 			}
 		},
 	}
@@ -205,6 +214,9 @@ func (l listener) Snapshot(v any) {
 			l.a.Skin.Set(skin.Of(v.Skin))
 			if !v.MoveSound {
 				moveSounds.clear()
+			}
+			if !v.MoveSound || !v.PieceVoice {
+				moveVoices.clear()
 			}
 		}
 	})

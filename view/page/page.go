@@ -11,6 +11,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/assets"
 	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/core/account"
+	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/mode"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
@@ -30,6 +31,7 @@ type Core interface {
 
 	SetSkin(id string)
 	SetMoveSound(on bool)
+	SetPieceVoice(on bool)
 	SetCoordinates(on bool)
 
 	LoadModes()
@@ -74,8 +76,12 @@ type Env struct {
 	Go   func(to core.Page)
 
 	// Landed is called as a moved piece comes down on the board: it plays the
-	// move sound while the switch is on.
-	Landed func()
+	// move sound while the switch is on, and 将军 after a check with the
+	// piece voice on.
+	Landed func(check bool)
+	// Lifted is called as a moved piece goes up: it calls the move aloud
+	// when the piece voice is on.
+	Lifted func(board.Call)
 }
 
 // me is the account signed in, the zero Me when there is none.

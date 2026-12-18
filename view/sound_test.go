@@ -33,13 +33,13 @@ func TestMoveSound(t *testing.T) {
 		fs.calls = nil
 	}
 	publishSettings(f, tt, settings.Snapshot{MoveSound: true})
-	a.env.Landed()
+	a.env.Landed(false)
 	want("move")
 	publishSettings(f, tt, settings.Snapshot{MoveSound: false})
-	a.env.Landed()
+	a.env.Landed(false)
 	want("clear")
 	publishSettings(f, tt, settings.Snapshot{MoveSound: true})
-	a.env.Landed()
+	a.env.Landed(false)
 	want("move")
 }
 

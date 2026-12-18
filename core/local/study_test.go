@@ -266,7 +266,9 @@ func TestReplayJumps(t *testing.T) {
 		if s.Board.CanMove {
 			t.Fatal("replay lets the user move")
 		}
-		if !reflect.DeepEqual(s.Board, played(t, moves, want)) {
+		got := s.Board
+		got.Call = board.Call{} // a step forward calls its move; a board just made calls none
+		if !reflect.DeepEqual(got, played(t, moves, want)) {
 			t.Fatalf("position after %d differs from playing to it", want)
 		}
 	}

@@ -31,6 +31,7 @@ type Snapshot struct {
 	Squares  [rules.Squares]Cell
 	LastMove rules.Move // valid only when HasLast
 	HasLast  bool
+	Call     Call           // what a voice says of LastMove; zero after anything but one move
 	InCheck  bool           // the side to move is in check
 	Selected rules.Square   // NoSquare when nothing is selected
 	Targets  []rules.Square // where the selected piece can go
@@ -89,6 +90,8 @@ type Board struct {
 	plies int
 	over  bool
 	taken []Cell
+	cells [rules.Squares]Cell
+	call  Call
 }
 
 // NewXiangqi returns the board of a xiangqi game g that started at start.
@@ -140,6 +143,14 @@ func (b *Board) reset() {
 	b.plies = len(b.g.Moves())
 	b.over = b.g.Status().Over
 	b.taken = b.captured()
+	b.cells, b.call = b.board(), Call{}
+}
+
+func (b *Board) board() (cs [rules.Squares]Cell) {
+	for i := range cs {
+		cs[i] = b.cell(rules.Square(i))
+	}
+	return cs
 }
 
 func (b *Board) canMove() bool {
@@ -191,7 +202,10 @@ func (b *Board) Flip() { b.flipped = !b.flipped }
 func (b *Board) Update() []Event {
 	plies, over, taken := len(b.g.Moves()), b.g.Status().Over, b.captured()
 	var ev []Event
-	if plies == b.plies+1 {
+	b.call = Call{}
+	if ms := b.g.Moves(); plies == b.plies+1 {
+		m := ms[len(ms)-1]
+		b.call = callOf(m, b.cells[m.From], b.cells[m.To])
 		if len(taken) > len(b.taken) {
 			ev = append(ev, EventCapture)
 		} else {
@@ -205,7 +219,7 @@ func (b *Board) Update() []Event {
 		ev = append(ev, EventEnd)
 	}
 	b.Clear()
-	b.plies, b.over, b.taken = plies, over, taken
+	b.plies, b.over, b.taken, b.cells = plies, over, taken, b.board()
 	return ev
 }
 
@@ -220,9 +234,8 @@ func (b *Board) Snapshot() Snapshot {
 		CanMove:  b.canMove(),
 		Status:   b.g.Status(),
 		Flipped:  b.flipped,
-	}
-	for i := range s.Squares {
-		s.Squares[i] = b.cell(rules.Square(i))
+		Squares:  b.board(),
+		Call:     b.call,
 	}
 	if ms := b.g.Moves(); len(ms) > 0 {
 		s.LastMove, s.HasLast = ms[len(ms)-1], true

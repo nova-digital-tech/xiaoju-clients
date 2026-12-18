@@ -146,10 +146,14 @@ func toolKey(look func() skin.ToolMenu, it menuItem, onClick func()) {
 }
 
 // boardPrefs are the board's settings, shared by the settings page and the
-// settings inside a game: the move sound, the coordinates and the skin.
+// settings inside a game: the move sound, the piece voice, the coordinates
+// and the skin.
 func boardPrefs(e Env) {
 	pref(locales.MoveSound, func() ui.Element {
 		return component.Switch(locales.MoveSound, func() bool { return e.Settings.Get().MoveSound }, locales.SwitchOn, locales.SwitchOff, e.Core.SetMoveSound)
+	})
+	pref(locales.PieceVoice, func() ui.Element {
+		return component.Switch(locales.PieceVoice, func() bool { return e.Settings.Get().PieceVoice }, locales.SwitchOn, locales.SwitchOff, e.Core.SetPieceVoice)
 	})
 	pref(locales.Coordinates, func() ui.Element {
 		return component.Switch(locales.Coordinates, func() bool { return e.Settings.Get().Coordinates }, locales.Show, locales.Hide, e.Core.SetCoordinates)

@@ -13,14 +13,14 @@ func newTest(st *mock.Storage) (*Settings, *[]Snapshot) {
 	return New(st, func(s Snapshot) { got = append(got, s) }), &got
 }
 
-func want(skin string, sound, coords bool) Snapshot {
-	return Snapshot{Catalogue, DefaultSkin, skin, sound, coords}
+func want(skin string, sound, voice, coords bool) Snapshot {
+	return Snapshot{Catalogue, DefaultSkin, skin, sound, voice, coords}
 }
 
 func TestDefaults(t *testing.T) {
 	m, got := newTest(mock.NewStorage())
 	m.Load("u1")
-	if !reflect.DeepEqual(*got, []Snapshot{want(SkinPavilion, true, true)}) {
+	if !reflect.DeepEqual(*got, []Snapshot{want(SkinPavilion, true, true, true)}) {
 		t.Fatalf("got %+v", *got)
 	}
 }
@@ -31,17 +31,18 @@ func TestChangesAreSavedPerAccount(t *testing.T) {
 	m.Load("u1")
 	m.SetSkin(SkinQingxi)
 	m.SetMoveSound(false)
+	m.SetPieceVoice(false)
 	m.SetCoordinates(false)
 	m.SetSkin("nope")     // not in the catalogue
 	m.SetMoveSound(false) // no change
-	if last := (*got)[len(*got)-1]; len(*got) != 4 || !reflect.DeepEqual(last, want(SkinQingxi, false, false)) {
+	if last := (*got)[len(*got)-1]; len(*got) != 5 || !reflect.DeepEqual(last, want(SkinQingxi, false, false, false)) {
 		t.Fatalf("published %d, last %+v", len(*got), last)
 	}
 
 	m2, got2 := newTest(st)
 	m2.Load("u1")
 	m2.Load("u2") // another account keeps its own
-	if !reflect.DeepEqual(*got2, []Snapshot{want(SkinQingxi, false, false), want(SkinPavilion, true, true)}) {
+	if !reflect.DeepEqual(*got2, []Snapshot{want(SkinQingxi, false, false, false), want(SkinPavilion, true, true, true)}) {
 		t.Fatalf("reloaded %+v", *got2)
 	}
 }
@@ -61,7 +62,7 @@ func TestCorruptStorageGivesDefaults(t *testing.T) {
 		st.Save(key("u1"), []byte(data))
 		m, got := newTest(st)
 		m.Load("u1")
-		if !reflect.DeepEqual(*got, []Snapshot{want(SkinPavilion, true, true)}) {
+		if !reflect.DeepEqual(*got, []Snapshot{want(SkinPavilion, true, true, true)}) {
 			t.Errorf("%q: got %+v", data, *got)
 		}
 	}
@@ -72,7 +73,7 @@ func TestPartialStorageKeepsDefaultsForMissingFields(t *testing.T) {
 	st.Save(key("u1"), []byte(`{"skin":"qingxi"}`))
 	m, got := newTest(st)
 	m.Load("u1")
-	if !reflect.DeepEqual(*got, []Snapshot{want(SkinQingxi, true, true)}) {
+	if !reflect.DeepEqual(*got, []Snapshot{want(SkinQingxi, true, true, true)}) {
 		t.Fatalf("got %+v", *got)
 	}
 }
@@ -118,12 +119,12 @@ func TestFailedSaveChangesNothingAndCanBeRetried(t *testing.T) {
 	if err := m.SetSkin(SkinQingxi); err != nil || st.saves != 2 {
 		t.Fatalf("retry: err=%v saves=%d", err, st.saves)
 	}
-	if !reflect.DeepEqual(got[len(got)-1], want(SkinQingxi, true, true)) {
+	if !reflect.DeepEqual(got[len(got)-1], want(SkinQingxi, true, true, true)) {
 		t.Fatalf("after retry %+v", got[len(got)-1])
 	}
 	m2, got2 := newTest(st.Storage)
 	m2.Load("u1")
-	if !reflect.DeepEqual(*got2, []Snapshot{want(SkinQingxi, true, true)}) {
+	if !reflect.DeepEqual(*got2, []Snapshot{want(SkinQingxi, true, true, true)}) {
 		t.Fatalf("rebuilt %+v", *got2)
 	}
 }

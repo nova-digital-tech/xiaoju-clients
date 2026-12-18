@@ -11,6 +11,9 @@ func (c *Core) SetSkin(id string) { c.post(func() { _ = c.settings.SetSkin(id) }
 // SetMoveSound turns the move sound on or off.
 func (c *Core) SetMoveSound(on bool) { c.post(func() { _ = c.settings.SetMoveSound(on) }) }
 
+// SetPieceVoice turns the voice that calls each move on or off.
+func (c *Core) SetPieceVoice(on bool) { c.post(func() { _ = c.settings.SetPieceVoice(on) }) }
+
 // SetCoordinates shows or hides the board coordinates.
 func (c *Core) SetCoordinates(on bool) { c.post(func() { _ = c.settings.SetCoordinates(on) }) }
 

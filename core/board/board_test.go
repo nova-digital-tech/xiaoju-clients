@@ -352,3 +352,66 @@ func TestViewCoordinates(t *testing.T) {
 		t.Fatal("not flipped")
 	}
 }
+
+// Each move is called by its piece, colour and motion; a dark jieqi piece by
+// the piece it moves as; anything but one move forward calls nothing.
+func TestCalls(t *testing.T) {
+	R, B := rules.Red, rules.Black
+	for _, c := range []struct {
+		fen, move string
+		want      Call
+	}{
+		{rules.StartFEN, "a0a1", Call{rules.Rook, R, Out}},
+		{rules.StartFEN, "b0c2", Call{rules.Knight, R, Out}},
+		{rules.StartFEN, "h2e2", Call{rules.Cannon, R, Center}},
+		{rules.StartFEN, "h2g2", Call{rules.Cannon, R, Across}},
+		{rules.StartFEN, "h2h6", Call{rules.Cannon, R, Advance}},
+		{rules.StartFEN, "h2h1", Call{rules.Cannon, R, Retreat}},
+		{rules.StartFEN, "h2h9", Call{rules.Knight, B, Capture}},
+		{rules.StartFEN, "c3c4", Call{rules.Pawn, R, Advance}},
+		{rules.StartFEN, "c0e2", Call{rules.Bishop, R, Advance}},
+		{rules.StartFEN, "d0e1", Call{rules.Advisor, R, Advance}},
+		{rules.StartFEN, "e0e1", Call{rules.King, R, Advance}},
+		{"rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b - - 0 1", "c6c5", Call{rules.Pawn, B, Advance}},
+		{"rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b - - 0 1", "a9a8", Call{rules.Rook, B, Out}},
+		{"3k5/9/9/9/9/9/9/9/R8/4K4 w - - 0 1", "a1a5", Call{rules.Rook, R, Advance}},
+		{"3k5/9/9/9/9/R8/9/9/9/4K4 w - - 0 1", "a4c4", Call{rules.Rook, R, Across}},
+		{"3k5/9/9/9/9/R8/9/9/9/4K4 w - - 0 1", "a4a1", Call{rules.Rook, R, Retreat}},
+		{"3k5/4a4/9/9/9/9/9/9/R8/4K4 b - - 0 1", "e8f9", Call{rules.Advisor, B, Retreat}},
+		{"3k5/9/9/9/2P6/9/9/9/9/4K4 w - - 0 1", "c5d5", Call{rules.Pawn, R, Across}},
+	} {
+		g, b := xiangqi(t, c.fen, true, true)
+		if b.Snapshot().Call != (Call{}) {
+			t.Fatalf("%s: a new board calls %+v", c.move, b.Snapshot().Call)
+		}
+		if err := g.Play(mv(t, c.move)); err != nil {
+			t.Fatalf("%s: %v", c.move, err)
+		}
+		b.Update()
+		if got := b.Snapshot().Call; got != c.want {
+			t.Errorf("%s: call %+v, want %+v", c.move, got, c.want)
+		}
+		if err := g.Undo(); err != nil {
+			t.Fatal(err)
+		}
+		b.Update()
+		if got := b.Snapshot().Call; got != (Call{}) {
+			t.Errorf("%s undone: call %+v", c.move, got)
+		}
+	}
+
+	g, err := jieqi.NewVisibleGame("xxxxkxxxx/9/1x5x1/x1x1x1x1x/9/9/X1X1X1X1X/1X5X1/9/XXXXKXXXX w - - 0 1", jieqi.RedViewer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := NewJieqi(g, true, false)
+	// The dark piece on Red's cannon square moves as a cannon, to the middle
+	// file, and turns out a rook.
+	if err := g.Play(mv(t, "b2e2"), rules.Rook, jieqi.Capture{}); err != nil {
+		t.Fatal(err)
+	}
+	b.Update()
+	if got := b.Snapshot().Call; got != (Call{rules.Cannon, R, Center}) {
+		t.Errorf("dark piece: call %+v", got)
+	}
+}

@@ -22,16 +22,17 @@ import (
 // core board gets, as the core does it.
 type boardTest struct {
 	*ui.Tester
-	t    *testing.T
-	w, h float32
-	core *board.Board
-	play func(rules.Move)
-	snap *ui.Signal[board.Snapshot]
-	skin *ui.Signal[*skin.Skin]
-	taps []rules.Square
-	late []func() // what the core publishes, when hold is set
-	hold bool
-	land int // how many moves came down
+	t     *testing.T
+	w, h  float32
+	core  *board.Board
+	play  func(rules.Move)
+	snap  *ui.Signal[board.Snapshot]
+	skin  *ui.Signal[*skin.Skin]
+	taps  []rules.Square
+	late  []func() // what the core publishes, when hold is set
+	hold  bool
+	land  int          // how many moves came down
+	lifts []board.Call // the calls of the moves that went up
 }
 
 func startBoard(t *testing.T, w, h float32, core *board.Board, play func(rules.Move)) *boardTest {
@@ -46,7 +47,7 @@ func startBoard(t *testing.T, w, h float32, core *board.Board, play func(rules.M
 				return
 			}
 			b.publish()
-		}, func() { b.land++ })
+		}, func(c board.Call) { b.lifts = append(b.lifts, c) }, func(bool) { b.land++ })
 	}, w, h)
 	t.Cleanup(b.Close)
 	b.SetLocale("zh-Hans")
@@ -281,6 +282,9 @@ func TestBoardMovePace(t *testing.T) {
 	b.Advance(userPace.across + userPace.down - 40*time.Millisecond) // frames step about 26 ms
 	if b.land != 0 {
 		t.Fatal("the move sounds before the piece is down")
+	}
+	if len(b.lifts) != 1 || b.lifts[0] != (board.Call{Kind: rules.Cannon, Color: rules.Red, Motion: board.Center}) {
+		t.Fatalf("the move went up with calls %+v, want one, 架中炮", b.lifts)
 	}
 	b.Advance(45 * time.Millisecond)
 	if b.land != 1 {

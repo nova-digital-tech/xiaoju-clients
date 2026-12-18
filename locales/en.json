@@ -81,6 +81,7 @@
   "bound": "Linked",
   "notBound": "Not linked",
   "moveSound": "Move sound",
+  "pieceVoice": "Piece voice",
   "coordinates": "Board coordinates",
   "switchOn": "On",
   "switchOff": "Off",

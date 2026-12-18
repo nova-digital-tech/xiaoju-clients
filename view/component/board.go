@@ -41,8 +41,8 @@ var pieceNames = [2][]rune{[]rune("帥仕相馬車炮兵"), []rune("將士象馬
 // whose taps reach what is under it. A drag of a piece is the tap on its square,
 // unless it is selected already, and then the tap where it is let go. Both
 // come at the end: a drag let go off the board is no tap at all.
-func Board(data func() board.Snapshot, look func() *skin.Skin, coordinates func() bool, onTap func(rules.Square), onLand func()) ui.Element {
-	b := &boardView{onTap: onTap, onLand: onLand}
+func Board(data func() board.Snapshot, look func() *skin.Skin, coordinates func() bool, onTap func(rules.Square), onLift func(board.Call), onLand func(check bool)) ui.Element {
+	b := &boardView{onTap: onTap, onLift: onLift, onLand: onLand}
 	fill := s.Of(s.Position(s.Absolute), s.Insets(0))
 	// The board lies in an element of its own, which a drag does not repaint.
 	return ui.Box().Style(s.Size(s.Fill, s.Fill)).Children(func() {
@@ -78,7 +78,8 @@ func Piece(size float32, look *skin.Skin, c board.Cell) ui.Element {
 
 type boardView struct {
 	onTap       func(rules.Square)
-	onLand      func() // a moved piece came down on its square; may be nil
+	onLift      func(board.Call) // a moved piece goes up, with what a voice says of it; may be nil
+	onLand      func(check bool) // a moved piece came down on its square, giving check or not; may be nil
 	men         ui.Element
 	snap        board.Snapshot
 	skin        *skin.Skin
@@ -107,6 +108,7 @@ type press struct {
 type flight struct {
 	held         bool
 	move         bool // a move of the game, which sounds as it lands
+	check        bool // the move gives check
 	to           rules.Square
 	cell, taken  board.Cell // the piece, and what stands on to until it lands
 	fromX, fromY float32
@@ -153,9 +155,12 @@ func (b *boardView) show(n board.Snapshot) {
 		if b.flight != nil && b.flight.to == m.From { // let go there after a drag
 			f.fromX, f.fromY, f.dragged = b.flight.x, b.flight.y, b.flight.dragged
 		}
-		f.x, f.y, f.move = f.fromX, f.fromY, true
+		f.x, f.y, f.move, f.check = f.fromX, f.fromY, true, n.InCheck
 		b.land() // a move still on its way comes down at once
 		b.flight = f
+		if b.onLift != nil {
+			b.onLift(n.Call)
+		}
 	case n.Squares != old.Squares || n.Flipped != old.Flipped:
 		b.land()
 		b.flight = nil
@@ -571,7 +576,7 @@ func (b *boardView) land() {
 	if f := b.flight; f != nil && f.move {
 		f.move = false
 		if b.onLand != nil {
-			b.onLand()
+			b.onLand(f.check)
 		}
 	}
 }

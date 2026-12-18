@@ -37,6 +37,7 @@ type Snapshot struct {
 	DefaultSkin string
 	Skin        string // the chosen skin
 	MoveSound   bool
+	PieceVoice  bool // a voice calls each move (棋子语音); heard only with MoveSound on
 	Coordinates bool // board coordinates (路标) shown
 }
 
@@ -49,10 +50,11 @@ func (s Snapshot) Clone() Snapshot {
 type stored struct {
 	Skin        string `json:"skin"`
 	MoveSound   bool   `json:"moveSound"`
+	PieceVoice  bool   `json:"pieceVoice"`
 	Coordinates bool   `json:"coordinates"`
 }
 
-var defaults = stored{Skin: DefaultSkin, MoveSound: true, Coordinates: true}
+var defaults = stored{Skin: DefaultSkin, MoveSound: true, PieceVoice: true, Coordinates: true}
 
 // Settings is the settings module. Its methods run on the core's queue.
 type Settings struct {
@@ -110,6 +112,10 @@ func (m *Settings) SetMoveSound(on bool) error {
 	return m.change(func(s *stored) { s.MoveSound = on })
 }
 
+func (m *Settings) SetPieceVoice(on bool) error {
+	return m.change(func(s *stored) { s.PieceVoice = on })
+}
+
 func (m *Settings) SetCoordinates(on bool) error {
 	return m.change(func(s *stored) { s.Coordinates = on })
 }
@@ -144,6 +150,7 @@ func (m *Settings) snapshot() Snapshot {
 		DefaultSkin: DefaultSkin,
 		Skin:        m.cur.Skin,
 		MoveSound:   m.cur.MoveSound,
+		PieceVoice:  m.cur.PieceVoice,
 		Coordinates: m.cur.Coordinates,
 	}
 }
