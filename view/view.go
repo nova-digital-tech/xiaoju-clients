@@ -86,7 +86,7 @@ func New(c Core) *App {
 	a.Replay = signal[local.ReplaySnapshot](a)
 	a.Skin = ui.NewSignal(skin.Of(""))
 	a.env = page.Env{
-		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Local: a.Local, Skin: a.Skin,
+		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Local: a.Local, Skin: a.Skin,
 		Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false),
 		Language: language.chosen, SetLanguage: language.set,
 		BeforeClose: func(ask func() bool) { a.beforeClose = ask },

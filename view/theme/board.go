@@ -75,6 +75,15 @@ const (
 	MarkCheckLabelH    = 20
 	MarkCheckLabelPad  = 7
 	MarkCheckLabelText = 12
+
+	// 让 on a piece marked as given in a handicap: a veil over the piece and
+	// a badge at its upper right.
+	HandicapVeil      = 0.6 // the veil's opacity
+	HandicapBadgeAt   = 0.8 // of the piece's radius, right and up from its middle
+	HandicapBadge     = 8   // the badge's radius
+	HandicapBadgeEdge = 1.2
+	HandicapBadgeText = 10
+	HandicapHalfPitch = 34 // the half board of the settings, at the designed width
 )
 
 // PieceRing is a ring on a piece. Radius is a fraction of its face's; a ring

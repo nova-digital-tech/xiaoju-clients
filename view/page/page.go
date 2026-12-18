@@ -12,6 +12,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/core/account"
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
+	"github.com/nova-digital-tech/xiaoju-clients/core/mode"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 	"github.com/nova-digital-tech/xiaoju-clients/view/component"
@@ -45,6 +46,7 @@ type Env struct {
 	Router   *ui.Router
 	Account  *ui.Signal[account.Snapshot]
 	Settings *ui.Signal[settings.Snapshot]
+	Mode     *ui.Signal[mode.Snapshot]
 	Local    *ui.Signal[local.Snapshot]
 	Skin     *ui.Signal[*skin.Skin]
 

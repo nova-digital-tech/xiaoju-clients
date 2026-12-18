@@ -1,11 +1,13 @@
 package page
 
 import (
+	"fmt"
 	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/nova-digital-tech/xiaoju-core/clock"
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core"
@@ -35,26 +37,129 @@ func levelName(l local.Level) string {
 	return ""
 }
 
-// computerSheet is the settings of a game against the computer (P10), the
-// level alone so far: the user plays Red without a time limit.
+// side is the user's choice of side before a game against the computer.
+type side int
+
+const (
+	sideRed side = iota
+	sideRandom
+	sideBlack
+)
+
+var sides = []side{sideRed, sideRandom, sideBlack}
+
+func (c side) String() string {
+	return [...]func() string{locales.SideRed, locales.SideRandom, locales.SideBlack}[c]()
+}
+
+// computerConfig is the game the settings ask for. The computer gives the
+// handicap; its squares are named on Red's half (local.Config.Handicap).
+func computerConfig(level local.Level, c side, base, step int64, given component.Handicap) local.Config {
+	cfg := local.Config{Engine: [2]bool{rules.Black: true}, Level: level, RandomSide: c == sideRandom, Handicap: given.Squares()}
+	if c == sideBlack {
+		cfg.Engine = [2]bool{rules.Red: true}
+	}
+	if base > 0 {
+		cfg.Time = clock.Control{Main: base, MoveLimit: step}
+	}
+	return cfg
+}
+
+func minutes(ms int64) string {
+	if ms == 0 {
+		return locales.NoTimeLimit()
+	}
+	return locales.Minutes(int(ms / 60000))
+}
+
+func seconds(ms int64) string {
+	if ms == 0 {
+		return locales.NoMoveLimit()
+	}
+	return locales.SecondsLimit(int(ms / 1000))
+}
+
+// computerSheet is the settings of a game against the computer (P10): the
+// level, the side, the time from the choices of friend rooms, and the pieces
+// the computer gives, tapped on its half of the start.
 func computerSheet(e Env, open *ui.Signal[bool]) {
 	c := ui.Current()
 	level := ui.NewSignal(local.Levels[0])
+	chosen := ui.NewSignal(sideRed)
+	base := ui.NewSignal(int64(0))
+	var step *ui.Signal[int64] // made with the time's choices
+	given := ui.NewSignal(component.Handicap{})
 	start := func() {
 		if !open.Peek() {
 			return // pressed already; the sheet is sliding out
 		}
-		if e.Core.StartLocalGame(local.Config{Engine: [2]bool{rules.Black: true}, Level: level.Peek()}) != nil {
+		limit := int64(0)
+		if step != nil {
+			limit = step.Peek()
+		}
+		if e.Core.StartLocalGame(computerConfig(level.Peek(), chosen.Peek(), base.Peek(), limit, given.Peek())) != nil {
 			component.ShowToast(c, locales.CodeInternal())
 			return
 		}
 		open.Set(false)
 		e.Open(core.PageGame, ComputerArg)
 	}
+	line := func(label func() string, control func()) {
+		ui.Row().Style(s.Height(theme.RowHeight), s.Align(s.Center), s.Gap(theme.Space16), s.NoShrink(true)).Children(func() {
+			text(label, theme.Text14, theme.Ink).Style(s.FontWeight(s.Semibold), s.NoShrink(true)).AccessHidden(true)
+			ui.Box().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(control)
+		})
+	}
 	component.Sheet(open, locales.ComputerGame, func() {
-		text(locales.ComputerLevel, theme.Text16, theme.Ink).Style(s.Margin(theme.Space16, 0, theme.Space8))
-		component.Segmented(locales.ComputerLevel, level, local.Levels[:], levelName)
-		component.PrimaryButton(component.Normal, locales.StartGame, start).Style(s.MarginTop(theme.Space24))
+		ui.Column().Style(s.PaddingTop(theme.Space8)).Children(func() {
+			line(locales.ComputerLevel, func() { component.Segmented(locales.ComputerLevel, level, local.Levels[:], levelName) })
+			line(locales.ComputerSide, func() { component.Segmented(locales.ComputerSide, chosen, sides, side.String) })
+			// The times are those friend rooms may choose, which come with
+			// the modes; without them the game has no time limit.
+			ui.Show(func() bool { return len(e.Mode.Get().Friend.BaseMs) > 0 }, func() {
+				friend := ui.Untrack(e.Mode.Get).Friend
+				line(locales.GameTime, func() {
+					component.Segmented(locales.GameTime, base, append([]int64{0}, friend.BaseMs...), minutes)
+				})
+				if len(friend.MoveLimitMs) == 0 {
+					return
+				}
+				if step == nil {
+					step = ui.NewSignal(friend.MoveLimitMs[0])
+				}
+				ui.Show(func() bool { return base.Get() > 0 }, func() {
+					line(locales.MoveTime, func() { component.Segmented(locales.MoveTime, step, friend.MoveLimitMs, seconds) })
+				})
+			})
+
+			ui.Row().Style(s.MarginTop(theme.Space12), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
+				text(locales.HandicapTitle, theme.Text16, theme.Ink).Style(s.FontWeight(s.Semibold))
+				text(func() string {
+					if n := given.Get().Count(); n > 0 {
+						return locales.HandicapCount(n)
+					}
+					return locales.HandicapNone()
+				}, theme.Text12, theme.InkMuted).Style(s.Grow(1))
+				ui.Show(func() bool { return given.Get().Count() > 0 }, func() {
+					component.Pressable(func() { given.Set(component.Handicap{}) }).Label(locales.ClearHandicap).Children(func() {
+						text(locales.ClearHandicap, theme.Text14, theme.Ink).Style(component.Sink, s.FontWeight(s.Semibold))
+					})
+				})
+			})
+			text(locales.HandicapHint, theme.Text12, theme.InkMuted).Style(s.MarginBottom(theme.Space12))
+			// The computer's pieces in its colour; Red's, as the squares are
+			// named, while the side is left to chance.
+			computer := func() rules.Color {
+				if chosen.Get() == sideRed {
+					return rules.Black
+				}
+				return rules.Red
+			}
+			component.HandicapBoard(computer, given.Get, e.Skin.Get, func(sq rules.Square) {
+				given.Update(func(h component.Handicap) component.Handicap { h[sq] = !h[sq]; return h })
+			})
+			component.PrimaryButton(component.Normal, locales.StartGame, start).Style(s.MarginTop(theme.Space20))
+		})
 	})
 }
 
@@ -99,11 +204,38 @@ func ComputerGame(e Env) {
 	// The page keeps the game's last picture while it goes away, after the
 	// core has closed the game.
 	game := ui.NewSignalFunc(e.Local.Peek(), nil)
+	// got is when the shown snapshot came, from which its clock counts down.
+	c := ui.Current()
+	got := c.Now()
 	ui.WatchFunc(e.Local.Get, func(g, _ local.Snapshot) {
 		if g.Active {
+			got = c.Now()
 			game.Set(g)
 		}
 	}, nil)
+	// tick wakes the clocks' text; only a running clock reads it.
+	tick := ui.NewSignal(0)
+	var again func()
+	stopTick := func() {}
+	again = func() {
+		tick.Update(func(n int) int { return n + 1 })
+		stopTick = c.After(clockTick, again)
+	}
+	stopTick = c.After(clockTick, again)
+	ui.OnCleanup(func() { stopTick() })
+	// clockText is the time left of a side, "" in a game without a limit.
+	clockText := func(side rules.Color) string {
+		g := game.Get()
+		if !g.Timed {
+			return ""
+		}
+		v, ms := g.Clock, g.Clock.Ms[side]
+		if v.Running && v.Turn == side && !g.Board.Status.Over {
+			tick.Get()
+			ms -= c.Now().Sub(got).Milliseconds()
+		}
+		return " · " + clockString(ms)
+	}
 	over := func() bool { return game.Get().Board.Status.Over }
 
 	leaving, resigning, restarting := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false)
@@ -133,7 +265,6 @@ func ComputerGame(e Env) {
 	}
 	// Leaving, unlike resigning, goes on to close the page once the result has
 	// been seen, unless the user starts a new game meanwhile.
-	c := ui.Current()
 	resignAndLeave := func() {
 		e.Core.LocalResign()
 		stop()
@@ -173,10 +304,10 @@ func ComputerGame(e Env) {
 			}
 			bot := component.AvatarComputer
 			plate(e, game, computer, func() *string { return &bot }, locales.Computer, func() string {
-				return sideName(computer()) + " · " + levelName(game.Get().Level)
+				return sideName(computer()) + " · " + levelName(game.Get().Level) + clockText(computer())
 			})
 			user := func() rules.Color { return computer().Opponent() }
-			plate(e, game, user, func() *string { return e.me().Avatar }, func() string { return e.me().Name }, func() string { return sideName(user()) })
+			plate(e, game, user, func() *string { return e.me().Avatar }, func() string { return e.me().Name }, func() string { return sideName(user()) + clockText(user()) })
 		})
 
 		ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
@@ -217,6 +348,16 @@ func ComputerGame(e Env) {
 			tool(e, locales.Leave, leave)
 		})
 	})
+}
+
+// clockTick is how often a running clock's text changes.
+const clockTick = 250 * time.Millisecond
+
+// clockString shows ms left as minutes and seconds, rounded up: 0:00 only
+// when the time is out.
+func clockString(ms int64) string {
+	sec := max(0, (ms+999)/1000)
+	return fmt.Sprintf("%d:%02d", sec/60, sec%60)
 }
 
 func sideName(c rules.Color) string {
