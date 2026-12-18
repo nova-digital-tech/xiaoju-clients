@@ -5,6 +5,7 @@ package page
 import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"time"
 
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 
@@ -72,6 +73,10 @@ type Env struct {
 	// navigation does, leaving the pages as deep.
 	Open func(to core.Page, arg string)
 	Go   func(to core.Page)
+
+	// Landed is called as a moved piece comes down on the board: it plays the
+	// move sound while the switch is on.
+	Landed func(arrived time.Time)
 }
 
 // me is the account signed in, the zero Me when there is none.

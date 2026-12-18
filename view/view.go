@@ -7,6 +7,7 @@ import (
 	"log"
 	"reflect"
 	"sync"
+	"time"
 
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
@@ -92,6 +93,11 @@ func New(c Core) *App {
 		BeforeClose: func(ask func() bool) { a.beforeClose = ask },
 		Open:        func(to core.Page, arg string) { a.Router.Push(target(pages[to].path, arg)) },
 		Go:          func(to core.Page) { a.navigate(core.Navigate{To: to}) },
+		Landed: func(arrived time.Time) {
+			if a.Settings.Peek().MoveSound {
+				moveSounds.move(arrived)
+			}
+		},
 	}
 	c.Subscribe(listener{a})
 	// On phones these are the background and the foreground; on desktops the
@@ -198,6 +204,9 @@ func (l listener) Snapshot(v any) {
 			l.a.leaveStart(v)
 		case settings.Snapshot:
 			l.a.Skin.Set(skin.Of(v.Skin))
+			if !v.MoveSound {
+				moveSounds.clear()
+			}
 		}
 	})
 }
@@ -209,7 +218,7 @@ func (l listener) Notify(n core.Notification) {
 	case core.Toast:
 		l.a.post(func() { l.a.toast(n.Code) })
 	}
-	// BoardEvent and DealCheckFailed belong to the game page.
+	// DealCheckFailed belongs to the game page.
 }
 
 // leaveStart ends the start check (P01) once the core knows the account; the

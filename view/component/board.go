@@ -26,10 +26,6 @@ const (
 
 	// dragSlop is how far, in DIPs, a press moves before it drags.
 	dragSlop = 5
-	moveTime = 300 * time.Millisecond
-	// otherMoveTime is for a move the user did not make, the computer's or the
-	// opponent's: slower, to be followed by eye.
-	otherMoveTime = 450 * time.Millisecond
 	// dropWait is how long a piece let go waits for the core to take the taps.
 	dropWait = time.Second
 )
@@ -45,8 +41,8 @@ var pieceNames = [2][]rune{[]rune("帥仕相馬車炮兵"), []rune("將士象馬
 // whose taps reach what is under it. A drag of a piece is the tap on its square,
 // unless it is selected already, and then the tap where it is let go. Both
 // come at the end: a drag let go off the board is no tap at all.
-func Board(data func() board.Snapshot, look func() *skin.Skin, coordinates func() bool, onTap func(rules.Square)) ui.Element {
-	b := &boardView{onTap: onTap}
+func Board(data func() board.Snapshot, look func() *skin.Skin, coordinates func() bool, onTap func(rules.Square), onLand func(arrived time.Time)) ui.Element {
+	b := &boardView{onTap: onTap, onLand: onLand}
 	fill := s.Of(s.Position(s.Absolute), s.Insets(0))
 	// The board lies in an element of its own, which a drag does not repaint.
 	return ui.Box().Style(s.Size(s.Fill, s.Fill)).Children(func() {
@@ -82,6 +78,7 @@ func Piece(size float32, look *skin.Skin, c board.Cell) ui.Element {
 
 type boardView struct {
 	onTap       func(rules.Square)
+	onLand      func(arrived time.Time) // a moved piece came down on its square, the move having arrived then; may be nil
 	men         ui.Element
 	snap        board.Snapshot
 	skin        *skin.Skin
@@ -109,13 +106,33 @@ type press struct {
 // then it goes on to its new square, or home.
 type flight struct {
 	held         bool
+	move         bool      // a move of the game, which sounds as it lands
+	arrived      time.Time // when the board got the move
 	to           rules.Square
 	cell, taken  board.Cell // the piece, and what stands on to until it lands
 	fromX, fromY float32
 	x, y         float32 // where it was last drawn
 	start        time.Time
-	time         time.Duration // how long the way takes
+	pace         pace
+	lift         float32 // how far up it is, 0 to 1
+	dragged      bool    // let go after a drag: drawn where the finger was, its lift in the shadow alone
 }
+
+// pace is how the piece of a move goes: up off its square, across to the new
+// one, down onto it, where it sounds, and a rest while the hand is drawn back.
+// Only the landing sounds, and once down the pieces may be taken up again.
+type pace struct{ up, across, down, rest time.Duration }
+
+func (p pace) total() time.Duration { return p.up + p.across + p.down + p.rest }
+
+var (
+	// userPace is for the user's move, whose piece is already up: picked, or
+	// held after a drag. 300 ms in all.
+	userPace = pace{0, 190 * time.Millisecond, 60 * time.Millisecond, 50 * time.Millisecond}
+	// otherPace is for a move the user did not make, the computer's or the
+	// opponent's: slower, to be followed by eye. 450 ms in all.
+	otherPace = pace{70 * time.Millisecond, 260 * time.Millisecond, 70 * time.Millisecond, 50 * time.Millisecond}
+)
 
 // show takes new board data and starts the animation of a move.
 func (b *boardView) show(n board.Snapshot) {
@@ -129,16 +146,18 @@ func (b *boardView) show(n board.Snapshot) {
 	case moved(old, n):
 		m := n.LastMove
 		col, row := board.ToView(m.From, n.Flipped)
-		f := &flight{to: m.To, cell: old.Squares[m.From], taken: old.Squares[m.To], fromX: float32(col), fromY: float32(row), time: moveTime}
+		f := &flight{to: m.To, cell: old.Squares[m.From], taken: old.Squares[m.To], fromX: float32(col), fromY: float32(row), pace: userPace, lift: 1}
 		if !old.CanMove { // not the user's turn: someone else moved
-			f.time = otherMoveTime
+			f.pace, f.lift = otherPace, 0
 		}
 		if b.flight != nil && b.flight.to == m.From { // let go there after a drag
-			f.fromX, f.fromY = b.flight.x, b.flight.y
+			f.fromX, f.fromY, f.dragged = b.flight.x, b.flight.y, b.flight.dragged
 		}
-		f.x, f.y = f.fromX, f.fromY
+		f.x, f.y, f.move, f.arrived = f.fromX, f.fromY, true, time.Now()
+		b.land() // a move still on its way comes down at once
 		b.flight = f
 	case n.Squares != old.Squares || n.Flipped != old.Flipped:
+		b.land()
 		b.flight = nil
 	case b.flight != nil && b.flight.held:
 		// The core selects the piece first; an online move may then be with
@@ -207,7 +226,7 @@ func (b *boardView) pointer(ev ui.PointerEvent) {
 
 	b.press = nil
 	if h.dragging {
-		b.flight = &flight{to: h.square, time: moveTime, held: ev.Kind == ui.PointerRelease && at.Valid() && at != h.square,
+		b.flight = &flight{to: h.square, pace: userPace, lift: 1, dragged: true, held: ev.Kind == ui.PointerRelease && at.Valid() && at != h.square,
 			cell: b.snap.Squares[h.square], fromX: h.x, fromY: h.y, x: h.x, y: h.y}
 		b.men.Repaint()
 	}
@@ -425,9 +444,12 @@ func (b *boardView) drawMen(p *ui.Painter, r ui.Rect) {
 		b.flight, fly = nil, nil
 	}
 	selected := snap.Selected.Valid() && !snap.Squares[snap.Selected].Empty()
-	var lift float32 // of the piece selected; a flat one only gets its ring
-	if selected && len(b.skin.Red.Rim.Stops) > 0 {
-		lift = theme.PieceLift * k
+	var raise, lift float32 // of a piece up, and of the piece selected; a flat one only gets its ring
+	if len(b.skin.Red.Rim.Stops) > 0 {
+		raise = theme.PieceLift * k
+	}
+	if selected {
+		lift = raise
 	}
 	for i, c := range snap.Squares {
 		sq := rules.Square(i)
@@ -484,7 +506,12 @@ func (b *boardView) drawMen(p *ui.Painter, r ui.Rect) {
 
 	if fly != nil {
 		x, y := g.point(fly.x, fly.y)
-		b.drawPiece(p, k, x, y, theme.PieceLift*k, fly.cell)
+		up := fly.lift * raise
+		if fly.dragged {
+			b.drawPiece(p, k, x, y, up, fly.cell)
+		} else {
+			b.drawPiece(p, k, x, y-up, up, fly.cell)
+		}
 	}
 	if drag != nil {
 		x, y := g.point(drag.x, drag.y)
@@ -510,16 +537,40 @@ func (b *boardView) advance(p *ui.Painter) bool {
 		f.goHome() // no answer
 		f.start = p.Now()
 	}
-	t := float32(p.Now().Sub(f.start)) / float32(f.time)
-	if t >= 1 || p.ReduceMotion() {
+	e, pc := p.Now().Sub(f.start), f.pace
+	if e >= pc.total() || p.ReduceMotion() {
+		b.land()
 		return false
 	}
-	left := (1 - t) * (1 - t) * (1 - t) // fast, then slowing
 	col, row := board.ToView(f.to, b.snap.Flipped)
-	f.x = float32(col) + (f.fromX-float32(col))*left
-	f.y = float32(row) + (f.fromY-float32(row))*left
+	to := [2]float32{float32(col), float32(row)}
+	switch {
+	case e < pc.up: // up off its square
+		f.x, f.y, f.lift = f.fromX, f.fromY, float32(e)/float32(pc.up)
+	case e < pc.up+pc.across: // across, fast, then slowing
+		t := float32(e-pc.up) / float32(pc.across)
+		left := (1 - t) * (1 - t) * (1 - t)
+		f.x, f.y, f.lift = to[0]+(f.fromX-to[0])*left, to[1]+(f.fromY-to[1])*left, 1
+	case e < pc.up+pc.across+pc.down: // down, faster as it falls
+		t := float32(e-pc.up-pc.across) / float32(pc.down)
+		f.x, f.y, f.lift = to[0], to[1], 1-t*t
+	default: // down: it sounds, and the hand is drawn back
+		f.x, f.y, f.lift = to[0], to[1], 0
+		b.land()
+	}
 	p.AnimationFrame()
 	return true
+}
+
+// land tells, once, that the move flying has come down: the sound of a piece
+// set down comes as it lands, not as it is lifted.
+func (b *boardView) land() {
+	if f := b.flight; f != nil && f.move {
+		f.move = false
+		if b.onLand != nil {
+			b.onLand(f.arrived)
+		}
+	}
 }
 
 func (b *boardView) drawCheck(p *ui.Painter, k, x, y float32) {
