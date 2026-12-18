@@ -159,13 +159,15 @@ var skins = map[string]*Skin{
 	settings.SkinQingxi:   qingxi(),
 }
 
-var scenePavilion = func() *ui.Bitmap {
-	b, err := ui.DecodeBitmap(assets.ScenePavilion)
+var scenePavilion, sceneQingxi = scene(assets.ScenePavilion), scene(assets.SceneQingxi)
+
+func scene(picture []byte) *ui.Bitmap {
+	b, err := ui.DecodeBitmap(picture)
 	if err != nil {
 		panic(err) // an embedded file
 	}
 	return b
-}()
+}
 
 func flat(c s.Color) ui.LinearGradient { return ui.LinearGradient{From: c, To: c} }
 

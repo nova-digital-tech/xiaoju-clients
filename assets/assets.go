@@ -7,8 +7,12 @@
 //	sips -Z 288 logo/png/logo-square-512.png   (shows at 92)
 //	sips -Z 352 -s formatOptions 85 avatar-*.jpg   (shows at up to 110)
 //
-// bg-game-pavilion.jpg is the original. Make them again from the originals
-// when a picture is shown larger.
+// bg-game-pavilion.jpg is the original; bg-game-qingxi.jpg keeps its size and
+// is encoded again:
+//
+//	sips -s format jpeg -s formatOptions 70 bg-game-qingxi.jpg
+//
+// Make them again from the originals when a picture is shown larger.
 //
 // 楷体 is LXGW WenKai. Its licence keeps that name from a changed copy packaged
 // in an app, so the copies here carry the name XJ Kai, in the file and in the
@@ -28,6 +32,8 @@ var (
 	AvatarBot []byte
 	//go:embed bg-game-pavilion.jpg
 	ScenePavilion []byte
+	//go:embed bg-game-qingxi.jpg
+	SceneQingxi []byte
 	//go:embed logo/png/logo-square-512.png
 	Logo []byte
 	//go:embed logo/svg/wordmark.svg

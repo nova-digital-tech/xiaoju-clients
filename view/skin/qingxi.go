@@ -38,7 +38,7 @@ func qingxi() *Skin {
 
 	return &Skin{
 		SkinColors: colors,
-		Scene:      Scene{Back: flat(paper), Mode: Label{Text: ink.Alpha(0.7)}},
+		Scene:      Scene{Picture: sceneQingxi, Back: flat(paper), Mode: Label{Text: ink.Alpha(0.7)}},
 		Board: Board{
 			Face:       flat(theme.BoardQingxiStone.Alpha(0.95)),
 			Edge:       ink,
