@@ -348,5 +348,22 @@
   "ratingTitle": "测评分",
   "ratingChange": "{before} → {after} 分（{delta}）",
   "@ratingChange": {"placeholders": {"before": {"type": "int"}, "after": {"type": "int"}, "delta": {"type": "String", "example": "+16"}}},
-  "newRank": "新等级"
+  "newRank": "新等级",
+  "offlineTitle": "连接中断",
+  "offlineText": "网络恢复后可继续本局。60 秒内未连回，本局判负。",
+  "reconnect": "重新连接",
+  "pendingDrawTitle": "等待对方回应",
+  "pendingUndoTitle": "等待对方同意悔棋",
+  "pendingText": "对方 15 秒内未回应，视为拒绝。",
+  "askWaited": "已等待 {n} 秒",
+  "@askWaited": {"placeholders": {"n": {"type": "int"}}},
+  "backToGame": "回到棋局",
+  "askedDrawTitle": "{name} 请求和棋",
+  "@askedDrawTitle": {"placeholders": {"name": {"type": "String", "example": "松风"}}},
+  "askedUndoTitle": "{name} 请求悔棋",
+  "@askedUndoTitle": {"placeholders": {"name": {"type": "String", "example": "松风"}}},
+  "askedDrawText": "同意后，本局为和棋。15 秒内未回应，视为拒绝。",
+  "askedUndoText": "同意后，撤回对方的上一步。15 秒内未回应，视为拒绝。",
+  "askLeft": "剩余 {n} 秒",
+  "@askLeft": {"placeholders": {"n": {"type": "int"}}}
 }

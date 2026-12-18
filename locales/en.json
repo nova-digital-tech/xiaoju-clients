@@ -334,5 +334,22 @@
   "ratingTitle": "Rating",
   "ratingChange": "{before} → {after} ({delta})",
   "@ratingChange": {"placeholders": {"before": {"type": "int"}, "after": {"type": "int"}, "delta": {"type": "String", "example": "+16"}}},
-  "newRank": "New rank"
+  "newRank": "New rank",
+  "offlineTitle": "Connection lost",
+  "offlineText": "The game goes on once the network is back. Not back within 60 seconds, you lose this game.",
+  "reconnect": "Reconnect",
+  "pendingDrawTitle": "Waiting for your opponent",
+  "pendingUndoTitle": "Waiting for your opponent to agree",
+  "pendingText": "No reply within 15 seconds counts as a refusal.",
+  "askWaited": "Waited {n} s",
+  "@askWaited": {"placeholders": {"n": {"type": "int"}}},
+  "backToGame": "Back to the game",
+  "askedDrawTitle": "{name} offers a draw",
+  "@askedDrawTitle": {"placeholders": {"name": {"type": "String", "example": "松风"}}},
+  "askedUndoTitle": "{name} asks to take back",
+  "@askedUndoTitle": {"placeholders": {"name": {"type": "String", "example": "松风"}}},
+  "askedDrawText": "If you agree, the game is drawn. No reply within 15 seconds counts as a refusal.",
+  "askedUndoText": "If you agree, your opponent's last move is taken back. No reply within 15 seconds counts as a refusal.",
+  "askLeft": "{n} s left",
+  "@askLeft": {"placeholders": {"n": {"type": "int"}}}
 }

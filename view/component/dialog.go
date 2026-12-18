@@ -19,6 +19,12 @@ type Confirm struct {
 	Danger bool
 	// Disabled keeps the confirm button from being pressed; nil for never.
 	Disabled func() bool
+	// Note is a small line above the buttons, such as a countdown; nil for none.
+	Note func() string
+	// Dismiss makes Escape and the system's Back only close the dialog,
+	// without OnCancel: for a dialog whose cancel button does something of
+	// its own.
+	Dismiss bool
 
 	// Each runs once, after the dialog closed itself. Escape, which is
 	// also Android's Back, cancels. Either may be nil.
@@ -47,9 +53,16 @@ func ConfirmDialog(open *ui.Signal[bool], d Confirm) {
 		}
 	}
 	cancel, confirm := answer(d.OnCancel), answer(d.OnConfirm)
+	escape := cancel
+	if d.Dismiss {
+		escape = answer(nil)
+	}
 	ui.DialogBase(open, func(_, panel ui.Element) {
 		// The panel covers the window, so that no press is outside it.
-		panel.Role(ui.RoleAlertDialog).Label(d.Title).OverlayShortcut(0, ui.KeyEscape, cancel)
+		panel.Role(ui.RoleAlertDialog).Label(d.Title).OverlayShortcut(0, ui.KeyEscape, escape)
+		if d.Dismiss {
+			panel.OverlayShortcut(0, ui.KeyBack, escape)
+		}
 		panel.Style(s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Background(theme.Scrim),
 			ui.Animate(&ui.Transition{Opacity: true, Animation: ui.Animation{Duration: 240 * time.Millisecond}}),
 			s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)))
@@ -61,6 +74,9 @@ func ConfirmDialog(open *ui.Signal[bool], d Confirm) {
 			ui.Box().Style(s.Size(s.Px(104), s.Px(8)), s.Margin(theme.Space12, 0, 0)).Draw(drawDivider)
 			if d.Text != nil {
 				ui.Text(d.Text).Style(TextStyle(theme.Text14), s.TextColor(theme.InkMuted), s.TextAlign(s.Center), s.MarginTop(theme.Space16))
+			}
+			if d.Note != nil {
+				ui.Text(d.Note).Style(TextStyle(theme.Text12), s.TextColor(theme.InkMuted), s.TextAlign(s.Center), s.MarginTop(theme.Space8))
 			}
 			// Labels too long to stand side by side, as English ones may be, wrap
 			// the buttons onto two lines. Cancel then fills its line, while beside

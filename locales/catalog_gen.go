@@ -3899,3 +3899,159 @@ func NewRank() string {
 func (msgs Messages) NewRank() string {
 	return Catalog.Format(msgs.locale, "newRank", nil)
 }
+
+// OfflineTitle says "连接中断"
+// in the language the app shows.
+func OfflineTitle() string {
+	return i18n.Say(func(l string) string { return In(l).OfflineTitle() })
+}
+
+// OfflineTitle says "连接中断"
+// in the language of msgs.
+func (msgs Messages) OfflineTitle() string {
+	return Catalog.Format(msgs.locale, "offlineTitle", nil)
+}
+
+// OfflineText says "网络恢复后可继续本局。60 秒内未连回，本局判负。"
+// in the language the app shows.
+func OfflineText() string {
+	return i18n.Say(func(l string) string { return In(l).OfflineText() })
+}
+
+// OfflineText says "网络恢复后可继续本局。60 秒内未连回，本局判负。"
+// in the language of msgs.
+func (msgs Messages) OfflineText() string {
+	return Catalog.Format(msgs.locale, "offlineText", nil)
+}
+
+// Reconnect says "重新连接"
+// in the language the app shows.
+func Reconnect() string {
+	return i18n.Say(func(l string) string { return In(l).Reconnect() })
+}
+
+// Reconnect says "重新连接"
+// in the language of msgs.
+func (msgs Messages) Reconnect() string {
+	return Catalog.Format(msgs.locale, "reconnect", nil)
+}
+
+// PendingDrawTitle says "等待对方回应"
+// in the language the app shows.
+func PendingDrawTitle() string {
+	return i18n.Say(func(l string) string { return In(l).PendingDrawTitle() })
+}
+
+// PendingDrawTitle says "等待对方回应"
+// in the language of msgs.
+func (msgs Messages) PendingDrawTitle() string {
+	return Catalog.Format(msgs.locale, "pendingDrawTitle", nil)
+}
+
+// PendingUndoTitle says "等待对方同意悔棋"
+// in the language the app shows.
+func PendingUndoTitle() string {
+	return i18n.Say(func(l string) string { return In(l).PendingUndoTitle() })
+}
+
+// PendingUndoTitle says "等待对方同意悔棋"
+// in the language of msgs.
+func (msgs Messages) PendingUndoTitle() string {
+	return Catalog.Format(msgs.locale, "pendingUndoTitle", nil)
+}
+
+// PendingText says "对方 15 秒内未回应，视为拒绝。"
+// in the language the app shows.
+func PendingText() string {
+	return i18n.Say(func(l string) string { return In(l).PendingText() })
+}
+
+// PendingText says "对方 15 秒内未回应，视为拒绝。"
+// in the language of msgs.
+func (msgs Messages) PendingText() string {
+	return Catalog.Format(msgs.locale, "pendingText", nil)
+}
+
+// AskWaited says "已等待 {n} 秒"
+// in the language the app shows.
+func AskWaited(n int) string {
+	return i18n.Say(func(l string) string { return In(l).AskWaited(n) })
+}
+
+// AskWaited says "已等待 {n} 秒"
+// in the language of msgs.
+func (msgs Messages) AskWaited(n int) string {
+	return Catalog.Format(msgs.locale, "askWaited", map[string]any{"n": n})
+}
+
+// BackToGame says "回到棋局"
+// in the language the app shows.
+func BackToGame() string {
+	return i18n.Say(func(l string) string { return In(l).BackToGame() })
+}
+
+// BackToGame says "回到棋局"
+// in the language of msgs.
+func (msgs Messages) BackToGame() string {
+	return Catalog.Format(msgs.locale, "backToGame", nil)
+}
+
+// AskedDrawTitle says "{name} 请求和棋"
+// in the language the app shows.
+func AskedDrawTitle(name string) string {
+	return i18n.Say(func(l string) string { return In(l).AskedDrawTitle(name) })
+}
+
+// AskedDrawTitle says "{name} 请求和棋"
+// in the language of msgs.
+func (msgs Messages) AskedDrawTitle(name string) string {
+	return Catalog.Format(msgs.locale, "askedDrawTitle", map[string]any{"name": name})
+}
+
+// AskedUndoTitle says "{name} 请求悔棋"
+// in the language the app shows.
+func AskedUndoTitle(name string) string {
+	return i18n.Say(func(l string) string { return In(l).AskedUndoTitle(name) })
+}
+
+// AskedUndoTitle says "{name} 请求悔棋"
+// in the language of msgs.
+func (msgs Messages) AskedUndoTitle(name string) string {
+	return Catalog.Format(msgs.locale, "askedUndoTitle", map[string]any{"name": name})
+}
+
+// AskedDrawText says "同意后，本局为和棋。15 秒内未回应，视为拒绝。"
+// in the language the app shows.
+func AskedDrawText() string {
+	return i18n.Say(func(l string) string { return In(l).AskedDrawText() })
+}
+
+// AskedDrawText says "同意后，本局为和棋。15 秒内未回应，视为拒绝。"
+// in the language of msgs.
+func (msgs Messages) AskedDrawText() string {
+	return Catalog.Format(msgs.locale, "askedDrawText", nil)
+}
+
+// AskedUndoText says "同意后，撤回对方的上一步。15 秒内未回应，视为拒绝。"
+// in the language the app shows.
+func AskedUndoText() string {
+	return i18n.Say(func(l string) string { return In(l).AskedUndoText() })
+}
+
+// AskedUndoText says "同意后，撤回对方的上一步。15 秒内未回应，视为拒绝。"
+// in the language of msgs.
+func (msgs Messages) AskedUndoText() string {
+	return Catalog.Format(msgs.locale, "askedUndoText", nil)
+}
+
+// AskLeft says "剩余 {n} 秒"
+// in the language the app shows.
+func AskLeft(n int) string {
+	return i18n.Say(func(l string) string { return In(l).AskLeft(n) })
+}
+
+// AskLeft says "剩余 {n} 秒"
+// in the language of msgs.
+func (msgs Messages) AskLeft(n int) string {
+	return Catalog.Format(msgs.locale, "askLeft", map[string]any{"n": n})
+}

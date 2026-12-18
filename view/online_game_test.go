@@ -1,7 +1,9 @@
 package view
 
 import (
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -156,57 +158,160 @@ func TestOnlineGameUndo(t *testing.T) {
 	}
 }
 
-// The user's request waits with 撤回; the opponent's has 拒绝 and 同意.
-func TestOnlineGameRequests(t *testing.T) {
+// clickPrefix clicks the element whose text starts with prefix, as a line
+// whose countdown moves.
+func clickPrefix(t *testing.T, tt *ui.Tester, prefix string) {
+	t.Helper()
+	for _, s := range tt.Texts() {
+		if strings.HasPrefix(s, prefix) {
+			click(t, tt, s)
+			return
+		}
+	}
+	t.Fatalf("no text starting %q: %q", prefix, tt.Texts())
+}
+
+// noRequestCalls fails when the calls hold a request action.
+func noRequestCalls(t *testing.T, f *fakeCore, after string) {
+	t.Helper()
+	for _, c := range f.calls {
+		if c == "withdraw" || strings.HasPrefix(c, "answer") || c == "online leave" {
+			t.Fatalf("%s sent %q", after, f.calls)
+		}
+	}
+}
+
+// The user's request opens P18's waiting dialog. Escape and Back only close
+// it; the line over the board opens it again, and 撤回 withdraws.
+func TestOnlineGameMyRequest(t *testing.T) {
 	g := onlineGame()
 	f, a, tt := openOnline(t, g)
-	now := a.window.Now().UnixMilli()
-	g.Asking, g.Pending = true, online.Ask{Kind: online.AskDraw, From: rules.Red, ExpiresAt: now + 15000}
+	g.Asking, g.Pending = true, online.Ask{Kind: online.AskDraw, From: rules.Red, ExpiresAt: a.window.Now().UnixMilli() + 15000}
 	publishOnline(f, tt, g)
-	wantText(t, tt, "已向对方求和，等待回应 15 秒")
+	for _, want := range []string{"等待对方回应", "对方 15 秒内未回应，视为拒绝。", "撤回", "回到棋局"} {
+		wantText(t, tt, want)
+	}
 	tt.Advance(5 * time.Second)
-	wantText(t, tt, "已向对方求和，等待回应 10 秒")
+	wantText(t, tt, "已等待 5 秒")
+	for _, key := range []ui.Key{ui.KeyEscape, ui.KeyBack} {
+		tt.Key(0, key)
+		tt.Advance(time.Second)
+		if tt.HasText("回到棋局") {
+			t.Fatalf("key %v leaves the dialog open: %q", key, tt.Texts())
+		}
+		noRequestCalls(t, f, fmt.Sprint("key ", key))
+		if !tt.HasText("回到棋局") {
+			clickPrefix(t, tt, "已向对方求和")
+		}
+		if !tt.HasText("回到棋局") {
+			t.Fatalf("the line does not open the dialog again: %q", tt.Texts())
+		}
+	}
+	click(t, tt, "回到棋局")
+	noRequestCalls(t, f, "回到棋局")
+	clickPrefix(t, tt, "已向对方求和")
 	click(t, tt, "撤回")
 	if !slices.Equal(f.calls, []string{"withdraw"}) {
 		t.Fatalf("calls %q", f.calls)
 	}
-	g.Pending = online.Ask{Kind: online.AskTakeback, From: rules.Black, ExpiresAt: a.window.Now().UnixMilli() + 15000}
+	// A takeback has its own title.
+	g.Pending = online.Ask{Kind: online.AskTakeback, From: rules.Red, ExpiresAt: a.window.Now().UnixMilli() + 15000}
 	publishOnline(f, tt, g)
-	wantText(t, tt, "对方请求悔棋，15 秒内回应")
-	click(t, tt, "拒绝")
-	click(t, tt, "同意")
-	if !slices.Equal(f.calls, []string{"withdraw", "answer false", "answer true"}) {
-		t.Fatalf("calls %q", f.calls)
-	}
+	wantText(t, tt, "等待对方同意悔棋")
 	g.Asking = false
 	publishOnline(f, tt, g)
-	if tt.HasText("同意") || tt.HasText("撤回") {
+	if tt.HasText("回到棋局") || tt.HasText("撤回") {
 		t.Errorf("the closed request stays: %q", tt.Texts())
 	}
 }
 
-// While the connection is lost the page says so and the clocks stand; once
-// restored the server's position and clocks show.
+// The opponent's request opens a dialog saying what accepting does, with 拒绝
+// and 同意; Escape and Back neither refuse nor accept.
+func TestOnlineGameTheirRequest(t *testing.T) {
+	for kind, want := range map[string][2]string{
+		online.AskDraw:     {"松风 请求和棋", "同意后，本局为和棋。15 秒内未回应，视为拒绝。"},
+		online.AskTakeback: {"松风 请求悔棋", "同意后，撤回对方的上一步。15 秒内未回应，视为拒绝。"},
+	} {
+		t.Run(kind, func(t *testing.T) {
+			g := onlineGame()
+			f, a, tt := openOnline(t, g)
+			g.Asking, g.Pending = true, online.Ask{Kind: kind, From: rules.Black, ExpiresAt: a.window.Now().UnixMilli() + 15000}
+			publishOnline(f, tt, g)
+			wantText(t, tt, want[0])
+			wantText(t, tt, want[1])
+			wantText(t, tt, "剩余 15 秒")
+			tt.Key(0, ui.KeyEscape)
+			tt.Advance(time.Second)
+			noRequestCalls(t, f, "Escape")
+			if tt.HasText(want[0]) {
+				t.Fatal("Escape leaves the dialog open")
+			}
+			clickPrefix(t, tt, "对方请求")
+			tt.Key(0, ui.KeyBack)
+			tt.Advance(time.Second)
+			noRequestCalls(t, f, "Back")
+			if tt.HasText(want[0]) {
+				t.Fatal("Back leaves the dialog open")
+			}
+			clickPrefix(t, tt, "对方请求")
+			click(t, tt, "拒绝")
+			// A new request opens the dialog again.
+			g.Pending.ExpiresAt += 20000
+			publishOnline(f, tt, g)
+			click(t, tt, "同意")
+			if !slices.Equal(f.calls, []string{"answer false", "answer true"}) {
+				t.Fatalf("calls %q", f.calls)
+			}
+		})
+	}
+}
+
+// A lost connection opens 连接中断: 重新连接 only closes it, 退出 asks whether to
+// leave, and Escape leaves nothing. The clocks stand at the moment it was
+// lost and take the server's once it is restored.
 func TestOnlineGameReconnect(t *testing.T) {
 	g := onlineGame()
 	f, a, tt := openOnline(t, g)
 	now := a.window.Now().UnixMilli()
 	g.Clock = online.Clock{Ms: [2]int64{600000, 600000}, Running: true, Active: rules.Red, Deadline: now + 60000}
+	publishOnline(f, tt, g)
+	tt.Advance(19 * time.Second)
+	wantText(t, tt, "9:41")
+	wantText(t, tt, "步时 0:41")
+	// Lost a second later (publishOnline lets one pass): frozen there.
 	g.Reconnecting = true
 	publishOnline(f, tt, g)
-	tt.Advance(5 * time.Second)
-	wantText(t, tt, "连接中断，正在重新连接…")
-	wantText(t, tt, "10:00")
+	tt.Advance(10 * time.Second)
+	for _, want := range []string{"连接中断", "网络恢复后可继续本局。60 秒内未连回，本局判负。", "重新连接", "9:40", "步时 0:40"} {
+		wantText(t, tt, want)
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Advance(time.Second)
+	noRequestCalls(t, f, "Escape")
+	wantText(t, tt, "9:40")
+	click(t, tt, "连接中断，正在重新连接…")
+	click(t, tt, "重新连接")
+	if tt.HasText("网络恢复后可继续本局。60 秒内未连回，本局判负。") || len(f.calls) > 0 {
+		t.Fatalf("重新连接: %q %q", f.calls, tt.Texts())
+	}
+	click(t, tt, "连接中断，正在重新连接…")
+	click(t, tt, "退出")
+	wantText(t, tt, "退出后本局判负。")
+	click(t, tt, "取消")
+	if len(f.calls) > 0 {
+		t.Fatalf("calls %q", f.calls)
+	}
 	// The server's game after the reconnect: Black to move, other clocks.
 	g.Reconnecting = false
 	g.Board.Turn = rules.Black
-	g.Clock = online.Clock{Ms: [2]int64{540000, 580000}, Running: true, Active: rules.Black, Deadline: a.window.Now().UnixMilli() + 60000}
+	g.Clock = online.Clock{Ms: [2]int64{540000, 580000}, Running: true, Active: rules.Black, Deadline: a.window.Now().UnixMilli() + 50000}
 	publishOnline(f, tt, g)
-	if tt.HasText("连接中断，正在重新连接…") {
+	if tt.HasText("连接中断，正在重新连接…") || tt.HasText("重新连接") {
 		t.Error("the lost connection is still shown")
 	}
 	wantText(t, tt, "9:00")
 	wantText(t, tt, "9:40")
+	wantText(t, tt, "步时 0:50")
 	if !hasLabel(tt, "松风 轮到走棋") {
 		t.Errorf("the server's side to move is not lit: %q", tt.Texts())
 	}
@@ -265,6 +370,14 @@ func TestOnlineGameDrawnAndAgain(t *testing.T) {
 	wantText(t, tt, "和")
 	click(t, tt, "再来一局")
 	if !slices.Equal(f.calls, []string{"online leave", "match xiangqi free"}) {
+		t.Fatalf("calls %q", f.calls)
+	}
+	wantPath(t, a, "/mode/xiangqi/free")
+	// Back before the core publishes the match cancels it, and the page stays.
+	wantText(t, tt, "取消匹配")
+	tt.Key(0, ui.KeyBack)
+	tt.Advance(time.Second)
+	if !slices.Equal(f.calls, []string{"online leave", "match xiangqi free", "cancel match"}) {
 		t.Fatalf("calls %q", f.calls)
 	}
 	wantPath(t, a, "/mode/xiangqi/free")

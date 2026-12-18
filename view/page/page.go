@@ -67,6 +67,11 @@ type Env struct {
 	Online   *ui.Signal[online.Snapshot]
 	Skin     *ui.Signal[*skin.Skin]
 
+	// Starting: a start of matching was asked of the core, which has not
+	// published a match snapshot since. The call reaches the core later, so
+	// until then the mode page waits and its Back must cancel too.
+	Starting *ui.Signal[bool]
+
 	// Agreed is whether the user agreed to the two agreements since the app
 	// started; the log-in pages share it.
 	Agreed *ui.Signal[bool]

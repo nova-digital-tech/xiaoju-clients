@@ -10,6 +10,7 @@ import (
 
 	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/core/board"
+	"github.com/nova-digital-tech/xiaoju-clients/core/match"
 	"github.com/nova-digital-tech/xiaoju-clients/core/online"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
 	"github.com/nova-digital-tech/xiaoju-clients/view/component"
@@ -23,7 +24,8 @@ const asksPerGame = 3
 
 // OnlineGame is the page of an online xiangqi or jieqi game (P18, P19): the
 // players with their ranks and clocks, the pieces each has taken, the board,
-// a line over the board for the connection and the requests, the game menu
+// the dialogs of the lost connection and of the requests with a line over the
+// board while they last, the game menu
 // and the result over the final board (P21). Leaving a game under way asks
 // first and loses it (product doc §12.2).
 func OnlineGame(e Env) {
@@ -33,12 +35,19 @@ func OnlineGame(e Env) {
 	// got is the device's time, in ms, when the shown clock came; a running
 	// clock counts down from it.
 	got := c.Now().UnixMilli()
+	// lost is when the connection was lost: the clocks stand as they were
+	// then, until the server's game comes again.
+	cutAt := got
 	ui.WatchFunc(e.Online.Get, func(g, _ online.Snapshot) {
 		if !g.Active {
 			return
 		}
-		if g.Clock != game.Peek().Clock {
+		prev := game.Peek()
+		if g.Clock != prev.Clock {
 			got = c.Now().UnixMilli()
+		}
+		if g.Reconnecting && !prev.Reconnecting {
+			cutAt = c.Now().UnixMilli()
 		}
 		game.Set(g)
 	}, nil)
@@ -62,9 +71,13 @@ func OnlineGame(e Env) {
 		v, limit := g.Clock, g.Control.MoveLimitMs
 		mainMs := v.Ms[side]
 		stepMs := min(limit, mainMs) // a waiting side has its whole move
-		// The clocks stand while the game is over or the connection is lost.
-		if v.Running && v.Active == side && !g.Over && !g.Reconnecting {
+		// The clocks stand while the game is over, and from the moment the
+		// connection was lost.
+		if v.Running && v.Active == side && !g.Over {
 			t := now()
+			if g.Reconnecting {
+				t = cutAt
+			}
 			mainMs -= t - got
 			stepMs = v.Deadline - t
 		}
@@ -206,7 +219,7 @@ func OnlineGame(e Env) {
 				component.Board(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
 					func() bool { return e.Settings.Get().Coordinates }, e.Core.OnlineTap, e.Lifted, e.Landed)
 			})
-			status(e, game, now)
+			status(e, game, now, func() { mayLeave() })
 		})
 		captured(you)
 
@@ -272,6 +285,10 @@ func OnlineGame(e Env) {
 			e.Router.Back()
 			return
 		}
+		// The mode page waits, and its Back cancels, from now on.
+		if e.Match.Peek().State == match.Idle {
+			e.Starting.Set(true)
+		}
 		e.Core.StartMatch(g.Game, g.Mode)
 		e.Go(core.PageMode, g.Game+"/"+g.Mode)
 	}, leave)
@@ -279,47 +296,92 @@ func OnlineGame(e Env) {
 
 var drawIcon = icon("M5 11h12M8 7h6M8 15h6")
 
-// status is the line over the top of the board while the connection is lost,
-// the opponent is away, or a request waits for its answer: the user's own
-// with 撤回, the opponent's with 拒绝 and 同意.
-func status(e Env, game *ui.Signal[online.Snapshot], now func() int64) {
+// askWindow is how long a request waits for its answer (ws.md 6.1).
+const askWindow = 15
+
+// status shows the lost connection and the requests as P18 does: a dialog
+// when each begins (连接中断 with 退出 and 重新连接; the user's request with 撤回
+// and 回到棋局; the opponent's with what accepting does, 拒绝 and 同意), and a
+// line over the board while it lasts, which opens the dialog again. Escape and
+// Back only close a dialog: they never withdraw, refuse or leave. quit asks
+// whether to leave the game.
+func status(e Env, game *ui.Signal[online.Snapshot], now func() int64, quit func()) {
 	secs := func(at int64) int { return int(max(0, (at-now()+999)/1000)) }
+	// state is what the dialogs follow: the lost connection, else the
+	// request, of which a new one opens its dialog again.
+	type state struct {
+		offline bool
+		ask     online.Ask
+		asking  bool
+	}
+	cur := func() state {
+		g := game.Get()
+		if g.Over {
+			return state{}
+		}
+		return state{offline: g.Reconnecting, ask: g.Pending, asking: g.Asking && !g.Reconnecting}
+	}
+	mine := func() bool { g := game.Get(); return g.Pending.From == g.You }
+	offline, waiting, asked := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false)
+	ui.Watch(cur, func(now, _ state) {
+		offline.Set(now.offline)
+		waiting.Set(now.asking && now.ask.From == game.Peek().You)
+		asked.Set(now.asking && now.ask.From != game.Peek().You)
+	})
+	reopen := func() {
+		switch s := cur(); {
+		case s.offline:
+			offline.Set(true)
+		case s.asking && s.ask.From == game.Peek().You:
+			waiting.Set(true)
+		case s.asking:
+			asked.Set(true)
+		}
+	}
+	takeback := func() bool { return game.Get().Pending.Kind == online.AskTakeback }
+	pick := func(undo, draw func() string) func() string {
+		return func() string {
+			if takeback() {
+				return undo()
+			}
+			return draw()
+		}
+	}
+	component.ConfirmDialog(offline, component.Confirm{Title: locales.OfflineTitle, Text: locales.OfflineText,
+		Cancel: locales.Leave, Confirm: locales.Reconnect, Dismiss: true, OnCancel: quit})
+	component.ConfirmDialog(waiting, component.Confirm{Title: pick(locales.PendingUndoTitle, locales.PendingDrawTitle), Text: locales.PendingText,
+		Note:   func() string { return locales.AskWaited(max(0, askWindow-secs(game.Get().Pending.ExpiresAt))) },
+		Cancel: locales.Withdraw, Confirm: locales.BackToGame, Dismiss: true, OnCancel: e.Core.OnlineWithdrawAsk})
+	name := func() string { g := game.Get(); return g.Players[g.You.Opponent()].Name }
+	component.ConfirmDialog(asked, component.Confirm{
+		Title: func() string {
+			return pick(func() string { return locales.AskedUndoTitle(name()) }, func() string { return locales.AskedDrawTitle(name()) })()
+		},
+		Text:   pick(locales.AskedUndoText, locales.AskedDrawText),
+		Note:   func() string { return locales.AskLeft(secs(game.Get().Pending.ExpiresAt)) },
+		Cancel: locales.Refuse, Confirm: locales.Accept, Dismiss: true,
+		OnCancel: func() { e.Core.OnlineAnswer(false) }, OnConfirm: func() { e.Core.OnlineAnswer(true) }})
+
 	line := func() string {
 		g := game.Get()
-		switch {
-		case g.Over:
-			return ""
-		case g.Reconnecting:
+		switch s := cur(); {
+		case s.offline:
 			return locales.Reconnecting()
-		case g.Asking && g.Pending.From == g.You:
-			if g.Pending.Kind == online.AskTakeback {
-				return locales.WaitingUndo(secs(g.Pending.ExpiresAt))
-			}
-			return locales.WaitingDraw(secs(g.Pending.ExpiresAt))
-		case g.Asking:
-			if g.Pending.Kind == online.AskTakeback {
-				return locales.IncomingUndo(secs(g.Pending.ExpiresAt))
-			}
-			return locales.IncomingDraw(secs(g.Pending.ExpiresAt))
-		case g.ForfeitAt[g.You.Opponent()] > 0:
+		case s.asking && mine():
+			return pick(func() string { return locales.WaitingUndo(secs(g.Pending.ExpiresAt)) }, func() string { return locales.WaitingDraw(secs(g.Pending.ExpiresAt)) })()
+		case s.asking:
+			return pick(func() string { return locales.IncomingUndo(secs(g.Pending.ExpiresAt)) }, func() string { return locales.IncomingDraw(secs(g.Pending.ExpiresAt)) })()
+		case !g.Over && g.ForfeitAt[g.You.Opponent()] > 0:
 			return locales.OpponentOffline(secs(g.ForfeitAt[g.You.Opponent()]))
 		}
 		return ""
 	}
-	mine := func() bool { g := game.Get(); return g.Asking && g.Pending.From == g.You && !g.Reconnecting }
-	theirs := func() bool { g := game.Get(); return g.Asking && g.Pending.From != g.You && !g.Reconnecting }
 	o := func() skin.Overlay { return e.Skin.Get().Overlay }
 	ui.Show(func() bool { return line() != "" }, func() {
-		ui.Row().Role(ui.RoleStatus).Label(line).Style(s.Position(s.Absolute), s.Top(0), s.Left(theme.Space8), s.Right(theme.Space8),
-			s.Padding(theme.Space8, theme.Space12), s.Align(s.Center), s.Gap(theme.Space8), s.Radius(theme.RadiusMd), s.BorderWidth(1), s.Shadow(theme.ShadowDialog),
-			s.Dynamic(func() s.Attr { return s.Of(s.Background(o().Face), s.BorderColor(o().Edge)) })).Children(func() {
-			ui.Text(line).AccessHidden(true).Style(component.TextStyle(theme.Text14), s.Grow(1), s.Basis(0), s.MinWidth(0), s.Dynamic(func() s.Attr { return s.TextColor(o().Text) }))
-			ui.Show(mine, func() {
-				component.SecondaryButton(component.Small, locales.Withdraw, e.Core.OnlineWithdrawAsk).Style(s.NoShrink(true))
-			})
-			ui.Show(theirs, func() {
-				component.SecondaryButton(component.Small, locales.Refuse, func() { e.Core.OnlineAnswer(false) }).Style(s.NoShrink(true))
-				component.PrimaryButton(component.Small, locales.Accept, func() { e.Core.OnlineAnswer(true) }).Style(s.NoShrink(true))
+		component.Pressable(reopen).Role(ui.RoleStatus).Label(line).Style(s.Position(s.Absolute), s.Top(0), s.Left(theme.Space8), s.Right(theme.Space8)).Children(func() {
+			ui.Row().Style(component.Sink, s.Width(s.Fill), s.Padding(theme.Space8, theme.Space12), s.Align(s.Center), s.Radius(theme.RadiusMd), s.BorderWidth(1), s.Shadow(theme.ShadowDialog),
+				s.Dynamic(func() s.Attr { return s.Of(s.Background(o().Face), s.BorderColor(o().Edge)) })).Children(func() {
+				ui.Text(line).AccessHidden(true).Style(component.TextStyle(theme.Text14), s.Grow(1), s.Basis(0), s.MinWidth(0), s.Dynamic(func() s.Attr { return s.TextColor(o().Text) }))
 			})
 		})
 	})
