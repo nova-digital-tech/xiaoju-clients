@@ -251,5 +251,19 @@
   "code_record_quota_full": "You have reached the limit of saved games.",
   "code_internal": "Something went wrong. Please try again later.",
   "code_4002": "Your account was logged in on another device.",
-  "code_4005": "This version is too old. Please update the app."
+  "code_4005": "This version is too old. Please update the app.",
+  "xiangqiRated": "Rated",
+  "xiangqiRatedNote": "Ranked matching · counts toward your rating",
+  "jieqiRated": "Rated jieqi",
+  "jieqiRatedNote": "Ranked matching · counts toward your jieqi rating",
+  "guest": "Guest",
+  "bestRank": "Best",
+  "hubPractice": "PRACTICE",
+  "freePlay": "Free play",
+  "freePlayNote": "Unrated · random opponent",
+  "computerNote": "Pick a level · handicaps",
+  "proverbXiangqi": "One careless move loses the game",
+  "proverbJieqi": "Win without pride, lose without despair",
+  "guestRatingTitle": "Log in to play rated games",
+  "guestRatingText": "Ratings and ranks belong to a registered account"
 }

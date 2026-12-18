@@ -259,5 +259,19 @@
   "code_record_quota_full": "棋谱数量已达上限",
   "code_internal": "出了点问题，请稍后再试",
   "code_4002": "账号已在其他设备登录",
-  "code_4005": "当前版本过旧，请升级后再使用"
+  "code_4005": "当前版本过旧，请升级后再使用",
+  "xiangqiRated": "棋力测评",
+  "xiangqiRatedNote": "正式匹配 · 计入测评分",
+  "jieqiRated": "揭棋测评",
+  "jieqiRatedNote": "正式匹配 · 计入揭棋测评分",
+  "guest": "游客",
+  "bestRank": "历史最高",
+  "hubPractice": "练 习",
+  "freePlay": "自由场",
+  "freePlayNote": "不计分 · 随机匹配",
+  "computerNote": "选难度 · 可让子",
+  "proverbXiangqi": "一着不慎，满盘皆输",
+  "proverbJieqi": "胜不骄，败不馁",
+  "guestRatingTitle": "登录后可参加测评",
+  "guestRatingText": "测评分和段位记在正式账号上"
 }

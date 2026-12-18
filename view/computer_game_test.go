@@ -52,6 +52,7 @@ func startComputerGameWith(t *testing.T, choose func(*computerGame)) *computerGa
 	a.navigate(core.Navigate{To: core.PageHome})
 	g.sync()
 	click(t, g.Tester, "象棋")
+	click(t, g.Tester, "人机对战")
 	choose(g)
 	click(t, g.Tester, "开始对局")
 	g.sync()
@@ -148,7 +149,7 @@ func TestComputerGameToTheEnd(t *testing.T) {
 			wantText(t, g.Tester, seal)
 			// Nothing is at stake any more: the page closes without asking.
 			click(t, g.Tester, "返回")
-			wantPath(t, g.a, "/home")
+			wantPath(t, g.a, "/xiangqi")
 		})
 	}
 }
@@ -259,9 +260,9 @@ func TestComputerGameWindowClose(t *testing.T) {
 	g.sync()
 	wantPath(t, g.a, "/game/computer") // on the result, until the user goes
 	click(t, g.Tester, "返回")
-	wantPath(t, g.a, "/home")
+	wantPath(t, g.a, "/xiangqi")
 	if !g.a.MayClose() {
-		t.Error("the window asks on the home page")
+		t.Error("the window asks on the xiangqi page")
 	}
 }
 
@@ -331,7 +332,7 @@ func TestComputerGameLeave(t *testing.T) {
 				g.sync()
 			}
 			// 再来一局 started a game, from which 返回 then left.
-			wantPath(t, g.a, "/home")
+			wantPath(t, g.a, "/xiangqi")
 			if g.snap().Active {
 				t.Error("the core still holds the game")
 			}
