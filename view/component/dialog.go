@@ -19,7 +19,8 @@ type Confirm struct {
 	Danger bool
 	// Disabled keeps the confirm button from being pressed; nil for never.
 	Disabled func() bool
-	// Note is a small line above the buttons, such as a countdown; nil for none.
+	// Note is a small line above the buttons, such as a countdown; nil or ""
+	// for none.
 	Note func() string
 	// Dismiss makes Escape and the system's Back only close the dialog,
 	// without OnCancel: for a dialog whose cancel button does something of
@@ -76,7 +77,9 @@ func ConfirmDialog(open *ui.Signal[bool], d Confirm) {
 				ui.Text(d.Text).Style(TextStyle(theme.Text14), s.TextColor(theme.InkMuted), s.TextAlign(s.Center), s.MarginTop(theme.Space16))
 			}
 			if d.Note != nil {
-				ui.Text(d.Note).Style(TextStyle(theme.Text12), s.TextColor(theme.InkMuted), s.TextAlign(s.Center), s.MarginTop(theme.Space8))
+				ui.Show(func() bool { return d.Note() != "" }, func() {
+					ui.Text(d.Note).Style(TextStyle(theme.Text12), s.TextColor(theme.InkMuted), s.TextAlign(s.Center), s.MarginTop(theme.Space8))
+				})
 			}
 			// Labels too long to stand side by side, as English ones may be, wrap
 			// the buttons onto two lines. Cancel then fills its line, while beside

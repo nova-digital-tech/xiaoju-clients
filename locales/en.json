@@ -351,5 +351,6 @@
   "askedDrawText": "If you agree, the game is drawn. No reply within 15 seconds counts as a refusal.",
   "askedUndoText": "If you agree, your opponent's last move is taken back. No reply within 15 seconds counts as a refusal.",
   "askLeft": "{n} s left",
-  "@askLeft": {"placeholders": {"n": {"type": "int"}}}
+  "@askLeft": {"placeholders": {"n": {"type": "int"}}},
+  "waitReconnect": "You can confirm once the connection is back"
 }

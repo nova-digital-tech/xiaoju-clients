@@ -138,8 +138,18 @@ func OnlineGame(e Env) {
 			return plain()
 		}
 	}
+	// While the connection is lost a request would be dropped: the dialogs
+	// that send one wait, saying so, until the server's game is back.
+	offline := func() bool { return game.Get().Reconnecting }
+	offlineNote := func() string {
+		if offline() {
+			return locales.WaitReconnect()
+		}
+		return ""
+	}
 	confirm := func(open *ui.Signal[bool], title, text, ok func() string, then func()) {
-		component.ConfirmDialog(open, component.Confirm{Title: title, Text: text, Cancel: locales.Cancel, Confirm: ok, Danger: true, OnConfirm: then})
+		component.ConfirmDialog(open, component.Confirm{Title: title, Text: text, Cancel: locales.Cancel, Confirm: ok, Danger: true, OnConfirm: then,
+			Disabled: offline, Note: offlineNote})
 	}
 	confirm(leaving, locales.LeaveTitle, ifRated(locales.LeaveTextRated, locales.LeaveText), locales.LeaveConfirm, e.Core.OnlineLeave)
 	confirm(resigning, locales.ResignTitle, ifRated(locales.ResignTextRated, locales.ResignText), locales.Resign, e.Core.OnlineResign)
@@ -163,7 +173,8 @@ func OnlineGame(e Env) {
 		if kind == online.AskTakeback {
 			title, text, ok = locales.AskUndoTitle, func() string { return locales.AskUndoText(left(kind)) }, locales.AskUndoConfirm
 		}
-		component.ConfirmDialog(open, component.Confirm{Title: title, Text: text, Cancel: locales.Cancel, Confirm: ok, OnConfirm: func() { e.Core.OnlineAsk(kind) }})
+		component.ConfirmDialog(open, component.Confirm{Title: title, Text: text, Cancel: locales.Cancel, Confirm: ok, OnConfirm: func() { e.Core.OnlineAsk(kind) },
+			Disabled: offline, Note: offlineNote})
 	}
 	// takeback is whether this game's mode opens takebacks: the server's
 	// rules of the mode, else none in a rated game (product doc §11.2).

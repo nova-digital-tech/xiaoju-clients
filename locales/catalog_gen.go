@@ -4055,3 +4055,15 @@ func AskLeft(n int) string {
 func (msgs Messages) AskLeft(n int) string {
 	return Catalog.Format(msgs.locale, "askLeft", map[string]any{"n": n})
 }
+
+// WaitReconnect says "连接恢复后才能确认"
+// in the language the app shows.
+func WaitReconnect() string {
+	return i18n.Say(func(l string) string { return In(l).WaitReconnect() })
+}
+
+// WaitReconnect says "连接恢复后才能确认"
+// in the language of msgs.
+func (msgs Messages) WaitReconnect() string {
+	return Catalog.Format(msgs.locale, "waitReconnect", nil)
+}

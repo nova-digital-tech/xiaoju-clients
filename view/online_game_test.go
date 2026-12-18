@@ -294,12 +294,14 @@ func TestOnlineGameReconnect(t *testing.T) {
 	if tt.HasText("网络恢复后可继续本局。60 秒内未连回，本局判负。") || len(f.calls) > 0 {
 		t.Fatalf("重新连接: %q %q", f.calls, tt.Texts())
 	}
+	// 退出 asks; its confirmation waits for the connection, which a quit needs.
 	click(t, tt, "连接中断，正在重新连接…")
 	click(t, tt, "退出")
 	wantText(t, tt, "退出后本局判负。")
-	click(t, tt, "取消")
-	if len(f.calls) > 0 {
-		t.Fatalf("calls %q", f.calls)
+	wantText(t, tt, "连接恢复后才能确认")
+	click(t, tt, "确认退出")
+	if len(f.calls) > 0 || !tt.HasText("退出后本局判负。") {
+		t.Fatalf("a quit while offline: %q %q", f.calls, tt.Texts())
 	}
 	// The server's game after the reconnect: Black to move, other clocks.
 	g.Reconnecting = false
@@ -314,6 +316,14 @@ func TestOnlineGameReconnect(t *testing.T) {
 	wantText(t, tt, "步时 0:50")
 	if !hasLabel(tt, "松风 轮到走棋") {
 		t.Errorf("the server's side to move is not lit: %q", tt.Texts())
+	}
+	// Back, the confirmation stays open and now sends the quit, once.
+	if tt.HasText("连接中断") || tt.HasText("连接恢复后才能确认") {
+		t.Errorf("still offline: %q", tt.Texts())
+	}
+	click(t, tt, "确认退出")
+	if !slices.Equal(f.calls, []string{"online leave"}) {
+		t.Fatalf("calls %q", f.calls)
 	}
 	// The opponent away: when it loses.
 	g.ForfeitAt[rules.Black] = a.window.Now().UnixMilli() + 30000
