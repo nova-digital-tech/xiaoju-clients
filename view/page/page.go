@@ -27,6 +27,10 @@ type Core interface {
 	SetProfile(name, avatar string)
 	Logout()
 
+	SetSkin(id string)
+	SetMoveSound(on bool)
+	SetCoordinates(on bool)
+
 	StartLocalGame(local.Config) error
 	LocalTap(rules.Square)
 	LocalUndo()
@@ -50,6 +54,14 @@ type Env struct {
 	// WrongCode is true after the server refused the SMS code of PhoneArg's
 	// page, until the code is edited.
 	WrongCode *ui.Signal[bool]
+
+	// Language is the language the user chose for the interface, "" while it
+	// follows the system's; SetLanguage changes it at once and keeps it.
+	Language    func() string
+	SetLanguage func(tag string)
+	// SystemLanguage is the language the log-in pages show: the system's,
+	// whatever was chosen (product doc §15.3).
+	SystemLanguage func() string
 
 	// BeforeClose sets what is asked when the window is to close; false keeps
 	// it open. nil, which a page sets as it goes, lets it close.

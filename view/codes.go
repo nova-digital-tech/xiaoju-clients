@@ -23,3 +23,14 @@ func codeText(code string) string {
 	}
 	return i18n.Say(func(lang string) string { return locales.Catalog.Format(lang, key, nil) })
 }
+
+// codeTextIn is the text of a code in the language lang, as the log-in pages
+// show it.
+func codeTextIn(lang, code string) string {
+	key := codeKey(code)
+	if _, _, ok := locales.Catalog.Message(locales.Catalog.Source(), key); !ok {
+		log.Printf("view: no text for code %q", code)
+		return locales.In(lang).CodeInternal()
+	}
+	return locales.Catalog.Format(lang, key, nil)
+}

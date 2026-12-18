@@ -996,6 +996,198 @@ func (msgs Messages) NotBound() string {
 	return Catalog.Format(msgs.locale, "notBound", nil)
 }
 
+// MoveSound says "落子音效"
+// in the language the app shows.
+func MoveSound() string {
+	return i18n.Say(func(l string) string { return In(l).MoveSound() })
+}
+
+// MoveSound says "落子音效"
+// in the language of msgs.
+func (msgs Messages) MoveSound() string {
+	return Catalog.Format(msgs.locale, "moveSound", nil)
+}
+
+// Coordinates says "棋盘坐标"
+// in the language the app shows.
+func Coordinates() string {
+	return i18n.Say(func(l string) string { return In(l).Coordinates() })
+}
+
+// Coordinates says "棋盘坐标"
+// in the language of msgs.
+func (msgs Messages) Coordinates() string {
+	return Catalog.Format(msgs.locale, "coordinates", nil)
+}
+
+// SwitchOn says "开启"
+// in the language the app shows.
+func SwitchOn() string {
+	return i18n.Say(func(l string) string { return In(l).SwitchOn() })
+}
+
+// SwitchOn says "开启"
+// in the language of msgs.
+func (msgs Messages) SwitchOn() string {
+	return Catalog.Format(msgs.locale, "switchOn", nil)
+}
+
+// SwitchOff says "关闭"
+// in the language the app shows.
+func SwitchOff() string {
+	return i18n.Say(func(l string) string { return In(l).SwitchOff() })
+}
+
+// SwitchOff says "关闭"
+// in the language of msgs.
+func (msgs Messages) SwitchOff() string {
+	return Catalog.Format(msgs.locale, "switchOff", nil)
+}
+
+// Show says "显示"
+// in the language the app shows.
+func Show() string {
+	return i18n.Say(func(l string) string { return In(l).Show() })
+}
+
+// Show says "显示"
+// in the language of msgs.
+func (msgs Messages) Show() string {
+	return Catalog.Format(msgs.locale, "show", nil)
+}
+
+// Hide says "隐藏"
+// in the language the app shows.
+func Hide() string {
+	return i18n.Say(func(l string) string { return In(l).Hide() })
+}
+
+// Hide says "隐藏"
+// in the language of msgs.
+func (msgs Messages) Hide() string {
+	return Catalog.Format(msgs.locale, "hide", nil)
+}
+
+// BoardSkin says "棋盘皮肤"
+// in the language the app shows.
+func BoardSkin() string {
+	return i18n.Say(func(l string) string { return In(l).BoardSkin() })
+}
+
+// BoardSkin says "棋盘皮肤"
+// in the language of msgs.
+func (msgs Messages) BoardSkin() string {
+	return Catalog.Format(msgs.locale, "boardSkin", nil)
+}
+
+// SkinNow says "当前：{name}"
+// in the language the app shows.
+func SkinNow(name string) string {
+	return i18n.Say(func(l string) string { return In(l).SkinNow(name) })
+}
+
+// SkinNow says "当前：{name}"
+// in the language of msgs.
+func (msgs Messages) SkinNow(name string) string {
+	return Catalog.Format(msgs.locale, "skinNow", map[string]any{"name": name})
+}
+
+// SkinPavilion says "山亭夜弈"
+// in the language the app shows.
+func SkinPavilion() string {
+	return i18n.Say(func(l string) string { return In(l).SkinPavilion() })
+}
+
+// SkinPavilion says "山亭夜弈"
+// in the language of msgs.
+func (msgs Messages) SkinPavilion() string {
+	return Catalog.Format(msgs.locale, "skin_pavilion", nil)
+}
+
+// SkinPavilionNote says "暮色亭台 · 木桌木盘"
+// in the language the app shows.
+func SkinPavilionNote() string {
+	return i18n.Say(func(l string) string { return In(l).SkinPavilionNote() })
+}
+
+// SkinPavilionNote says "暮色亭台 · 木桌木盘"
+// in the language of msgs.
+func (msgs Messages) SkinPavilionNote() string {
+	return Catalog.Format(msgs.locale, "skin_pavilion_note", nil)
+}
+
+// SkinQingxi says "青溪石枰"
+// in the language the app shows.
+func SkinQingxi() string {
+	return i18n.Say(func(l string) string { return In(l).SkinQingxi() })
+}
+
+// SkinQingxi says "青溪石枰"
+// in the language of msgs.
+func (msgs Messages) SkinQingxi() string {
+	return Catalog.Format(msgs.locale, "skin_qingxi", nil)
+}
+
+// SkinQingxiNote says "青绿山水 · 河边石盘"
+// in the language the app shows.
+func SkinQingxiNote() string {
+	return i18n.Say(func(l string) string { return In(l).SkinQingxiNote() })
+}
+
+// SkinQingxiNote says "青绿山水 · 河边石盘"
+// in the language of msgs.
+func (msgs Messages) SkinQingxiNote() string {
+	return Catalog.Format(msgs.locale, "skin_qingxi_note", nil)
+}
+
+// SkinInUse says "使用中"
+// in the language the app shows.
+func SkinInUse() string {
+	return i18n.Say(func(l string) string { return In(l).SkinInUse() })
+}
+
+// SkinInUse says "使用中"
+// in the language of msgs.
+func (msgs Messages) SkinInUse() string {
+	return Catalog.Format(msgs.locale, "skinInUse", nil)
+}
+
+// SkinUse says "使用"
+// in the language the app shows.
+func SkinUse() string {
+	return i18n.Say(func(l string) string { return In(l).SkinUse() })
+}
+
+// SkinUse says "使用"
+// in the language of msgs.
+func (msgs Messages) SkinUse() string {
+	return Catalog.Format(msgs.locale, "skinUse", nil)
+}
+
+// Language says "界面语言"
+// in the language the app shows.
+func Language() string {
+	return i18n.Say(func(l string) string { return In(l).Language() })
+}
+
+// Language says "界面语言"
+// in the language of msgs.
+func (msgs Messages) Language() string {
+	return Catalog.Format(msgs.locale, "language", nil)
+}
+
+// FollowSystem says "跟随系统"
+// in the language the app shows.
+func FollowSystem() string {
+	return i18n.Say(func(l string) string { return In(l).FollowSystem() })
+}
+
+// FollowSystem says "跟随系统"
+// in the language of msgs.
+func (msgs Messages) FollowSystem() string {
+	return Catalog.Format(msgs.locale, "followSystem", nil)
+}
+
 // RankXiangqi1 says "童生"
 // in the language the app shows.
 func RankXiangqi1() string {

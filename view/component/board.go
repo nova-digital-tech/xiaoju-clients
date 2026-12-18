@@ -41,7 +41,8 @@ var pieceNames = [2][]rune{[]rune("帥仕相馬車炮兵"), []rune("將士象馬
 // in its middle; coordinates tells whether the files' numbers show. The three
 // functions read signals, whose changes draw it again.
 //
-// onTap gets the squares tapped. A drag of a piece is the tap on its square,
+// onTap gets the squares tapped; a nil onTap makes a board that only shows,
+// whose taps reach what is under it. A drag of a piece is the tap on its square,
 // unless it is selected already, and then the tap where it is let go. Both
 // come at the end: a drag let go off the board is no tap at all.
 func Board(data func() board.Snapshot, look func() *skin.Skin, coordinates func() bool, onTap func(rules.Square)) ui.Element {
@@ -50,7 +51,10 @@ func Board(data func() board.Snapshot, look func() *skin.Skin, coordinates func(
 	// The board lies in an element of its own, which a drag does not repaint.
 	return ui.Box().Style(s.Size(s.Fill, s.Fill)).Children(func() {
 		base := ui.Box().AccessHidden(true).Style(fill).Draw(b.drawBoard)
-		ui.Box().Ref(&b.men).Label(locales.Board).Style(fill).Draw(b.drawMen).OnPointer(b.pointer)
+		men := ui.Box().Ref(&b.men).Label(locales.Board).Style(fill).Draw(b.drawMen)
+		if onTap != nil {
+			men.OnPointer(b.pointer)
+		}
 		ui.Effect(func() {
 			b.skin, b.coordinates = look(), coordinates()
 			base.Repaint()

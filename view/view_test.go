@@ -1,6 +1,7 @@
 package view
 
 import (
+	"fmt"
 	"os"
 	"regexp"
 	"strings"
@@ -39,6 +40,10 @@ func (f *fakeCore) SetProfile(name, avatar string) {
 }
 func (f *fakeCore) Logout() { f.calls = append(f.calls, "logout") }
 
+func (f *fakeCore) SetSkin(id string)      { f.calls = append(f.calls, "skin "+id) }
+func (f *fakeCore) SetMoveSound(on bool)   { f.calls = append(f.calls, fmt.Sprint("sound ", on)) }
+func (f *fakeCore) SetCoordinates(on bool) { f.calls = append(f.calls, fmt.Sprint("coordinates ", on)) }
+
 func (f *fakeCore) StartLocalGame(cfg local.Config) error {
 	f.calls = append(f.calls, "start "+string(cfg.Level))
 	return nil
@@ -49,13 +54,49 @@ func (f *fakeCore) LocalRestart()            { f.calls = append(f.calls, "restar
 func (f *fakeCore) LocalResign()             { f.calls = append(f.calls, "resign") }
 func (f *fakeCore) CloseLocalGame()          { f.calls = append(f.calls, "close") }
 
+// testLanguage is the device's language in the tests: the choice MyGo keeps
+// ("" follows the system) and the system's. What MyGo would show goes to the
+// Tester of start, not to the device.
+var testLanguage = struct {
+	chosen, system string
+	tester         *ui.Tester
+}{system: "zh-Hans"}
+
+// shown is the language MyGo shows for the choice tag.
+func shown(tag string) string {
+	if tag == "" {
+		return testLanguage.system
+	}
+	return tag
+}
+
+func init() {
+	language.chosen = func() string { return testLanguage.chosen }
+	language.set = func(tag string) {
+		testLanguage.chosen = tag
+		if testLanguage.tester != nil {
+			testLanguage.tester.SetLocale(shown(tag))
+		}
+	}
+	language.system = func() string { return testLanguage.system }
+}
+
 func start(t *testing.T) (*fakeCore, *App, *ui.Tester) {
 	t.Helper()
+	return startKept(t, "")
+}
+
+// startKept starts the app on a device where MyGo kept the language chosen.
+func startKept(t *testing.T, chosen string) (*fakeCore, *App, *ui.Tester) {
+	t.Helper()
 	f := &fakeCore{}
+	var tt *ui.Tester
+	testLanguage.chosen, testLanguage.tester = chosen, nil
 	a := New(f)
-	tt := ui.NewTester(a.View, 360, 740)
-	t.Cleanup(tt.Close)
-	tt.SetLocale("zh-Hans")
+	tt = ui.NewTester(a.View, 360, 740)
+	testLanguage.tester = tt
+	t.Cleanup(func() { testLanguage.tester = nil; tt.Close() })
+	tt.SetLocale(shown(chosen))
 	return f, a, tt
 }
 
