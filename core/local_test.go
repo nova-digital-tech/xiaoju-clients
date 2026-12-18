@@ -1,6 +1,7 @@
 package core
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
@@ -19,7 +20,7 @@ func TestLocalGameThroughCore(t *testing.T) {
 		},
 		note: func(n Notification) { notes = append(notes, n) },
 	})
-	if err := c.StartLocalGame(local.Config{Handicap: []rules.Square{rules.NewSquare(4, 0)}}); err == nil {
+	if err := c.StartLocalGame(local.Config{Engine: [2]bool{false, true}, Level: local.LevelNovice, Handicap: []rules.Square{rules.NewSquare(4, 0)}}); !errors.Is(err, rules.ErrHandicapKing) {
 		t.Fatal("king handicap accepted")
 	}
 	if err := c.StartLocalGame(local.Config{}); err != nil {
