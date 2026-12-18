@@ -22,15 +22,17 @@ import (
 // core board gets, as the core does it.
 type boardTest struct {
 	*ui.Tester
-	t    *testing.T
-	w, h float32
-	core *board.Board
-	play func(rules.Move)
-	snap *ui.Signal[board.Snapshot]
-	skin *ui.Signal[*skin.Skin]
-	taps []rules.Square
-	late []func() // what the core publishes, when hold is set
-	hold bool
+	t       *testing.T
+	w, h    float32
+	core    *board.Board
+	play    func(rules.Move)
+	snap    *ui.Signal[board.Snapshot]
+	skin    *ui.Signal[*skin.Skin]
+	taps    []rules.Square
+	late    []func() // what the core publishes, when hold is set
+	hold    bool
+	land    int       // how many moves came down
+	arrived time.Time // when the last of them reached the board
 }
 
 func startBoard(t *testing.T, w, h float32, core *board.Board, play func(rules.Move)) *boardTest {
@@ -45,7 +47,7 @@ func startBoard(t *testing.T, w, h float32, core *board.Board, play func(rules.M
 				return
 			}
 			b.publish()
-		})
+		}, func(at time.Time) { b.land, b.arrived = b.land+1, at })
 	}, w, h)
 	t.Cleanup(b.Close)
 	b.SetLocale("zh-Hans")
@@ -223,13 +225,23 @@ func TestBoardMoveAnimation(t *testing.T) {
 	if !b.FrameRequested() {
 		t.Fatal("a move is not animated")
 	}
-	b.Advance(moveTime / 3)
+	b.Advance(userPace.total() / 3)
 	if b.piece(b.at("e2")) || b.piece(b.at("h2")) {
 		t.Error("the piece is at an end of its way while it moves")
 	}
-	b.Advance(moveTime + 50*time.Millisecond)
+	if b.land != 0 {
+		t.Error("the move sounds before the piece lands")
+	}
+	b.Advance(userPace.total() + 50*time.Millisecond)
 	if b.FrameRequested() {
 		t.Error("the animation does not end")
+	}
+	b.Advance(userPace.total())
+	if b.land != 1 {
+		t.Errorf("the move came down %d times, want once", b.land)
+	}
+	if b.arrived.IsZero() || time.Since(b.arrived) > time.Minute {
+		t.Errorf("the move came down with %v as the time it arrived", b.arrived)
 	}
 	if !b.piece(b.at("e2")) || b.piece(b.at("h2")) {
 		t.Error("the piece did not arrive")
@@ -264,6 +276,28 @@ func TestBoardMoveAnimation(t *testing.T) {
 }
 
 // What the board shows changes the picture, in both skins.
+// A move goes up, across and down; it sounds as it touches down, and from
+// then on a piece may be taken up, while the hand is drawn back too.
+func TestBoardMovePace(t *testing.T) {
+	b := startXiangqi(t, 322, 381, rules.StartFEN)
+	b.move(rules.Move{From: square(t, "h2"), To: square(t, "e2")})
+	b.Frame()
+	b.Advance(userPace.across + userPace.down - 40*time.Millisecond) // frames step about 26 ms
+	if b.land != 0 {
+		t.Fatal("the move sounds before the piece is down")
+	}
+	b.Advance(45 * time.Millisecond)
+	if b.land != 1 {
+		t.Fatalf("the move came down %d times as the piece touched down, want once", b.land)
+	}
+	b.ClickAt(b.at("h0"))
+	b.wantTaps("a tap once the piece is down", "h0")
+	b.Advance(userPace.rest + 30*time.Millisecond)
+	if b.land != 1 {
+		t.Errorf("the move sounded %d times, want once", b.land)
+	}
+}
+
 func TestBoardMarks(t *testing.T) {
 	for _, id := range []string{settings.SkinPavilion, settings.SkinQingxi} {
 		b := startXiangqi(t, 322, 381, rules.StartFEN)
@@ -348,11 +382,11 @@ func TestBoardDropWaits(t *testing.T) {
 		still("when the core selected it")
 		b.late[1]()
 		b.Frame()
-		b.Advance(moveTime / 3)
+		b.Advance(userPace.total() / 3)
 		if b.piece(drop) || !b.FrameRequested() {
 			t.Errorf("%s: the piece stays after the core decided", c.name)
 		}
-		b.Advance(moveTime)
+		b.Advance(userPace.total())
 		if !b.piece(b.at(c.lands)) || b.FrameRequested() {
 			t.Errorf("%s: the piece is not on %s", c.name, c.lands)
 		}
@@ -363,7 +397,7 @@ func TestBoardDropWaits(t *testing.T) {
 	b.hold = true
 	b.Drag(b.at("h2"), b.at("e2"))
 	b.Advance(dropWait + 10*time.Millisecond)
-	b.Advance(moveTime + 20*time.Millisecond)
+	b.Advance(userPace.total() + 20*time.Millisecond)
 	if !b.piece(b.at("h2")) || b.piece(b.at("e2")) {
 		t.Error("a piece without an answer did not go home")
 	}
@@ -385,7 +419,7 @@ func TestBoardDropWaits(t *testing.T) {
 		n.CanMove, n.Sending = canMove, false
 		b.snap.Set(n)
 		b.Frame()
-		b.Advance(moveTime + 20*time.Millisecond)
+		b.Advance(userPace.total() + 20*time.Millisecond)
 		if !b.piece(b.at("h2")) || b.piece(b.at("e2")) {
 			t.Errorf("can move %v: the piece did not go home", canMove)
 		}
@@ -463,11 +497,11 @@ func TestOtherMoveTime(t *testing.T) {
 	n := old
 	n.Squares[to], n.Squares[from] = old.Squares[from], board.Cell{}
 	n.LastMove, n.HasLast = rules.Move{From: from, To: to}, true
-	for canMove, want := range map[bool]time.Duration{true: moveTime, false: otherMoveTime} {
+	for canMove, want := range map[bool]pace{true: userPace, false: otherPace} {
 		old.CanMove = canMove
 		b.snap, b.flight = old, nil
 		b.show(n)
-		if b.flight == nil || b.flight.time != want {
+		if b.flight == nil || b.flight.pace != want {
 			t.Errorf("the user could move %v: flight %+v, want %v", canMove, b.flight, want)
 		}
 	}

@@ -274,11 +274,21 @@ func TestResultSealColours(t *testing.T) {
 			if !ok {
 				t.Fatalf("no seal; the window shows %q", tt.Texts())
 			}
-			// Left of the character, inside the frame, halfway down the seal.
-			at := tt.Image().RGBAAt(int(r.X+theme.ResultSealFrame+theme.Space4), int(r.Y+r.H/2))
+			// Inside the inner frame, top left of the character; r holds the
+			// seal as it leans.
+			// A few pixels round it, as a speck of paper may lie on one.
+			in := (r.W - theme.ResultSeal) / 2
+			x, y := int(r.X+in+theme.ResultSeal*0.24), int(r.Y+in+theme.ResultSeal*0.24)
 			want := skin.Of(id).Seals[outcome]
-			if at.R != want.R || at.G != want.G || at.B != want.B {
-				t.Errorf("%s, outcome %d: seal %v, want %v", id, outcome, at, want)
+			found := false
+			for dx := -2; dx <= 2 && !found; dx++ {
+				for dy := -2; dy <= 2 && !found; dy++ {
+					at := tt.Image().RGBAAt(x+dx, y+dy)
+					found = at.R == want.R && at.G == want.G && at.B == want.B
+				}
+			}
+			if !found {
+				t.Errorf("%s, outcome %d: seal %v, want %v", id, outcome, tt.Image().RGBAAt(x, y), want)
 			}
 		}
 	}

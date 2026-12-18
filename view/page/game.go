@@ -1,6 +1,7 @@
 package page
 
 import (
+	"math"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -197,15 +198,12 @@ func resultCard(e Env, open *ui.Signal[bool], outcome func() int, result func() 
 		ui.Column().Style(s.Width(theme.ResultCard), s.MaxWidth(s.Fill), s.Padding(theme.Space24, theme.Space20, theme.Space16), s.Align(s.Center), s.Gap(theme.Space12),
 			s.Radius(theme.RadiusMd), s.BorderWidth(1), s.Shadow(theme.ShadowDialog),
 			s.Dynamic(func() s.Attr { return s.Of(s.Background(o().Face), s.BorderColor(o().Edge)) })).Children(func() {
-			// A square seal, leaning a little, with a thin frame inside.
+			// The large seal of seal.html: an uneven square, leaning a little.
 			seal := ui.Row().Label(func() string { return sealText[outcome()]() }).Style(s.MinWidth(theme.ResultSeal), s.Height(theme.ResultSeal), s.PaddingX(theme.Space8), s.Align(s.Center), s.Justify(s.Center),
 				s.Rotate(theme.ResultSealTilt))
-			paint(seal, func() [2]s.Color { k := e.Skin.Get(); return [2]s.Color{k.Seals[outcome()], k.Seal} }, func(p *ui.Painter, r ui.Rect, c [2]s.Color) {
-				p.Fill(r, c[0], theme.RadiusSm/2)
-				p.Border(grow(r, -theme.ResultSealFrame), c[1].Alpha(0.6), 1, theme.RadiusSm/2)
-			})
+			paint(seal, func() sealLook { k, o := e.Skin.Get(), outcome(); return sealLook{k.Seals[o], k.Seal, o} }, drawSeal)
 			seal.Children(func() {
-				ui.Text(func() string { return sealText[outcome()]() }).Style(component.Font(theme.FamilyKai), s.FontSize(theme.ResultSealText), s.NoWrap(true),
+				ui.Text(func() string { return sealText[outcome()]() }).Style(component.Font(theme.FamilyKai), s.FontSize(theme.ResultSealText), s.FontWeight(s.Medium), s.NoWrap(true),
 					s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Seal) }))
 			})
 			ui.Text(result).Style(component.TextStyle(theme.Text14), s.TextAlign(s.Center), s.Dynamic(func() s.Attr { return s.TextColor(o().Text) }))
@@ -215,4 +213,87 @@ func resultCard(e Env, open *ui.Signal[bool], outcome func() int, result func() 
 			})
 		})
 	})
+}
+
+// sealLook is what the result seal is drawn from: its colour, the colour of
+// its paper marks, and the outcome, which picks its roughness.
+type sealLook struct {
+	face, paper s.Color
+	outcome     int
+}
+
+// drawSeal draws the large seal of seal.html (sealSquare) in r, on the
+// draft's 100-unit square: an uneven square with its top-right corner gone, an
+// inner frame broken in places, a few stray strokes outside, and spots where
+// the ink did not take. The draft roughens it all with a noise filter, which
+// MyGo lacks: here every line is cut into short pieces moved a little at
+// random, the same each time, and each outcome has its own roughness.
+func drawSeal(p *ui.Painter, r ui.Rect, l sealLook) {
+	seed := uint32(3 + 5*l.outcome)
+	rnd := func() float32 { // -1 to 1
+		seed = seed*1664525 + 1013904223
+		return float32(seed>>8)/(1<<23) - 1
+	}
+	k := r.W / 100
+	at := func(x, y float32) (float32, float32) { return r.X + x*k, r.Y + y*r.H/100 }
+	// rough is the line through pts (x, y pairs) cut into pieces of step,
+	// each end moved across the line by a wave of up to amp: two slow waves
+	// of random phase, for the lumps of a stamped edge;
+	// bite is how often a point is pushed further in, as a chip off the edge.
+	// A closed line goes clockwise, so that in is to the right of the way.
+	rough := func(closed bool, step, amp, bite float32, pts ...float32) *ui.Path {
+		var pa ui.Path
+		p1, p2 := float64(rnd())*math.Pi, float64(rnd())*math.Pi
+		var u float64 // how far along the line
+		n := len(pts) / 2
+		ends := n - 1
+		if closed {
+			ends = n
+		}
+		for e := 0; e < ends; e++ {
+			x0, y0 := pts[2*e], pts[2*e+1]
+			x1, y1 := pts[2*((e+1)%n)], pts[2*((e+1)%n)+1]
+			dx, dy := x1-x0, y1-y0
+			d := float32(math.Hypot(float64(dx), float64(dy)))
+			nx, ny := -dy/d, dx/d
+			parts := max(1, int(d/step))
+			for i := 0; i < parts || (!closed && e == ends-1 && i == parts); i++ {
+				t := float32(i) / float32(parts)
+				w := 0.6*math.Sin(u*2*math.Pi/15+p1) + 0.4*math.Sin(u*2*math.Pi/7+p2)
+				off := amp * float32(w)
+				if rnd() > 1-2*bite {
+					off = amp * 2.2
+				}
+				x, y := at(x0+dx*t+nx*off, y0+dy*t+ny*off)
+				if e == 0 && i == 0 {
+					pa.MoveTo(x, y)
+				} else {
+					pa.LineTo(x, y)
+				}
+				u += float64(d) / float64(parts)
+			}
+		}
+		if closed {
+			pa.Close()
+		}
+		return &pa
+	}
+	p.FillPath(rough(true, 1.5, 1.2, 0.015,
+		13, 14, 50, 11.5, 79, 12.6, 81.5, 15.5, 84, 18.6, 86.3, 21.6, 88.2, 24.6, 89, 50, 87.5, 88, 51, 89.5, 12, 87.5, 10.5, 52), l.face)
+	frame := rough(true, 1.5, 0.7, 0, 19, 19.5, 50, 17.5, 81.5, 19, 83, 50, 82, 82, 50, 83.5, 18, 82, 17, 50)
+	p.StrokePath(frame.Dash(0, 46*k, 4*k, 30*k, 3*k, 58*k, 6*k, 24*k, 3*k, 70*k, 5*k, 40*k, 400*k), 1.5*k, l.paper.Alpha(0.85))
+	p.StrokePath(rough(false, 1.5, 0.5, 0, 20, 6.5, 62, 4.5).Dash(0, 14*k, 5*k, 20*k, 60*k), 2*k, l.face)
+	p.StrokePath(rough(false, 1.5, 0.5, 0, 94.5, 34, 95.5, 74).Dash(0, 18*k, 6*k, 9*k, 60*k), 2*k, l.face)
+	p.StrokePath(rough(false, 1.5, 0.5, 0, 5, 40, 5.5, 62), 1.6*k, l.face)
+	// Spots where the ink did not take: small uneven blots of paper.
+	for range 26 {
+		cx, cy, size := 16+68*(rnd()+1)/2, 16+68*(rnd()+1)/2, 0.35+0.45*(rnd()+1)
+		var pts []float32
+		for a := range 6 {
+			ang := float64(a) * math.Pi / 3
+			rad := size * (1 + 0.35*rnd())
+			pts = append(pts, cx+rad*float32(math.Cos(ang)), cy+rad*float32(math.Sin(ang)))
+		}
+		p.FillPath(rough(true, 100, 0, 0, pts...), l.paper.Alpha(0.8))
+	}
 }

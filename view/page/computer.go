@@ -340,7 +340,7 @@ func ComputerGame(e Env) {
 		ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
 			ui.Show(func() bool { return game.Get().Active }, func() {
 				component.Board(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
-					func() bool { return e.Settings.Get().Coordinates }, e.Core.LocalTap)
+					func() bool { return e.Settings.Get().Coordinates }, e.Core.LocalTap, e.Landed)
 			})
 		})
 		captured(user)

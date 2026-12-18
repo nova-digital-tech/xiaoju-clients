@@ -24,12 +24,11 @@ const (
 	CapturedOverlap = 4
 	MenuKeyIcon     = 22 // on the menu key at the lower left, ToolHeight across
 	ResultCard      = 300
-	// The seal of the result card (胜, 负, 和): its size, its character, how
-	// far its thin inner frame lies inside, and how much it leans, in degrees.
-	ResultSeal      = 68
-	ResultSealText  = 40
-	ResultSealFrame = 4
-	ResultSealTilt  = -4
+	// The seal of the result card (胜, 负, 和): its size, its character and
+	// how much it leans, in degrees.
+	ResultSeal     = 68
+	ResultSealText = 40
+	ResultSealTilt = -4
 
 	// The tool keys of the game menu (visual spec 3, 工具键菜单): a key's
 	// height and least width, its icon, the gap between keys and between the
