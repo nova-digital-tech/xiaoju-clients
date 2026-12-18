@@ -212,6 +212,7 @@ tt.SetLocale("zh-Hans")
 
 - 页面的测试在 `view/` 包里，用 `start(t)` 得到假的核心、`App` 和测试窗口；核心发通知用 `notify`。组件的测试在 `view/component/component_test.go`，用那里的 `start`、`find`、`pressEach`。
 - 核心发完通知或换页后，先 `tt.Frame()` 再 `tt.Advance(time.Second)`，等过场结束再断言。
+- 测试窗口的时钟不是真实时间（从 1970 年的某一刻开始，只随 `tt.Advance` 走），真机窗口的 `c.Now()` 才是 `time.Now()`。拿核心快照里的设备时间（如匹配的 `Since`）和 `c.Now()` 比时，测试里用 `App.window.Now()` 造这个时间，不用 `time.Now()`。
 - 桌面窗口的真机检查可以用 MyGo 的 `plugins/automation`（只在临时构建里引入，不提交）：屏幕锁着也能点和截图，但没有画面时进场动画不走，弹层里的按钮要按名字点，不按坐标。
 - 元素要能被找到，得有文字或 `.Label(…)`。装饰性的元素加 `.AccessHidden(true)`。
 

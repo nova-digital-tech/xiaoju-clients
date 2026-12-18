@@ -3167,3 +3167,411 @@ func GuestRatingText() string {
 func (msgs Messages) GuestRatingText() string {
 	return Catalog.Format(msgs.locale, "guestRatingText", nil)
 }
+
+// ModeXiangqiFree says "象棋自由场"
+// in the language the app shows.
+func ModeXiangqiFree() string {
+	return i18n.Say(func(l string) string { return In(l).ModeXiangqiFree() })
+}
+
+// ModeXiangqiFree says "象棋自由场"
+// in the language of msgs.
+func (msgs Messages) ModeXiangqiFree() string {
+	return Catalog.Format(msgs.locale, "modeXiangqiFree", nil)
+}
+
+// ModeJieqiFree says "揭棋自由场"
+// in the language the app shows.
+func ModeJieqiFree() string {
+	return i18n.Say(func(l string) string { return In(l).ModeJieqiFree() })
+}
+
+// ModeJieqiFree says "揭棋自由场"
+// in the language of msgs.
+func (msgs Messages) ModeJieqiFree() string {
+	return Catalog.Format(msgs.locale, "modeJieqiFree", nil)
+}
+
+// StartRated says "测评"
+// in the language the app shows.
+func StartRated() string {
+	return i18n.Say(func(l string) string { return In(l).StartRated() })
+}
+
+// StartRated says "测评"
+// in the language of msgs.
+func (msgs Messages) StartRated() string {
+	return Catalog.Format(msgs.locale, "startRated", nil)
+}
+
+// StartMatch says "开始匹配"
+// in the language the app shows.
+func StartMatch() string {
+	return i18n.Say(func(l string) string { return In(l).StartMatch() })
+}
+
+// StartMatch says "开始匹配"
+// in the language of msgs.
+func (msgs Messages) StartMatch() string {
+	return Catalog.Format(msgs.locale, "startMatch", nil)
+}
+
+// Matching says "正在寻找对手"
+// in the language the app shows.
+func Matching() string {
+	return i18n.Say(func(l string) string { return In(l).Matching() })
+}
+
+// Matching says "正在寻找对手"
+// in the language of msgs.
+func (msgs Messages) Matching() string {
+	return Catalog.Format(msgs.locale, "matching", nil)
+}
+
+// CancelMatch says "取消匹配"
+// in the language the app shows.
+func CancelMatch() string {
+	return i18n.Say(func(l string) string { return In(l).CancelMatch() })
+}
+
+// CancelMatch says "取消匹配"
+// in the language of msgs.
+func (msgs Messages) CancelMatch() string {
+	return Catalog.Format(msgs.locale, "cancelMatch", nil)
+}
+
+// Cancelling says "正在取消…"
+// in the language the app shows.
+func Cancelling() string {
+	return i18n.Say(func(l string) string { return In(l).Cancelling() })
+}
+
+// Cancelling says "正在取消…"
+// in the language of msgs.
+func (msgs Messages) Cancelling() string {
+	return Catalog.Format(msgs.locale, "cancelling", nil)
+}
+
+// Rules says "玩法"
+// in the language the app shows.
+func Rules() string {
+	return i18n.Say(func(l string) string { return In(l).Rules() })
+}
+
+// Rules says "玩法"
+// in the language of msgs.
+func (msgs Messages) Rules() string {
+	return Catalog.Format(msgs.locale, "rules", nil)
+}
+
+// RulesHide says "收起"
+// in the language the app shows.
+func RulesHide() string {
+	return i18n.Say(func(l string) string { return In(l).RulesHide() })
+}
+
+// RulesHide says "收起"
+// in the language of msgs.
+func (msgs Messages) RulesHide() string {
+	return Catalog.Format(msgs.locale, "rulesHide", nil)
+}
+
+// RuleSummary says "局时 {base} · 步时 {step}"
+// in the language the app shows.
+func RuleSummary(base string, step string) string {
+	return i18n.Say(func(l string) string { return In(l).RuleSummary(base, step) })
+}
+
+// RuleSummary says "局时 {base} · 步时 {step}"
+// in the language of msgs.
+func (msgs Messages) RuleSummary(base string, step string) string {
+	return Catalog.Format(msgs.locale, "ruleSummary", map[string]any{"base": base, "step": step})
+}
+
+// RulesPlay says "对局规则"
+// in the language the app shows.
+func RulesPlay() string {
+	return i18n.Say(func(l string) string { return In(l).RulesPlay() })
+}
+
+// RulesPlay says "对局规则"
+// in the language of msgs.
+func (msgs Messages) RulesPlay() string {
+	return Catalog.Format(msgs.locale, "rulesPlay", nil)
+}
+
+// RulesScore says "计分与等级"
+// in the language the app shows.
+func RulesScore() string {
+	return i18n.Say(func(l string) string { return In(l).RulesScore() })
+}
+
+// RulesScore says "计分与等级"
+// in the language of msgs.
+func (msgs Messages) RulesScore() string {
+	return Catalog.Format(msgs.locale, "rulesScore", nil)
+}
+
+// RulesJieqi says "揭棋玩法"
+// in the language the app shows.
+func RulesJieqi() string {
+	return i18n.Say(func(l string) string { return In(l).RulesJieqi() })
+}
+
+// RulesJieqi says "揭棋玩法"
+// in the language of msgs.
+func (msgs Messages) RulesJieqi() string {
+	return Catalog.Format(msgs.locale, "rulesJieqi", nil)
+}
+
+// RuleTime says "局时 {base}，步时 {step}。"
+// in the language the app shows.
+func RuleTime(base string, step string) string {
+	return i18n.Say(func(l string) string { return In(l).RuleTime(base, step) })
+}
+
+// RuleTime says "局时 {base}，步时 {step}。"
+// in the language of msgs.
+func (msgs Messages) RuleTime(base string, step string) string {
+	return Catalog.Format(msgs.locale, "ruleTime", map[string]any{"base": base, "step": step})
+}
+
+// RuleTimeNoStep says "局时 {base}，步时不限。"
+// in the language the app shows.
+func RuleTimeNoStep(base string) string {
+	return i18n.Say(func(l string) string { return In(l).RuleTimeNoStep(base) })
+}
+
+// RuleTimeNoStep says "局时 {base}，步时不限。"
+// in the language of msgs.
+func (msgs Messages) RuleTimeNoStep(base string) string {
+	return Catalog.Format(msgs.locale, "ruleTimeNoStep", map[string]any{"base": base})
+}
+
+// RuleDraw says "每局可提出求和 3 次，对方同意即为和棋。"
+// in the language the app shows.
+func RuleDraw() string {
+	return i18n.Say(func(l string) string { return In(l).RuleDraw() })
+}
+
+// RuleDraw says "每局可提出求和 3 次，对方同意即为和棋。"
+// in the language of msgs.
+func (msgs Messages) RuleDraw() string {
+	return Catalog.Format(msgs.locale, "ruleDraw", nil)
+}
+
+// RuleUndo says "每局可请求悔棋 3 次，每次悔一步，需对方同意。"
+// in the language the app shows.
+func RuleUndo() string {
+	return i18n.Say(func(l string) string { return In(l).RuleUndo() })
+}
+
+// RuleUndo says "每局可请求悔棋 3 次，每次悔一步，需对方同意。"
+// in the language of msgs.
+func (msgs Messages) RuleUndo() string {
+	return Catalog.Format(msgs.locale, "ruleUndo", nil)
+}
+
+// RuleNoUndo says "不能悔棋。"
+// in the language the app shows.
+func RuleNoUndo() string {
+	return i18n.Say(func(l string) string { return In(l).RuleNoUndo() })
+}
+
+// RuleNoUndo says "不能悔棋。"
+// in the language of msgs.
+func (msgs Messages) RuleNoUndo() string {
+	return Catalog.Format(msgs.locale, "ruleNoUndo", nil)
+}
+
+// RuleTimeout says "超时判负。"
+// in the language the app shows.
+func RuleTimeout() string {
+	return i18n.Say(func(l string) string { return In(l).RuleTimeout() })
+}
+
+// RuleTimeout says "超时判负。"
+// in the language of msgs.
+func (msgs Messages) RuleTimeout() string {
+	return Catalog.Format(msgs.locale, "ruleTimeout", nil)
+}
+
+// RuleDisconnect says "断线超时判负。"
+// in the language the app shows.
+func RuleDisconnect() string {
+	return i18n.Say(func(l string) string { return In(l).RuleDisconnect() })
+}
+
+// RuleDisconnect says "断线超时判负。"
+// in the language of msgs.
+func (msgs Messages) RuleDisconnect() string {
+	return Catalog.Format(msgs.locale, "ruleDisconnect", nil)
+}
+
+// RuleLeave says "主动退出按认输计算。"
+// in the language the app shows.
+func RuleLeave() string {
+	return i18n.Say(func(l string) string { return In(l).RuleLeave() })
+}
+
+// RuleLeave says "主动退出按认输计算。"
+// in the language of msgs.
+func (msgs Messages) RuleLeave() string {
+	return Catalog.Format(msgs.locale, "ruleLeave", nil)
+}
+
+// RuleUnrated says "不计测评分。"
+// in the language the app shows.
+func RuleUnrated() string {
+	return i18n.Say(func(l string) string { return In(l).RuleUnrated() })
+}
+
+// RuleUnrated says "不计测评分。"
+// in the language of msgs.
+func (msgs Messages) RuleUnrated() string {
+	return Catalog.Format(msgs.locale, "ruleUnrated", nil)
+}
+
+// ScoreOnly says "只有测评对局改变测评分。"
+// in the language the app shows.
+func ScoreOnly() string {
+	return i18n.Say(func(l string) string { return In(l).ScoreOnly() })
+}
+
+// ScoreOnly says "只有测评对局改变测评分。"
+// in the language of msgs.
+func (msgs Messages) ScoreOnly() string {
+	return Catalog.Format(msgs.locale, "scoreOnly", nil)
+}
+
+// ScorePlacement says "完成 {n} 场测评后定级；定级之前显示「未定级」和定级进度，不显示测评分。"
+// in the language the app shows.
+func ScorePlacement(n int) string {
+	return i18n.Say(func(l string) string { return In(l).ScorePlacement(n) })
+}
+
+// ScorePlacement says "完成 {n} 场测评后定级；定级之前显示「未定级」和定级进度，不显示测评分。"
+// in the language of msgs.
+func (msgs Messages) ScorePlacement(n int) string {
+	return Catalog.Format(msgs.locale, "scorePlacement", map[string]any{"n": n})
+}
+
+// ScoreHow says "测评分按双方棋力和胜负计算，不是每胜一局固定加分。"
+// in the language the app shows.
+func ScoreHow() string {
+	return i18n.Say(func(l string) string { return In(l).ScoreHow() })
+}
+
+// ScoreHow says "测评分按双方棋力和胜负计算，不是每胜一局固定加分。"
+// in the language of msgs.
+func (msgs Messages) ScoreHow() string {
+	return Catalog.Format(msgs.locale, "scoreHow", nil)
+}
+
+// ScoreRank says "等级随测评分升降，历史最高等级保留。"
+// in the language the app shows.
+func ScoreRank() string {
+	return i18n.Say(func(l string) string { return In(l).ScoreRank() })
+}
+
+// ScoreRank says "等级随测评分升降，历史最高等级保留。"
+// in the language of msgs.
+func (msgs Messages) ScoreRank() string {
+	return Catalog.Format(msgs.locale, "scoreRank", nil)
+}
+
+// ScoreSeparate says "象棋和揭棋分别计分、分别定级。"
+// in the language the app shows.
+func ScoreSeparate() string {
+	return i18n.Say(func(l string) string { return In(l).ScoreSeparate() })
+}
+
+// ScoreSeparate says "象棋和揭棋分别计分、分别定级。"
+// in the language of msgs.
+func (msgs Messages) ScoreSeparate() string {
+	return Catalog.Format(msgs.locale, "scoreSeparate", nil)
+}
+
+// JieqiDark says "开局时除将、帅外的棋子都背面朝上，是暗子；暗子的身份开局时已经确定。"
+// in the language the app shows.
+func JieqiDark() string {
+	return i18n.Say(func(l string) string { return In(l).JieqiDark() })
+}
+
+// JieqiDark says "开局时除将、帅外的棋子都背面朝上，是暗子；暗子的身份开局时已经确定。"
+// in the language of msgs.
+func (msgs Messages) JieqiDark() string {
+	return Catalog.Format(msgs.locale, "jieqiDark", nil)
+}
+
+// JieqiMove says "暗子按所在位置原本的棋子走法走，走后翻开，此后按翻出的棋子走。"
+// in the language the app shows.
+func JieqiMove() string {
+	return i18n.Say(func(l string) string { return In(l).JieqiMove() })
+}
+
+// JieqiMove says "暗子按所在位置原本的棋子走法走，走后翻开，此后按翻出的棋子走。"
+// in the language of msgs.
+func (msgs Messages) JieqiMove() string {
+	return Catalog.Format(msgs.locale, "jieqiMove", nil)
+}
+
+// JieqiFree says "翻开后的士、象不受九宫和河界限制。"
+// in the language the app shows.
+func JieqiFree() string {
+	return i18n.Say(func(l string) string { return In(l).JieqiFree() })
+}
+
+// JieqiFree says "翻开后的士、象不受九宫和河界限制。"
+// in the language of msgs.
+func (msgs Messages) JieqiFree() string {
+	return Catalog.Format(msgs.locale, "jieqiFree", nil)
+}
+
+// JieqiCaptured says "被吃掉的暗子，身份只对吃子方公开。"
+// in the language the app shows.
+func JieqiCaptured() string {
+	return i18n.Say(func(l string) string { return In(l).JieqiCaptured() })
+}
+
+// JieqiCaptured says "被吃掉的暗子，身份只对吃子方公开。"
+// in the language of msgs.
+func (msgs Messages) JieqiCaptured() string {
+	return Catalog.Format(msgs.locale, "jieqiCaptured", nil)
+}
+
+// JieqiDraw says "只剩将、帅两子，同一局面第 5 次出现，连续 60 …"
+// in the language the app shows.
+func JieqiDraw() string {
+	return i18n.Say(func(l string) string { return In(l).JieqiDraw() })
+}
+
+// JieqiDraw says "只剩将、帅两子，同一局面第 5 次出现，连续 60 …"
+// in the language of msgs.
+func (msgs Messages) JieqiDraw() string {
+	return Catalog.Format(msgs.locale, "jieqiDraw", nil)
+}
+
+// SpanSeconds says "{s} 秒"
+// in the language the app shows.
+func SpanSeconds(s string) string {
+	return i18n.Say(func(l string) string { return In(l).SpanSeconds(s) })
+}
+
+// SpanSeconds says "{s} 秒"
+// in the language of msgs.
+func (msgs Messages) SpanSeconds(s string) string {
+	return Catalog.Format(msgs.locale, "spanSeconds", map[string]any{"s": s})
+}
+
+// SpanMinutesSeconds says "{n} 分 {s} 秒"
+// in the language the app shows.
+func SpanMinutesSeconds(n int, s string) string {
+	return i18n.Say(func(l string) string { return In(l).SpanMinutesSeconds(n, s) })
+}
+
+// SpanMinutesSeconds says "{n} 分 {s} 秒"
+// in the language of msgs.
+func (msgs Messages) SpanMinutesSeconds(n int, s string) string {
+	return Catalog.Format(msgs.locale, "spanMinutesSeconds", map[string]any{"n": n, "s": s})
+}
