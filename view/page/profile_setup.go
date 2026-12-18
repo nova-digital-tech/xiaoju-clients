@@ -12,7 +12,7 @@ import (
 
 // ProfileSetup is the profile a new account confirms at its first log-in (P32).
 func ProfileSetup(e Env) {
-	f := newProfileForm(e, func() { e.Go(core.PageHome) })
+	f := newProfileForm(e, func() { e.Go(core.PageHome, "") })
 	choose := ui.NewSignal(false)
 	avatarSheet(choose, f.avatar)
 	scroll(func() {

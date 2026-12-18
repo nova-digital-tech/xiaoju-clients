@@ -181,6 +181,10 @@ var reasons = map[rules.Reason]func() string{
 	rules.ReasonStepLimit:            locales.ReasonStepLimit,
 	rules.ReasonResign:               locales.ReasonResign,
 	rules.ReasonTimeout:              locales.ReasonTimeout,
+	// Ends only the server decides (api/codes.md §2).
+	"quit":        locales.ReasonQuit,
+	"abandoned":   locales.ReasonAbandoned,
+	"draw-agreed": locales.ReasonDrawAgreed,
 }
 
 // result says how a game ended and why, "" while it goes on.
@@ -304,21 +308,17 @@ func ComputerGame(e Env) {
 
 	scene(e)
 	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
-		mode := ui.Row().Style(s.AlignSelf(s.Center), s.PaddingX(theme.Space16), s.Radius(theme.RadiusFull))
-		paint(mode, func() skin.Label { return e.Skin.Get().Scene.Mode }, func(p *ui.Painter, r ui.Rect, l skin.Label) {
-			p.FillGradient(r, l.Face, r.H/2)
-			p.Border(r, l.Edge, 1, r.H/2)
-		})
-		mode.Children(func() {
-			ui.Text(locales.ComputerGame).Style(component.TextStyle(theme.Title12), s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Scene.Mode.Text) }))
-		})
+		modeLabel(e, locales.ComputerGame)
 
 		ui.Row().Style(s.Gap(theme.Space8)).Children(func() {
+			turn := func(side func() rules.Color) func() bool {
+				return func() bool { b := game.Get().Board; return !b.Status.Over && b.Turn == side() }
+			}
 			bot := component.AvatarComputer
-			plate(e, game, computer, func() *string { return &bot }, locales.Computer, func() string {
+			plate(e, turn(computer), func() *string { return &bot }, locales.Computer, func() string {
 				return sideName(computer()) + " · " + levelName(game.Get().Level)
 			}, func() (string, string) { return clock(computer()) })
-			plate(e, game, user, func() *string { return e.me().Avatar }, func() string { return e.me().Name }, func() string { return sideName(user()) }, func() (string, string) { return clock(user()) })
+			plate(e, turn(user), func() *string { return e.me().Avatar }, func() string { return e.me().Name }, func() string { return sideName(user()) }, func() (string, string) { return clock(user()) })
 		})
 
 		// Each side's captures by its plate: those of the computer above the
@@ -384,7 +384,7 @@ func ComputerGame(e Env) {
 			return won
 		}
 		return lost
-	}, func() string { return result(game.Get().Board.Status) }, e.Core.LocalRestart, leave)
+	}, func() string { return result(game.Get().Board.Status) }, nil, e.Core.LocalRestart, leave)
 }
 
 // clockTick is how often a running clock's text changes.
@@ -402,6 +402,18 @@ func sideName(c rules.Color) string {
 		return locales.SideRed()
 	}
 	return locales.SideBlack()
+}
+
+// modeLabel is the label of the kind of game at the top of a game page.
+func modeLabel(e Env, title func() string) {
+	mode := ui.Row().Style(s.AlignSelf(s.Center), s.PaddingX(theme.Space16), s.Radius(theme.RadiusFull))
+	paint(mode, func() skin.Label { return e.Skin.Get().Scene.Mode }, func(p *ui.Painter, r ui.Rect, l skin.Label) {
+		p.FillGradient(r, l.Face, r.H/2)
+		p.Border(r, l.Edge, 1, r.H/2)
+	})
+	mode.Children(func() {
+		ui.Text(title).Style(component.TextStyle(theme.Title12), s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Scene.Mode.Text) }))
+	})
 }
 
 // paint draws el from what look reads of signals, again when it changes.
@@ -434,15 +446,11 @@ func scene(e Env) {
 	})
 }
 
-// plate is a player's name plate, lit while it is the player's turn.
+// plate is a player's name plate, lit while turn says it is the player's.
 //
 // clock gives the main time and the move time shown at its right, "" for
 // none; they keep their room, and the name and note give way.
-func plate(e Env, game *ui.Signal[local.Snapshot], side func() rules.Color, avatar func() *string, name, note func() string, clock func() (main, step string)) {
-	turn := func() bool {
-		b := game.Get().Board
-		return !b.Status.Over && b.Turn == side()
-	}
+func plate(e Env, turn func() bool, avatar func() *string, name, note func() string, clock func() (main, step string)) {
 	look := func() skin.Plate {
 		if turn() {
 			return e.Skin.Get().PlateTurn

@@ -671,12 +671,19 @@ func Captured(label func() string, cells func() []board.Cell, look func() *skin.
 	row := ui.Box().Label(func() string {
 		text := []rune(label())
 		for _, c := range cells() {
-			text = append(text, ' ', pieceNames[c.Piece.Color][c.Piece.Kind-rules.King])
+			name := '暗' // a dark piece taken by the other side, never told what it was
+			if c.Piece.Kind != rules.NoKind {
+				name = pieceNames[c.Piece.Color][c.Piece.Kind-rules.King]
+			}
+			text = append(text, ' ', name)
 		}
 		return string(text)
 	}).Style(s.Width(s.Fill), s.Height(theme.CapturedPiece), s.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
 		const d, step = theme.CapturedPiece, theme.CapturedPiece - theme.CapturedOverlap
 		for i, c := range now {
+			// A dark piece is shown face up to the side that took it, which
+			// alone is told what it was (product doc §6).
+			c.Dark = c.Dark && c.Piece.Kind == rules.NoKind
 			b.drawPiece(p, d/(2*theme.PieceRadius), r.X+d/2+float32(i)*step, r.Y+d/2, 0, c)
 		}
 	})

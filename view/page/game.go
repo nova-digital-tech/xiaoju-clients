@@ -180,8 +180,9 @@ var sealText = [...]func() string{won: locales.SealWin, lost: locales.SealLoss, 
 
 // resultCard shows over the final board, while open, the seal of how the game
 // ended for the user (outcome: won, lost or drawn), the result with its
-// reason, and what to do next. Escape, which is also Android's Back, goes back.
-func resultCard(e Env, open *ui.Signal[bool], outcome func() int, result func() string, again, back func()) {
+// reason, detail when not nil (the rating change of an online game), and
+// what to do next. Escape, which is also Android's Back, goes back.
+func resultCard(e Env, open *ui.Signal[bool], outcome func() int, result func() string, detail func(), again, back func()) {
 	press := func(then func()) func() {
 		return func() {
 			if open.Peek() { // not again while it fades out
@@ -211,6 +212,9 @@ func resultCard(e Env, open *ui.Signal[bool], outcome func() int, result func() 
 					s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Seal) }))
 			})
 			ui.Text(result).Style(component.TextStyle(theme.Text14), s.TextAlign(s.Center), s.Dynamic(func() s.Attr { return s.TextColor(o().Text) }))
+			if detail != nil {
+				detail()
+			}
 			component.PrimaryButton(component.Normal, locales.PlayAgain, again).Style(s.Width(s.Fill), s.MarginTop(theme.Space8))
 			component.Pressable(back).Label(locales.Back).Style(s.Height(theme.ToolHeight), s.PaddingX(theme.Space20), s.Justify(s.Center)).Children(func() {
 				ui.Text(locales.Back).Style(component.Sink, component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.Dynamic(func() s.Attr { return s.TextColor(o().Text) }))

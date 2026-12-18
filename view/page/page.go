@@ -15,6 +15,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/match"
 	"github.com/nova-digital-tech/xiaoju-clients/core/mode"
+	"github.com/nova-digital-tech/xiaoju-clients/core/online"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 	"github.com/nova-digital-tech/xiaoju-clients/view/component"
@@ -45,6 +46,13 @@ type Core interface {
 	LocalRestart()
 	LocalResign()
 	CloseLocalGame()
+
+	OnlineTap(rules.Square)
+	OnlineAsk(kind string)
+	OnlineWithdrawAsk()
+	OnlineAnswer(accept bool)
+	OnlineResign()
+	OnlineLeave()
 }
 
 // Env is what the pages work with.
@@ -56,7 +64,13 @@ type Env struct {
 	Mode     *ui.Signal[mode.Snapshot]
 	Match    *ui.Signal[match.Snapshot]
 	Local    *ui.Signal[local.Snapshot]
+	Online   *ui.Signal[online.Snapshot]
 	Skin     *ui.Signal[*skin.Skin]
+
+	// Starting: a start of matching was asked of the core, which has not
+	// published a match snapshot since. The call reaches the core later, so
+	// until then the mode page waits and its Back must cancel too.
+	Starting *ui.Signal[bool]
 
 	// Agreed is whether the user agreed to the two agreements since the app
 	// started; the log-in pages share it.
@@ -77,7 +91,7 @@ type Env struct {
 	// Open puts a page over this one; Go shows one as the core's own
 	// navigation does, leaving the pages as deep.
 	Open func(to core.Page, arg string)
-	Go   func(to core.Page)
+	Go   func(to core.Page, arg string)
 	// LogIn opens the log-in page; once the user has logged in, the UI
 	// comes back to back over the home page.
 	LogIn func(back core.Page)
