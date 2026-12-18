@@ -57,6 +57,8 @@ type App struct {
 	// Skin is the look of the skin chosen in Settings.
 	Skin *ui.Signal[*skin.Skin]
 
+	language *ui.Signal[string] // the interface language chosen, "" for the system's
+
 	env page.Env // what the pages get
 
 	beforeClose func() bool // of the page shown, nil when it lets the window close
@@ -85,10 +87,11 @@ func New(c Core) *App {
 	a.Sandbox = signal[local.SandboxSnapshot](a)
 	a.Replay = signal[local.ReplaySnapshot](a)
 	a.Skin = ui.NewSignal(skin.Of(""))
+	a.language = ui.NewSignal(language.load())
 	a.env = page.Env{
 		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Local: a.Local, Skin: a.Skin,
 		Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false),
-		Language: language.chosen, SetLanguage: language.set,
+		Language: func() string { return a.language.Peek() }, SetLanguage: a.setLanguage,
 		BeforeClose: func(ask func() bool) { a.beforeClose = ask },
 		Open:        func(to core.Page, arg string) { a.Router.Push(target(pages[to].path, arg)) },
 		Go:          func(to core.Page) { a.navigate(core.Navigate{To: to}) },
@@ -100,13 +103,6 @@ func New(c Core) *App {
 	mygo.Power.OnResume(func() { c.SetForeground(true) })
 	return a
 }
-
-// language is where the interface language is kept: by MyGo, on the device.
-// Tests replace it, so as to keep nothing.
-var language = struct {
-	chosen func() string
-	set    func(string)
-}{mygo.App.ChosenLocale, mygo.App.SetLocale}
 
 // signal makes the signal of snapshot type T. Every Set wakes its readers:
 // snapshots are not comparable, so a page takes the part it shows with NewMemo.
@@ -127,6 +123,7 @@ func (a *App) View() {
 	look := *ui.LightTheme()
 	look.Background = theme.Page
 	c.SetTheme(&look)
+	a.showLanguage()
 	component.Toasts()
 	ui.Column().Style(s.Grow(1)).Children(func() {
 		a.Router.View(a.page)

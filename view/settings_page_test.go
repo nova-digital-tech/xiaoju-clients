@@ -2,12 +2,15 @@ package view
 
 import (
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/core/account"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
+	"github.com/nova-digital-tech/xiaoju-clients/locales"
+	"github.com/nova-digital-tech/xiaoju-clients/view/page"
 	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
 )
 
@@ -50,7 +53,7 @@ func TestSettings(t *testing.T) {
 }
 
 // A language shows at once, on the same page, and 跟随系统 goes back to the
-// system's (the Tester's: English).
+// system's, English here.
 func TestSettingsLanguage(t *testing.T) {
 	f, a, tt := openPage(t, core.PageSettings, account.Snapshot{State: account.SignedIn, Me: guestMe})
 	publishSettings(f, tt, settings.Snapshot{Skin: settings.SkinPavilion, MoveSound: true, Coordinates: true})
@@ -65,9 +68,11 @@ func TestSettingsLanguage(t *testing.T) {
 		wantText(t, tt, c.row)
 		wantPath(t, a, "/settings")
 	}
+	testLanguage.system = "en"
+	t.Cleanup(func() { testLanguage.system = "zh-Hans" })
 	click(t, tt, "界面语言")
 	click(t, tt, "跟随系统")
-	if got := language.chosen(); got != "" {
+	if got := testLanguage.kept; got != "" {
 		t.Errorf("chosen %q, want the system's", got)
 	}
 	wantText(t, tt, "Follow system")
@@ -86,4 +91,56 @@ func rowOf(tt interface{ HasText(string) bool }, texts ...string) string {
 		}
 	}
 	return texts[0]
+}
+
+// The log-in pages show the system's language whatever was chosen (product
+// doc §15.3); the choice comes back on leaving them and after a restart, also
+// one made before the app was closed on a log-in page.
+func TestLogInLanguage(t *testing.T) {
+	testLanguage.system = "en"
+	t.Cleanup(func() { testLanguage.system = "zh-Hans" })
+	f, a, tt := openPage(t, core.PageSettings, account.Snapshot{State: account.SignedIn, Me: guestMe})
+	click(t, tt, "Language")
+	click(t, tt, "繁體中文")
+	a.Router.Back()
+	tt.Frame()
+	tt.Advance(time.Second)
+	wantPath(t, a, "/home")
+
+	zh, en := locales.In("zh-Hant"), locales.In("en")
+	for _, arg := range []string{"", page.PhoneArg} {
+		click(t, tt, zh.Account())
+		click(t, tt, zh.LogInOrSignUp())
+		if arg != "" {
+			click(t, tt, en.PhoneLogIn())
+		}
+		wantPath(t, a, target("/login", arg))
+		wantText(t, tt, en.PageLogin())
+		wantNoText(t, tt, zh.PageLogin())
+		if testLanguage.kept != "zh-Hant" || testLanguage.shown != "" {
+			t.Errorf("on log-in: kept %q, shown %q; want zh-Hant kept, the system's shown", testLanguage.kept, testLanguage.shown)
+		}
+		for ui.Untrack(a.Router.Path) != "/home" {
+			a.Router.Back()
+			tt.Frame()
+			tt.Advance(time.Second)
+		}
+		wantText(t, tt, zh.HomePlay())
+		if testLanguage.shown != "zh-Hant" {
+			t.Errorf("back home: shown %q, want zh-Hant", testLanguage.shown)
+		}
+	}
+
+	// Closed on the log-in page, the app opens there again in the system's
+	// language, and after logging in shows the choice kept.
+	notify(f, tt, core.Navigate{To: core.PageLogin})
+	tt.Close()
+	f, a, tt = startKept(t, testLanguage.kept)
+	notify(f, tt, core.Navigate{To: core.PageLogin})
+	wantText(t, tt, en.PageLogin())
+	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: guestMe})
+	notify(f, tt, core.Navigate{To: core.PageHome})
+	wantPath(t, a, "/home")
+	wantText(t, tt, zh.HomePlay())
+	checkReads(t, tt)
 }

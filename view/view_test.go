@@ -54,25 +54,46 @@ func (f *fakeCore) LocalRestart()            { f.calls = append(f.calls, "restar
 func (f *fakeCore) LocalResign()             { f.calls = append(f.calls, "resign") }
 func (f *fakeCore) CloseLocalGame()          { f.calls = append(f.calls, "close") }
 
+// testLanguage is the device's language in the tests: the choice kept, the
+// language MyGo was told to show ("" the system's) and the system's. What is
+// shown goes to the Tester of start, not to the device.
+var testLanguage = struct {
+	kept, shown, system string
+	tester              *ui.Tester
+}{system: "zh-Hans"}
+
+func init() {
+	language = languageKeeper{
+		load: func() string { return testLanguage.kept },
+		save: func(tag string) error { testLanguage.kept = tag; return nil },
+		show: func(tag string) {
+			testLanguage.shown = tag
+			if tag == "" {
+				tag = testLanguage.system
+			}
+			if testLanguage.tester != nil {
+				testLanguage.tester.SetLocale(tag)
+			}
+		},
+	}
+}
+
 func start(t *testing.T) (*fakeCore, *App, *ui.Tester) {
+	t.Helper()
+	return startKept(t, "")
+}
+
+// startKept starts the app on a device that kept the language chosen.
+func startKept(t *testing.T, chosen string) (*fakeCore, *App, *ui.Tester) {
 	t.Helper()
 	f := &fakeCore{}
 	var tt *ui.Tester
-	// The language chosen on the settings page goes to the Tester, not to the
-	// device, whose language ("" follows it) is English here.
-	chosen := ""
-	language.chosen = func() string { return chosen }
-	language.set = func(tag string) {
-		chosen = tag
-		if tag == "" {
-			tag = "en"
-		}
-		tt.SetLocale(tag)
-	}
+	testLanguage.kept, testLanguage.tester = chosen, nil
 	a := New(f)
 	tt = ui.NewTester(a.View, 360, 740)
-	t.Cleanup(tt.Close)
-	tt.SetLocale("zh-Hans")
+	testLanguage.tester = tt
+	t.Cleanup(func() { testLanguage.tester = nil; tt.Close() })
+	tt.SetLocale(testLanguage.system)
 	return f, a, tt
 }
 
