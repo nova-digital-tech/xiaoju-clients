@@ -506,3 +506,18 @@ func TestOtherMoveTime(t *testing.T) {
 		}
 	}
 }
+
+// A drag let go while the last move is still on its way brings that move down
+// first, so each move sounds once.
+func TestBoardDragDuringFlight(t *testing.T) {
+	b := startXiangqi(t, boardWidth, boardHeight, rules.StartFEN)
+	b.move(rules.Move{From: square(t, "h2"), To: square(t, "e2")})
+	b.Frame()
+	b.Advance(80 * time.Millisecond)
+	b.Drag(b.at("h9"), b.at("g7"))
+	b.wantTaps("a drag during the flight", "h9", "g7")
+	b.Advance(otherPace.total() + userPace.total())
+	if b.land != 2 {
+		t.Errorf("two moves came down %d times, want 2", b.land)
+	}
+}

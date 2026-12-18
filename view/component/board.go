@@ -217,6 +217,7 @@ func (b *boardView) pointer(ev ui.PointerEvent) {
 		h.dragging = h.dragging || !still && b.canDrag(h.square)
 		if h.dragging {
 			if b.flight != nil && b.flight.to == h.square {
+				b.land()
 				b.flight = nil // picked up again on its way
 			}
 			b.men.Repaint()
@@ -226,6 +227,7 @@ func (b *boardView) pointer(ev ui.PointerEvent) {
 
 	b.press = nil
 	if h.dragging {
+		b.land() // a move still on its way comes down before the dragged piece takes its place
 		b.flight = &flight{to: h.square, pace: userPace, lift: 1, dragged: true, held: ev.Kind == ui.PointerRelease && at.Valid() && at != h.square,
 			cell: b.snap.Squares[h.square], fromX: h.x, fromY: h.y, x: h.x, y: h.y}
 		b.men.Repaint()
