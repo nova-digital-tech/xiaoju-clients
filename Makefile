@@ -34,6 +34,10 @@ dev: ## run on this Mac, rebuilding as the code changes
 	$(call dev_env,$(or $(SERVER),$(LOCAL))) $(MYGO) dev $(lang)
 
 dev-ios: ## run on the iOS simulator
+ifeq ($(DEVICE),)
+	@xcrun simctl list devices booted | grep -q Booted || { \
+		echo "no simulator is booted: start one in DeviceHub (open -a DeviceHub), or pass DEVICE=<name or UDID> (make devices lists them)"; exit 1; }
+endif
 	$(call dev_env,$(or $(SERVER),$(LOCAL))) $(MYGO) dev -platform ios $(lang) $(if $(DEVICE),-device '$(DEVICE)')
 
 dev-android: ## run on the Android emulator
