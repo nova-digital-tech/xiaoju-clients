@@ -195,12 +195,13 @@ func TestSimulatedGameUndoAndResign(t *testing.T) {
 }
 
 func TestHandicapStart(t *testing.T) {
-	removed := []rules.Square{rules.NewSquare(1, 0), rules.NewSquare(7, 0)} // Red's knights
-	want, err := rules.HandicapStart(removed...)
+	given := []rules.Square{rules.NewSquare(1, 0), rules.NewSquare(7, 0)}          // the giver's knights
+	want, err := rules.HandicapStart(rules.NewSquare(1, 9), rules.NewSquare(7, 9)) // Black's knights
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := newHarness(t, Config{Handicap: removed}, nil)
+	release, started := make(chan struct{}), make(chan context.Context, 4)
+	h := newHarness(t, Config{Engine: [2]bool{false, true}, Level: LevelNovice, Handicap: given}, heldEngine(release, started))
 	if h.g.g.FEN() != want.FEN() {
 		t.Fatalf("start %s, want %s", h.g.g.FEN(), want.FEN())
 	}
@@ -214,6 +215,70 @@ func TestHandicapStart(t *testing.T) {
 	if h.g.g.FEN() != want.FEN() {
 		t.Error("restart lost the handicap")
 	}
+	close(release)
+}
+
+// A simulated game takes the squares as given, on either half.
+func TestHandicapSimulated(t *testing.T) {
+	removed := []rules.Square{rules.NewSquare(1, 0), rules.NewSquare(7, 0)} // Red's knights
+	want, err := rules.HandicapStart(removed...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := newHarness(t, Config{Handicap: removed}, nil)
+	if h.g.g.FEN() != want.FEN() {
+		t.Fatalf("start %s, want %s", h.g.g.FEN(), want.FEN())
+	}
+	h.move(mv("h2e2"))
+	h.g.Restart()
+	if h.g.g.FEN() != want.FEN() {
+		t.Error("restart lost the handicap")
+	}
+	if _, err := New(Config{Handicap: []rules.Square{rules.NewSquare(1, 9)}}, Deps{}); err != nil {
+		t.Errorf("black knight in a simulated game: %v", err)
+	}
+}
+
+// The handicap comes off the engine's half whichever side it draws; the
+// user's half stays whole.
+func TestHandicapWithRandomSide(t *testing.T) {
+	given := []rules.Square{rules.NewSquare(0, 0), rules.NewSquare(1, 0), rules.NewSquare(4, 3)} // rook, knight, pawn
+	std, _ := rules.ParseFEN(rules.StartFEN)
+	seen := map[rules.Color]bool{}
+	for seed := uint64(1); seed <= 20; seed++ {
+		g, err := New(Config{Engine: [2]bool{false, true}, Level: LevelNovice, RandomSide: true, Handicap: given, Seed: seed}, Deps{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		side := rules.Red
+		if g.cfg.Engine[rules.Black] {
+			side = rules.Black
+		}
+		seen[side] = true
+		p, _ := rules.ParseFEN(g.start)
+		missing := map[rules.Square]bool{}
+		for _, s := range given {
+			if side == rules.Black {
+				s = rules.Squares - 1 - s
+			}
+			missing[s] = true
+		}
+		for i := rules.Square(0); i < rules.Squares; i++ {
+			want := std.PieceAt(i)
+			if missing[i] {
+				if want.Color != side {
+					t.Fatalf("seed %d: %v is not the engine's", seed, i)
+				}
+				want = rules.Piece{}
+			}
+			if p.PieceAt(i) != want {
+				t.Errorf("seed %d, engine %v: square %v holds %v, want %v", seed, side, i, p.PieceAt(i), want)
+			}
+		}
+	}
+	if !seen[rules.Red] || !seen[rules.Black] {
+		t.Errorf("sides seen: %v", seen)
+	}
 }
 
 func TestConfigErrors(t *testing.T) {
@@ -223,15 +288,16 @@ func TestConfigErrors(t *testing.T) {
 		cfg  Config
 		want error
 	}{
-		"handicap king":     {Config{Handicap: []rules.Square{king}}, rules.ErrHandicapKing},
-		"handicap empty":    {Config{Handicap: []rules.Square{rules.NewSquare(0, 1)}}, rules.ErrHandicapSquare},
-		"handicap position": {Config{Start: rules.StartFEN, Handicap: []rules.Square{knight}}, ErrHandicapStart},
-		"random handicap":   {Config{Engine: [2]bool{false, true}, Level: LevelNovice, RandomSide: true, Handicap: []rules.Square{knight}}, ErrRandomSide},
-		"random no engine":  {Config{RandomSide: true}, ErrRandomSide},
-		"no level":          {Config{Engine: [2]bool{false, true}}, ErrLevel},
-		"unknown level":     {Config{Engine: [2]bool{false, true}, Level: "master"}, ErrLevel},
-		"two engines":       {Config{Engine: [2]bool{true, true}, Level: LevelNovice}, ErrSeats},
-		"time":              {Config{Time: clock.Control{Main: -1}}, clock.ErrControl},
+		"handicap king":         {Config{Engine: [2]bool{false, true}, Level: LevelNovice, Handicap: []rules.Square{king}}, rules.ErrHandicapKing},
+		"handicap king, random": {Config{Engine: [2]bool{false, true}, Level: LevelNovice, RandomSide: true, Handicap: []rules.Square{king}}, rules.ErrHandicapKing},
+		"handicap empty":        {Config{Engine: [2]bool{false, true}, Level: LevelNovice, Handicap: []rules.Square{rules.NewSquare(0, 1)}}, rules.ErrHandicapSquare},
+		"handicap black half":   {Config{Engine: [2]bool{false, true}, Level: LevelNovice, Handicap: []rules.Square{rules.NewSquare(1, 9)}}, rules.ErrHandicapSquare},
+		"handicap position":     {Config{Engine: [2]bool{false, true}, Level: LevelNovice, Start: rules.StartFEN, Handicap: []rules.Square{knight}}, ErrHandicapStart},
+		"random no engine":      {Config{RandomSide: true}, ErrRandomSide},
+		"no level":              {Config{Engine: [2]bool{false, true}}, ErrLevel},
+		"unknown level":         {Config{Engine: [2]bool{false, true}, Level: "master"}, ErrLevel},
+		"two engines":           {Config{Engine: [2]bool{true, true}, Level: LevelNovice}, ErrSeats},
+		"time":                  {Config{Time: clock.Control{Main: -1}}, clock.ErrControl},
 	} {
 		if _, err := New(c.cfg, Deps{}); !errors.Is(err, c.want) {
 			t.Errorf("%s: %v, want %v", name, err, c.want)
