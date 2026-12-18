@@ -15,7 +15,7 @@ import (
 // game against the computer, whose settings (P10) open over it.
 func Xiangqi(e Env) {
 	hub(e, hubGame{
-		id: "xiangqi", page: core.PageXiangqi, mark: "象", markColor: theme.SealRed, title: locales.PageXiangqi, rated: locales.XiangqiRated, ratedNote: locales.XiangqiRatedNote,
+		id: "xiangqi", page: core.PageXiangqi, title: locales.PageXiangqi, rated: locales.XiangqiRated, ratedNote: locales.XiangqiRatedNote,
 		saying: locales.ProverbXiangqi, of: func(r protocol.Ratings) protocol.Strength { return r.Xiangqi }, computer: true,
 	})
 }
@@ -23,7 +23,7 @@ func Xiangqi(e Env) {
 // Jieqi is the jieqi page (P11): the rated entry and free play.
 func Jieqi(e Env) {
 	hub(e, hubGame{
-		id: "jieqi", page: core.PageJieqi, mark: "揭", markColor: theme.Ink, title: locales.PageJieqi, rated: locales.JieqiRated, ratedNote: locales.JieqiRatedNote,
+		id: "jieqi", page: core.PageJieqi, title: locales.PageJieqi, rated: locales.JieqiRated, ratedNote: locales.JieqiRatedNote,
 		saying: locales.ProverbJieqi, of: func(r protocol.Ratings) protocol.Strength { return r.Jieqi },
 	})
 }
@@ -32,8 +32,6 @@ func Jieqi(e Env) {
 type hubGame struct {
 	id                      string    // the game of the mode page's argument
 	page                    core.Page // this page, where log-in returns to
-	mark                    string    // the character of the game's seal
-	markColor               s.Color
 	title, rated, ratedNote func() string
 	saying                  func() string
 	of                      func(protocol.Ratings) protocol.Strength
@@ -72,7 +70,6 @@ func hub(e Env, g hubGame) {
 // rateTicket is the rated entry, a ticket (入口票据卡, visual spec 3.2): the
 // account's rank and score, and the best rank on its stub. A guest sees an
 // empty place for the badge and is told to log in.
-// shortcut: an account sees the game's seal where the draft has the rank badge; put the badge (E17) there.
 func rateTicket(e Env, g hubGame, onClick func()) {
 	strength := func() protocol.Strength { return g.of(e.me().Ratings) }
 	guest := func() bool { return e.me().Guest }
@@ -90,7 +87,7 @@ func rateTicket(e Env, g hubGame, onClick func()) {
 					ui.Box().Style(s.Size(s.Px(theme.TicketMark), s.Px(theme.TicketMark)), s.NoShrink(true)).Draw(drawEmptyMark)
 				})
 				ui.Show(func() bool { return !guest() }, func() {
-					seal(theme.TicketMark, g.mark, g.markColor, theme.Kai16, theme.TicketSealText)
+					component.RankBadge(g.id, func() *int { return strength().Level }, theme.TicketMark)
 				})
 				ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(theme.Space4)).Children(func() {
 					text(g.rated, theme.Title18, theme.Ink)

@@ -79,41 +79,64 @@ func profileAvatar(avatar func() *string) {
 	framedAvatar(theme.ProfileAvatar, theme.ProfileFrame, avatar)
 }
 
-// strength is the rank, the rating and the record in one game; before
-// placement, the progress stands for the rating.
+// strength is the rating and the record in one game, with the rank's badge at
+// the end of the row; before placement, the progress stands for the rating
+// and the badge is empty. A press on the badge shows the rank's name above it
+// (visual spec 3.7, 个人资料); one elsewhere calls onClick.
 func strength(title func() string, game string, of func() protocol.Strength, off bool, onClick func()) {
 	ink, muted := theme.Ink, theme.InkMuted
 	if off {
 		ink, muted = theme.BtnSecondaryDisabledText, theme.BtnSecondaryDisabledText
 	}
 	placed := func(r protocol.Strength) bool { return r.Score != nil && r.Level != nil }
-	component.Pressable(onClick).Disabled(off).Style(s.MinHeight(theme.StrengthHeight), s.PaddingY(theme.Space12),
-		s.BorderWidth(0, 0, theme.RowLine), s.BorderColor(theme.Line), s.Align(s.Center)).Children(func() {
-		ui.Column().Style(component.Sink, s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(theme.Space4)).Children(func() {
-			ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
-				text(title, theme.Text14, ink).Style(s.NoWrap(true))
+	name := func() string {
+		if r := of(); placed(r) {
+			return rankName(game, *r.Level)
+		}
+		return locales.Unrated()
+	}
+	tip := ui.NewSignal(false)
+	ui.Row().Style(s.MinHeight(theme.StrengthHeight), s.BorderWidth(0, 0, theme.RowLine), s.BorderColor(theme.Line), s.Align(s.Stretch)).Children(func() {
+		component.Pressable(onClick).Disabled(off).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.PaddingY(theme.Space12), s.Align(s.Center)).Children(func() {
+			ui.Column().Style(component.Sink, s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(theme.Space4)).Children(func() {
+				ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
+					text(title, theme.Text14, ink).Style(s.NoWrap(true))
+					text(func() string {
+						if r := of(); placed(r) {
+							return locales.RatingScore(*r.Score)
+						} else {
+							return locales.Placement(r.PlacementGames, r.PlacementTotal)
+						}
+					}, theme.Text14, ink).Style(s.FontWeight(s.Semibold), s.NoWrap(true))
+				})
 				text(func() string {
-					if r := of(); placed(r) {
-						return locales.RatingScore(*r.Score)
-					} else {
-						return locales.Placement(r.PlacementGames, r.PlacementTotal)
+					r := of()
+					if r.Games == 0 {
+						return locales.NoRatedGames()
 					}
-				}, theme.Text14, ink).Style(s.FontWeight(s.Semibold), s.NoWrap(true))
-				// The long English names take a second line.
-				text(func() string {
-					if r := of(); placed(r) {
-						return rankName(game, *r.Level)
-					}
-					return locales.Unrated()
-				}, theme.Text14, ink).Style(s.FontWeight(s.Semibold), s.Grow(1), s.Basis(0), s.MinWidth(0), s.TextAlign(s.End))
+					return locales.GameRecord(r.Games, r.Wins, r.Draws, r.Losses)
+				}, theme.Text12, muted)
 			})
-			text(func() string {
-				r := of()
-				if r.Games == 0 {
-					return locales.NoRatedGames()
-				}
-				return locales.GameRecord(r.Games, r.Wins, r.Draws, r.Losses)
-			}, theme.Text12, muted)
+		})
+		ui.Box().Style(s.NoShrink(true), s.Justify(s.Center)).Children(func() {
+			badge := component.Pressable(func() { tip.Set(!tip.Peek()) }).Disabled(off).Label(name)
+			if off {
+				badge.Style(s.Opacity(theme.StrengthBadgeOff))
+			}
+			badge.Children(func() {
+				component.RankBadge(game, func() *int {
+					if r := of(); placed(r) {
+						return r.Level
+					}
+					return nil
+				}, theme.StrengthBadge)
+			})
+			ui.Show(tip.Get, func() {
+				ui.Box().Style(s.Position(s.Absolute), s.Right(0), s.Bottom(s.Percent(100)), s.Height(theme.StrengthTip), s.PaddingX(theme.Space12),
+					s.Justify(s.Center), s.Radius(theme.RadiusSm), s.Background(theme.Ink)).Children(func() {
+					text(name, theme.Text12, theme.BtnText).Style(s.FontWeight(s.Semibold), s.NoWrap(true))
+				})
+			})
 		})
 	})
 }

@@ -18,10 +18,8 @@ const (
 	TicketMarkDash    = 4
 	TicketMarkGap     = 3
 	TicketMarkOpacity = 0.6 // of the dashed line
-	// The game's seal (象, 揭) in the badge's place: its character, and how
-	// much the seal leans, in degrees.
-	TicketSealText = 40
-	SealTilt       = -4
+	// How much the game's small seal (象, 揭) leans, in degrees.
+	SealTilt = -4
 
 	SectionRule = 20 // the line before a section's title (对 弈, 练 习)
 	ProverbRule = 34 // the lines at either side of the proverb
