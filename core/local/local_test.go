@@ -218,6 +218,27 @@ func TestHandicapStart(t *testing.T) {
 	close(release)
 }
 
+// A simulated game takes the squares as given, on either half.
+func TestHandicapSimulated(t *testing.T) {
+	removed := []rules.Square{rules.NewSquare(1, 0), rules.NewSquare(7, 0)} // Red's knights
+	want, err := rules.HandicapStart(removed...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := newHarness(t, Config{Handicap: removed}, nil)
+	if h.g.g.FEN() != want.FEN() {
+		t.Fatalf("start %s, want %s", h.g.g.FEN(), want.FEN())
+	}
+	h.move(mv("h2e2"))
+	h.g.Restart()
+	if h.g.g.FEN() != want.FEN() {
+		t.Error("restart lost the handicap")
+	}
+	if _, err := New(Config{Handicap: []rules.Square{rules.NewSquare(1, 9)}}, Deps{}); err != nil {
+		t.Errorf("black knight in a simulated game: %v", err)
+	}
+}
+
 // The handicap comes off the engine's half whichever side it draws; the
 // user's half stays whole.
 func TestHandicapWithRandomSide(t *testing.T) {
@@ -271,7 +292,6 @@ func TestConfigErrors(t *testing.T) {
 		"handicap king, random": {Config{Engine: [2]bool{false, true}, Level: LevelNovice, RandomSide: true, Handicap: []rules.Square{king}}, rules.ErrHandicapKing},
 		"handicap empty":        {Config{Engine: [2]bool{false, true}, Level: LevelNovice, Handicap: []rules.Square{rules.NewSquare(0, 1)}}, rules.ErrHandicapSquare},
 		"handicap black half":   {Config{Engine: [2]bool{false, true}, Level: LevelNovice, Handicap: []rules.Square{rules.NewSquare(1, 9)}}, rules.ErrHandicapSquare},
-		"handicap no engine":    {Config{Handicap: []rules.Square{knight}}, ErrHandicapSeat},
 		"handicap position":     {Config{Engine: [2]bool{false, true}, Level: LevelNovice, Start: rules.StartFEN, Handicap: []rules.Square{knight}}, ErrHandicapStart},
 		"random no engine":      {Config{RandomSide: true}, ErrRandomSide},
 		"no level":              {Config{Engine: [2]bool{false, true}}, ErrLevel},

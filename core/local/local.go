@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
+	"slices"
 	"time"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/board"
@@ -27,10 +28,12 @@ import (
 type Config struct {
 	// Start is the FEN to start from; empty means the standard start.
 	Start string
-	// Handicap lists the pieces the engine gives the user (product doc §19:
-	// any but the king, any number), as squares of Red's half of the
-	// standard start. They are taken from the engine's half, turned round
-	// when the engine plays Black. It needs an empty Start and an engine seat.
+	// Handicap lists the pieces taken off the standard start
+	// (rules.HandicapStart). It needs an empty Start. Against the computer
+	// the engine gives them (product doc §19: any but the king, any number):
+	// they are named as squares of Red's half and taken from the engine's
+	// half, turned round when the engine plays Black. In a simulated game
+	// they are the squares themselves.
 	Handicap []rules.Square
 	// Engine says which seats, indexed by rules.Color, the engine plays:
 	// one for a game against the computer, none for a simulated game.
@@ -49,7 +52,6 @@ type Config struct {
 // Errors of New.
 var (
 	ErrHandicapStart = errors.New("local: a handicap needs the standard start")
-	ErrHandicapSeat  = errors.New("local: a handicap needs an engine seat to give it")
 	ErrRandomSide    = errors.New("local: a random side needs one engine seat")
 	ErrSeats         = errors.New("local: at least one seat must be the user's")
 	ErrLevel         = errors.New("local: the engine has no such level")
@@ -124,15 +126,14 @@ func New(cfg Config, d Deps) (*Game, error) {
 	case len(cfg.Handicap) > 0 && start != "":
 		return nil, ErrHandicapStart
 	case len(cfg.Handicap) > 0:
-		if !cfg.Engine[0] && !cfg.Engine[1] {
-			return nil, ErrHandicapSeat
-		}
-		removed := make([]rules.Square, len(cfg.Handicap))
-		for i, s := range cfg.Handicap {
+		removed := slices.Clone(cfg.Handicap)
+		for i, s := range removed {
+			if !cfg.Engine[0] && !cfg.Engine[1] {
+				break // a simulated game: the squares as given
+			}
 			if !s.Valid() || s.Rank() >= rules.Ranks/2 {
 				return nil, fmt.Errorf("%w: %v is not on Red's half", rules.ErrHandicapSquare, s)
 			}
-			removed[i] = s
 			if cfg.Engine[rules.Black] {
 				removed[i] = rules.Squares - 1 - s // turned round to Black's half
 			}
