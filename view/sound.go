@@ -1,11 +1,13 @@
 package view
 
 import (
-	"math"
+	"math/rand/v2"
 	"sync"
 	"time"
 
 	"github.com/egoist/mygo/audio"
+
+	"github.com/nova-digital-tech/xiaoju-clients/assets"
 )
 
 // moveSounds plays the move sound; tests replace it.
@@ -13,44 +15,46 @@ var moveSounds sounds = lazyKnocker{}
 
 // sounds is what the listener asks of the move sound.
 type sounds interface {
-	move(arrived time.Time) // a moved piece landed; arrived is when the move reached the board
-	clear()                 // the switch went off: forget the moves not sounded yet
+	move()  // a moved piece landed
+	clear() // the switch went off: forget the moves not sounded yet
 }
 
 // lazyKnocker makes the sound and its knocker when first used.
 type lazyKnocker struct{}
 
 var theKnocker = sync.OnceValue(func() *knocker {
-	s := moveSound()
+	s, err := audio.DecodeSound(assets.Knock)
+	if err != nil {
+		panic(err) // embedded, so a broken build; the tests catch it
+	}
+	last := 0
 	return &knocker{
-		play:  func() voice { return s.Play() },
-		gap:   s.Duration(),
+		play: func() voice { // called with the knocker's lock held
+			last = nextKnock(last, len(knockSpeeds))
+			p := s.NewPlayer().SetSpeed(knockSpeeds[last]).SetVolume(0.84 + 0.16*rand.Float64())
+			p.Play()
+			return p
+		},
+		gap:   knockGap,
 		after: func(d time.Duration, f func()) { time.AfterFunc(d, f) },
 		now:   time.Now,
 	}
 })
 
-func (lazyKnocker) move(at time.Time) { theKnocker().move(at) }
-func (lazyKnocker) clear()            { theKnocker().clear() }
+func (lazyKnocker) move()  { theKnocker().move() }
+func (lazyKnocker) clear() { theKnocker().clear() }
 
-// moveSound is a piece set down on a wooden board, made in code: a sharp click
-// of noise for the hit, then three short bright wooden tones.
-// shortcut: synthesized, replace with the final move sound file (PLAN series F).
-func moveSound() *audio.Sound {
-	const rate, ms = 44100, 60
-	body := [...]struct{ hz, decay, gain float64 }{{420, 70, 0.28}, {1150, 110, 0.26}, {2600, 220, 0.16}}
-	samples := make([]float32, rate*ms/1000)
-	seed := uint32(1)
-	for i := range samples {
-		t := float64(i) / rate
-		seed = seed*1664525 + 1013904223 // fixed noise, so every knock is the same
-		v := 0.5 * (float64(seed>>8)/(1<<24)*2 - 1) * math.Exp(-t*700)
-		for _, m := range body {
-			v += m.gain * math.Exp(-t*m.decay) * math.Sin(2*math.Pi*m.hz*t)
-		}
-		samples[i] = float32(v * min(1, t*4000)) // 0.25 ms fade-in, no pop
+// knockSpeeds vary the one recorded knock a little in pitch, and the volume
+// varies by up to 1.5 dB, so that moves do not all sound the same.
+var knockSpeeds = [...]float64{0.97, 1, 1.03}
+
+// nextKnock picks at random one of n knocks other than the last.
+func nextKnock(last, n int) int {
+	if i := rand.IntN(n - 1); i < last {
+		return i
+	} else {
+		return i + 1
 	}
-	return audio.NewSound(rate, 1, samples)
 }
 
 // voice is what a knocker needs of a playing *audio.Player.
@@ -59,33 +63,36 @@ type voice interface {
 	Position() time.Duration
 }
 
-// maxDelay is the longest a knock may start after its move reached the board
-// (the Lead's rule, NOVA-72). The knock comes as the piece lands, 300 ms after
-// the user's move and 450 ms after the other side's; a knock that cannot start
-// by maxDelay is not sounded, so that in a fast burst, or while the output is
-// not playing, the sound keeps up with the board instead of trailing it.
-const maxDelay = 600 * time.Millisecond
+// maxDelay is the longest a knock may start after its piece landed; a knock
+// that cannot start by then is not sounded, so that in a fast burst, or while
+// the output is not playing, the sound keeps up with the board instead of
+// trailing it.
+const maxDelay = 300 * time.Millisecond
+
+// knockGap is how long a knock plays before the next may start: the hit is
+// over by then, and only the board's ring overlaps the next knock.
+const knockGap = 50 * time.Millisecond
 
 // knocker plays one knock per move, one after another: a knock starts only
-// once the one before was heard in full, so knocks are never cut, never
-// overlap and each move has its own onset. Safe for concurrent use; move
+// once the hit of the one before was heard, so each move has its own onset;
+// the ring of a knock may go on under the next. Safe for concurrent use; move
 // and clear never block.
 type knocker struct {
 	play  func() voice                // starts a knock
-	gap   time.Duration               // how long a knock sounds
+	gap   time.Duration               // how much of a knock is heard before the next may start
 	after func(time.Duration, func()) // runs f after d, on any goroutine
 	now   func() time.Time
 
 	mu      sync.Mutex
 	last    voice       // the knock played last, nil before the first
-	pending []time.Time // when each move not sounded yet reached the board, oldest first
+	pending []time.Time // when each move not sounded yet landed, oldest first
 	ticking bool        // a timer will call step
 }
 
-func (k *knocker) move(arrived time.Time) {
+func (k *knocker) move() {
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	k.pending = append(k.pending, arrived)
+	k.pending = append(k.pending, k.now())
 	if !k.ticking {
 		k.step()
 	}

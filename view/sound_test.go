@@ -5,14 +5,17 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/audio"
+
+	"github.com/nova-digital-tech/xiaoju-clients/assets"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 )
 
 // fakeSounds records what the listener asks of the move sound.
 type fakeSounds struct{ calls []string }
 
-func (f *fakeSounds) move(time.Time) { f.calls = append(f.calls, "move") }
-func (f *fakeSounds) clear()         { f.calls = append(f.calls, "clear") }
+func (f *fakeSounds) move()  { f.calls = append(f.calls, "move") }
+func (f *fakeSounds) clear() { f.calls = append(f.calls, "clear") }
 
 // A piece landing plays the move sound while the switch is on, also right
 // after it changes; turning it off forgets the moves not sounded yet.
@@ -30,24 +33,41 @@ func TestMoveSound(t *testing.T) {
 		fs.calls = nil
 	}
 	publishSettings(f, tt, settings.Snapshot{MoveSound: true})
-	a.env.Landed(time.Now())
+	a.env.Landed()
 	want("move")
 	publishSettings(f, tt, settings.Snapshot{MoveSound: false})
-	a.env.Landed(time.Now())
+	a.env.Landed()
 	want("clear")
 	publishSettings(f, tt, settings.Snapshot{MoveSound: true})
-	a.env.Landed(time.Now())
+	a.env.Landed()
 	want("move")
 }
 
-// The real sound is short, and a burst of moves costs little.
-func TestMoveSoundIsShort(t *testing.T) {
-	if d := moveSound().Duration(); d <= 0 || d > 100*time.Millisecond {
-		t.Fatalf("the move sound lasts %v", d)
+// The recorded knock decodes and is short, the next variant is never the one
+// before, every one comes up, and a burst of moves costs little.
+func TestKnocks(t *testing.T) {
+	s, err := audio.DecodeSound(assets.Knock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d := s.Duration(); d < 80*time.Millisecond || d > 200*time.Millisecond {
+		t.Errorf("the knock lasts %v", d)
+	}
+	n := len(knockSpeeds)
+	seen := map[int]bool{}
+	for last, k := 0, 0; k < 200; k++ {
+		i := nextKnock(last, n)
+		if i == last || i < 0 || i >= n {
+			t.Fatalf("knock %d after %d", i, last)
+		}
+		seen[i], last = true, i
+	}
+	if len(seen) != n {
+		t.Errorf("only knocks %v came up", seen)
 	}
 	start := time.Now()
 	for range 20 {
-		lazyKnocker{}.move(time.Now())
+		lazyKnocker{}.move()
 	}
 	if d := time.Since(start); d > 100*time.Millisecond {
 		t.Fatalf("20 moves took %v", d)
@@ -112,11 +132,11 @@ func (kt *knockTest) want(knocks, timers int) {
 }
 
 // Three moves before the first knock is mixed: three knocks, each started
-// once the one before was heard in full.
+// once the hit of the one before was heard.
 func TestKnocksOnePerMove(t *testing.T) {
 	kt := newKnockTest(t)
 	for range 3 {
-		kt.k.move(kt.k.now())
+		kt.k.move()
 	}
 	kt.want(1, 1)
 	for range 20 {
@@ -131,16 +151,16 @@ func TestKnocksOnePerMove(t *testing.T) {
 }
 
 // Fifteen moves at once: knocks play one after another, none starts later than
-// maxDelay after its move, and the moves that cannot are not sounded.
+// maxDelay after its piece landed, and the moves that cannot are not sounded.
 func TestKnockBurstKeepsUp(t *testing.T) {
 	kt := newKnockTest(t)
 	for range 15 {
-		kt.k.move(kt.k.now())
+		kt.k.move()
 	}
 	for range 80 {
 		kt.wait(gap/4, true)
 	}
-	if n := len(kt.knocks); n < 8 || n == 15 {
+	if n := len(kt.knocks); n != int(maxDelay/gap)+1 {
 		t.Fatalf("%d knocks for 15 moves at once", n)
 	}
 	for i, f := range kt.knocks {
@@ -148,7 +168,7 @@ func TestKnockBurstKeepsUp(t *testing.T) {
 			t.Errorf("knock %d starts %v after its move", i, f.start)
 		}
 		if i > 0 && f.start-kt.knocks[i-1].start < gap {
-			t.Errorf("knock %d overlaps the one before", i)
+			t.Errorf("knock %d starts before the hit of the one before", i)
 		}
 	}
 	kt.want(len(kt.knocks), 0)
@@ -162,7 +182,7 @@ func TestKnockDeadlineIsPerMove(t *testing.T) {
 	for i := range 24 {
 		if i%4 == 0 && len(made) < 6 {
 			made = append(made, kt.clock)
-			kt.k.move(kt.k.now())
+			kt.k.move()
 		}
 		kt.wait(10*time.Millisecond, true)
 	}
@@ -182,15 +202,15 @@ func TestKnockDeadlineIsPerMove(t *testing.T) {
 // move sounds after the knock before was heard.
 func TestKnocksStaySerialWhileOutputWaits(t *testing.T) {
 	kt := newKnockTest(t)
-	kt.k.move(kt.k.now())
-	kt.k.move(kt.k.now())
+	kt.k.move()
+	kt.k.move()
 	for kt.clock <= maxDelay {
 		kt.want(1, 1)
 		kt.wait(gap/4, false)
 	}
 	kt.want(1, 0) // dropped, not played over the first
 	kt.wait(gap, true)
-	kt.k.move(kt.k.now())
+	kt.k.move()
 	kt.want(2, 0)
 }
 
@@ -198,33 +218,12 @@ func TestKnocksStaySerialWhileOutputWaits(t *testing.T) {
 // fires, nor after the switch is on again.
 func TestKnockClear(t *testing.T) {
 	kt := newKnockTest(t)
-	kt.k.move(kt.k.now())
-	kt.k.move(kt.k.now())
+	kt.k.move()
+	kt.k.move()
 	kt.want(1, 1)
 	kt.k.clear()
 	kt.wait(gap, true)
 	kt.want(1, 0)
 	kt.wait(gap, true)
 	kt.want(1, 0)
-}
-
-// The deadline runs from when the move reached the board, not from when its
-// piece landed: the other side's piece lands 450 ms after its move and still
-// sounds; one that waits for the knock before it sounds while it is within
-// maxDelay of its move, and not after.
-func TestKnockDeadlineFromArrival(t *testing.T) {
-	kt := newKnockTest(t)
-	ago := func(d time.Duration) time.Time { return kt.k.now().Add(-d) }
-	kt.k.move(ago(450 * time.Millisecond))
-	kt.want(1, 0)
-	kt.wait(gap, true)
-	kt.k.move(ago(maxDelay + time.Millisecond))
-	kt.want(1, 0) // too late to sound at all
-	kt.k.move(ago(0))
-	kt.k.move(ago(maxDelay - gap - gap/2)) // waits a knock, then still in time
-	kt.k.move(ago(maxDelay - gap/2))       // waits two knocks: too late
-	for range 20 {
-		kt.wait(gap/4, true)
-	}
-	kt.want(3, 0)
 }

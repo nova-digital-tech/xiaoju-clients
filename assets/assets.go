@@ -14,6 +14,11 @@
 //
 // Make them again from the originals when a picture is shown larger.
 //
+// sounds/knock.wav is a piece set down on a wooden board, recorded by the Lead
+// (IMG_1251.MOV at 8.895 s, 2026-12-18): 120 ms from 3 ms before the hit,
+// 400 Hz and below raised by 6 dB (a low shelf), a 1 ms fade-in, a fade-out
+// from 40 ms that takes the room's echo away, peak at 80%, then 24 kHz mono.
+//
 // 楷体 is LXGW WenKai. Its licence keeps that name from a changed copy packaged
 // in an app, so the copies here carry the name XJ Kai, in the file and in the
 // font's name table; the glyphs are unchanged. Rename again when replacing them.
@@ -38,6 +43,8 @@ var (
 	Logo []byte
 	//go:embed logo/svg/wordmark.svg
 	Wordmark []byte
+	//go:embed sounds/knock.wav
+	Knock []byte // the move sound, a WAV file
 	// The official marks of WeChat and QQ, shown as they are (visual spec 3.6).
 	//go:embed wechat-symbol-pc.png
 	WeChatSymbol []byte

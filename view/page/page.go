@@ -5,7 +5,6 @@ package page
 import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"time"
 
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 
@@ -76,7 +75,7 @@ type Env struct {
 
 	// Landed is called as a moved piece comes down on the board: it plays the
 	// move sound while the switch is on.
-	Landed func(arrived time.Time)
+	Landed func()
 }
 
 // me is the account signed in, the zero Me when there is none.

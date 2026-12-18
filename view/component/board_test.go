@@ -22,17 +22,16 @@ import (
 // core board gets, as the core does it.
 type boardTest struct {
 	*ui.Tester
-	t       *testing.T
-	w, h    float32
-	core    *board.Board
-	play    func(rules.Move)
-	snap    *ui.Signal[board.Snapshot]
-	skin    *ui.Signal[*skin.Skin]
-	taps    []rules.Square
-	late    []func() // what the core publishes, when hold is set
-	hold    bool
-	land    int       // how many moves came down
-	arrived time.Time // when the last of them reached the board
+	t    *testing.T
+	w, h float32
+	core *board.Board
+	play func(rules.Move)
+	snap *ui.Signal[board.Snapshot]
+	skin *ui.Signal[*skin.Skin]
+	taps []rules.Square
+	late []func() // what the core publishes, when hold is set
+	hold bool
+	land int // how many moves came down
 }
 
 func startBoard(t *testing.T, w, h float32, core *board.Board, play func(rules.Move)) *boardTest {
@@ -47,7 +46,7 @@ func startBoard(t *testing.T, w, h float32, core *board.Board, play func(rules.M
 				return
 			}
 			b.publish()
-		}, func(at time.Time) { b.land, b.arrived = b.land+1, at })
+		}, func() { b.land++ })
 	}, w, h)
 	t.Cleanup(b.Close)
 	b.SetLocale("zh-Hans")
@@ -239,9 +238,6 @@ func TestBoardMoveAnimation(t *testing.T) {
 	b.Advance(userPace.total())
 	if b.land != 1 {
 		t.Errorf("the move came down %d times, want once", b.land)
-	}
-	if b.arrived.IsZero() || time.Since(b.arrived) > time.Minute {
-		t.Errorf("the move came down with %v as the time it arrived", b.arrived)
 	}
 	if !b.piece(b.at("e2")) || b.piece(b.at("h2")) {
 		t.Error("the piece did not arrive")
