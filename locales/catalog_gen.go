@@ -2999,3 +2999,171 @@ func Code4005() string {
 func (msgs Messages) Code4005() string {
 	return Catalog.Format(msgs.locale, "code_4005", nil)
 }
+
+// XiangqiRated says "棋力测评"
+// in the language the app shows.
+func XiangqiRated() string {
+	return i18n.Say(func(l string) string { return In(l).XiangqiRated() })
+}
+
+// XiangqiRated says "棋力测评"
+// in the language of msgs.
+func (msgs Messages) XiangqiRated() string {
+	return Catalog.Format(msgs.locale, "xiangqiRated", nil)
+}
+
+// XiangqiRatedNote says "正式匹配 · 计入测评分"
+// in the language the app shows.
+func XiangqiRatedNote() string {
+	return i18n.Say(func(l string) string { return In(l).XiangqiRatedNote() })
+}
+
+// XiangqiRatedNote says "正式匹配 · 计入测评分"
+// in the language of msgs.
+func (msgs Messages) XiangqiRatedNote() string {
+	return Catalog.Format(msgs.locale, "xiangqiRatedNote", nil)
+}
+
+// JieqiRated says "揭棋测评"
+// in the language the app shows.
+func JieqiRated() string {
+	return i18n.Say(func(l string) string { return In(l).JieqiRated() })
+}
+
+// JieqiRated says "揭棋测评"
+// in the language of msgs.
+func (msgs Messages) JieqiRated() string {
+	return Catalog.Format(msgs.locale, "jieqiRated", nil)
+}
+
+// JieqiRatedNote says "正式匹配 · 计入揭棋测评分"
+// in the language the app shows.
+func JieqiRatedNote() string {
+	return i18n.Say(func(l string) string { return In(l).JieqiRatedNote() })
+}
+
+// JieqiRatedNote says "正式匹配 · 计入揭棋测评分"
+// in the language of msgs.
+func (msgs Messages) JieqiRatedNote() string {
+	return Catalog.Format(msgs.locale, "jieqiRatedNote", nil)
+}
+
+// Guest says "游客"
+// in the language the app shows.
+func Guest() string {
+	return i18n.Say(func(l string) string { return In(l).Guest() })
+}
+
+// Guest says "游客"
+// in the language of msgs.
+func (msgs Messages) Guest() string {
+	return Catalog.Format(msgs.locale, "guest", nil)
+}
+
+// BestRank says "历史最高"
+// in the language the app shows.
+func BestRank() string {
+	return i18n.Say(func(l string) string { return In(l).BestRank() })
+}
+
+// BestRank says "历史最高"
+// in the language of msgs.
+func (msgs Messages) BestRank() string {
+	return Catalog.Format(msgs.locale, "bestRank", nil)
+}
+
+// HubPractice says "练 习"
+// in the language the app shows.
+func HubPractice() string {
+	return i18n.Say(func(l string) string { return In(l).HubPractice() })
+}
+
+// HubPractice says "练 习"
+// in the language of msgs.
+func (msgs Messages) HubPractice() string {
+	return Catalog.Format(msgs.locale, "hubPractice", nil)
+}
+
+// FreePlay says "自由场"
+// in the language the app shows.
+func FreePlay() string {
+	return i18n.Say(func(l string) string { return In(l).FreePlay() })
+}
+
+// FreePlay says "自由场"
+// in the language of msgs.
+func (msgs Messages) FreePlay() string {
+	return Catalog.Format(msgs.locale, "freePlay", nil)
+}
+
+// FreePlayNote says "不计分 · 随机匹配"
+// in the language the app shows.
+func FreePlayNote() string {
+	return i18n.Say(func(l string) string { return In(l).FreePlayNote() })
+}
+
+// FreePlayNote says "不计分 · 随机匹配"
+// in the language of msgs.
+func (msgs Messages) FreePlayNote() string {
+	return Catalog.Format(msgs.locale, "freePlayNote", nil)
+}
+
+// ComputerNote says "选难度 · 可让子"
+// in the language the app shows.
+func ComputerNote() string {
+	return i18n.Say(func(l string) string { return In(l).ComputerNote() })
+}
+
+// ComputerNote says "选难度 · 可让子"
+// in the language of msgs.
+func (msgs Messages) ComputerNote() string {
+	return Catalog.Format(msgs.locale, "computerNote", nil)
+}
+
+// ProverbXiangqi says "一着不慎，满盘皆输"
+// in the language the app shows.
+func ProverbXiangqi() string {
+	return i18n.Say(func(l string) string { return In(l).ProverbXiangqi() })
+}
+
+// ProverbXiangqi says "一着不慎，满盘皆输"
+// in the language of msgs.
+func (msgs Messages) ProverbXiangqi() string {
+	return Catalog.Format(msgs.locale, "proverbXiangqi", nil)
+}
+
+// ProverbJieqi says "胜不骄，败不馁"
+// in the language the app shows.
+func ProverbJieqi() string {
+	return i18n.Say(func(l string) string { return In(l).ProverbJieqi() })
+}
+
+// ProverbJieqi says "胜不骄，败不馁"
+// in the language of msgs.
+func (msgs Messages) ProverbJieqi() string {
+	return Catalog.Format(msgs.locale, "proverbJieqi", nil)
+}
+
+// GuestRatingTitle says "登录后可参加测评"
+// in the language the app shows.
+func GuestRatingTitle() string {
+	return i18n.Say(func(l string) string { return In(l).GuestRatingTitle() })
+}
+
+// GuestRatingTitle says "登录后可参加测评"
+// in the language of msgs.
+func (msgs Messages) GuestRatingTitle() string {
+	return Catalog.Format(msgs.locale, "guestRatingTitle", nil)
+}
+
+// GuestRatingText says "测评分和段位记在正式账号上"
+// in the language the app shows.
+func GuestRatingText() string {
+	return i18n.Say(func(l string) string { return In(l).GuestRatingText() })
+}
+
+// GuestRatingText says "测评分和段位记在正式账号上"
+// in the language of msgs.
+func (msgs Messages) GuestRatingText() string {
+	return Catalog.Format(msgs.locale, "guestRatingText", nil)
+}

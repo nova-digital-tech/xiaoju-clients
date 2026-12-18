@@ -74,6 +74,9 @@ type Env struct {
 	// navigation does, leaving the pages as deep.
 	Open func(to core.Page, arg string)
 	Go   func(to core.Page)
+	// LogIn opens the log-in page; once the user has logged in, the UI
+	// comes back to back over the home page.
+	LogIn func(back core.Page)
 
 	// Landed is called as a moved piece comes down on the board: it plays the
 	// move sound while the switch is on, and 将军 after a check with the

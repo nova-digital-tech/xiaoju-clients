@@ -177,6 +177,7 @@ func TestComputerSettingsReloadsTimes(t *testing.T) {
 	f.l.Snapshot(signedIn(&protocol.Me{ID: "u1", Name: "n"}))
 	notify(f, tt, core.Navigate{To: core.PageHome})
 	click(t, tt, "象棋")
+	click(t, tt, "人机对战")
 	if !slices.Contains(f.calls, "modes") {
 		t.Fatalf("the modes are not read again; calls %q", f.calls)
 	}
@@ -197,6 +198,7 @@ func TestComputerSettingsReloadsTimes(t *testing.T) {
 	notify(f, tt, core.Navigate{To: core.PageHome})
 	wantPath(t, a, "/home")
 	click(t, tt, "象棋")
+	click(t, tt, "人机对战")
 	wantText(t, tt, "局时")
 	if slices.Contains(f.calls, "modes") {
 		t.Errorf("the modes are read again; calls %q", f.calls)
