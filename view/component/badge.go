@@ -19,8 +19,8 @@ import (
 // 军阶 ones. level is the server's, 1 (lowest) to 18; nil gives the empty
 // badge of an account not rated yet. size is the width in DIPs; the badge is
 // RankBadgeAspect times as high. Smaller badges leave out detail as the
-// sample does: no patterns below 40, no opening below 24, gold beads for the
-// plum nails below 56.
+// visual spec 3.7 asks: no patterns below 30, no opening below 24, gold beads
+// for the plum nails below 56.
 func RankBadge(game string, level func() *int, size float32) ui.Element {
 	return ui.Image(func() ui.ImageSource { return rankBadgeSVG(game == "xiangqi", level(), size) }).
 		Style(s.Size(s.Px(size), s.Px(size*RankBadgeAspect)), s.NoShrink(true))
@@ -36,8 +36,21 @@ type badgeKey struct {
 
 var badges sync.Map // badgeKey → *ui.SVG
 
-// rankBadgeSVG parses each badge once, for each of the four looks by size.
+// rankBadgeSVG parses each badge once, for each of the four looks by size
+// (visual spec 3.7): small below 24 (no opening, no patterns), between small
+// and medium below 30 (no patterns), medium below 56 (all detail, gold beads
+// for the nails), large (plum nails). The empty badge shows its dashed ring
+// from 30 up.
 func rankBadgeSVG(wen bool, level *int, size float32) *ui.SVG {
+	k := badgeLook(wen, level, size)
+	if v, ok := badges.Load(k); ok {
+		return v.(*ui.SVG)
+	}
+	v, _ := badges.LoadOrStore(k, ui.MustParseSVG([]byte(k.doc())))
+	return v.(*ui.SVG)
+}
+
+func badgeLook(wen bool, level *int, size float32) badgeKey {
 	k := badgeKey{wen: wen}
 	if level != nil {
 		k.level = max(1, min(*level, 18))
@@ -45,38 +58,27 @@ func rankBadgeSVG(wen bool, level *int, size float32) *ui.SVG {
 	switch {
 	case size < 24:
 		k.look = 0
-	case size < 40:
+	case size < 30:
 		k.look = 1
 	case size < 56:
 		k.look = 2
 	default:
 		k.look = 3
 	}
-	if v, ok := badges.Load(k); ok {
-		return v.(*ui.SVG)
-	}
-	// Each look is drawn at the least size it covers.
-	at := [...]float64{18, 24, 40, 56}[k.look]
-	var doc string
+	return k
+}
+
+// doc is the SVG of a look, drawn at the least size it covers.
+func (k badgeKey) doc() string {
+	at := [...]float64{18, 24, 30, 56}[k.look]
 	if k.level == 0 {
-		// The empty badge has two looks: with its dashed ring from 30 up.
-		k.look, at = 0, 18
-		if size >= 30 {
-			k.look, at = 1, 30
-		}
-		if v, ok := badges.Load(k); ok {
-			return v.(*ui.SVG)
-		}
-		doc = unratedBadge(wen, at)
-	} else {
-		tier, sub := (k.level-1)/3, (k.level-1)%3+1
-		if k.level > 15 {
-			tier, sub = k.level-11, 0
-		}
-		doc = rankedBadge(wen, tier, sub, at)
+		return unratedBadge(k.wen, at)
 	}
-	v, _ := badges.LoadOrStore(k, ui.MustParseSVG([]byte(doc)))
-	return v.(*ui.SVG)
+	tier, sub := (k.level-1)/3, (k.level-1)%3+1
+	if k.level > 15 {
+		tier, sub = k.level-11, 0
+	}
+	return rankedBadge(k.wen, tier, sub, at)
 }
 
 // The badge is drawn on a 200 × 214 box as in badge.html, whose shapes it
@@ -242,7 +244,7 @@ func rankedBadge(wen bool, tier, sub int, size float64) string {
 	}
 	M := theme.RankMetal[mt]
 	edge := mix(M[2], theme.RankShade, .35)
-	mid, tiny := size < 40, size < 24
+	mid, tiny := size < 30, size < 24
 	frame, pat := L >= 1 && !tiny, !mid
 	line := hex(theme.RankLine[mt])
 	acc := line
@@ -438,7 +440,7 @@ func rankedBadge(wen bool, tier, sub int, size float64) string {
 		t := theme.RankTassel
 		fmt.Fprintf(&b, `<path d="M100 %sv6" stroke="%s" stroke-width="1.6"/><path d="M96.6 %sh6.8l1 4.6h-8.8z" fill="url(#m)" stroke="%s" stroke-width=".8"/>`+
 			`<path d="M95.2 %sh9.6l3.2 22h-16z" fill="%s" stroke="%s" stroke-width=".8" stroke-linejoin="round"/>`+
-			`<path d="M98 %[7]sl-1.1 18M100 %[7]sv19M102 %[7]sl1.1 18" stroke="%[8]s" stroke-opacity=".28" stroke-width=".7"/>`,
+			`<path d="M98 %[8]sl-1.1 18M100 %[8]sv19M102 %[8]sl1.1 18" stroke="%[9]s" stroke-opacity=".28" stroke-width=".7"/>`,
 			num(bot-1), edge, num(bot+5), edge, num(bot+9.6), hex(t), mix(t, theme.RankShade, .45), num(bot+12), hex(theme.RankShade))
 	}
 	for _, d := range sil {

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image"
 	"math"
+	"strings"
 	"testing"
 
 	s "github.com/egoist/mygo/style"
@@ -105,7 +106,7 @@ func TestRankBadgeProportions(t *testing.T) {
 	for _, game := range []string{"xiangqi", "jieqi"} {
 		for _, l := range []*int{nil, ptr(1), ptr(10), ptr(18)} {
 			var ref [2]float64
-			for i, size := range []float32{52, 64, 124} {
+			for i, size := range []float32{30, 52, 64, 124} {
 				tt := start(t, func() { RankBadge(game, func() *int { return l }, size).Label("badge") })
 				box, _ := painted(tt.Image(), find(t, tt, "badge"))
 				got := [2]float64{float64(box.Dx()) / float64(size), float64(box.Dy()) / float64(size)}
@@ -135,4 +136,62 @@ func same(a, b *image.RGBA) bool {
 		}
 	}
 	return diff < 4
+}
+
+func rect(r ui.Rect) image.Rectangle {
+	return image.Rect(int(r.X), int(r.Y), int(r.X+r.W), int(r.Y+r.H))
+}
+
+// The empty badge has its dashed ring from 30 up, whichever size is drawn
+// first.
+func TestRankBadgeUnratedOrder(t *testing.T) {
+	for _, game := range []string{"xiangqi", "jieqi"} {
+		wen := game == "xiangqi"
+		for size, ring := range map[float32]bool{24: false, 29: false, 30: true, 52: true} {
+			if got := strings.Contains(badgeLook(wen, nil, size).doc(), "stroke-dasharray"); got != ring {
+				t.Errorf("%s at %v: dashed ring %v", game, size, got)
+			}
+		}
+		// Drawn after the other size, or first, each looks the same.
+		for _, size := range []float32{24, 30} {
+			other := 54 - size
+			var crops [2]*image.RGBA
+			for i, before := range []bool{true, false} {
+				badges.Clear()
+				if before {
+					rankBadgeSVG(wen, nil, other)
+				}
+				tt := start(t, func() { RankBadge(game, func() *int { return nil }, size).Label("badge") })
+				img := tt.Image()
+				crops[i] = img.SubImage(rect(find(t, tt, "badge"))).(*image.RGBA)
+			}
+			if !same(crops[0], crops[1]) {
+				t.Errorf("%s at %v: drawn after %v it looks different", game, size, other)
+			}
+		}
+	}
+}
+
+// From 30 up a badge has all its detail (visual spec 3.7): tier 3's
+// key-pattern border is drawn at 30 and not below.
+func TestRankBadgeMediumDetail(t *testing.T) {
+	for game, pattern := range map[string]string{"xiangqi": "M97.2 52.6v-5.4h5.6v3.7h-3v-1.8", "jieqi": "v-5h5.4v3.5h-2.9v-1.7"} {
+		for size, want := range map[float32]bool{24: false, 29: false, 30: true, 40: true, 124: true} {
+			if got := strings.Contains(badgeLook(game == "xiangqi", ptr(7), size).doc(), pattern); got != want {
+				t.Errorf("%s tier 3 at %v: key pattern %v", game, size, got)
+			}
+		}
+	}
+}
+
+// The tassel of tier 8 has its three strands, in a dark line.
+func TestRankBadgeTassel(t *testing.T) {
+	for game, bot := range map[string]int{"xiangqi": 163, "jieqi": 177} {
+		doc := badgeLook(game == "xiangqi", ptr(18), 124).doc()
+		y := bot + 12
+		want := fmt.Sprintf(`<path d="M98 %dl-1.1 18M100 %dv19M102 %dl1.1 18" stroke="%s"`, y, y, y, hex(theme.RankShade))
+		if !strings.Contains(doc, want) {
+			t.Errorf("%s: no strands %s", game, want)
+		}
+	}
 }
