@@ -8,24 +8,30 @@ import (
 	"github.com/egoist/mygo/audio"
 )
 
-// playMove plays the move sound; tests replace it.
-var playMove = func() func() {
-	var (
-		once sync.Once
-		k    *knocker
-	)
-	return func() {
-		once.Do(func() {
-			s := moveSound()
-			k = &knocker{
-				play:  func() voice { return s.Play() },
-				gap:   s.Duration(),
-				after: func(d time.Duration, f func()) { time.AfterFunc(d, f) },
-			}
-		})
-		k.move()
+// moveSounds plays the move sound; tests replace it.
+var moveSounds sounds = lazyKnocker{}
+
+// sounds is what the listener asks of the move sound.
+type sounds interface {
+	move()  // a move was made
+	clear() // the switch went off: forget the moves not sounded yet
+}
+
+// lazyKnocker makes the sound and its knocker when first used.
+type lazyKnocker struct{}
+
+var theKnocker = sync.OnceValue(func() *knocker {
+	s := moveSound()
+	return &knocker{
+		play:  func() voice { return s.Play() },
+		gap:   s.Duration(),
+		after: func(d time.Duration, f func()) { time.AfterFunc(d, f) },
+		now:   time.Now,
 	}
-}()
+})
+
+func (lazyKnocker) move()  { theKnocker().move() }
+func (lazyKnocker) clear() { theKnocker().clear() }
 
 // moveSound is a short knock made in code.
 // shortcut: synthesized, replace with the final move sound file (PLAN series F).
@@ -45,47 +51,77 @@ type voice interface {
 	Position() time.Duration
 }
 
-// maxTries bounds how many times a knock waits for the one before to be
-// heard, should the output not play it (opening, or the app suspended).
-const maxTries = 4
+const (
+	// maxPending is the most moves waiting for their knock; more in one
+	// burst are not sounded, which bounds how late a knock comes.
+	maxPending = 4
+	// maxDelay is the longest a move waits for the knock before it to be
+	// heard. Past it the output is not playing (opening, or the app is
+	// suspended) and the moves waiting are dropped, not sounded late.
+	maxDelay = 500 * time.Millisecond
+)
 
-// knocker plays one knock per move without cutting or overlapping one: a
-// move that comes while the knock before is still sounding waits until it
-// has been heard in full, so each move has its own onset. At most one move
-// waits; moves that come while one waits join it, so a burst never builds a
-// backlog. Safe for concurrent use; move never blocks.
+// knocker plays one knock per move, one after another: a knock starts only
+// once the one before was heard in full, so knocks are never cut, never
+// overlap and each move has its own onset. Safe for concurrent use; move
+// and clear never block.
 type knocker struct {
 	play  func() voice                // starts a knock
 	gap   time.Duration               // how long a knock sounds
 	after func(time.Duration, func()) // runs f after d, on any goroutine
+	now   func() time.Time
 
 	mu      sync.Mutex
-	last    voice // the knock played last, nil before the first
-	waiting bool  // a move waits for last
+	last    voice     // the knock played last, nil before the first
+	pending int       // moves not sounded yet
+	since   time.Time // when the first of them began to wait
+	ticking bool      // a timer will call step
 }
 
 func (k *knocker) move() {
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	if !k.waiting {
-		k.try(0)
+	if k.pending == maxPending {
+		return
+	}
+	if k.pending == 0 {
+		k.since = k.now()
+	}
+	k.pending++
+	if !k.ticking {
+		k.step()
 	}
 }
 
-// try plays a knock once the last one was heard, or after maxTries waits.
-// k.mu is held.
-func (k *knocker) try(n int) {
-	if k.last != nil && n < maxTries {
-		if left := k.gap - k.last.Position(); left > 0 {
-			k.waiting = true
-			k.after(max(left, k.gap/4), func() {
-				k.mu.Lock()
-				defer k.mu.Unlock()
-				k.try(n + 1)
-			})
+func (k *knocker) clear() {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	k.pending = 0
+}
+
+func (k *knocker) tick() {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	k.ticking = false
+	k.step()
+}
+
+// step sounds the moves waiting, one knock at a time. k.mu is held.
+func (k *knocker) step() {
+	for k.pending > 0 {
+		if k.now().Sub(k.since) > maxDelay {
+			k.pending = 0
 			return
 		}
+		if k.last != nil {
+			if left := k.gap - k.last.Position(); left > 0 {
+				k.ticking = true
+				k.after(max(left, k.gap/4), k.tick)
+				return
+			}
+		}
+		k.last = k.play()
+		k.pending--
+		k.since = k.now()
 	}
-	k.waiting = false
-	k.last = k.play()
 }

@@ -1,6 +1,7 @@
 package view
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -8,31 +9,39 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 )
 
+// fakeSounds records what the listener asks of the move sound.
+type fakeSounds struct{ calls []string }
+
+func (f *fakeSounds) move()  { f.calls = append(f.calls, "move") }
+func (f *fakeSounds) clear() { f.calls = append(f.calls, "clear") }
+
 // A move or a capture, of either side, plays the move sound while the switch
 // is on, also right after it changes; check and the end of the game do not.
+// Turning it off forgets the moves not sounded yet.
 func TestMoveSound(t *testing.T) {
-	played := 0
-	old := playMove
-	playMove = func() { played++ }
-	t.Cleanup(func() { playMove = old })
+	fs := &fakeSounds{}
+	old := moveSounds
+	moveSounds = fs
+	t.Cleanup(func() { moveSounds = old })
 	f, _, tt := start(t)
-	wantPlayed := func(want int) {
+	want := func(calls ...string) {
 		t.Helper()
-		if played != want {
-			t.Fatalf("played %d times, want %d", played, want)
+		if !slices.Equal(fs.calls, calls) {
+			t.Fatalf("calls %q, want %q", fs.calls, calls)
 		}
+		fs.calls = nil
 	}
 	publishSettings(f, tt, settings.Snapshot{MoveSound: true})
 	for _, k := range []core.BoardEventKind{core.BoardMove, core.BoardCapture, core.BoardCheck, core.BoardEnd} {
 		notify(f, tt, core.BoardEvent{Kind: k})
 	}
-	wantPlayed(2)
+	want("move", "move")
 	publishSettings(f, tt, settings.Snapshot{MoveSound: false})
 	notify(f, tt, core.BoardEvent{Kind: core.BoardMove})
-	wantPlayed(2)
+	want("clear")
 	publishSettings(f, tt, settings.Snapshot{MoveSound: true})
 	notify(f, tt, core.BoardEvent{Kind: core.BoardMove})
-	wantPlayed(3)
+	want("move")
 }
 
 // The real sound is short, and a burst of moves costs little.
@@ -42,37 +51,56 @@ func TestMoveSoundIsShort(t *testing.T) {
 	}
 	start := time.Now()
 	for range 20 {
-		playMove()
+		lazyKnocker{}.move()
 	}
 	if d := time.Since(start); d > 100*time.Millisecond {
 		t.Fatalf("20 moves took %v", d)
 	}
 }
 
-// fakeKnock is a knock that the test hears by setting heard.
-type fakeKnock struct{ heard time.Duration }
+// fakeKnock is a knock the output plays from start: heard is how much of it
+// was heard.
+type fakeKnock struct {
+	start time.Duration // on the test's clock
+	heard time.Duration
+}
 
 func (f *fakeKnock) Position() time.Duration { return f.heard }
 
-// knockTest is a knocker with fake knocks and timers the test fires.
+// knockTest is a knocker with fake knocks, a fake clock and timers the test
+// fires.
 type knockTest struct {
+	t      *testing.T
 	k      *knocker
+	clock  time.Duration
 	knocks []*fakeKnock
 	timers []func()
 }
 
-func newKnockTest() *knockTest {
-	kt := &knockTest{}
+const gap = 60 * time.Millisecond
+
+func newKnockTest(t *testing.T) *knockTest {
+	kt := &knockTest{t: t}
 	kt.k = &knocker{
-		play:  func() voice { f := &fakeKnock{}; kt.knocks = append(kt.knocks, f); return f },
-		gap:   60 * time.Millisecond,
+		play: func() voice {
+			f := &fakeKnock{start: kt.clock}
+			kt.knocks = append(kt.knocks, f)
+			return f
+		},
+		gap:   gap,
 		after: func(_ time.Duration, f func()) { kt.timers = append(kt.timers, f) },
+		now:   func() time.Time { return time.Unix(0, 0).Add(kt.clock) },
 	}
 	return kt
 }
 
-// fire runs the timers set so far.
-func (kt *knockTest) fire() {
+// wait moves the clock on by d; the output plays the last knock along if
+// playing, then the timers set so far fire.
+func (kt *knockTest) wait(d time.Duration, playing bool) {
+	kt.clock += d
+	if n := len(kt.knocks); playing && n > 0 {
+		kt.knocks[n-1].heard = min(kt.knocks[n-1].heard+d, gap)
+	}
 	ts := kt.timers
 	kt.timers = nil
 	for _, f := range ts {
@@ -80,51 +108,71 @@ func (kt *knockTest) fire() {
 	}
 }
 
-func (kt *knockTest) want(t *testing.T, knocks, timers int) {
-	t.Helper()
+func (kt *knockTest) want(knocks, timers int) {
+	kt.t.Helper()
 	if len(kt.knocks) != knocks || len(kt.timers) != timers {
-		t.Fatalf("%d knocks and %d timers, want %d and %d", len(kt.knocks), len(kt.timers), knocks, timers)
+		kt.t.Fatalf("%d knocks and %d timers, want %d and %d", len(kt.knocks), len(kt.timers), knocks, timers)
 	}
 }
 
-// Two moves before the first knock is heard: the first is not cut, the
-// second starts once the first was heard in full.
-func TestKnocksDoNotCutEachOther(t *testing.T) {
-	kt := newKnockTest()
-	kt.k.move()
-	kt.k.move() // nothing of the first was mixed yet
-	kt.want(t, 1, 1)
-	kt.knocks[0].heard = 30 * time.Millisecond
-	kt.fire()
-	kt.want(t, 1, 1) // half heard: the second still waits
-	kt.knocks[0].heard = 60 * time.Millisecond
-	kt.fire()
-	kt.want(t, 2, 0)
-	kt.knocks[1].heard = 60 * time.Millisecond
-	kt.k.move() // the one before was heard: plays at once
-	kt.want(t, 3, 0)
+// Three moves before the first knock is mixed: three knocks, each started
+// once the one before was heard in full.
+func TestKnocksOnePerMove(t *testing.T) {
+	kt := newKnockTest(t)
+	for range 3 {
+		kt.k.move()
+	}
+	kt.want(1, 1)
+	for range 20 {
+		kt.wait(gap/4, true)
+	}
+	kt.want(3, 0)
+	for i := 1; i < 3; i++ {
+		if d := kt.knocks[i].start - kt.knocks[i-1].start; d < gap {
+			t.Errorf("knock %d starts %v after the one before", i, d)
+		}
+	}
 }
 
-// A burst joins the move already waiting instead of building a backlog.
+// A burst sounds at most maxPending knocks after the one playing.
 func TestKnockBurstIsBounded(t *testing.T) {
-	kt := newKnockTest()
+	kt := newKnockTest(t)
 	for range 10 {
 		kt.k.move()
 	}
-	kt.want(t, 1, 1)
-	kt.knocks[0].heard = 60 * time.Millisecond
-	kt.fire()
-	kt.want(t, 2, 0)
+	for range 40 {
+		kt.wait(gap/4, true)
+	}
+	kt.want(1+maxPending, 0)
 }
 
-// A knock the output never plays holds the next one back for a few waits only.
-func TestKnockWaitIsBounded(t *testing.T) {
-	kt := newKnockTest()
+// While the output does not play, no second knock starts; moves waiting
+// longer than maxDelay are dropped, and once the output plays again a new
+// move sounds after the knock before was heard.
+func TestKnocksStaySerialWhileOutputWaits(t *testing.T) {
+	kt := newKnockTest(t)
 	kt.k.move()
 	kt.k.move()
-	for range maxTries {
-		kt.want(t, 1, 1)
-		kt.fire()
+	for kt.clock <= maxDelay {
+		kt.want(1, 1)
+		kt.wait(gap/4, false)
 	}
-	kt.want(t, 2, 0)
+	kt.want(1, 0) // dropped, not played over the first
+	kt.wait(gap, true)
+	kt.k.move()
+	kt.want(2, 0)
+}
+
+// Turning the switch off forgets a move waiting: no knock when its timer
+// fires, nor after the switch is on again.
+func TestKnockClear(t *testing.T) {
+	kt := newKnockTest(t)
+	kt.k.move()
+	kt.k.move()
+	kt.want(1, 1)
+	kt.k.clear()
+	kt.wait(gap, true)
+	kt.want(1, 0)
+	kt.wait(gap, true)
+	kt.want(1, 0)
 }

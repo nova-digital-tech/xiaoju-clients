@@ -198,6 +198,9 @@ func (l listener) Snapshot(v any) {
 			l.a.leaveStart(v)
 		case settings.Snapshot:
 			l.a.Skin.Set(skin.Of(v.Skin))
+			if !v.MoveSound {
+				moveSounds.clear()
+			}
 		}
 	})
 }
@@ -214,7 +217,7 @@ func (l listener) Notify(n core.Notification) {
 		if n.Kind == core.BoardMove || n.Kind == core.BoardCapture {
 			l.a.post(func() {
 				if l.a.Settings.Peek().MoveSound {
-					playMove()
+					moveSounds.move()
 				}
 			})
 		}
