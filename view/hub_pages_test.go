@@ -191,7 +191,8 @@ func TestHubPagesGuest(t *testing.T) {
 	click(t, tt, "人机对战")
 	click(t, tt, "开始对局")
 	wantPath(t, a, "/game/computer")
-	wantCalls(t, f, "modes", "start novice")
+	// each free page reads the modes, which the fake core never sends
+	wantCalls(t, f, "modes", "modes", "modes", "start novice")
 }
 
 // A guest who logs in from the prompt of a rated entry comes back to the page
