@@ -105,7 +105,8 @@ func skinPreview(look *skin.Skin, coordinates func() bool) {
 			}
 		}).Children(func() {
 		ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(-theme.SkinPreviewRise), s.Height(theme.SkinPreviewBoard)).Children(func() {
-			component.Board(func() board.Snapshot { return startBoard }, func() *skin.Skin { return look }, coordinates, nil)
+			// The board's effects need signals to read, though these never change.
+			component.Board(ui.NewSignalFunc(startBoard, nil).Get, ui.NewSignal(look).Get, coordinates, nil)
 		})
 	})
 }

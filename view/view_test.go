@@ -54,28 +54,31 @@ func (f *fakeCore) LocalRestart()            { f.calls = append(f.calls, "restar
 func (f *fakeCore) LocalResign()             { f.calls = append(f.calls, "resign") }
 func (f *fakeCore) CloseLocalGame()          { f.calls = append(f.calls, "close") }
 
-// testLanguage is the device's language in the tests: the choice kept, the
-// language MyGo was told to show ("" the system's) and the system's. What is
-// shown goes to the Tester of start, not to the device.
+// testLanguage is the device's language in the tests: the choice MyGo keeps
+// ("" follows the system) and the system's. What MyGo would show goes to the
+// Tester of start, not to the device.
 var testLanguage = struct {
-	kept, shown, system string
-	tester              *ui.Tester
+	chosen, system string
+	tester         *ui.Tester
 }{system: "zh-Hans"}
 
-func init() {
-	language = languageKeeper{
-		load: func() string { return testLanguage.kept },
-		save: func(tag string) error { testLanguage.kept = tag; return nil },
-		show: func(tag string) {
-			testLanguage.shown = tag
-			if tag == "" {
-				tag = testLanguage.system
-			}
-			if testLanguage.tester != nil {
-				testLanguage.tester.SetLocale(tag)
-			}
-		},
+// shown is the language MyGo shows for the choice tag.
+func shown(tag string) string {
+	if tag == "" {
+		return testLanguage.system
 	}
+	return tag
+}
+
+func init() {
+	language.chosen = func() string { return testLanguage.chosen }
+	language.set = func(tag string) {
+		testLanguage.chosen = tag
+		if testLanguage.tester != nil {
+			testLanguage.tester.SetLocale(shown(tag))
+		}
+	}
+	language.system = func() string { return testLanguage.system }
 }
 
 func start(t *testing.T) (*fakeCore, *App, *ui.Tester) {
@@ -83,17 +86,17 @@ func start(t *testing.T) (*fakeCore, *App, *ui.Tester) {
 	return startKept(t, "")
 }
 
-// startKept starts the app on a device that kept the language chosen.
+// startKept starts the app on a device where MyGo kept the language chosen.
 func startKept(t *testing.T, chosen string) (*fakeCore, *App, *ui.Tester) {
 	t.Helper()
 	f := &fakeCore{}
 	var tt *ui.Tester
-	testLanguage.kept, testLanguage.tester = chosen, nil
+	testLanguage.chosen, testLanguage.tester = chosen, nil
 	a := New(f)
 	tt = ui.NewTester(a.View, 360, 740)
 	testLanguage.tester = tt
 	t.Cleanup(func() { testLanguage.tester = nil; tt.Close() })
-	tt.SetLocale(testLanguage.system)
+	tt.SetLocale(shown(chosen))
 	return f, a, tt
 }
 

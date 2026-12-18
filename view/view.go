@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/i18n"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -23,6 +24,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"github.com/nova-digital-tech/xiaoju-clients/core/room"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
+	"github.com/nova-digital-tech/xiaoju-clients/locales"
 	"github.com/nova-digital-tech/xiaoju-clients/view/component"
 	"github.com/nova-digital-tech/xiaoju-clients/view/page"
 	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
@@ -57,8 +59,6 @@ type App struct {
 	// Skin is the look of the skin chosen in Settings.
 	Skin *ui.Signal[*skin.Skin]
 
-	language *ui.Signal[string] // the interface language chosen, "" for the system's
-
 	env page.Env // what the pages get
 
 	beforeClose func() bool // of the page shown, nil when it lets the window close
@@ -87,11 +87,10 @@ func New(c Core) *App {
 	a.Sandbox = signal[local.SandboxSnapshot](a)
 	a.Replay = signal[local.ReplaySnapshot](a)
 	a.Skin = ui.NewSignal(skin.Of(""))
-	a.language = ui.NewSignal(language.load())
 	a.env = page.Env{
 		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Local: a.Local, Skin: a.Skin,
 		Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false),
-		Language: func() string { return a.language.Peek() }, SetLanguage: a.setLanguage,
+		Language: language.chosen, SetLanguage: language.set, SystemLanguage: language.system,
 		BeforeClose: func(ask func() bool) { a.beforeClose = ask },
 		Open:        func(to core.Page, arg string) { a.Router.Push(target(pages[to].path, arg)) },
 		Go:          func(to core.Page) { a.navigate(core.Navigate{To: to}) },
@@ -102,6 +101,24 @@ func New(c Core) *App {
 	mygo.Power.OnSuspend(func() { c.SetForeground(false) })
 	mygo.Power.OnResume(func() { c.SetForeground(true) })
 	return a
+}
+
+// language is where the interface language comes from. MyGo keeps the user's
+// choice on the device (chosen, set); system is the language of the catalogs
+// that suits the system's languages, which the log-in pages show whatever was
+// chosen (product doc §15.3), else the source language. Tests replace it, so
+// as to keep nothing.
+var language = struct {
+	chosen func() string
+	set    func(tag string)
+	system func() string
+}{mygo.App.ChosenLocale, mygo.App.SetLocale, systemLanguage}
+
+func systemLanguage() string {
+	if tag := i18n.Match(mygo.App.PreferredLanguages(), mygo.App.Languages()); tag != "" {
+		return tag
+	}
+	return locales.Catalog.Source()
 }
 
 // signal makes the signal of snapshot type T. Every Set wakes its readers:
@@ -123,7 +140,6 @@ func (a *App) View() {
 	look := *ui.LightTheme()
 	look.Background = theme.Page
 	c.SetTheme(&look)
-	a.showLanguage()
 	component.Toasts()
 	ui.Column().Style(s.Grow(1)).Children(func() {
 		a.Router.View(a.page)
@@ -223,6 +239,10 @@ func (a *App) leaveStart(s account.Snapshot) {
 func (a *App) toast(code string) {
 	if code == protocol.CodeInvalidCode && a.Router.Path() == target(pages[core.PageLogin].path, page.PhoneArg) {
 		a.env.WrongCode.Set(true)
+		return
+	}
+	if onLogin(a.Router.Path()) {
+		component.ShowToast(a.window, codeTextIn(language.system(), code))
 		return
 	}
 	component.ShowToast(a.window, codeText(code))

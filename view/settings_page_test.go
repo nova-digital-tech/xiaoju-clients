@@ -72,7 +72,7 @@ func TestSettingsLanguage(t *testing.T) {
 	t.Cleanup(func() { testLanguage.system = "zh-Hans" })
 	click(t, tt, "界面语言")
 	click(t, tt, "跟随系统")
-	if got := testLanguage.kept; got != "" {
+	if got := testLanguage.chosen; got != "" {
 		t.Errorf("chosen %q, want the system's", got)
 	}
 	wantText(t, tt, "Follow system")
@@ -94,8 +94,9 @@ func rowOf(tt interface{ HasText(string) bool }, texts ...string) string {
 }
 
 // The log-in pages show the system's language whatever was chosen (product
-// doc §15.3); the choice comes back on leaving them and after a restart, also
-// one made before the app was closed on a log-in page.
+// doc §15.3), their toasts too; MyGo keeps the choice, which shows again on
+// leaving them and after a restart, also one made before the app was closed
+// on a log-in page.
 func TestLogInLanguage(t *testing.T) {
 	testLanguage.system = "en"
 	t.Cleanup(func() { testLanguage.system = "zh-Hans" })
@@ -117,8 +118,19 @@ func TestLogInLanguage(t *testing.T) {
 		wantPath(t, a, target("/login", arg))
 		wantText(t, tt, en.PageLogin())
 		wantNoText(t, tt, zh.PageLogin())
-		if testLanguage.kept != "zh-Hant" || testLanguage.shown != "" {
-			t.Errorf("on log-in: kept %q, shown %q; want zh-Hant kept, the system's shown", testLanguage.kept, testLanguage.shown)
+		if arg == "" {
+			wantText(t, tt, en.Slogan())
+		} else {
+			wantText(t, tt, en.PhoneHint())
+		}
+		wantText(t, tt, en.TermsOfService())
+		wantText(t, tt, en.Back())
+		f.l.Notify(core.Toast{Code: "rate-limited"})
+		tt.Frame()
+		wantText(t, tt, en.CodeRateLimited())
+		tt.Advance(3 * time.Second)
+		if testLanguage.chosen != "zh-Hant" {
+			t.Errorf("on log-in: chosen %q, want zh-Hant still", testLanguage.chosen)
 		}
 		for ui.Untrack(a.Router.Path) != "/home" {
 			a.Router.Back()
@@ -126,16 +138,13 @@ func TestLogInLanguage(t *testing.T) {
 			tt.Advance(time.Second)
 		}
 		wantText(t, tt, zh.HomePlay())
-		if testLanguage.shown != "zh-Hant" {
-			t.Errorf("back home: shown %q, want zh-Hant", testLanguage.shown)
-		}
 	}
 
 	// Closed on the log-in page, the app opens there again in the system's
 	// language, and after logging in shows the choice kept.
 	notify(f, tt, core.Navigate{To: core.PageLogin})
 	tt.Close()
-	f, a, tt = startKept(t, testLanguage.kept)
+	f, a, tt = startKept(t, testLanguage.chosen)
 	notify(f, tt, core.Navigate{To: core.PageLogin})
 	wantText(t, tt, en.PageLogin())
 	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: guestMe})

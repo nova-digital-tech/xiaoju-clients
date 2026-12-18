@@ -88,7 +88,11 @@ func (a *App) page(r *ui.Route) {
 		if !r.Match(p.path) && !r.Match(p.path+"/{arg}") {
 			continue
 		}
-		r.Title(p.title)
+		title := p.title
+		if onLogin(p.path) {
+			title = locales.In(language.system()).PageLogin
+		}
+		r.Title(title)
 		if p.view != nil {
 			p.view(a, r.Param("arg"))
 			return
@@ -119,6 +123,13 @@ func (a *App) navigate(n core.Navigate) {
 	} else {
 		r.Push(target(p.path, n.Arg))
 	}
+}
+
+// onLogin tells whether path is a log-in page, which shows the system's
+// language.
+func onLogin(path string) bool {
+	p := pages[core.PageLogin].path
+	return path == p || strings.HasPrefix(path, p+"/")
 }
 
 // depth is the depth of the page at path, 0 for the start.
