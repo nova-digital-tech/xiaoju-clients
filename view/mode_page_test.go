@@ -87,7 +87,7 @@ func TestRatingPageUnrated(t *testing.T) {
 	}
 	click(t, tt, "玩法")
 	// jieqi's pages tell how jieqi is played first
-	wantOrder(t, tt, "揭棋玩法", "对局规则", "局时 15 分钟，步时 90 秒。", "不能悔棋。", "计分与等级")
+	wantOrder(t, tt, "揭棋玩法", "对局规则", "局时 15 分钟，步时 1 分 30 秒。", "不能悔棋。", "计分与等级")
 }
 
 // The free page has no rank; its 玩法 says the game is unrated and, where the
@@ -181,4 +181,50 @@ func TestMatchFound(t *testing.T) {
 	sendMatch(f, tt, match.Snapshot{})
 	notify(f, tt, core.Navigate{To: core.PageGame, Arg: "g1"})
 	wantPath(t, a, "/game/g1")
+}
+
+// Back pressed right after the start, before the core has published a thing,
+// cancels the start and keeps the page; the page waits until the core says
+// how it ended.
+func TestBackBeforeQueued(t *testing.T) {
+	f, a, tt := openMode(t, newMe, "xiangqi/free")
+	click(t, tt, "开始匹配")
+	tt.Key(0, ui.KeyBack)
+	tt.Advance(time.Second)
+	wantPath(t, a, "/mode/xiangqi/free")
+	wantCalls(t, f, "match xiangqi free", "cancel match")
+	wantText(t, tt, "取消匹配")
+
+	sendMatch(f, tt, match.Snapshot{State: match.Starting, Game: "xiangqi", Mode: "free"})
+	sendMatch(f, tt, match.Snapshot{})
+	tt.Advance(time.Second)
+	wantText(t, tt, "开始匹配")
+	back(t, a, tt, "/home")
+}
+
+// A start the core ignores, while it waits in another queue, leaves the page
+// as it was, and Back leaves it.
+func TestStartWhileQueuedElsewhere(t *testing.T) {
+	f, a, tt := openMode(t, newMe, "xiangqi/free")
+	sendMatch(f, tt, match.Snapshot{State: match.Queued, Game: "jieqi", Mode: "free", Since: a.window.Now()})
+	click(t, tt, "开始匹配")
+	wantText(t, tt, "开始匹配")
+	back(t, a, tt, "/home")
+}
+
+// Times that are not whole minutes show as the server gives them, in 玩法
+// folded and open and while waiting.
+func TestModeTimesExact(t *testing.T) {
+	f, a, tt := start(t)
+	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: newMe})
+	f.l.Snapshot(mode.Snapshot{Loaded: true, Rules: []protocol.ModeRule{{Game: "xiangqi", Mode: "free", BaseMs: 90000, MoveLimitMs: 45500}}})
+	notify(f, tt, core.Navigate{To: core.PageHome})
+	notify(f, tt, core.Navigate{To: core.PageMode, Arg: "xiangqi/free"})
+	wantText(t, tt, "局时 1 分 30 秒 · 步时 45.5 秒")
+	click(t, tt, "玩法")
+	wantText(t, tt, "局时 1 分 30 秒，步时 45.5 秒。")
+	sendMatch(f, tt, match.Snapshot{State: match.Queued, Game: "xiangqi", Mode: "free", Since: a.window.Now()})
+	wantText(t, tt, "局时 1 分 30 秒 · 步时 45.5 秒")
+	tt.SetLocale("en")
+	wantText(t, tt, "1 min 30 s a game · 45.5 s a move")
 }

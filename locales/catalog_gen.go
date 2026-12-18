@@ -3551,3 +3551,27 @@ func JieqiDraw() string {
 func (msgs Messages) JieqiDraw() string {
 	return Catalog.Format(msgs.locale, "jieqiDraw", nil)
 }
+
+// SpanSeconds says "{s} 秒"
+// in the language the app shows.
+func SpanSeconds(s string) string {
+	return i18n.Say(func(l string) string { return In(l).SpanSeconds(s) })
+}
+
+// SpanSeconds says "{s} 秒"
+// in the language of msgs.
+func (msgs Messages) SpanSeconds(s string) string {
+	return Catalog.Format(msgs.locale, "spanSeconds", map[string]any{"s": s})
+}
+
+// SpanMinutesSeconds says "{n} 分 {s} 秒"
+// in the language the app shows.
+func SpanMinutesSeconds(n int, s string) string {
+	return i18n.Say(func(l string) string { return In(l).SpanMinutesSeconds(n, s) })
+}
+
+// SpanMinutesSeconds says "{n} 分 {s} 秒"
+// in the language of msgs.
+func (msgs Messages) SpanMinutesSeconds(n int, s string) string {
+	return Catalog.Format(msgs.locale, "spanMinutesSeconds", map[string]any{"n": n, "s": s})
+}

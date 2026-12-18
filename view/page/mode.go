@@ -2,6 +2,7 @@ package page
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -48,7 +49,11 @@ func Mode(e Env, arg string) {
 		}
 		return match.Snapshot{}
 	})
-	waiting := func() bool { return state.Get().State != match.Idle }
+	// pending: start was pressed and the core has not published since. The
+	// call reaches the core later, so until then Back must cancel too.
+	pending := ui.NewSignal(false)
+	ui.WatchFunc(e.Match.Get, func(match.Snapshot, match.Snapshot) { pending.Set(false) }, nil)
+	waiting := func() bool { return pending.Get() || state.Get().State != match.Idle }
 	// While waiting, Back leaves the queue and the page stays (visual draft, P17).
 	back := func() {
 		if ui.Untrack(waiting) {
@@ -82,7 +87,13 @@ func Mode(e Env, arg string) {
 			start = locales.StartRated
 		}
 		ui.Box().Style(s.Padding(theme.Space12, theme.Space20, theme.Space24)).Children(func() {
-			component.PrimaryButton(component.Normal, start, func() { e.Core.StartMatch(game, mode) }).Style(s.Width(s.Fill))
+			component.PrimaryButton(component.Normal, start, func() {
+				// The core ignores a start while it waits in another queue.
+				if e.Match.Peek().State == match.Idle {
+					pending.Set(true)
+				}
+				e.Core.StartMatch(game, mode)
+			}).Style(s.Width(s.Fill))
 		})
 	})
 	ui.Show(waiting, func() { wait(c, state.Get, rule.Get, e.Core.CancelMatch) })
@@ -152,7 +163,7 @@ func rulesNote(game string, rated bool, rule func() *protocol.ModeRule, placemen
 			return locales.RulesHide()
 		}
 		if r := rule(); r != nil {
-			return locales.RuleSummary(minutes(r.BaseMs), seconds(r.MoveLimitMs))
+			return locales.RuleSummary(span(r.BaseMs, locales.NoTimeLimit), span(r.MoveLimitMs, locales.NoMoveLimit))
 		}
 		return ""
 	}
@@ -194,9 +205,9 @@ func playRules(r *protocol.ModeRule, rated bool) []string {
 	var lines []string
 	if r != nil {
 		if r.MoveLimitMs == 0 {
-			lines = append(lines, locales.RuleTimeNoStep(minutes(r.BaseMs)))
+			lines = append(lines, locales.RuleTimeNoStep(span(r.BaseMs, locales.NoTimeLimit)))
 		} else {
-			lines = append(lines, locales.RuleTime(minutes(r.BaseMs), seconds(r.MoveLimitMs)))
+			lines = append(lines, locales.RuleTime(span(r.BaseMs, locales.NoTimeLimit), span(r.MoveLimitMs, locales.NoMoveLimit)))
 		}
 	}
 	lines = append(lines, locales.RuleDraw())
@@ -239,7 +250,7 @@ func wait(c *ui.Context, m func() match.Snapshot, rule func() *protocol.ModeRule
 	ui.Column().Style(s.Grow(1), s.Padding(theme.ModeWaitTop, theme.Space20, theme.Space24), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
 		text(func() string {
 			if r := rule(); r != nil {
-				return locales.RuleSummary(minutes(r.BaseMs), seconds(r.MoveLimitMs))
+				return locales.RuleSummary(span(r.BaseMs, locales.NoTimeLimit), span(r.MoveLimitMs, locales.NoMoveLimit))
 			}
 			return ""
 		}, theme.Text12, theme.InkMuted)
@@ -264,6 +275,22 @@ func waited(since, now time.Time) string {
 	}
 	sec := int(d / time.Second)
 	return fmt.Sprintf("%02d:%02d", sec/60, sec%60)
+}
+
+// span is a time of the server's in minutes and seconds, as exact as it is
+// given (1 分 30 秒, 45.5 秒); none for 0.
+func span(ms int64, none func() string) string {
+	m, rest := ms/60000, ms%60000
+	sec := strconv.FormatFloat(float64(rest)/1000, 'f', -1, 64)
+	switch {
+	case ms == 0:
+		return none()
+	case rest == 0:
+		return locales.Minutes(int(m))
+	case m == 0:
+		return locales.SpanSeconds(sec)
+	}
+	return locales.SpanMinutesSeconds(int(m), sec)
 }
 
 var downIcon = icon("M6 9l5 5 5-5")
