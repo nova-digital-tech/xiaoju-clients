@@ -8,5 +8,8 @@ const (
 	ProfileBadge  = 22  // the mark on the avatar while it can be changed
 	ProfileName   = 220 // the width of the nickname's input
 
-	StrengthHeight = 84 // the least height of the row of one game
+	StrengthHeight   = 84  // the least height of the row of one game
+	StrengthBadge    = 52  // the rank badge's width at the row's end
+	StrengthBadgeOff = 0.5 // its opacity while the profile is changed
+	StrengthTip      = 26  // the height of the rank's name shown above it
 )
