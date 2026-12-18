@@ -374,3 +374,13 @@ func TestGuestLogsInToFormalAccount(t *testing.T) {
 		}
 	}
 }
+
+// The snapshot says which log-in methods the device offers.
+func TestMethodsOffered(t *testing.T) {
+	f := newFixture(mock.NewSecureStorage())
+	f.login.Missing = []platform.LoginMethod{platform.LoginQQ}
+	f.a.Start()
+	if !f.last.WeChat || f.last.QQ {
+		t.Errorf("WeChat %v, QQ %v; want WeChat alone", f.last.WeChat, f.last.QQ)
+	}
+}

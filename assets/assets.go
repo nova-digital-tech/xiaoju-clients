@@ -32,6 +32,11 @@ var (
 	Logo []byte
 	//go:embed logo/svg/wordmark.svg
 	Wordmark []byte
+	// The official marks of WeChat and QQ, shown as they are (visual spec 3.6).
+	//go:embed wechat-symbol-pc.png
+	WeChatSymbol []byte
+	//go:embed qq-symbol.png
+	QQSymbol []byte
 
 	//go:embed fonts/NotoSerifSC-subset.woff2
 	Song []byte // 400 to 700, variable

@@ -852,6 +852,582 @@ func (msgs Messages) RatingScore(score int) string {
 	return Catalog.Format(msgs.locale, "ratingScore", map[string]any{"score": score})
 }
 
+// Edit says "编辑"
+// in the language the app shows.
+func Edit() string {
+	return i18n.Say(func(l string) string { return In(l).Edit() })
+}
+
+// Edit says "编辑"
+// in the language of msgs.
+func (msgs Messages) Edit() string {
+	return Catalog.Format(msgs.locale, "edit", nil)
+}
+
+// Save says "保存"
+// in the language the app shows.
+func Save() string {
+	return i18n.Say(func(l string) string { return In(l).Save() })
+}
+
+// Save says "保存"
+// in the language of msgs.
+func (msgs Messages) Save() string {
+	return Catalog.Format(msgs.locale, "save", nil)
+}
+
+// StrengthXiangqi says "象棋棋力"
+// in the language the app shows.
+func StrengthXiangqi() string {
+	return i18n.Say(func(l string) string { return In(l).StrengthXiangqi() })
+}
+
+// StrengthXiangqi says "象棋棋力"
+// in the language of msgs.
+func (msgs Messages) StrengthXiangqi() string {
+	return Catalog.Format(msgs.locale, "strengthXiangqi", nil)
+}
+
+// StrengthJieqi says "揭棋棋力"
+// in the language the app shows.
+func StrengthJieqi() string {
+	return i18n.Say(func(l string) string { return In(l).StrengthJieqi() })
+}
+
+// StrengthJieqi says "揭棋棋力"
+// in the language of msgs.
+func (msgs Messages) StrengthJieqi() string {
+	return Catalog.Format(msgs.locale, "strengthJieqi", nil)
+}
+
+// Placement says "定级中 {done}/{total}"
+// in the language the app shows.
+func Placement(done int, total int) string {
+	return i18n.Say(func(l string) string { return In(l).Placement(done, total) })
+}
+
+// Placement says "定级中 {done}/{total}"
+// in the language of msgs.
+func (msgs Messages) Placement(done int, total int) string {
+	return Catalog.Format(msgs.locale, "placement", map[string]any{"done": done, "total": total})
+}
+
+// GameRecord says "{games} 局\u3000{wins} 胜\u3000{draws} 和\u3000{losses} 负"
+// in the language the app shows.
+func GameRecord(games int, wins int, draws int, losses int) string {
+	return i18n.Say(func(l string) string { return In(l).GameRecord(games, wins, draws, losses) })
+}
+
+// GameRecord says "{games} 局\u3000{wins} 胜\u3000{draws} 和\u3000{losses} 负"
+// in the language of msgs.
+func (msgs Messages) GameRecord(games int, wins int, draws int, losses int) string {
+	return Catalog.Format(msgs.locale, "gameRecord", map[string]any{"games": games, "wins": wins, "draws": draws, "losses": losses})
+}
+
+// NoRatedGames says "尚未参加测评"
+// in the language the app shows.
+func NoRatedGames() string {
+	return i18n.Say(func(l string) string { return In(l).NoRatedGames() })
+}
+
+// NoRatedGames says "尚未参加测评"
+// in the language of msgs.
+func (msgs Messages) NoRatedGames() string {
+	return Catalog.Format(msgs.locale, "noRatedGames", nil)
+}
+
+// MethodPhone says "手机号"
+// in the language the app shows.
+func MethodPhone() string {
+	return i18n.Say(func(l string) string { return In(l).MethodPhone() })
+}
+
+// MethodPhone says "手机号"
+// in the language of msgs.
+func (msgs Messages) MethodPhone() string {
+	return Catalog.Format(msgs.locale, "methodPhone", nil)
+}
+
+// MethodWeChat says "微信"
+// in the language the app shows.
+func MethodWeChat() string {
+	return i18n.Say(func(l string) string { return In(l).MethodWeChat() })
+}
+
+// MethodWeChat says "微信"
+// in the language of msgs.
+func (msgs Messages) MethodWeChat() string {
+	return Catalog.Format(msgs.locale, "methodWeChat", nil)
+}
+
+// MethodQQ says "QQ"
+// in the language the app shows.
+func MethodQQ() string {
+	return i18n.Say(func(l string) string { return In(l).MethodQQ() })
+}
+
+// MethodQQ says "QQ"
+// in the language of msgs.
+func (msgs Messages) MethodQQ() string {
+	return Catalog.Format(msgs.locale, "methodQQ", nil)
+}
+
+// Bound says "已绑定"
+// in the language the app shows.
+func Bound() string {
+	return i18n.Say(func(l string) string { return In(l).Bound() })
+}
+
+// Bound says "已绑定"
+// in the language of msgs.
+func (msgs Messages) Bound() string {
+	return Catalog.Format(msgs.locale, "bound", nil)
+}
+
+// NotBound says "未绑定"
+// in the language the app shows.
+func NotBound() string {
+	return i18n.Say(func(l string) string { return In(l).NotBound() })
+}
+
+// NotBound says "未绑定"
+// in the language of msgs.
+func (msgs Messages) NotBound() string {
+	return Catalog.Format(msgs.locale, "notBound", nil)
+}
+
+// RankXiangqi1 says "童生"
+// in the language the app shows.
+func RankXiangqi1() string {
+	return i18n.Say(func(l string) string { return In(l).RankXiangqi1() })
+}
+
+// RankXiangqi1 says "童生"
+// in the language of msgs.
+func (msgs Messages) RankXiangqi1() string {
+	return Catalog.Format(msgs.locale, "rank_xiangqi_1", nil)
+}
+
+// RankXiangqi2 says "童生·优"
+// in the language the app shows.
+func RankXiangqi2() string {
+	return i18n.Say(func(l string) string { return In(l).RankXiangqi2() })
+}
+
+// RankXiangqi2 says "童生·优"
+// in the language of msgs.
+func (msgs Messages) RankXiangqi2() string {
+	return Catalog.Format(msgs.locale, "rank_xiangqi_2", nil)
+}
+
+// RankXiangqi3 says "童生·拔萃"
+// in the language the app shows.
+func RankXiangqi3() string {
+	return i18n.Say(func(l string) string { return In(l).RankXiangqi3() })
+}
+
+// RankXiangqi3 says "童生·拔萃"
+// in the language of msgs.
+func (msgs Messages) RankXiangqi3() string {
+	return Catalog.Format(msgs.locale, "rank_xiangqi_3", nil)
+}
+
+// RankXiangqi4 says "秀才·三等"
+// in the language the app shows.
+func RankXiangqi4() string {
+	return i18n.Say(func(l string) string { return In(l).RankXiangqi4() })
+}
+
+// RankXiangqi4 says "秀才·三等"
+// in the language of msgs.
+func (msgs Messages) RankXiangqi4() string {
+	return Catalog.Format(msgs.locale, "rank_xiangqi_4", nil)
+}
+
+// RankXiangqi5 says "秀才·二等"
+// in the language the app shows.
+func RankXiangqi5() string {
+	return i18n.Say(func(l string) string { return In(l).RankXiangqi5() })
+}
+
+// RankXiangqi5 says "秀才·二等"
+// in the language of msgs.
+func (msgs Messages) RankXiangqi5() string {
+	return Catalog.Format(msgs.locale, "rank_xiangqi_5", nil)
+}
+
+// RankXiangqi6 says "秀才·一等"
+// in the language the app shows.
+func RankXiangqi6() string {
+	return i18n.Say(func(l string) string { return In(l).RankXiangqi6() })
+}
+
+// RankXiangqi6 says "秀才·一等"
+// in the language of msgs.
+func (msgs Messages) RankXiangqi6() string {
+	return Catalog.Format(msgs.locale, "rank_xiangqi_6", nil)
+}
+
+// RankXiangqi7 says "举人·下"
+// in the language the app shows.
+func RankXiangqi7() string {
+	return i18n.Say(func(l string) string { return In(l).RankXiangqi7() })
+}
+
+// RankXiangqi7 says "举人·下"
+// in the language of msgs.
+func (msgs Messages) RankXiangqi7() string {
+	return Catalog.Format(msgs.locale, "rank_xiangqi_7", nil)
+}
+
+// RankXiangqi8 says "举人·中"
+// in the language the app shows.
+func RankXiangqi8() string {
+	return i18n.Say(func(l string) string { return In(l).RankXiangqi8() })
+}
+
+// RankXiangqi8 says "举人·中"
+// in the language of msgs.
+func (msgs Messages) RankXiangqi8() string {
+	return Catalog.Format(msgs.locale, "rank_xiangqi_8", nil)
+}
+
+// RankXiangqi9 says "举人·上"
+// in the language the app shows.
+func RankXiangqi9() string {
+	return i18n.Say(func(l string) string { return In(l).RankXiangqi9() })
+}
+
+// RankXiangqi9 says "举人·上"
+// in the language of msgs.
+func (msgs Messages) RankXiangqi9() string {
+	return Catalog.Format(msgs.locale, "rank_xiangqi_9", nil)
+}
+
+// RankXiangqi10 says "贡士·下"
+// in the language the app shows.
+func RankXiangqi10() string {
+	return i18n.Say(func(l string) string { return In(l).RankXiangqi10() })
+}
+
+// RankXiangqi10 says "贡士·下"
+// in the language of msgs.
+func (msgs Messages) RankXiangqi10() string {
+	return Catalog.Format(msgs.locale, "rank_xiangqi_10", nil)
+}
+
+// RankXiangqi11 says "贡士·中"
+// in the language the app shows.
+func RankXiangqi11() string {
+	return i18n.Say(func(l string) string { return In(l).RankXiangqi11() })
+}
+
+// RankXiangqi11 says "贡士·中"
+// in the language of msgs.
+func (msgs Messages) RankXiangqi11() string {
+	return Catalog.Format(msgs.locale, "rank_xiangqi_11", nil)
+}
+
+// RankXiangqi12 says "贡士·上"
+// in the language the app shows.
+func RankXiangqi12() string {
+	return i18n.Say(func(l string) string { return In(l).RankXiangqi12() })
+}
+
+// RankXiangqi12 says "贡士·上"
+// in the language of msgs.
+func (msgs Messages) RankXiangqi12() string {
+	return Catalog.Format(msgs.locale, "rank_xiangqi_12", nil)
+}
+
+// RankXiangqi13 says "进士·三甲"
+// in the language the app shows.
+func RankXiangqi13() string {
+	return i18n.Say(func(l string) string { return In(l).RankXiangqi13() })
+}
+
+// RankXiangqi13 says "进士·三甲"
+// in the language of msgs.
+func (msgs Messages) RankXiangqi13() string {
+	return Catalog.Format(msgs.locale, "rank_xiangqi_13", nil)
+}
+
+// RankXiangqi14 says "进士·二甲"
+// in the language the app shows.
+func RankXiangqi14() string {
+	return i18n.Say(func(l string) string { return In(l).RankXiangqi14() })
+}
+
+// RankXiangqi14 says "进士·二甲"
+// in the language of msgs.
+func (msgs Messages) RankXiangqi14() string {
+	return Catalog.Format(msgs.locale, "rank_xiangqi_14", nil)
+}
+
+// RankXiangqi15 says "进士·一甲"
+// in the language the app shows.
+func RankXiangqi15() string {
+	return i18n.Say(func(l string) string { return In(l).RankXiangqi15() })
+}
+
+// RankXiangqi15 says "进士·一甲"
+// in the language of msgs.
+func (msgs Messages) RankXiangqi15() string {
+	return Catalog.Format(msgs.locale, "rank_xiangqi_15", nil)
+}
+
+// RankXiangqi16 says "探花"
+// in the language the app shows.
+func RankXiangqi16() string {
+	return i18n.Say(func(l string) string { return In(l).RankXiangqi16() })
+}
+
+// RankXiangqi16 says "探花"
+// in the language of msgs.
+func (msgs Messages) RankXiangqi16() string {
+	return Catalog.Format(msgs.locale, "rank_xiangqi_16", nil)
+}
+
+// RankXiangqi17 says "榜眼"
+// in the language the app shows.
+func RankXiangqi17() string {
+	return i18n.Say(func(l string) string { return In(l).RankXiangqi17() })
+}
+
+// RankXiangqi17 says "榜眼"
+// in the language of msgs.
+func (msgs Messages) RankXiangqi17() string {
+	return Catalog.Format(msgs.locale, "rank_xiangqi_17", nil)
+}
+
+// RankXiangqi18 says "状元"
+// in the language the app shows.
+func RankXiangqi18() string {
+	return i18n.Say(func(l string) string { return In(l).RankXiangqi18() })
+}
+
+// RankXiangqi18 says "状元"
+// in the language of msgs.
+func (msgs Messages) RankXiangqi18() string {
+	return Catalog.Format(msgs.locale, "rank_xiangqi_18", nil)
+}
+
+// RankJieqi1 says "士卒·三阶"
+// in the language the app shows.
+func RankJieqi1() string {
+	return i18n.Say(func(l string) string { return In(l).RankJieqi1() })
+}
+
+// RankJieqi1 says "士卒·三阶"
+// in the language of msgs.
+func (msgs Messages) RankJieqi1() string {
+	return Catalog.Format(msgs.locale, "rank_jieqi_1", nil)
+}
+
+// RankJieqi2 says "士卒·二阶"
+// in the language the app shows.
+func RankJieqi2() string {
+	return i18n.Say(func(l string) string { return In(l).RankJieqi2() })
+}
+
+// RankJieqi2 says "士卒·二阶"
+// in the language of msgs.
+func (msgs Messages) RankJieqi2() string {
+	return Catalog.Format(msgs.locale, "rank_jieqi_2", nil)
+}
+
+// RankJieqi3 says "士卒·一阶"
+// in the language the app shows.
+func RankJieqi3() string {
+	return i18n.Say(func(l string) string { return In(l).RankJieqi3() })
+}
+
+// RankJieqi3 says "士卒·一阶"
+// in the language of msgs.
+func (msgs Messages) RankJieqi3() string {
+	return Catalog.Format(msgs.locale, "rank_jieqi_3", nil)
+}
+
+// RankJieqi4 says "伍长·三阶"
+// in the language the app shows.
+func RankJieqi4() string {
+	return i18n.Say(func(l string) string { return In(l).RankJieqi4() })
+}
+
+// RankJieqi4 says "伍长·三阶"
+// in the language of msgs.
+func (msgs Messages) RankJieqi4() string {
+	return Catalog.Format(msgs.locale, "rank_jieqi_4", nil)
+}
+
+// RankJieqi5 says "伍长·二阶"
+// in the language the app shows.
+func RankJieqi5() string {
+	return i18n.Say(func(l string) string { return In(l).RankJieqi5() })
+}
+
+// RankJieqi5 says "伍长·二阶"
+// in the language of msgs.
+func (msgs Messages) RankJieqi5() string {
+	return Catalog.Format(msgs.locale, "rank_jieqi_5", nil)
+}
+
+// RankJieqi6 says "伍长·一阶"
+// in the language the app shows.
+func RankJieqi6() string {
+	return i18n.Say(func(l string) string { return In(l).RankJieqi6() })
+}
+
+// RankJieqi6 says "伍长·一阶"
+// in the language of msgs.
+func (msgs Messages) RankJieqi6() string {
+	return Catalog.Format(msgs.locale, "rank_jieqi_6", nil)
+}
+
+// RankJieqi7 says "什长·三阶"
+// in the language the app shows.
+func RankJieqi7() string {
+	return i18n.Say(func(l string) string { return In(l).RankJieqi7() })
+}
+
+// RankJieqi7 says "什长·三阶"
+// in the language of msgs.
+func (msgs Messages) RankJieqi7() string {
+	return Catalog.Format(msgs.locale, "rank_jieqi_7", nil)
+}
+
+// RankJieqi8 says "什长·二阶"
+// in the language the app shows.
+func RankJieqi8() string {
+	return i18n.Say(func(l string) string { return In(l).RankJieqi8() })
+}
+
+// RankJieqi8 says "什长·二阶"
+// in the language of msgs.
+func (msgs Messages) RankJieqi8() string {
+	return Catalog.Format(msgs.locale, "rank_jieqi_8", nil)
+}
+
+// RankJieqi9 says "什长·一阶"
+// in the language the app shows.
+func RankJieqi9() string {
+	return i18n.Say(func(l string) string { return In(l).RankJieqi9() })
+}
+
+// RankJieqi9 says "什长·一阶"
+// in the language of msgs.
+func (msgs Messages) RankJieqi9() string {
+	return Catalog.Format(msgs.locale, "rank_jieqi_9", nil)
+}
+
+// RankJieqi10 says "校尉·三阶"
+// in the language the app shows.
+func RankJieqi10() string {
+	return i18n.Say(func(l string) string { return In(l).RankJieqi10() })
+}
+
+// RankJieqi10 says "校尉·三阶"
+// in the language of msgs.
+func (msgs Messages) RankJieqi10() string {
+	return Catalog.Format(msgs.locale, "rank_jieqi_10", nil)
+}
+
+// RankJieqi11 says "校尉·二阶"
+// in the language the app shows.
+func RankJieqi11() string {
+	return i18n.Say(func(l string) string { return In(l).RankJieqi11() })
+}
+
+// RankJieqi11 says "校尉·二阶"
+// in the language of msgs.
+func (msgs Messages) RankJieqi11() string {
+	return Catalog.Format(msgs.locale, "rank_jieqi_11", nil)
+}
+
+// RankJieqi12 says "校尉·一阶"
+// in the language the app shows.
+func RankJieqi12() string {
+	return i18n.Say(func(l string) string { return In(l).RankJieqi12() })
+}
+
+// RankJieqi12 says "校尉·一阶"
+// in the language of msgs.
+func (msgs Messages) RankJieqi12() string {
+	return Catalog.Format(msgs.locale, "rank_jieqi_12", nil)
+}
+
+// RankJieqi13 says "都尉·三阶"
+// in the language the app shows.
+func RankJieqi13() string {
+	return i18n.Say(func(l string) string { return In(l).RankJieqi13() })
+}
+
+// RankJieqi13 says "都尉·三阶"
+// in the language of msgs.
+func (msgs Messages) RankJieqi13() string {
+	return Catalog.Format(msgs.locale, "rank_jieqi_13", nil)
+}
+
+// RankJieqi14 says "都尉·二阶"
+// in the language the app shows.
+func RankJieqi14() string {
+	return i18n.Say(func(l string) string { return In(l).RankJieqi14() })
+}
+
+// RankJieqi14 says "都尉·二阶"
+// in the language of msgs.
+func (msgs Messages) RankJieqi14() string {
+	return Catalog.Format(msgs.locale, "rank_jieqi_14", nil)
+}
+
+// RankJieqi15 says "都尉·一阶"
+// in the language the app shows.
+func RankJieqi15() string {
+	return i18n.Say(func(l string) string { return In(l).RankJieqi15() })
+}
+
+// RankJieqi15 says "都尉·一阶"
+// in the language of msgs.
+func (msgs Messages) RankJieqi15() string {
+	return Catalog.Format(msgs.locale, "rank_jieqi_15", nil)
+}
+
+// RankJieqi16 says "将军"
+// in the language the app shows.
+func RankJieqi16() string {
+	return i18n.Say(func(l string) string { return In(l).RankJieqi16() })
+}
+
+// RankJieqi16 says "将军"
+// in the language of msgs.
+func (msgs Messages) RankJieqi16() string {
+	return Catalog.Format(msgs.locale, "rank_jieqi_16", nil)
+}
+
+// RankJieqi17 says "大将军"
+// in the language the app shows.
+func RankJieqi17() string {
+	return i18n.Say(func(l string) string { return In(l).RankJieqi17() })
+}
+
+// RankJieqi17 says "大将军"
+// in the language of msgs.
+func (msgs Messages) RankJieqi17() string {
+	return Catalog.Format(msgs.locale, "rank_jieqi_17", nil)
+}
+
+// RankJieqi18 says "大元帅"
+// in the language the app shows.
+func RankJieqi18() string {
+	return i18n.Say(func(l string) string { return In(l).RankJieqi18() })
+}
+
+// RankJieqi18 says "大元帅"
+// in the language of msgs.
+func (msgs Messages) RankJieqi18() string {
+	return Catalog.Format(msgs.locale, "rank_jieqi_18", nil)
+}
+
 // Proverb says "观棋不语，落子无悔"
 // in the language the app shows.
 func Proverb() string {
