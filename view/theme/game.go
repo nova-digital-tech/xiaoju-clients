@@ -17,10 +17,32 @@ const (
 	PlateHaloGap = 3 // between the ring and the halo of the player to move
 	PlateHalo    = 1.6
 
-	ResultHeight = 40
-	ToolHeight   = 40
-	ToolBase     = 3 // the thickness seen below a button
-	ToolInset    = 2 // from a button's edge to the thin line inside it
+	ToolHeight = 40
+	// The pieces each side has taken, in a row: one's diameter, and how much
+	// of it the next covers.
+	CapturedPiece   = 20
+	CapturedOverlap = 4
+	MenuKeyIcon     = 22 // on the menu key at the lower left, ToolHeight across
+	ResultCard      = 300
+	// The seal of the result card (胜, 负, 和): its size, its character, how
+	// far its thin inner frame lies inside, and how much it leans, in degrees.
+	ResultSeal      = 68
+	ResultSealText  = 40
+	ResultSealFrame = 4
+	ResultSealTilt  = -4
+
+	// The tool keys of the game menu (visual spec 3, 工具键菜单): a key's
+	// height and least width, its icon, the gap between keys and between the
+	// two groups, the tray's padding, and the grey tag's height and rise.
+	ToolKey         = 46
+	ToolKeyIcon     = 16
+	ToolKeyGap      = 6
+	ToolGroupGap    = 10
+	ToolTrayPadding = 7
+	ToolNoteHeight  = 15
+	ToolNoteRise    = 8
+	ToolBase        = 3 // the thickness seen below a button
+	ToolInset       = 2 // from a button's edge to the thin line inside it
 
 	SegmentedHeight = 36
 	SegmentedInset  = 2

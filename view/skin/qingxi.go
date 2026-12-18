@@ -61,9 +61,18 @@ func qingxi() *Skin {
 		Tool: outlined, ToolOn: filled,
 		Key: outlined, KeyOn: filled,
 		Unread:    Label{Face: flat(red), Edge: paper},
-		Overlay:   Overlay{Scrim: paper.Alpha(0.7), Face: paper, Edge: ink, Text: ink},
+		Overlay:   Overlay{Scrim: paper.Alpha(0.7), Faint: colors.GameResultScrim.Alpha(0.45), Face: paper, Edge: ink, Text: ink},
 		Primary:   filled,
 		Secondary: Button{Face: flat(paper), Edge: ink, Ink: ink},
 		Danger:    Button{Face: flat(red), Edge: theme.QingxiCinnabarEdge, Ink: white},
+		// Ink keys drawn on the paper tray, without faces of their own.
+		Menu: ToolMenu{
+			Tray: theme.QingxiPanel, TrayEdge: ink, Line: ink.Alpha(0.3),
+			Key: Button{Ink: ink}, KeyOff: Button{Ink: theme.ToolOffText},
+			Danger: red,
+			Note:   Label{Face: flat(theme.QingxiPanel), Edge: ink.Alpha(0.55), Text: theme.ToolOffText},
+		},
+		Seals: [3]s.Color{red, ink, colors.Azure},
+		Seal:  white,
 	}
 }

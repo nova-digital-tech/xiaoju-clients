@@ -2040,6 +2040,114 @@ func (msgs Messages) PlayAgain() string {
 	return Catalog.Format(msgs.locale, "playAgain", nil)
 }
 
+// GameMenu says "棋局菜单"
+// in the language the app shows.
+func GameMenu() string {
+	return i18n.Say(func(l string) string { return In(l).GameMenu() })
+}
+
+// GameMenu says "棋局菜单"
+// in the language of msgs.
+func (msgs Messages) GameMenu() string {
+	return Catalog.Format(msgs.locale, "gameMenu", nil)
+}
+
+// GameSettings says "设置"
+// in the language the app shows.
+func GameSettings() string {
+	return i18n.Say(func(l string) string { return In(l).GameSettings() })
+}
+
+// GameSettings says "设置"
+// in the language of msgs.
+func (msgs Messages) GameSettings() string {
+	return Catalog.Format(msgs.locale, "gameSettings", nil)
+}
+
+// BoardSettings says "棋盘设置"
+// in the language the app shows.
+func BoardSettings() string {
+	return i18n.Say(func(l string) string { return In(l).BoardSettings() })
+}
+
+// BoardSettings says "棋盘设置"
+// in the language of msgs.
+func (msgs Messages) BoardSettings() string {
+	return Catalog.Format(msgs.locale, "boardSettings", nil)
+}
+
+// NoMoveToUndo says "尚未走棋"
+// in the language the app shows.
+func NoMoveToUndo() string {
+	return i18n.Say(func(l string) string { return In(l).NoMoveToUndo() })
+}
+
+// NoMoveToUndo says "尚未走棋"
+// in the language of msgs.
+func (msgs Messages) NoMoveToUndo() string {
+	return Catalog.Format(msgs.locale, "noMoveToUndo", nil)
+}
+
+// GameEnded says "对局已结束"
+// in the language the app shows.
+func GameEnded() string {
+	return i18n.Say(func(l string) string { return In(l).GameEnded() })
+}
+
+// GameEnded says "对局已结束"
+// in the language of msgs.
+func (msgs Messages) GameEnded() string {
+	return Catalog.Format(msgs.locale, "gameEnded", nil)
+}
+
+// SealWin says "胜"
+// in the language the app shows.
+func SealWin() string {
+	return i18n.Say(func(l string) string { return In(l).SealWin() })
+}
+
+// SealWin says "胜"
+// in the language of msgs.
+func (msgs Messages) SealWin() string {
+	return Catalog.Format(msgs.locale, "sealWin", nil)
+}
+
+// SealLoss says "负"
+// in the language the app shows.
+func SealLoss() string {
+	return i18n.Say(func(l string) string { return In(l).SealLoss() })
+}
+
+// SealLoss says "负"
+// in the language of msgs.
+func (msgs Messages) SealLoss() string {
+	return Catalog.Format(msgs.locale, "sealLoss", nil)
+}
+
+// SealDraw says "和"
+// in the language the app shows.
+func SealDraw() string {
+	return i18n.Say(func(l string) string { return In(l).SealDraw() })
+}
+
+// SealDraw says "和"
+// in the language of msgs.
+func (msgs Messages) SealDraw() string {
+	return Catalog.Format(msgs.locale, "sealDraw", nil)
+}
+
+// CapturedBy says "{side}吃子"
+// in the language the app shows.
+func CapturedBy(side string) string {
+	return i18n.Say(func(l string) string { return In(l).CapturedBy(side) })
+}
+
+// CapturedBy says "{side}吃子"
+// in the language of msgs.
+func (msgs Messages) CapturedBy(side string) string {
+	return Catalog.Format(msgs.locale, "capturedBy", map[string]any{"side": side})
+}
+
 // Cancel says "取消"
 // in the language the app shows.
 func Cancel() string {

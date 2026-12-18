@@ -39,6 +39,21 @@ type Skin struct {
 
 	Overlay                    Overlay
 	Primary, Secondary, Danger Button // in the overlays
+
+	Menu ToolMenu
+	// Seals are the colours of the result's seal: a win, a loss and a draw.
+	Seals [3]s.Color
+	Seal  s.Color // its character and inner frame
+}
+
+// ToolMenu is the column of tool keys that rises from the menu key (工具键菜单,
+// visual spec 3).
+type ToolMenu struct {
+	Tray, TrayEdge s.Color
+	Line           s.Color // along the tray's top, and between the groups of keys
+	Key, KeyOff    Button  // a key, and one that cannot be used now
+	Danger         s.Color // the icon and label of a key that ends the game
+	Note           Label   // the grey tag of a key that cannot be used
 }
 
 // Scene is what lies behind everything.
@@ -140,6 +155,7 @@ type Button struct {
 // Overlay is a sheet, a dialog or the result card over the game.
 type Overlay struct {
 	Scrim s.Color
+	Faint s.Color // below the result card, which leaves the final board in sight
 	Face  s.Color
 	Edge  s.Color
 	Text  s.Color
