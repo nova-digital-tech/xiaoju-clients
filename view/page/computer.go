@@ -231,28 +231,27 @@ func ComputerGame(e Env) {
 	}
 	stopTick = c.After(clockTick, again)
 	ui.OnCleanup(func() { stopTick() })
-	// clockText is the main time left of a side and, with a move limit, the
-	// time left for its move; "" in a game without a limit (product doc §11.1).
-	clockText := func(side rules.Color) string {
+	// clock is the main time left of a side and, with a move limit, the time
+	// left for its move; empty in a game without a limit (product doc §11.1).
+	clock := func(side rules.Color) (main, step string) {
 		g := game.Get()
 		if !g.Timed {
-			return ""
+			return "", ""
 		}
-		v, main := g.Clock, g.Clock.Ms[side]
-		step := min(g.MoveLimit, main) // a waiting side has its whole move
+		v, mainMs := g.Clock, g.Clock.Ms[side]
+		stepMs := min(g.MoveLimit, mainMs) // a waiting side has its whole move
 		if v.Running && v.Turn == side && !g.Board.Status.Over {
 			tick.Get()
 			spent := c.Now().Sub(got).Milliseconds()
-			main -= spent
+			mainMs -= spent
 			if v.HasDeadline {
-				step = v.Deadline - g.At - spent // when the side loses on time
+				stepMs = v.Deadline - g.At - spent // when the side loses on time
 			}
 		}
-		text := " · " + clockString(main)
 		if g.MoveLimit > 0 {
-			text += " · " + locales.MoveClock(clockString(step))
+			step = locales.MoveClock(clockString(stepMs))
 		}
-		return text
+		return clockString(mainMs), step
 	}
 	over := func() bool { return game.Get().Board.Status.Over }
 
@@ -322,10 +321,10 @@ func ComputerGame(e Env) {
 			}
 			bot := component.AvatarComputer
 			plate(e, game, computer, func() *string { return &bot }, locales.Computer, func() string {
-				return sideName(computer()) + " · " + levelName(game.Get().Level) + clockText(computer())
-			})
+				return sideName(computer()) + " · " + levelName(game.Get().Level)
+			}, func() (string, string) { return clock(computer()) })
 			user := func() rules.Color { return computer().Opponent() }
-			plate(e, game, user, func() *string { return e.me().Avatar }, func() string { return e.me().Name }, func() string { return sideName(user()) + clockText(user()) })
+			plate(e, game, user, func() *string { return e.me().Avatar }, func() string { return e.me().Name }, func() string { return sideName(user()) }, func() (string, string) { return clock(user()) })
 		})
 
 		ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
@@ -416,7 +415,10 @@ func scene(e Env) {
 }
 
 // plate is a player's name plate, lit while it is the player's turn.
-func plate(e Env, game *ui.Signal[local.Snapshot], side func() rules.Color, avatar func() *string, name, note func() string) {
+//
+// clock gives the main time and the move time shown at its right, "" for
+// none; they keep their room, and the name and note give way.
+func plate(e Env, game *ui.Signal[local.Snapshot], side func() rules.Color, avatar func() *string, name, note func() string, clock func() (main, step string)) {
 	turn := func() bool {
 		b := game.Get().Board
 		return !b.Status.Over && b.Turn == side()
@@ -454,6 +456,12 @@ func plate(e Env, game *ui.Signal[local.Snapshot], side func() rules.Color, avat
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
 			ui.Text(name).Style(component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Name) }))
 			ui.Text(note).Style(component.TextStyle(theme.Text10), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Rank) }))
+		})
+		ui.Show(func() bool { main, _ := clock(); return main != "" }, func() {
+			ui.Column().Style(s.NoShrink(true), s.Align(s.End)).Children(func() {
+				ui.Text(func() string { main, _ := clock(); return main }).Style(component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.NoWrap(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Name) }))
+				ui.Text(func() string { _, step := clock(); return step }).Style(component.TextStyle(theme.Text10), s.NoWrap(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Rank) }))
+			})
 		})
 		// A skin whose plates do not light up marks the turn with a stamp.
 		ui.Show(func() bool { return look().Stamp.Text.A > 0 }, func() {

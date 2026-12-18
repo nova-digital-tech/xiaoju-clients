@@ -14,6 +14,8 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/core/mode"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
+	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
+	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
@@ -82,8 +84,20 @@ func TestComputerSettingsHandicapAndTime(t *testing.T) {
 	// The UI counts down by itself: the user's main time and move time, the
 	// computer's main time with its whole move time.
 	g.Advance(10 * time.Second)
-	g.wantClock("红方 · 入门 · 4:5", "步时 0:30")
-	g.wantClock("黑方 · 4:50", "步时 0:20")
+	g.wantClock(false, "4:5", "步时 0:30")
+	g.wantClock(true, "4:50", "步时 0:20")
+	// Both values show in full beside the notes, in either skin and in each
+	// language.
+	for _, id := range []string{settings.SkinPavilion, settings.SkinQingxi} {
+		for lang, step := range map[string]string{"zh-Hans": "步时 0:", "zh-Hant": "步時 0:", "en": "move 0:"} {
+			g.a.Skin.Set(skin.Of(id))
+			g.SetLocale(lang)
+			g.Frame()
+			g.wantClock(true, "4:", step)
+		}
+	}
+	g.SetLocale("zh-Hans")
+	g.Frame()
 
 	// A move starts the user's move time again after the computer's reply.
 	g.core.LocalTap(parseSquare(t, "h9"))
@@ -95,7 +109,8 @@ func TestComputerSettingsHandicapAndTime(t *testing.T) {
 		}
 		time.Sleep(time.Millisecond)
 	}
-	g.wantClock("黑方 · ", "步时 0:29", "步时 0:30")
+	g.Advance(3 * time.Second)
+	g.wantClock(true, "", "步时 0:2")
 
 	// Nobody moves: the move limit runs out first.
 	g.clk.Advance(31 * time.Second)
@@ -136,16 +151,23 @@ func parseSquare(t *testing.T, s string) rules.Square {
 	return sq
 }
 
-// wantClock checks that a plate's note starts with prefix and holds one of
-// steps.
-func (g *computerGame) wantClock(prefix string, steps ...string) {
+// wantClock checks a clock on the user's plate (right) or the computer's: a
+// main time starting with main and a move time starting with step, both laid
+// out in full inside the plate's half of the row.
+func (g *computerGame) wantClock(right bool, main, step string) {
 	g.t.Helper()
-	for _, s := range g.Texts() {
-		if strings.HasPrefix(s, prefix) && slices.ContainsFunc(steps, func(step string) bool { return strings.Contains(s, step) }) {
-			return
+	left, end := float32(0), float32(180)
+	if right {
+		left, end = 180, 360-theme.Space8
+	}
+	for _, want := range []string{main, step} {
+		if !slices.ContainsFunc(g.Texts(), func(s string) bool {
+			r, ok := g.Find(s)
+			return strings.HasPrefix(s, want) && ok && r.W > 0 && r.X >= left && r.X+r.W <= end
+		}) {
+			g.t.Errorf("no %q on the plate; the window shows %q", want, g.Texts())
 		}
 	}
-	g.t.Errorf("no clock %q with %q; the window shows %q", prefix, steps, g.Texts())
 }
 
 // When the modes did not load at sign-in, opening the settings reads them
