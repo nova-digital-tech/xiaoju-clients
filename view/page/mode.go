@@ -95,9 +95,11 @@ func Mode(e Env, arg string) {
 	ui.Show(waiting, func() { wait(c, state.Get, rule.Get, e.Core.CancelMatch) })
 }
 
-// modeTitle is the name of a mode, the page's title.
+// modeTitle is the name of a mode, the page's title; a friend game's is 好友对战.
 func modeTitle(game, mode string) func() string {
 	switch {
+	case mode == "friend":
+		return locales.PageFriend
 	case game == "jieqi" && mode == "rated":
 		return locales.JieqiRated
 	case game == "jieqi":

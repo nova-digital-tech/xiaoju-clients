@@ -55,6 +55,14 @@ func (f *fakeCore) CreateRoom(s protocol.RoomSettings) {
 	f.calls = append(f.calls, fmt.Sprintf("create %s %s %d %d %v", s.Game, s.HostSide, s.BaseMs, s.MoveLimitMs, s.Handicap))
 }
 func (f *fakeCore) JoinRoom(code string) { f.calls = append(f.calls, "join "+code) }
+func (f *fakeCore) SetReady(ready bool)  { f.calls = append(f.calls, fmt.Sprint("ready ", ready)) }
+func (f *fakeCore) UpdateRoom(s protocol.RoomSettings) {
+	f.calls = append(f.calls, fmt.Sprintf("update %s %s %d %d %v", s.Game, s.HostSide, s.BaseMs, s.MoveLimitMs, s.Handicap))
+}
+func (f *fakeCore) StartRoom() { f.calls = append(f.calls, "start room") }
+func (f *fakeCore) LeaveRoom() { f.calls = append(f.calls, "leave room") }
+func (f *fakeCore) CloseRoom() { f.calls = append(f.calls, "close room") }
+func (f *fakeCore) PlayAgain() { f.calls = append(f.calls, "play again") }
 
 func (f *fakeCore) StartLocalGame(cfg local.Config) error {
 	f.calls = append(f.calls, "start "+string(cfg.Level))
