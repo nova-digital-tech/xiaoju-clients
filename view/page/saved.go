@@ -198,16 +198,20 @@ func SavedGames(e Env, arg string) {
 func savedList(e Env) {
 	e.Core.ListSavedGames()
 	snap := e.Record
-	// Until the first answer the list is not known to be empty.
+	// Until the first page is answered the list is not known to be empty; the
+	// end of another request (a save still under way) is not that answer.
 	answered := ui.NewSignal(false)
 	ui.WatchFunc(snap.Get, func(now, prev record.Snapshot) {
-		if prev.Busy && !now.Busy {
+		if prev.Listing && !now.Listing {
 			answered.Set(true)
 		}
 	}, nil)
 	// A first page that failed is not an empty list: it offers a retry.
-	failed := func() bool { r := snap.Get(); return r.ListFailed && !r.Busy && len(r.Saved) == 0 }
-	none := func() bool { return answered.Get() && !snap.Get().ListFailed && len(snap.Get().Saved) == 0 }
+	failed := func() bool { r := snap.Get(); return r.ListFailed && !r.Listing && !r.Busy && len(r.Saved) == 0 }
+	none := func() bool {
+		r := snap.Get()
+		return answered.Get() && !r.Listing && !r.ListFailed && len(r.Saved) == 0
+	}
 	ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
 		component.Header(locales.PageSavedGames, e.Router.Back, nil)
 		ui.Show(none, func() {
@@ -304,7 +308,9 @@ func savedGame(e Env, id string) {
 		OnConfirm: func() { askDelete(func() { e.Core.DeleteSavedGame(id) }) }})
 
 	rp := func() board.Snapshot { return e.Replay.Get().Board }
-	sandboxKey := sandbox(e, e.Core.ReplayToSandbox, func() bool { return false })
+	// The core opens no sandbox before the saved game's replay is.
+	loaded := func() bool { return e.Replay.Get().Active && detail.Get().ID != "" }
+	sandboxKey := sandbox(e, e.Core.ReplayToSandbox, func() bool { return false }, loaded)
 	toEditor := func() {
 		e.Core.ReplayToEditor()
 		e.Open(core.PageGame, EditorArg)

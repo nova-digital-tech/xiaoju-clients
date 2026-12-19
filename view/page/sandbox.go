@@ -22,8 +22,9 @@ var sandboxIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg
 // game shows; both sides are moved there by the rules, with 撤回, 重置 and
 // closing (product doc §8.3, §11.3). The game under it goes on; once it is
 // over the panel closes, so that its result shows. Closing the panel, or
-// leaving the page, discards the copy.
-func sandbox(e Env, toSandbox func(), over func() bool) (key func()) {
+// leaving the page, discards the copy. While ready, when not nil, is false
+// the key does nothing.
+func sandbox(e Env, toSandbox func(), over, ready func() bool) (key func()) {
 	open := ui.NewSignal(false)
 	ui.Watch(open.Get, func(now, was bool) {
 		if was && !now {
@@ -43,8 +44,10 @@ func sandbox(e Env, toSandbox func(), over func() bool) (key func()) {
 	sandboxPanel(e, open)
 	return func() {
 		boardTool(e, sandboxIcon, locales.Sandbox, open.Get, func() {
-			toSandbox()
-			open.Set(true)
+			if ready == nil || ready() {
+				toSandbox()
+				open.Set(true)
+			}
 		})
 	}
 }

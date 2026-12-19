@@ -23,10 +23,11 @@ func savedSummary(id, name, source string) protocol.RecordSummary {
 		PlayedAt: time.Date(2026, 12, 5, 21, 53, 0, 0, time.Local).UnixMilli()}
 }
 
-// answer publishes the records module busy with a request and then s.
+// answer publishes the records module busy with a request, the first page's
+// among others, and then s.
 func answer(f *fakeCore, tt *ui.Tester, s record.Snapshot) {
 	busy := s
-	busy.Busy = true
+	busy.Busy, busy.Listing = true, true
 	publishRecords(f, tt, busy)
 	publishRecords(f, tt, s)
 }
@@ -253,5 +254,54 @@ func TestSavedGameDetail(t *testing.T) {
 	if !strings.Contains(strings.Join(f.calls, ","), "close replay") {
 		t.Errorf("calls %q", f.calls)
 	}
+	wantNoNewReads(t, tt)
+}
+
+// The list opened while a save is under way waits for its own first page:
+// the save ending, well or not, shows neither an empty list nor a failure,
+// and the page shows the games the server has once that page arrives.
+func TestSavedGamesListAfterSave(t *testing.T) {
+	for _, saveOK := range []bool{true, false} {
+		f, _, tt := openSaved(t)
+		waiting := record.Snapshot{Busy: true, Listing: true, ListFailed: true}
+		publishRecords(f, tt, waiting)
+		ended := record.Snapshot{Listing: true, ListFailed: true}
+		if saveOK {
+			ended.Saved = []protocol.RecordSummary{savedSummary("r3", "新棋谱", protocol.SourceComputer)}
+		}
+		publishRecords(f, tt, ended)
+		if tt.HasText("暂无棋谱") || tt.HasText("棋谱没有加载出来") {
+			t.Errorf("save %v: the save's end taken for the list's answer", saveOK)
+		}
+		ended.Busy = true // the first page's request goes out
+		publishRecords(f, tt, ended)
+		publishRecords(f, tt, record.Snapshot{Saved: []protocol.RecordSummary{
+			savedSummary("r2", "车兵残局", protocol.SourceFree), savedSummary("r1", "马炮残局", protocol.SourceFree)}})
+		wantText(t, tt, "车兵残局")
+		wantText(t, tt, "马炮残局")
+		wantNoNewReads(t, tt)
+	}
+}
+
+// 沙盘 does nothing before the saved game's replay is open, and then opens on
+// it.
+func TestSavedGameSandboxWaitsForDetail(t *testing.T) {
+	f, a, tt := openSaved(t)
+	row := savedSummary("r1", "车兵残局", protocol.SourceFree)
+	answer(f, tt, record.Snapshot{Saved: []protocol.RecordSummary{row}})
+	click(t, tt, "车兵残局")
+	wantPath(t, a, "/saved-games/r1")
+	f.calls = nil
+	click(t, tt, "沙盘")
+	tt.Advance(time.Second)
+	if len(f.calls) != 0 || tt.HasText("撤回") {
+		t.Fatalf("沙盘 before the detail: calls %q", f.calls)
+	}
+	detail := protocol.Record{RecordSummary: row, StartFEN: rules.StartFEN, Moves: []string{"h2e2"}}
+	answer(f, tt, record.Snapshot{Saved: []protocol.RecordSummary{row}, Detail: &detail})
+	f.l.Snapshot(local.ReplaySnapshot{Active: true, Board: startBoard(), Total: 1})
+	tt.Frame()
+	click(t, tt, "沙盘")
+	wantCalls(t, f, "replay sandbox")
 	wantNoNewReads(t, tt)
 }

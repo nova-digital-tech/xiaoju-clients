@@ -212,7 +212,7 @@ func simulated(e Env, reedit, home func()) {
 		}
 	})
 
-	sandboxKey := sandbox(e, e.Core.LocalToSandbox, over)
+	sandboxKey := sandbox(e, e.Core.LocalToSandbox, over, nil)
 
 	scene(e)
 	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
