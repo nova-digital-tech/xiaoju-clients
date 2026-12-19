@@ -134,13 +134,17 @@ func OnlineGame(e Env) {
 		if !mayLeave() {
 			return
 		}
-		if r := e.Room.Peek(); game.Peek().Mode == "friend" && r.Room != nil {
-			if r.Host {
+		if r := e.Room.Peek(); game.Peek().Mode == "friend" {
+			switch {
+			case r.Room == nil: // the room is already gone: its page would be empty
+				e.Core.OnlineLeave()
+				e.Go(core.PageFriend, "")
+			case r.Host:
 				dissolving.Set(true)
-				return
+			default:
+				e.Core.OnlineLeave()
+				e.Core.LeaveRoom()
 			}
-			e.Core.OnlineLeave()
-			e.Core.LeaveRoom()
 			return
 		}
 		e.Core.OnlineLeave()
