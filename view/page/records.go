@@ -95,6 +95,15 @@ func recordRow(e Env, g record.Game) {
 				text(recordTitle(g), theme.Text16, theme.Ink).Style(s.SingleLine(true))
 				text(locales.RecordLine(playedAt(g.PlayedAt, "01/02 15:04"), playedSide(g.Side), len(g.Moves)), theme.Text12, theme.InkMuted).Style(s.SingleLine(true))
 			})
+			// The score change of a rated game, before the seal: a gain in
+			// 印朱 (文字), a loss in 灰青 (visual spec 3.2).
+			if d := g.RatingChange; d != nil && g.Source == protocol.SourceRated {
+				c := theme.InkMuted
+				if *d > 0 {
+					c = theme.SealRedText
+				}
+				text(fmt.Sprintf("%+d", *d), theme.Text12, c).Style(s.FontWeight(s.Semibold), s.NoShrink(true))
+			}
 			if o := outcomeOf(g); o >= 0 {
 				recordSeal(o)
 			}
@@ -171,17 +180,9 @@ func recordSeal(outcome int) {
 
 // Replay is the replay of the local record id (P27): the board, 局面推演, the
 // move shown, 沙盘, and the keys that step through the game. It has no menu.
-// The row that opens the page opens the core's replay; leaving closes it. The
-// router keeps a page it left, so that is done on Back, not on cleanup.
+// The row that opens the page opens the core's replay; package view closes it
+// once the page has left the stack.
 func Replay(e Env, id int) {
-	back := func() {
-		e.Core.CloseReplay()
-		e.Router.Back()
-	}
-	// The system's Back, the swipe on a phone and the router's own keys.
-	ui.Shortcut(0, ui.KeyBack, back)
-	ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, back)
-	ui.Shortcut(ui.Alt, ui.KeyLeft, back)
 	game := ui.NewMemoFunc(func() record.Game {
 		for _, g := range e.Record.Get().Games {
 			if g.ID == id {
@@ -197,7 +198,7 @@ func Replay(e Env, id int) {
 		e.Open(core.PageGame, EditorArg)
 	}
 	ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
-		component.Header(locales.ReplayTitle, back, nil)
+		component.Header(locales.ReplayTitle, e.Router.Back, nil)
 		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(0, theme.Space16, theme.Space16), s.Gap(theme.Space8)).Children(func() {
 			text(func() string {
 				g := game.Get()
@@ -216,7 +217,7 @@ func Replay(e Env, id int) {
 			}, sandboxKey)
 			ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space8)).Children(func() {
 				step := func(label func() string, do func(), off func() bool) {
-					component.SecondaryButton(component.Small, label, do).Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Disabled(off)
+					component.SecondaryButton(component.Step, label, do).Label(label).Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Disabled(off)
 				}
 				atStart := func() bool { return e.Replay.Get().Ply == 0 }
 				atEnd := func() bool { r := e.Replay.Get(); return r.Ply >= r.Total }

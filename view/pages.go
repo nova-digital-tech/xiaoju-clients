@@ -142,3 +142,15 @@ func depth(path string) int {
 	}
 	return 0
 }
+
+// leftReplay closes the core's replay once the page shown is no longer the
+// replay or a page above it: the records list, the home page or any other
+// page no deeper than the replay. The router keeps a page it left, so the
+// replay page cannot do this on its own cleanup; and a return to the replay
+// from the editor it opened keeps the move shown.
+func (a *App) leftReplay(path, _ string) {
+	rec := pages[core.PageRecords]
+	if a.Replay.Peek().Active && depth(path) <= rec.depth && !strings.HasPrefix(path, rec.path+"/") {
+		a.env.Core.CloseReplay()
+	}
+}

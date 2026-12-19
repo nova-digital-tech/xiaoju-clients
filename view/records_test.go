@@ -27,6 +27,11 @@ func recordGame(id int, source, side, winner string, players protocol.BySide[str
 	return g
 }
 
+func rated(g record.Game, change int) record.Game {
+	g.RatingChange = &change
+	return g
+}
+
 func publishRecords(f *fakeCore, tt *ui.Tester, s record.Snapshot) {
 	f.l.Snapshot(s)
 	tt.Frame()
@@ -51,9 +56,10 @@ func TestRecordsList(t *testing.T) {
 	publishRecords(f, tt, record.Snapshot{Page: 0, Pages: 2, Total: 12, Games: []record.Game{
 		recordGame(12, protocol.SourceComputer, "red", "red", protocol.BySide[string]{Red: "小橘"}, "h2e2"),
 		recordGame(11, protocol.SourceFree, "black", "", protocol.BySide[string]{Red: "松风", Black: "小橘"}, "h2e2", "h9g7"),
-		recordGame(10, protocol.SourceRated, "red", "black", protocol.BySide[string]{Red: "小橘", Black: "阿七"}),
+		rated(recordGame(10, protocol.SourceRated, "red", "black", protocol.BySide[string]{Red: "小橘", Black: "阿七"}), -8),
+		rated(recordGame(9, protocol.SourceRated, "red", "red", protocol.BySide[string]{Red: "小橘", Black: "阿七"}), 12),
 	}})
-	for _, want := range []string{"对局记录 · 12 场", "人机对战", "12/05 21:53 · 执红 · 1 步", "象棋自由场 · 松风", "12/05 21:53 · 执黑 · 2 步", "棋力测评 · 阿七", "1 / 2"} {
+	for _, want := range []string{"对局记录 · 12 场", "人机对战", "12/05 21:53 · 执红 · 1 步", "象棋自由场 · 松风", "12/05 21:53 · 执黑 · 2 步", "棋力测评 · 阿七", "-8", "+12", "1 / 2"} {
 		wantText(t, tt, want)
 	}
 	for _, seal := range []string{"胜", "和", "负"} {
@@ -95,6 +101,9 @@ func TestRecordReplay(t *testing.T) {
 	wantText(t, tt, "第 0 / 2 步")
 	f.calls = nil
 	for _, key := range []string{"起始", "上一步", "下一步", "末步"} {
+		if r, ok := tt.Find(key); !ok || r.H != 40 || r.W < 70 {
+			t.Errorf("%s is %v, want 40 high", key, r)
+		}
 		click(t, tt, key)
 	}
 	wantCalls(t, f, "replay next", "replay last") // nothing before the start
@@ -117,9 +126,11 @@ func TestRecordReplay(t *testing.T) {
 	}
 }
 
-// On the real core, the step keys reach every move of a game, forward and
-// back.
-func TestReplayEveryMove(t *testing.T) {
+// replayCore opens the app on the real core at the home page and a replay of
+// moves at /records/<id>. Signed out there are no records, so the replay comes
+// from OpenReplay, as the row's ReplayRecord would open it.
+func replayCore(t *testing.T) *computerGame {
+	t.Helper()
 	clk := mock.NewClock(time.Unix(1000, 0))
 	c := core.New(core.Platform{
 		Storage: mock.NewStorage(), Secure: mock.NewSecureStorage(), Clock: clk,
@@ -133,17 +144,34 @@ func TestReplayEveryMove(t *testing.T) {
 	g.sync()
 	a.navigate(core.Navigate{To: core.PageHome})
 	g.sync()
-	a.Router.Push("/records/1") // no record 1 while signed out: the replay comes from OpenReplay
-	g.sync()
+	return g
+}
 
-	var moves []rules.Move
-	for _, s := range []string{"h2e2", "h9g7", "h0g2", "i9h9"} {
-		moves = append(moves, parseMove(t, s))
+// openReplay shows a replay of moves at /records/<id>.
+func (g *computerGame) openReplay(id string, moves ...string) {
+	g.t.Helper()
+	var ms []rules.Move
+	for _, s := range moves {
+		ms = append(ms, parseMove(g.t, s))
 	}
-	if err := c.OpenReplay(rules.StartFEN, moves); err != nil {
-		t.Fatal(err)
+	if err := g.core.OpenReplay(rules.StartFEN, ms); err != nil {
+		g.t.Fatal(err)
 	}
+	g.a.Router.Push("/records/" + id)
 	g.sync()
+}
+
+// On the real core, the step keys reach every move of a game, forward and
+// back.
+func TestReplayEveryMove(t *testing.T) {
+	g := replayCore(t)
+	texts := []string{"h2e2", "h9g7", "h0g2", "i9h9"}
+	g.openReplay("1", texts...)
+	a := g.a
+	moves := make([]rules.Move, len(texts))
+	for i, s := range texts {
+		moves[i] = parseMove(t, s)
+	}
 	// positions[i] is the board after i moves.
 	game, _ := rules.NewGame(rules.StartFEN, rules.Options{})
 	positions := []string{game.FEN()}
@@ -183,4 +211,63 @@ func TestReplayEveryMove(t *testing.T) {
 	click(t, g.Tester, "起始")
 	g.sync()
 	check(0)
+}
+
+// 局面推演 opens the editor on the position shown. Back from the editor
+// returns to the replay at the same move; going home from the simulated game
+// started there closes the replay, and the next one opens at its own start.
+func TestReplayToEditorExits(t *testing.T) {
+	g := replayCore(t)
+	g.openReplay("1", "h2e2", "h9g7", "h0g2")
+	click(t, g.Tester, "下一步")
+	click(t, g.Tester, "下一步")
+	g.sync()
+	click(t, g.Tester, "局面推演")
+	g.sync()
+	wantPath(t, g.a, "/game/editor")
+	if !g.editor().Active {
+		t.Fatal("the editor is not open")
+	}
+	g.Key(0, ui.KeyBack)
+	g.sync()
+	wantPath(t, g.a, "/records/1")
+	if r := g.a.Replay.Peek(); !r.Active || r.Ply != 2 {
+		t.Fatalf("back from the editor: replay %+v, want move 2", r)
+	}
+
+	click(t, g.Tester, "局面推演")
+	g.sync()
+	click(t, g.Tester, "开始")
+	g.sync()
+	click(t, g.Tester, "棋局菜单")
+	click(t, g.Tester, "结束模拟")
+	g.sync()
+	click(t, g.Tester, "返回首页")
+	g.sync()
+	wantPath(t, g.a, "/home")
+	if g.a.Replay.Peek().Active {
+		t.Fatal("the replay stays open after going home")
+	}
+
+	g.openReplay("2", "b0c2")
+	if r := g.a.Replay.Peek(); !r.Active || r.Ply != 0 || r.Total != 1 || r.Board.Squares != startBoard().Squares {
+		t.Fatalf("the next replay %+v, want its start", r)
+	}
+	if u := g.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+}
+
+// Back from the replay to the list closes it.
+func TestReplayBackCloses(t *testing.T) {
+	g := replayCore(t)
+	g.a.Router.Push("/records")
+	g.sync()
+	g.openReplay("1", "h2e2")
+	g.Key(0, ui.KeyBack)
+	g.sync()
+	wantPath(t, g.a, "/records")
+	if g.a.Replay.Peek().Active {
+		t.Fatal("the replay stays open")
+	}
 }

@@ -158,6 +158,7 @@ func (a *App) View() {
 	look.Background = theme.Page
 	c.SetTheme(&look)
 	component.Toasts()
+	ui.Watch(a.Router.Path, a.leftReplay)
 	ui.Column().Style(s.Grow(1)).Children(func() {
 		a.Router.View(a.page)
 		// The app has no "forward": without these, a page the user or the core

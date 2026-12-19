@@ -18,6 +18,7 @@ type ButtonSize int
 const (
 	Normal ButtonSize = iota // 44 high
 	Small                    // 36 high: copy, get a code, invite
+	Step                     // 40 high, no letter spacing: the step keys of a replay
 )
 
 // buttonEdge is the height of the solid edge below a button. It lies outside
@@ -71,6 +72,9 @@ func button[T ui.StringValue](look buttonLook, size ButtonSize, label T, onClick
 	height, text, spacing := float32(44), theme.Text16, float32(2)
 	if size == Small {
 		height, text, spacing = 36, theme.Text14, 1
+	}
+	if size == Step {
+		height, text, spacing = 40, theme.Text14, 0
 	}
 	return Pressable(onClick).Style(s.Height(height)).Children(func() {
 		face := ui.Row().Style(look.face, Sink, s.Grow(1), s.Height(s.Fill), s.PaddingX(theme.Space12),
