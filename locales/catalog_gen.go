@@ -4523,3 +4523,399 @@ func RoomNoHandicap() string {
 func (msgs Messages) RoomNoHandicap() string {
 	return Catalog.Format(msgs.locale, "roomNoHandicap", nil)
 }
+
+// Chat says "聊天"
+// in the language the app shows.
+func Chat() string {
+	return i18n.Say(func(l string) string { return In(l).Chat() })
+}
+
+// Chat says "聊天"
+// in the language of msgs.
+func (msgs Messages) Chat() string {
+	return Catalog.Format(msgs.locale, "chat", nil)
+}
+
+// ChatUnread says "聊天，有未读消息"
+// in the language the app shows.
+func ChatUnread() string {
+	return i18n.Say(func(l string) string { return In(l).ChatUnread() })
+}
+
+// ChatUnread says "聊天，有未读消息"
+// in the language of msgs.
+func (msgs Messages) ChatUnread() string {
+	return Catalog.Format(msgs.locale, "chatUnread", nil)
+}
+
+// ChatTitle says "聊天 · {name}"
+// in the language the app shows.
+func ChatTitle(name string) string {
+	return i18n.Say(func(l string) string { return In(l).ChatTitle(name) })
+}
+
+// ChatTitle says "聊天 · {name}"
+// in the language of msgs.
+func (msgs Messages) ChatTitle(name string) string {
+	return Catalog.Format(msgs.locale, "chatTitle", map[string]any{"name": name})
+}
+
+// Mute says "屏蔽"
+// in the language the app shows.
+func Mute() string {
+	return i18n.Say(func(l string) string { return In(l).Mute() })
+}
+
+// Mute says "屏蔽"
+// in the language of msgs.
+func (msgs Messages) Mute() string {
+	return Catalog.Format(msgs.locale, "mute", nil)
+}
+
+// Unmute says "取消屏蔽"
+// in the language the app shows.
+func Unmute() string {
+	return i18n.Say(func(l string) string { return In(l).Unmute() })
+}
+
+// Unmute says "取消屏蔽"
+// in the language of msgs.
+func (msgs Messages) Unmute() string {
+	return Catalog.Format(msgs.locale, "unmute", nil)
+}
+
+// Muted says "已屏蔽"
+// in the language the app shows.
+func Muted() string {
+	return i18n.Say(func(l string) string { return In(l).Muted() })
+}
+
+// Muted says "已屏蔽"
+// in the language of msgs.
+func (msgs Messages) Muted() string {
+	return Catalog.Format(msgs.locale, "muted", nil)
+}
+
+// MuteMessages says "屏蔽消息"
+// in the language the app shows.
+func MuteMessages() string {
+	return i18n.Say(func(l string) string { return In(l).MuteMessages() })
+}
+
+// MuteMessages says "屏蔽消息"
+// in the language of msgs.
+func (msgs Messages) MuteMessages() string {
+	return Catalog.Format(msgs.locale, "muteMessages", nil)
+}
+
+// Report says "举报"
+// in the language the app shows.
+func Report() string {
+	return i18n.Say(func(l string) string { return In(l).Report() })
+}
+
+// Report says "举报"
+// in the language of msgs.
+func (msgs Messages) Report() string {
+	return Catalog.Format(msgs.locale, "report", nil)
+}
+
+// Reported says "已举报"
+// in the language the app shows.
+func Reported() string {
+	return i18n.Say(func(l string) string { return In(l).Reported() })
+}
+
+// Reported says "已举报"
+// in the language of msgs.
+func (msgs Messages) Reported() string {
+	return Catalog.Format(msgs.locale, "reported", nil)
+}
+
+// ReportTitle says "举报对手"
+// in the language the app shows.
+func ReportTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ReportTitle() })
+}
+
+// ReportTitle says "举报对手"
+// in the language of msgs.
+func (msgs Messages) ReportTitle() string {
+	return Catalog.Format(msgs.locale, "reportTitle", nil)
+}
+
+// ReportSent says "已提交举报"
+// in the language the app shows.
+func ReportSent() string {
+	return i18n.Say(func(l string) string { return In(l).ReportSent() })
+}
+
+// ReportSent says "已提交举报"
+// in the language of msgs.
+func (msgs Messages) ReportSent() string {
+	return Catalog.Format(msgs.locale, "reportSent", nil)
+}
+
+// QuickPhrases says "快捷语"
+// in the language the app shows.
+func QuickPhrases() string {
+	return i18n.Say(func(l string) string { return In(l).QuickPhrases() })
+}
+
+// QuickPhrases says "快捷语"
+// in the language of msgs.
+func (msgs Messages) QuickPhrases() string {
+	return Catalog.Format(msgs.locale, "quickPhrases", nil)
+}
+
+// QuickOnly says "匹配对局只能发送快捷语"
+// in the language the app shows.
+func QuickOnly() string {
+	return i18n.Say(func(l string) string { return In(l).QuickOnly() })
+}
+
+// QuickOnly says "匹配对局只能发送快捷语"
+// in the language of msgs.
+func (msgs Messages) QuickOnly() string {
+	return Catalog.Format(msgs.locale, "quickOnly", nil)
+}
+
+// ChatPlaceholder says "说点什么…"
+// in the language the app shows.
+func ChatPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).ChatPlaceholder() })
+}
+
+// ChatPlaceholder says "说点什么…"
+// in the language of msgs.
+func (msgs Messages) ChatPlaceholder() string {
+	return Catalog.Format(msgs.locale, "chatPlaceholder", nil)
+}
+
+// ChatInput says "聊天输入"
+// in the language the app shows.
+func ChatInput() string {
+	return i18n.Say(func(l string) string { return In(l).ChatInput() })
+}
+
+// ChatInput says "聊天输入"
+// in the language of msgs.
+func (msgs Messages) ChatInput() string {
+	return Catalog.Format(msgs.locale, "chatInput", nil)
+}
+
+// Send says "发送"
+// in the language the app shows.
+func Send() string {
+	return i18n.Say(func(l string) string { return In(l).Send() })
+}
+
+// Send says "发送"
+// in the language of msgs.
+func (msgs Messages) Send() string {
+	return Catalog.Format(msgs.locale, "send", nil)
+}
+
+// ChatCount says "{n}/50"
+// in the language the app shows.
+func ChatCount(n int) string {
+	return i18n.Say(func(l string) string { return In(l).ChatCount(n) })
+}
+
+// ChatCount says "{n}/50"
+// in the language of msgs.
+func (msgs Messages) ChatCount(n int) string {
+	return Catalog.Format(msgs.locale, "chatCount", map[string]any{"n": n})
+}
+
+// NoMessages says "还没有消息"
+// in the language the app shows.
+func NoMessages() string {
+	return i18n.Say(func(l string) string { return In(l).NoMessages() })
+}
+
+// NoMessages says "还没有消息"
+// in the language of msgs.
+func (msgs Messages) NoMessages() string {
+	return Catalog.Format(msgs.locale, "noMessages", nil)
+}
+
+// PlayerCard says "棋手资料"
+// in the language the app shows.
+func PlayerCard() string {
+	return i18n.Say(func(l string) string { return In(l).PlayerCard() })
+}
+
+// PlayerCard says "棋手资料"
+// in the language of msgs.
+func (msgs Messages) PlayerCard() string {
+	return Catalog.Format(msgs.locale, "playerCard", nil)
+}
+
+// PlayerOf says "{name} 资料"
+// in the language the app shows.
+func PlayerOf(name string) string {
+	return i18n.Say(func(l string) string { return In(l).PlayerOf(name) })
+}
+
+// PlayerOf says "{name} 资料"
+// in the language of msgs.
+func (msgs Messages) PlayerOf(name string) string {
+	return Catalog.Format(msgs.locale, "playerOf", map[string]any{"name": name})
+}
+
+// CardGames says "局数"
+// in the language the app shows.
+func CardGames() string {
+	return i18n.Say(func(l string) string { return In(l).CardGames() })
+}
+
+// CardGames says "局数"
+// in the language of msgs.
+func (msgs Messages) CardGames() string {
+	return Catalog.Format(msgs.locale, "cardGames", nil)
+}
+
+// CardWins says "胜"
+// in the language the app shows.
+func CardWins() string {
+	return i18n.Say(func(l string) string { return In(l).CardWins() })
+}
+
+// CardWins says "胜"
+// in the language of msgs.
+func (msgs Messages) CardWins() string {
+	return Catalog.Format(msgs.locale, "cardWins", nil)
+}
+
+// CardDraws says "和"
+// in the language the app shows.
+func CardDraws() string {
+	return i18n.Say(func(l string) string { return In(l).CardDraws() })
+}
+
+// CardDraws says "和"
+// in the language of msgs.
+func (msgs Messages) CardDraws() string {
+	return Catalog.Format(msgs.locale, "cardDraws", nil)
+}
+
+// CardLosses says "负"
+// in the language the app shows.
+func CardLosses() string {
+	return i18n.Say(func(l string) string { return In(l).CardLosses() })
+}
+
+// CardLosses says "负"
+// in the language of msgs.
+func (msgs Messages) CardLosses() string {
+	return Catalog.Format(msgs.locale, "cardLosses", nil)
+}
+
+// QuickHello says "你好，请多指教"
+// in the language the app shows.
+func QuickHello() string {
+	return i18n.Say(func(l string) string { return In(l).QuickHello() })
+}
+
+// QuickHello says "你好，请多指教"
+// in the language of msgs.
+func (msgs Messages) QuickHello() string {
+	return Catalog.Format(msgs.locale, "quick_hello", nil)
+}
+
+// QuickGoodMove says "好棋！"
+// in the language the app shows.
+func QuickGoodMove() string {
+	return i18n.Say(func(l string) string { return In(l).QuickGoodMove() })
+}
+
+// QuickGoodMove says "好棋！"
+// in the language of msgs.
+func (msgs Messages) QuickGoodMove() string {
+	return Catalog.Format(msgs.locale, "quick_good_move", nil)
+}
+
+// QuickWait says "请稍等"
+// in the language the app shows.
+func QuickWait() string {
+	return i18n.Say(func(l string) string { return In(l).QuickWait() })
+}
+
+// QuickWait says "请稍等"
+// in the language of msgs.
+func (msgs Messages) QuickWait() string {
+	return Catalog.Format(msgs.locale, "quick_wait", nil)
+}
+
+// QuickRematch says "再来一局？"
+// in the language the app shows.
+func QuickRematch() string {
+	return i18n.Say(func(l string) string { return In(l).QuickRematch() })
+}
+
+// QuickRematch says "再来一局？"
+// in the language of msgs.
+func (msgs Messages) QuickRematch() string {
+	return Catalog.Format(msgs.locale, "quick_rematch", nil)
+}
+
+// QuickThanks says "谢谢，学到了"
+// in the language the app shows.
+func QuickThanks() string {
+	return i18n.Say(func(l string) string { return In(l).QuickThanks() })
+}
+
+// QuickThanks says "谢谢，学到了"
+// in the language of msgs.
+func (msgs Messages) QuickThanks() string {
+	return Catalog.Format(msgs.locale, "quick_thanks", nil)
+}
+
+// QuickMisclick says "不好意思，手滑了"
+// in the language the app shows.
+func QuickMisclick() string {
+	return i18n.Say(func(l string) string { return In(l).QuickMisclick() })
+}
+
+// QuickMisclick says "不好意思，手滑了"
+// in the language of msgs.
+func (msgs Messages) QuickMisclick() string {
+	return Catalog.Format(msgs.locale, "quick_misclick", nil)
+}
+
+// ReasonCheating says "作弊"
+// in the language the app shows.
+func ReasonCheating() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonCheating() })
+}
+
+// ReasonCheating says "作弊"
+// in the language of msgs.
+func (msgs Messages) ReasonCheating() string {
+	return Catalog.Format(msgs.locale, "reason_cheating", nil)
+}
+
+// ReasonAbuse says "辱骂"
+// in the language the app shows.
+func ReasonAbuse() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonAbuse() })
+}
+
+// ReasonAbuse says "辱骂"
+// in the language of msgs.
+func (msgs Messages) ReasonAbuse() string {
+	return Catalog.Format(msgs.locale, "reason_abuse", nil)
+}
+
+// ReasonStalling says "故意拖延"
+// in the language the app shows.
+func ReasonStalling() string {
+	return i18n.Say(func(l string) string { return In(l).ReasonStalling() })
+}
+
+// ReasonStalling says "故意拖延"
+// in the language of msgs.
+func (msgs Messages) ReasonStalling() string {
+	return Catalog.Format(msgs.locale, "reason_stalling", nil)
+}

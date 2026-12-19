@@ -50,3 +50,18 @@ const (
 	SegmentedHeight = 36
 	SegmentedInset  = 2
 )
+
+// The chat (P35) and the player card, from the visual draft.
+const (
+	ChatBubbleHeight = 26 // a message at its sender's plate
+	ChatBubbleChars  = 9  // a longer message is cut there; the chat has it in full
+	ChatBubbleRise   = 4  // from the plate down to its bubble
+	ChatMessage      = 30 // a message in the chat
+	ChatList         = 168
+	ChatUnreadDot    = 9
+	ChatCount        = 50  // the width of the 0/50 count
+	ChatRefused      = 0.6 // the opacity of a text that was not sent
+
+	CardAvatar = 46
+	CardBadge  = 26
+)

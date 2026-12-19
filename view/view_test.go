@@ -84,6 +84,17 @@ func (f *fakeCore) OnlineAnswer(accept bool) {
 func (f *fakeCore) OnlineResign() { f.calls = append(f.calls, "online resign") }
 func (f *fakeCore) OnlineLeave()  { f.calls = append(f.calls, "online leave") }
 
+func (f *fakeCore) SendChat(kind, content string) {
+	f.calls = append(f.calls, "chat "+kind+" "+content)
+}
+func (f *fakeCore) MuteChat(on bool)     { f.calls = append(f.calls, fmt.Sprint("mute ", on)) }
+func (f *fakeCore) SetChatOpen(bool)     {}
+func (f *fakeCore) ShowPlayer(id string) { f.calls = append(f.calls, "player "+id) }
+func (f *fakeCore) HidePlayer()          { f.calls = append(f.calls, "hide player") }
+func (f *fakeCore) ReportOpponent(reason, note string) {
+	f.calls = append(f.calls, "report "+reason)
+}
+
 // testLanguage is the device's language in the tests: the choice MyGo keeps
 // ("" follows the system) and the system's. What MyGo would show goes to the
 // Tester of start, not to the device.

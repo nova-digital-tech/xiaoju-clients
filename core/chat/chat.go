@@ -1,6 +1,7 @@
 // Package chat is the chat of an online game (client doc §6, 聊天; api/ws.md
 // §7): send, receive, the unread mark, blocking the opponent, and reporting
-// the opponent over HTTP (API doc §3.6). A friend game allows text, emoji and
+// the opponent over HTTP (API doc §3.6), and the player card, with a player's
+// public profile (product doc §11.1). A friend game allows text, emoji and
 // quick phrases; a matched game quick phrases only.
 //
 // All methods and callbacks run on the core's queue.
@@ -43,20 +44,50 @@ type Snapshot struct {
 	// Text, Emoji and Quick tell what this game allows to be sent.
 	Text, Emoji, Quick bool
 	// CanReport: the opponent can be reported, in matched games only.
+	// Reporting: a report is on its way, and no other is sent meanwhile.
 	// Reported: a report of this game was received by the server.
-	CanReport, Reported bool
+	CanReport, Reporting, Reported bool
 	// Muted: the opponent's messages are blocked for this game.
 	Muted bool
 	// shortcut: the list keeps every message of the game and is copied on each publish; cap it if games with thousands of messages are ever seen.
 	Messages []Message
+	// Refused are the user's texts the server's filter refused (chat-blocked):
+	// never delivered, shown to the user only, each after the message it
+	// followed.
+	Refused []Refusal
 	// Unread counts the opponent's messages that arrived while the chat was
 	// not shown (SetOpen); the UI marks the chat button when it is not 0.
 	Unread int
+	// Card is the player card open over the game, nil for none.
+	Card *Card
+}
+
+// Refusal is a text of the user's that was not sent: Code is the server's
+// status code, After how many of Messages came before it.
+type Refusal struct {
+	Text, Code string
+	After      int
+}
+
+// Card is the player card of one of the game's players.
+type Card struct {
+	ID string // the account's internal id
+	// Profile is the player's public profile, nil until the server sent it.
+	Profile *protocol.PublicProfile
 }
 
 // Clone returns a copy that shares nothing with s.
 func (s Snapshot) Clone() Snapshot {
 	s.Messages = slices.Clone(s.Messages)
+	s.Refused = slices.Clone(s.Refused)
+	if s.Card != nil {
+		card := *s.Card
+		if card.Profile != nil {
+			p := card.Profile.Clone()
+			card.Profile = &p
+		}
+		s.Card = &card
+	}
 	return s
 }
 
@@ -143,27 +174,37 @@ func (c *Chat) Send(kind, content string) {
 	case utf8.RuneCountInString(m.Text) > MaxText:
 		c.cfg.Toast(protocol.CodeChatTooLong)
 	default:
-		c.request(m)
+		c.request(m, func(code string) bool {
+			if kind != KindText || code != protocol.CodeChatBlocked {
+				return false
+			}
+			c.s.Refused = append(c.s.Refused, Refusal{Text: content, Code: code, After: len(c.s.Messages)})
+			c.cfg.Publish(c.s)
+			return true
+		})
 	}
 }
 
 // Mute blocks (true) or unblocks the opponent's messages for this game.
 func (c *Chat) Mute(on bool) {
 	if c.s.Active {
-		c.request(&protocol.MuteChat{Head: protocol.Head{Type: protocol.TypeMuteChat}, On: on})
+		c.request(&protocol.MuteChat{Head: protocol.Head{Type: protocol.TypeMuteChat}, On: on}, nil)
 	}
 }
 
 // request sends m for the open game. The reply is the user's own message or
-// chat-muted; a refusal becomes a toast.
-func (c *Chat) request(m conn.Request) {
+// chat-muted; a refusal becomes a toast unless refused, when not nil, takes
+// its status code and returns true.
+func (c *Chat) request(m conn.Request, refused func(code string) bool) {
 	id := c.s.GameID
 	c.cfg.Request(m, func(data []byte, err error) {
 		if !c.s.Active || c.s.GameID != id {
 			return
 		}
 		if err != nil {
-			c.cfg.Toast(protocol.CodeOf(err))
+			if code := protocol.CodeOf(err); refused == nil || !refused(code) {
+				c.cfg.Toast(code)
+			}
 			return
 		}
 		var muted protocol.ChatMuted
@@ -188,11 +229,14 @@ func (c *Chat) SetOpen(open bool) {
 
 // Report reports the opponent of the open game with a reason code and an
 // optional note; the server attaches the game's chat. Only a matched game
-// can be reported, and once.
+// can be reported, and once; while a report is on its way another is not
+// sent, and after a failure the user may try again.
 func (c *Chat) Report(reason, note string) {
-	if !c.s.Active || !c.s.CanReport || c.s.Reported {
+	if !c.s.Active || !c.s.CanReport || c.s.Reporting || c.s.Reported {
 		return
 	}
+	c.s.Reporting = true
+	c.cfg.Publish(c.s)
 	id := c.s.GameID
 	in := protocol.ReportRequest{GameID: id, Reason: reason}
 	if note != "" {
@@ -203,11 +247,46 @@ func (c *Chat) Report(reason, note string) {
 		if code := protocol.CodeOf(err); err != nil && code != protocol.CodeUnauthorized {
 			c.cfg.Toast(code)
 		}
-		if err == nil && c.s.Active && c.s.GameID == id {
-			c.s.Reported = true
+		if c.s.Active && c.s.GameID == id {
+			c.s.Reporting, c.s.Reported = false, err == nil
 			c.cfg.Publish(c.s)
 		}
 	})
+}
+
+// ShowCard opens the card of the game's player with the account id id and
+// asks the server for the player's public profile. A failure closes the card
+// and shows a toast.
+func (c *Chat) ShowCard(id string) {
+	if !c.s.Active || id == "" {
+		return
+	}
+	card := &Card{ID: id}
+	c.s.Card = card
+	c.cfg.Publish(c.s)
+	var p protocol.PublicProfile
+	c.cfg.Do(http.MethodGet, "/v1/players/"+url.PathEscape(id), nil, nil, &p, func(err error) {
+		if c.s.Card != card { // closed, or another card opened since
+			return
+		}
+		if err != nil {
+			if code := protocol.CodeOf(err); code != protocol.CodeUnauthorized {
+				c.cfg.Toast(code)
+			}
+			c.s.Card = nil
+		} else {
+			c.s.Card = &Card{ID: id, Profile: &p}
+		}
+		c.cfg.Publish(c.s)
+	})
+}
+
+// HideCard closes the player card.
+func (c *Chat) HideCard() {
+	if c.s.Card != nil {
+		c.s.Card = nil
+		c.cfg.Publish(c.s)
+	}
 }
 
 // Close ends the chat: the game was closed or the session ended.

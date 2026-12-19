@@ -317,8 +317,8 @@ func ComputerGame(e Env) {
 			bot := component.AvatarComputer
 			plate(e, turn(computer), func() *string { return &bot }, locales.Computer, func() string {
 				return sideName(computer()) + " · " + levelName(game.Get().Level)
-			}, func() (string, string) { return clock(computer()) })
-			plate(e, turn(user), func() *string { return e.me().Avatar }, func() string { return e.me().Name }, func() string { return sideName(user()) }, func() (string, string) { return clock(user()) })
+			}, func() (string, string) { return clock(computer()) }, nil)
+			plate(e, turn(user), func() *string { return e.me().Avatar }, func() string { return e.me().Name }, func() string { return sideName(user()) }, func() (string, string) { return clock(user()) }, nil)
 		})
 
 		// Each side's captures by its plate: those of the computer above the
@@ -450,7 +450,7 @@ func scene(e Env) {
 //
 // clock gives the main time and the move time shown at its right, "" for
 // none; they keep their room, and the name and note give way.
-func plate(e Env, turn func() bool, avatar func() *string, name, note func() string, clock func() (main, step string)) {
+func plate(e Env, turn func() bool, avatar func() *string, name, note func() string, clock func() (main, step string), onAvatar func()) {
 	look := func() skin.Plate {
 		if turn() {
 			return e.Skin.Get().PlateTurn
@@ -480,6 +480,9 @@ func plate(e Env, turn func() bool, avatar func() *string, name, note func() str
 		})
 		ring.Children(func() {
 			component.AvatarSized(func() float32 { return look().AvatarSize - 2*look().AvatarRing }, avatar)
+			if onAvatar != nil { // a press on the avatar opens the player card
+				component.Pressable(onAvatar).Label(func() string { return locales.PlayerOf(name()) }).Style(s.Position(s.Absolute), s.Insets(0))
+			}
 		})
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
 			ui.Text(name).Style(component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Name) }))

@@ -19,6 +19,12 @@ func (c *Core) SetChatOpen(open bool) { c.post(func() { c.chat.SetOpen(open) }) 
 // ReportOpponent reports the opponent of a matched game; note may be empty.
 func (c *Core) ReportOpponent(reason, note string) { c.post(func() { c.chat.Report(reason, note) }) }
 
+// ShowPlayer opens the card of the game's player with the account id id.
+func (c *Core) ShowPlayer(id string) { c.post(func() { c.chat.ShowCard(id) }) }
+
+// HidePlayer closes the player card.
+func (c *Core) HidePlayer() { c.post(c.chat.HideCard) }
+
 func (c *Core) newChat() *chat.Chat {
 	return chat.New(chat.Config{
 		Request: c.wsRequest,

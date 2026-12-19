@@ -22,6 +22,13 @@ type env struct {
 	done    []conn.Done
 	reports []protocol.ReportRequest
 	httpErr error
+	// held, when set, keeps each report's done for the test to call.
+	held      bool
+	reportEnd []func(error)
+	// gets holds the paths read and their done, for the test to answer.
+	gets []string
+	got  []func(error)
+	outs []any
 }
 
 func newEnv(mode string) *env {
@@ -31,8 +38,16 @@ func newEnv(mode string) *env {
 			e.sent = append(e.sent, m)
 			e.done = append(e.done, done)
 		},
-		Do: func(_, _ string, _ url.Values, in, _ any, done func(error)) {
+		Do: func(method, path string, _ url.Values, in, out any, done func(error)) {
+			if method == "GET" {
+				e.gets, e.got, e.outs = append(e.gets, path), append(e.got, done), append(e.outs, out)
+				return
+			}
 			e.reports = append(e.reports, in.(protocol.ReportRequest))
+			if e.held {
+				e.reportEnd = append(e.reportEnd, done)
+				return
+			}
 			done(e.httpErr)
 		},
 		Local:   func(ms int64) int64 { return ms - 1000 },
@@ -201,5 +216,91 @@ func TestClosed(t *testing.T) {
 	e.c.Report("abuse", "")
 	if !reflect.DeepEqual(e.s, Snapshot{}) || len(e.sent) != 1 || len(e.reports) != 0 {
 		t.Fatalf("closed: %+v, sent %d", e.s, len(e.sent))
+	}
+}
+
+func TestCard(t *testing.T) {
+	e := newEnv("rated")
+	e.c.ShowCard("u 1")
+	if e.s.Card == nil || e.s.Card.ID != "u 1" || e.s.Card.Profile != nil || e.gets[0] != "/v1/players/u%201" {
+		t.Fatalf("card %+v, gets %q", e.s.Card, e.gets)
+	}
+	level := 7
+	p := e.outs[0].(*protocol.PublicProfile)
+	p.Name, p.Ratings.Xiangqi = "松风", protocol.PublicRating{Level: &level, Games: 32, Wins: 18, Draws: 3, Losses: 11}
+	e.got[0](nil)
+	if c := e.s.Card; c == nil || c.Profile == nil || c.Profile.Name != "松风" || *c.Profile.Ratings.Xiangqi.Level != 7 || c.Profile.Ratings.Xiangqi.Games != 32 {
+		t.Fatalf("loaded card %+v", c)
+	}
+	// A reply for a card closed or replaced since is dropped.
+	e.c.ShowCard("u2")
+	e.c.HideCard()
+	e.got[1](nil)
+	if e.s.Card != nil {
+		t.Fatalf("closed card came back: %+v", e.s.Card)
+	}
+	e.c.ShowCard("u3")
+	e.got[2](&protocol.Error{Code: "not-found"})
+	if e.s.Card != nil || !reflect.DeepEqual(e.toasts, []string{"not-found"}) {
+		t.Fatalf("failed card %+v, toasts %q", e.s.Card, e.toasts)
+	}
+	// Closing the game closes the card.
+	e.c.ShowCard("u4")
+	e.c.Close()
+	if e.s.Card != nil {
+		t.Fatal("card outlived the game")
+	}
+}
+
+// A report on its way blocks another until it ends; after a failure the user
+// may try again, after a success never.
+func TestReportPending(t *testing.T) {
+	e := newEnv("rated")
+	e.held = true
+	e.c.Report("abuse", "")
+	if !e.s.Reporting || e.s.Reported {
+		t.Fatalf("pending: %+v", e.s)
+	}
+	e.c.Report("cheating", "")
+	if len(e.reports) != 1 {
+		t.Fatalf("a second report was sent while the first was pending: %+v", e.reports)
+	}
+	e.reportEnd[0](errors.New("no network"))
+	if e.s.Reporting || e.s.Reported || !reflect.DeepEqual(e.toasts, []string{"unavailable"}) {
+		t.Fatalf("failed: %+v, toasts %q", e.s, e.toasts)
+	}
+	e.c.Report("cheating", "")
+	if len(e.reports) != 2 || e.reports[1].Reason != "cheating" {
+		t.Fatalf("no retry after a failure: %+v", e.reports)
+	}
+	e.reportEnd[1](nil)
+	e.c.Report("stalling", "")
+	if e.s.Reporting || !e.s.Reported || len(e.reports) != 2 {
+		t.Fatalf("after success: %+v, reports %d", e.s, len(e.reports))
+	}
+}
+
+// A text the filter refuses is kept for the user, after the message it
+// followed, with its code and no toast; it is not a delivered message.
+// Other refusals stay toasts.
+func TestRefusedText(t *testing.T) {
+	e := newEnv("friend")
+	e.handle(said("black", "", "你好"))
+	e.c.Send(KindText, "臭棋篓子")
+	e.reply(nil, &protocol.Error{Code: "chat-blocked"})
+	want := []Refusal{{Text: "臭棋篓子", Code: "chat-blocked", After: 1}}
+	if !reflect.DeepEqual(e.s.Refused, want) || len(e.s.Messages) != 1 || len(e.toasts) != 0 {
+		t.Fatalf("refused %+v, messages %+v, toasts %q", e.s.Refused, e.s.Messages, e.toasts)
+	}
+	e.c.Send(KindText, "好")
+	e.reply(nil, &protocol.Error{Code: "chat-too-fast"})
+	e.c.Send(KindQuick, "hello")
+	e.reply(nil, &protocol.Error{Code: "chat-blocked"})
+	if len(e.s.Refused) != 1 || !reflect.DeepEqual(e.toasts, []string{"chat-too-fast", "chat-blocked"}) {
+		t.Fatalf("refused %+v, toasts %q", e.s.Refused, e.toasts)
+	}
+	e.game("g_2", "friend", false)
+	if len(e.s.Refused) != 0 {
+		t.Fatal("a refusal outlived its game")
 	}
 }

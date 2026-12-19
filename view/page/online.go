@@ -25,7 +25,7 @@ const asksPerGame = 3
 // OnlineGame is the page of an online xiangqi or jieqi game (P18, P19): the
 // players with their ranks and clocks, the pieces each has taken, the board,
 // the dialogs of the lost connection and of the requests with a line over the
-// board while they last, the game menu
+// board while they last, the game menu, the chat and the player card (P35),
 // and the result over the final board (P21). Leaving a game under way asks
 // first and loses it (product doc §12.2).
 func OnlineGame(e Env) {
@@ -219,6 +219,7 @@ func OnlineGame(e Env) {
 		}
 	})
 
+	talk := newGameChat(e, game)
 	scene(e)
 	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
 		modeLabel(e, func() string { g := game.Get(); return modeTitle(g.Game, g.Mode)() })
@@ -226,8 +227,11 @@ func OnlineGame(e Env) {
 		ui.Row().Style(s.Gap(theme.Space8)).Children(func() {
 			for _, side := range []func() rules.Color{them, you} {
 				player := func() online.Player { return game.Get().Players[side()] }
-				plate(e, turn(side), func() *string { a := player().Avatar; return &a }, func() string { return player().Name }, note(side),
-					func() (string, string) { return clock(side()) })
+				ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
+					plate(e, turn(side), func() *string { a := player().Avatar; return &a }, func() string { return player().Name }, note(side),
+						func() (string, string) { return clock(side()) }, func() { talk.card(side()) })
+					talk.bubble(side)
+				})
 			}
 		})
 
@@ -290,6 +294,8 @@ func OnlineGame(e Env) {
 				{icon: resignIcon, label: locales.Resign, danger: true, off: ended, do: func() { resigning.Set(true) }},
 				{icon: logOutIcon, label: locales.Leave, danger: true, do: leave},
 			}, 3)
+			ui.Box().Style(s.Grow(1))
+			talk.key()
 		})
 	})
 	boardSettings(e, setting)
