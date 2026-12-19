@@ -86,6 +86,7 @@ type Snapshot struct {
 	MoveLimit int64
 	Thinking  bool // the engine is looking for a move
 	CanUndo   bool
+	Plies     int // the moves played so far
 }
 
 // Clone returns a copy that shares nothing with s.
@@ -411,6 +412,7 @@ func (x *Game) publish(now int64) {
 		Timed:    x.timed(),
 		Thinking: x.cancel != nil,
 		CanUndo:  x.canUndo(),
+		Plies:    x.g.Plies(),
 	}
 	if s.Timed {
 		s.Clock, s.At, s.MoveLimit = x.clk.View(now), now, x.cfg.Time.MoveLimit

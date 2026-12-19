@@ -201,7 +201,7 @@ func TestHome(t *testing.T) {
 	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: guestMe})
 	wantText(t, tt, "游客8372")
 	wantText(t, tt, "登录后可测评")
-	for _, entry := range []string{"模拟棋局", "对局记录", "我的棋谱"} {
+	for _, entry := range []string{"对局记录", "我的棋谱"} {
 		if tt.HasText("暂未开放") {
 			t.Fatal("the last toast is still shown")
 		}
@@ -212,6 +212,16 @@ func TestHome(t *testing.T) {
 		wantPath(t, a, "/home")
 		tt.Advance(3 * time.Second)
 	}
+
+	// 模拟棋局 opens the editor with the two kings.
+	click(t, tt, "模拟棋局")
+	wantPath(t, a, "/game/editor")
+	if !slices.Contains(f.calls, "editor ") {
+		t.Fatalf("calls %q", f.calls)
+	}
+	a.Router.Back()
+	tt.Advance(time.Second)
+	f.calls = nil
 
 	// Xiangqi leads to a game against the computer at the level chosen.
 	click(t, tt, "象棋")

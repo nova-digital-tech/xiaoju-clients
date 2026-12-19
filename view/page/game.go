@@ -39,7 +39,12 @@ type menuItem struct {
 // is open the menu key shows 关闭 in its place; a press on it, outside the
 // tray, or Escape closes it. open is whether it is open.
 func gameMenu(e Env, open *ui.Signal[bool], items []menuItem, end int) {
-	key := menuKey(func() skin.Button { return e.Skin.Get().Key }, menuIcon, locales.GameMenu, func() { open.Set(true) })
+	toolMenu(e, open, menuIcon, locales.GameMenu, items, end)
+}
+
+// toolMenu is gameMenu with the key's glyph and label, which name the menu.
+func toolMenu(e Env, open *ui.Signal[bool], glyph *ui.SVG, label func() string, items []menuItem, end int) {
+	key := menuKey(func() skin.Button { return e.Skin.Get().Key }, glyph, label, func() { open.Set(true) })
 	look := func() skin.ToolMenu { return e.Skin.Get().Menu }
 	fade := ui.Animate(&ui.Transition{Opacity: true, Pose: true, Animation: ui.Animation{Duration: 160 * time.Millisecond}})
 	ui.DialogBase(open, func(backdrop, dialog ui.Element) {
@@ -50,10 +55,10 @@ func gameMenu(e Env, open *ui.Signal[bool], items []menuItem, end int) {
 				shut()
 			}
 		})
-		dialog.Label(locales.GameMenu).OverlayShortcut(0, ui.KeyEscape, shut)
+		dialog.Label(label).OverlayShortcut(0, ui.KeyEscape, shut)
 		// The panel lies over the menu key: the tray, then the key, now 关闭.
 		ui.AttachTo(key, ui.Placement{Side: ui.SideTop, Align: s.Start, Offset: -theme.ToolHeight, EdgeMargin: -1}, func(panel ui.Element) {
-			panel.Role(ui.RoleGroup).Label(locales.GameMenu).Style(s.Gap(theme.Space4), s.Align(s.Start))
+			panel.Role(ui.RoleGroup).Label(label).Style(s.Gap(theme.Space4), s.Align(s.Start))
 			tray := ui.Column().Style(s.Padding(theme.ToolTrayPadding), s.Gap(theme.ToolKeyGap), s.Align(s.Stretch), fade, s.Enter(s.Opacity(0), s.Y(theme.MenuRise)), s.Exit(s.Opacity(0)))
 			paint(tray, look, func(p *ui.Painter, r ui.Rect, k skin.ToolMenu) {
 				p.Shadow(r, theme.RadiusMd, 0, theme.Space4, theme.Space8, 0, theme.ToolShadow.Alpha(0.35))
@@ -183,43 +188,59 @@ var sealText = [...]func() string{won: locales.SealWin, lost: locales.SealLoss, 
 // reason, detail when not nil (the rating change of an online game), and
 // what to do next. Escape, which is also Android's Back, goes back.
 func resultCard(e Env, open *ui.Signal[bool], outcome func() int, result func() string, detail func(), again, back func()) {
-	press := func(then func()) func() {
-		return func() {
-			if open.Peek() { // not again while it fades out
-				then()
-			}
+	again, back = whileOpen(open, again), whileOpen(open, back)
+	o := func() skin.Overlay { return e.Skin.Get().Overlay }
+	resultFrame(e, open, result, back, func() {
+		// The large seal of seal.html: an uneven square, leaning a little.
+		seal := ui.Row().Label(func() string { return sealText[outcome()]() }).Style(s.MinWidth(theme.ResultSeal), s.Height(theme.ResultSeal), s.PaddingX(theme.Space8), s.Align(s.Center), s.Justify(s.Center),
+			s.Rotate(theme.ResultSealTilt))
+		paint(seal, func() sealLook { k, o := e.Skin.Get(), outcome(); return sealLook{k.Seals[o], k.Seal, o} }, drawSeal)
+		seal.Children(func() {
+			ui.Text(func() string { return sealText[outcome()]() }).Style(component.Font(theme.FamilyKai), s.FontSize(theme.ResultSealText), s.FontWeight(s.Medium), s.NoWrap(true),
+				s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Seal) }))
+		})
+		ui.Text(result).Style(component.TextStyle(theme.Text14), s.TextAlign(s.Center), s.Dynamic(func() s.Attr { return s.TextColor(o().Text) }))
+		if detail != nil {
+			detail()
+		}
+		component.PrimaryButton(component.Normal, locales.PlayAgain, again).Style(s.Width(s.Fill), s.MarginTop(theme.Space8))
+		resultLink(e, locales.Back, back)
+	})
+}
+
+// whileOpen is then, which does nothing once open is false: a card fading out
+// takes no second press.
+func whileOpen(open *ui.Signal[bool], then func()) func() {
+	return func() {
+		if open.Peek() {
+			then()
 		}
 	}
-	again, back = press(again), press(back)
+}
+
+// resultFrame is the card of a result over the final board while open,
+// labelled label, with body inside. Escape, which is also Android's Back,
+// calls back.
+func resultFrame(e Env, open *ui.Signal[bool], label func() string, back func(), body func()) {
 	o := func() skin.Overlay { return e.Skin.Get().Overlay }
 	ui.DialogBase(open, func(_, panel ui.Element) {
 		// The panel covers the window, so that the board takes no press, and
 		// lets the final board show through.
-		panel.Role(ui.RoleAlertDialog).Label(result).OverlayShortcut(0, ui.KeyEscape, back)
+		panel.Role(ui.RoleAlertDialog).Label(label).OverlayShortcut(0, ui.KeyEscape, back)
 		panel.Style(s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Justify(s.Center),
 			s.Dynamic(func() s.Attr { return s.Background(o().Faint) }),
 			ui.Animate(&ui.Transition{Opacity: true, Animation: ui.Animation{Duration: 240 * time.Millisecond}}),
 			s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)))
 		ui.Column().Style(s.Width(theme.ResultCard), s.MaxWidth(s.Fill), s.Padding(theme.Space24, theme.Space20, theme.Space16), s.Align(s.Center), s.Gap(theme.Space12),
 			s.Radius(theme.RadiusMd), s.BorderWidth(1), s.Shadow(theme.ShadowDialog),
-			s.Dynamic(func() s.Attr { return s.Of(s.Background(o().Face), s.BorderColor(o().Edge)) })).Children(func() {
-			// The large seal of seal.html: an uneven square, leaning a little.
-			seal := ui.Row().Label(func() string { return sealText[outcome()]() }).Style(s.MinWidth(theme.ResultSeal), s.Height(theme.ResultSeal), s.PaddingX(theme.Space8), s.Align(s.Center), s.Justify(s.Center),
-				s.Rotate(theme.ResultSealTilt))
-			paint(seal, func() sealLook { k, o := e.Skin.Get(), outcome(); return sealLook{k.Seals[o], k.Seal, o} }, drawSeal)
-			seal.Children(func() {
-				ui.Text(func() string { return sealText[outcome()]() }).Style(component.Font(theme.FamilyKai), s.FontSize(theme.ResultSealText), s.FontWeight(s.Medium), s.NoWrap(true),
-					s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Seal) }))
-			})
-			ui.Text(result).Style(component.TextStyle(theme.Text14), s.TextAlign(s.Center), s.Dynamic(func() s.Attr { return s.TextColor(o().Text) }))
-			if detail != nil {
-				detail()
-			}
-			component.PrimaryButton(component.Normal, locales.PlayAgain, again).Style(s.Width(s.Fill), s.MarginTop(theme.Space8))
-			component.Pressable(back).Label(locales.Back).Style(s.Height(theme.ToolHeight), s.PaddingX(theme.Space20), s.Justify(s.Center)).Children(func() {
-				ui.Text(locales.Back).Style(component.Sink, component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.Dynamic(func() s.Attr { return s.TextColor(o().Text) }))
-			})
-		})
+			s.Dynamic(func() s.Attr { return s.Of(s.Background(o().Face), s.BorderColor(o().Edge)) })).Children(body)
+	})
+}
+
+// resultLink is the plain action at the foot of a result card.
+func resultLink(e Env, label func() string, onClick func()) {
+	component.Pressable(onClick).Label(label).Style(s.Height(theme.ToolHeight), s.PaddingX(theme.Space20), s.Justify(s.Center)).Children(func() {
+		ui.Text(label).Style(component.Sink, component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Overlay.Text) }))
 	})
 }
 

@@ -75,6 +75,21 @@ func (f *fakeCore) LocalRestart()            { f.calls = append(f.calls, "restar
 func (f *fakeCore) LocalResign()             { f.calls = append(f.calls, "resign") }
 func (f *fakeCore) CloseLocalGame()          { f.calls = append(f.calls, "close") }
 
+func (f *fakeCore) OpenEditor(fen string) error { f.calls = append(f.calls, "editor "+fen); return nil }
+func (f *fakeCore) EditorPlace(p rules.Piece, sq rules.Square) {
+	f.calls = append(f.calls, "place "+p.String()+" "+sq.String())
+}
+func (f *fakeCore) EditorMove(from, to rules.Square) {
+	f.calls = append(f.calls, "move "+from.String()+" "+to.String())
+}
+func (f *fakeCore) EditorRemove(sq rules.Square) { f.calls = append(f.calls, "remove "+sq.String()) }
+func (f *fakeCore) EditorSetSide(c rules.Color)  { f.calls = append(f.calls, "side "+c.String()) }
+func (f *fakeCore) EditorStandard()              { f.calls = append(f.calls, "standard") }
+func (f *fakeCore) EditorClear()                 { f.calls = append(f.calls, "clear") }
+func (f *fakeCore) EditorFlip()                  { f.calls = append(f.calls, "editor flip") }
+func (f *fakeCore) EditorStart()                 { f.calls = append(f.calls, "editor start") }
+func (f *fakeCore) CloseEditor()                 { f.calls = append(f.calls, "close editor") }
+
 func (f *fakeCore) OnlineTap(sq rules.Square) { f.calls = append(f.calls, "online tap "+sq.String()) }
 func (f *fakeCore) OnlineAsk(kind string)     { f.calls = append(f.calls, "ask "+kind) }
 func (f *fakeCore) OnlineWithdrawAsk()        { f.calls = append(f.calls, "withdraw") }

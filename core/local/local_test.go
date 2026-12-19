@@ -185,8 +185,8 @@ func TestSimulatedGameUndoAndResign(t *testing.T) {
 	h.move(mv("h2e2"))
 	h.move(mv("h9g7"))
 	h.g.Undo()
-	if h.g.g.Plies() != 1 {
-		t.Fatalf("undo took back %d moves", 2-h.g.g.Plies())
+	if h.g.g.Plies() != 1 || h.last().Plies != 1 {
+		t.Fatalf("undo took back %d moves; the snapshot shows %d played", 2-h.g.g.Plies(), h.last().Plies)
 	}
 	h.g.Resign()
 	if st := h.g.g.Status(); st.Winner != rules.Red || st.Reason != rules.ReasonResign {
