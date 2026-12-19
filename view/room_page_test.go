@@ -212,10 +212,10 @@ func TestRoomLeaveAfterGame(t *testing.T) {
 	notify(f, tt, core.Navigate{To: core.PageFriend})
 	wantPath(t, a, "/friend")
 
-	// The room already gone, 返回 only goes back.
+	// The room already gone, 返回 goes to the friend page.
 	f, a, tt = friendOver(t, room.Snapshot{Room: aRoom(&g)})
 	send(f, tt, room.Snapshot{})
 	click(t, tt, "返回")
 	wantCalls(t, f, "online leave")
-	wantPath(t, a, "/room/1234567")
+	wantPath(t, a, "/friend")
 }
