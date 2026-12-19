@@ -142,9 +142,10 @@ ui.Box().Style(…).Draw(func(p *ui.Painter, r ui.Rect) {
 
 **字体**
 
-- 楷体、宋体的子集在 `assets/fonts/`，由 `view/component/font.go` 在程序启动时登记（`ui.RegisterFont`，woff2 可以直接登记）。字体族和登记名的对应关系只写在那一处。
+- 楷体、宋体的子集在 `assets/fonts/`（TrueType），由 `view/component/font.go` 在程序启动时登记（`ui.RegisterFont`）。字体族和登记名的对应关系只写在那一处。
+- 子集只收三份文案表里的字、界面代码（`view/`）字符串里的字（棋子、楚河漢界、路标数字）和英文、数字、标点，由 `go run scripts/font_subset.go` 从原始字体生成。改了文案表要重新生成：`scripts/fonts_test.go` 在文案里有子集外的字时不通过。用户输入的字（昵称、聊天、棋谱名）不收，由系统字体补上。
 - 使用：字阶走 `component.TextStyle`，它已带字体族；不在字阶里的字（棋子、楚河漢界）用 `component.Font(theme.FamilyKai)`。字体里没有的字由系统字体补上，不会出现方块。
-- 霞鹜文楷打包进应用不能沿用原名，`assets/fonts/` 里的两份已把文件名和字体内部的名字改成 XJ Kai，字形没有动。换新的子集时要再改一次。两份许可文本由 `mygo.json` 的 `resources` 带进每个平台的安装包。
+- 霞鹜文楷打包进应用不能沿用原名，生成脚本把文件名和字体内部的名字改成 XJ Kai，字形没有动。两份许可文本由 `mygo.json` 的 `resources` 带进每个平台的安装包。
 
 **在画布上写字**
 
