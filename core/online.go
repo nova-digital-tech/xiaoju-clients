@@ -68,7 +68,8 @@ func (c *Core) newOnline() *online.Online {
 // reconnect or a restart. It waits for a Final snapshot, whose moves are the
 // whole game. A jieqi game is not kept: Add refuses its start.
 func (c *Core) recordOnline(s online.Snapshot) {
-	g := record.Game{Side: s.You.String(), GameID: s.GameID, RecordInput: c.onlineInput(s)}
+	g := record.Game{Side: s.You.String(), GameID: s.GameID, RecordInput: c.onlineInput(s),
+		Guests: protocol.BySide[bool]{Red: s.Players[rules.Red].Guest, Black: s.Players[rules.Black].Guest}}
 	if r := s.Result.Rating; s.Result.Rated && r.Placed && r.PlacedBefore {
 		d := r.ScoreAfter - r.ScoreBefore
 		g.RatingChange = &d

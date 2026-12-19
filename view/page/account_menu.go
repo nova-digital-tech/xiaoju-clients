@@ -35,7 +35,7 @@ func accountMenu(e Env, anchor ui.Element, open *ui.Signal[bool]) {
 		ui.Row().Style(s.PaddingY(theme.Space12), s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
 			accountAvatar(e)
 			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
-				text(func() string { return e.me().Name }, theme.Text16, theme.Ink).Style(s.SingleLine(true))
+				text(func() string { return shownName(e.me().Name, e.me().Guest) }, theme.Text16, theme.Ink).Style(s.SingleLine(true))
 				if guest {
 					text(locales.GuestNote, theme.Text12, theme.InkMuted)
 				} else {

@@ -244,3 +244,26 @@ func TestProfileSaveInFlight(t *testing.T) {
 		checkReads(t, tt)
 	}
 }
+
+// A guest's name, which the server writes as 游客 and a number, is shown in
+// the current language; a registered user's nickname is shown as written.
+func TestGuestNameFollowsLanguage(t *testing.T) {
+	guest := &protocol.Me{ID: "g1", Name: "游客0042", Guest: true}
+	registered := &protocol.Me{ID: "u1", Number: "K7M3PQ9", Name: "游客小橘", Avatar: ptr("f")}
+	for _, c := range []struct {
+		me   *protocol.Me
+		page core.Page
+		want map[string]string
+	}{
+		{guest, core.PageHome, map[string]string{"en": "Guest 0042", "zh-Hant": "遊客0042", "zh-Hans": "游客0042"}},
+		{guest, core.PageProfile, map[string]string{"en": "Guest 0042", "zh-Hant": "遊客0042", "zh-Hans": "游客0042"}},
+		{registered, core.PageHome, map[string]string{"en": "游客小橘", "zh-Hant": "游客小橘", "zh-Hans": "游客小橘"}},
+		{registered, core.PageProfile, map[string]string{"en": "游客小橘", "zh-Hant": "游客小橘", "zh-Hans": "游客小橘"}},
+	} {
+		_, _, tt := openPage(t, c.page, signedIn(c.me))
+		for _, lang := range []string{"en", "zh-Hant", "zh-Hans"} {
+			tt.SetLocale(lang)
+			wantText(t, tt, c.want[lang])
+		}
+	}
+}

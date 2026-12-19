@@ -59,9 +59,17 @@ func TestRecordsList(t *testing.T) {
 		rated(recordGame(10, protocol.SourceRated, "red", "black", protocol.BySide[string]{Red: "小橘", Black: "阿七"}), -8),
 		rated(recordGame(9, protocol.SourceRated, "red", "red", protocol.BySide[string]{Red: "小橘", Black: "阿七"}), 12),
 	}})
-	for _, want := range []string{"对局记录 · 12 场", "人机对战", "12/05 21:53 · 执红 · 1 步", "象棋自由场 · 松风", "12/05 21:53 · 执黑 · 2 步", "棋力测评 · 阿七", "-8", "+12", "1 / 2"} {
+	for _, want := range []string{"对局记录 · 12 场", "人机对战", "12月5日 21:53 · 执红 · 1 步", "象棋自由场 · 松风", "12月5日 21:53 · 执黑 · 2 步", "棋力测评 · 阿七", "-8", "+12", "1 / 2"} {
 		wantText(t, tt, want)
 	}
+	// Dates and counts follow the language.
+	tt.SetLocale("en")
+	for _, want := range []string{"Game records · 12", "Dec 5, 9:53 PM · Red · 1 move", "Dec 5, 9:53 PM · Black · 2 moves"} {
+		wantText(t, tt, want)
+	}
+	tt.SetLocale("zh-Hant")
+	wantText(t, tt, "12月5日 下午9:53 · 執紅 · 1 步")
+	tt.SetLocale("zh-Hans")
 	for _, seal := range []string{"胜", "和", "负"} {
 		if !hasLabel(tt, seal) {
 			t.Errorf("no seal %s: %q", seal, tt.Texts())
@@ -97,7 +105,7 @@ func TestRecordReplay(t *testing.T) {
 	wantCall(t, f, "replay 3")
 	f.l.Snapshot(local.ReplaySnapshot{Active: true, Board: startBoard(), Total: 2})
 	tt.Frame()
-	wantText(t, tt, "好友对战 · 山月 · 12/05 · 共 2 步")
+	wantText(t, tt, "好友对战 · 山月 · 12月5日 · 共 2 步")
 	wantText(t, tt, "第 0 / 2 步")
 	f.calls = nil
 	for _, key := range []string{"起始", "上一步", "下一步", "末步"} {

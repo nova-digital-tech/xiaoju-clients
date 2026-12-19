@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf16"
 
 	"github.com/egoist/mygo/ui"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/online"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/core/record"
+	"github.com/nova-digital-tech/xiaoju-clients/locales"
 )
 
 func savedSummary(id, name, source string) protocol.RecordSummary {
@@ -52,7 +54,7 @@ func TestSaveFromOnlineResult(t *testing.T) {
 	publishOnline(f, tt, g)
 	click(t, tt, "录入棋谱")
 	tt.Advance(time.Second)
-	name := "与松风 · " + a.window.Now().Format("01/02")
+	name := locales.SavedNameWith("松风", a.window.Now())
 	wantText(t, tt, "象棋自由场 · 共 0 步")
 	f.calls = nil
 	click(t, tt, "保存")
@@ -119,7 +121,7 @@ func TestSaveFromReplay(t *testing.T) {
 			}
 			wantText(t, tt, "好友对战 · 山月 · 共 1 步")
 			click(t, tt, "保存")
-			wantCalls(t, f, "save record 3 与山月 · 12/05")
+			wantCalls(t, f, "save record 3 与山月 · 12月5日")
 			answer(f, tt, record.Snapshot{Pages: 1, Total: 1, Games: []record.Game{
 				recordGame(3, protocol.SourceFriend, "red", "red", protocol.BySide[string]{Red: "小橘", Black: "山月"}, "h2e2"),
 			}, SavedID: "r9"})
@@ -154,7 +156,7 @@ func TestSavedGamesList(t *testing.T) {
 	}
 	answer(f, tt, record.Snapshot{Saved: games, More: true})
 	wantText(t, tt, "车兵残局 0")
-	wantText(t, tt, "12/05 · 人机对战")
+	wantText(t, tt, "12月5日 · 人机对战")
 	f.calls = nil
 	list, _ := tt.Find("车兵残局 3")
 	for range 10 {
@@ -304,4 +306,69 @@ func TestSavedGameSandboxWaitsForDetail(t *testing.T) {
 	click(t, tt, "沙盘")
 	wantCalls(t, f, "replay sandbox")
 	wantNoNewReads(t, tt)
+}
+
+// The name offered fits the name field in every language, and is saved as
+// offered: a long kind title or opponent name is cut, the date kept.
+func TestSavedNameFitsTheField(t *testing.T) {
+	for _, c := range []struct {
+		game record.Game
+		row  string
+		want string
+	}{
+		{recordGame(4, protocol.SourceComputer, "red", "red", protocol.BySide[string]{Red: "小橘"}, "h2e2"),
+			"Play the computer", "save record 4 Play the co… · Dec 5"},
+		{recordGame(5, protocol.SourceFriend, "red", "red", protocol.BySide[string]{Red: "小橘", Black: "Moonlight over the river"}, "h2e2"),
+			"Play a friend · Moonlight over the river", "save record 5 vs Moonligh… · Dec 5"},
+		{recordGame(6, protocol.SourceFriend, "red", "red", protocol.BySide[string]{Red: "小橘", Black: "😀😀😀😀😀😀"}, "h2e2"),
+			"Play a friend · 😀😀😀😀😀😀", "save record 6 vs 😀😀😀😀… · Dec 5"},
+	} {
+		f, _, tt := openRecords(t)
+		tt.SetLocale("en")
+		publishRecords(f, tt, record.Snapshot{Pages: 1, Total: 1, Games: []record.Game{c.game}})
+		click(t, tt, c.row)
+		f.l.Snapshot(local.ReplaySnapshot{Active: true, Board: startBoard(), Total: 1})
+		tt.Frame()
+		f.calls = nil
+		click(t, tt, "Save game")
+		tt.Advance(time.Second)
+		click(t, tt, "Save")
+		wantCalls(t, f, c.want)
+		// MyGo's MaxLength counts UTF-16 code units.
+		if n := len(utf16.Encode([]rune(strings.TrimPrefix(c.want, fmt.Sprintf("save record %d ", c.game.ID))))); n > 20 {
+			t.Errorf("%q is %d units long", c.want, n)
+		}
+	}
+}
+
+// A guest opponent's name in a local record follows the language in the
+// list, the replay and the name offered; a registered user named like a
+// guest, or a record written before the flag, keeps the name as written.
+func TestRecordGuestOpponent(t *testing.T) {
+	guest := recordGame(7, protocol.SourceFree, "red", "red", protocol.BySide[string]{Red: "小橘", Black: "游客0042"}, "h2e2")
+	guest.Guests.Black = true
+	named := recordGame(8, protocol.SourceFree, "red", "red", protocol.BySide[string]{Red: "小橘", Black: "游客0007"}, "h2e2")
+	for _, c := range []struct {
+		lang, row, header, save string
+	}{
+		{"en", "Xiangqi free play · Guest 0042", "Xiangqi free play · Guest 0042 · Dec 5 · 1 move", "save record 7 vs Guest 00… · Dec 5"},
+		{"zh-Hant", "象棋自由場 · 遊客0042", "象棋自由場 · 遊客0042 · 12月5日 · 共 1 步", "save record 7 與遊客0042 · 12月5日"},
+	} {
+		t.Run(c.lang, func(t *testing.T) {
+			f, _, tt := openRecords(t)
+			tt.SetLocale(c.lang)
+			publishRecords(f, tt, record.Snapshot{Pages: 1, Total: 2, Games: []record.Game{guest, named}})
+			wantText(t, tt, c.row)
+			wantText(t, tt, strings.SplitN(c.row, " · ", 2)[0]+" · 游客0007")
+			click(t, tt, c.row)
+			f.l.Snapshot(local.ReplaySnapshot{Active: true, Board: startBoard(), Total: 1})
+			tt.Frame()
+			wantText(t, tt, c.header)
+			f.calls = nil
+			click(t, tt, map[string]string{"en": "Save game", "zh-Hant": "錄入棋譜"}[c.lang])
+			tt.Advance(time.Second)
+			click(t, tt, map[string]string{"en": "Save", "zh-Hant": "保存"}[c.lang])
+			wantCalls(t, f, c.save)
+		})
+	}
 }

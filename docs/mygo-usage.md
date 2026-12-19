@@ -115,6 +115,8 @@ ui.Column().Style(s.Grow(1), s.Gap(theme.Space8)).Children(func() {
 
 - 三个文件 `locales/zh-Hans.json`（源语言）、`en.json`、`zh-Hant.json`，键用小驼峰（`pageLogin`）。改完运行 `go tool mygo generate`，再运行 `go tool mygo i18n check`。
 - 生成的是函数：`locales.PageLogin`（`func() string`，可以直接当文字参数传，切换语言时自动更新）；带参数的如 `locales.ResendIn(n)`。
+- 日期和数字交给文案按当前语言写，不用 `time.Format`：占位符类型写 `DateTime`，文案里写 `{date, date, ::MMMd}`（简体「12月5日」、English「Dec 5」）；英文里随数量变的词用 `{n, plural, one {# move} other {# moves}}`。
+- `make check` 运行 `go tool mygo i18n check -generated`，它的警告（如某个语言缺一条文案）也算失败；`locales/catalog_test.go` 检查三个文件的键相同。
 - 状态码 `room-full` 的文案键是 `code_room_full`，由 `view/codes.go` 的 `codeText` 取。新增状态码要在三个文件里都加。
 
 ## 7. 自己画

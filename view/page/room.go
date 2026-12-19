@@ -181,7 +181,7 @@ func seatCard(body func()) {
 func seat(player func() protocol.Player, role func() string, ready func() bool) {
 	seatCard(func() {
 		framedAvatar(theme.ModeAvatar, theme.ModeFrame, func() *string { return player().Avatar })
-		text(func() string { return player().Name }, theme.Text16, theme.Ink).Style(s.SingleLine(true), s.MarginTop(theme.Space8))
+		text(func() string { return shownName(player().Name, player().Guest) }, theme.Text16, theme.Ink).Style(s.SingleLine(true), s.MarginTop(theme.Space8))
 		text(role, theme.Text12, theme.InkMuted).Style(s.SingleLine(true))
 		ui.Box().Style(s.Grow(1))
 		if ready == nil {
