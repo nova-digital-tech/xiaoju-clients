@@ -37,17 +37,13 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
-		secure, err := native.NewSecureStorage()
-		if err != nil {
-			log.Fatal(err)
-		}
 		url := server()
 		if url == "" {
 			log.Printf("no server address: build with SERVER or set %s", EnvServerURL)
 		}
 		app := view.New(core.New(core.Platform{
 			Storage: storage,
-			Secure:  secure,
+			Secure:  native.NewSecureStorage(),
 			Clock:   native.Clock{},
 			Socket:  native.Socket{},
 			Login:   native.Login{},

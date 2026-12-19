@@ -34,8 +34,8 @@ func TestStorage(t *testing.T) {
 	}
 	stores := map[string]platform.Storage{
 		"files":          files,
-		"secure":         must(NewSecureStorage()),
-		"secure-nostore": must(newSecureStorage(noStore{})),
+		"secure":         NewSecureStorage(),
+		"secure-nostore": newSecureStorage(noStore{}),
 	}
 	for name, st := range stores {
 		t.Run(name, func(t *testing.T) {
@@ -64,9 +64,9 @@ func TestStorage(t *testing.T) {
 			all, _ := os.ReadDir(filepath.Join(dir, sub))
 			switch {
 			case sub == "":
-				// The credential store keeps the secrets: no file is written.
-				if s, err := os.ReadDir(filepath.Join(dir, "secrets")); len(s) != 0 {
-					t.Fatalf("secrets written to files: %v, %v", s, err)
+				// The credential store keeps the secrets: no directory is made.
+				if _, err := os.Stat(filepath.Join(dir, "secrets")); !errors.Is(err, os.ErrNotExist) {
+					t.Fatalf("secrets directory made: %v", err)
 				}
 			case len(in) != len(keys) || len(all) != len(keys):
 				t.Fatalf("files: %v", all)
@@ -318,11 +318,7 @@ func TestSecureStorageStoreComesAndGoes(t *testing.T) {
 	// Each step opens the storage again, as after a restart.
 	open := func(off bool) platform.SecureStorage {
 		store.off = off
-		s, err := newSecureStorage(store)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return s
+		return newSecureStorage(store)
 	}
 	load := func(off bool, want string) {
 		t.Helper()
@@ -377,11 +373,53 @@ func TestSecureStorageStoreComesAndGoes(t *testing.T) {
 	if err := open(true).Delete(k); err != nil { // log-out without a store
 		t.Fatal(err)
 	}
+
+	save(false, "f")                             // signed in with the store, which then goes away
+	if err := open(true).Delete(k); err != nil { // log-out without it
+		t.Fatal(err)
+	}
+	load(true, "")
+	load(false, "") // the store's old session does not come back
+	if _, ok := store.data[k]; ok {
+		t.Fatal("old session left in the store")
+	}
+	load(false, "")
+
+	save(false, "g")
+	if err := open(true).Delete(k); err != nil {
+		t.Fatal(err)
+	}
+	save(true, "h") // signed in again without the store: the new session counts
+	load(false, "h")
+	save(false, "i")
+	if err := open(true).Delete(k); err != nil {
+		t.Fatal(err)
+	}
+	save(false, "j") // or with it
+	load(false, "j")
+	load(true, "")
 }
 
-func must(s *SecureStorage, err error) *SecureStorage {
-	if err != nil {
-		panic(err)
+// TestSecureStorageNoFiles checks that a working credential store needs no
+// files: "secrets" here is a file, so no directory can be made there.
+func TestSecureStorageNoFiles(t *testing.T) {
+	dir := t.TempDir()
+	mygo.App.SetPath(mygo.PathUserData, dir)
+	defer mygo.App.SetPath(mygo.PathUserData, "")
+	if err := os.WriteFile(filepath.Join(dir, "secrets"), nil, 0o600); err != nil {
+		t.Fatal(err)
 	}
-	return s
+	s := newSecureStorage(&switchStore{data: map[string][]byte{}})
+	if err := s.Save("session", []byte("a")); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.Load("session"); err != nil || string(got) != "a" {
+		t.Fatalf("load: %q, %v", got, err)
+	}
+	if err := s.Delete("session"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Load("session"); !errors.Is(err, platform.ErrNotFound) {
+		t.Fatalf("not deleted: %v", err)
+	}
 }

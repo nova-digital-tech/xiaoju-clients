@@ -84,36 +84,59 @@ type secrets interface {
 // SecureStorage is a platform.SecureStorage in the system's credential store.
 // Where the system has none (Linux without a Secret Service: the store fails
 // with errors.ErrUnsupported), it keeps the secrets in plain files in
-// "secrets" under the app's data directory, readable by the user only.
+// "secrets" under the app's data directory, readable by the user only, and a
+// deletion the store could not take as a marker file. A working store needs
+// no files: the directory is made only for the fallback.
 //
 // The store can come and go between runs. A file is always newer than the
-// store's copy, as every write to the store removes it: Load moves it into
-// the store once there is one, and Save and Delete leave no file behind.
+// store's copy, as every write to the store removes it: Load moves a secret
+// or a deletion into the store once there is one, and Save and Delete to the
+// store leave no file behind.
 type SecureStorage struct {
 	store secrets // mygo.Secrets; tests replace it
-	files *Storage
 }
+
+// deleted ends the key of the marker of a deletion the store could not take.
+const deleted = "\x00deleted"
 
 // NewSecureStorage uses the system's credential store.
-func NewSecureStorage() (*SecureStorage, error) { return newSecureStorage(mygo.Secrets) }
+func NewSecureStorage() *SecureStorage { return newSecureStorage(mygo.Secrets) }
 
-func newSecureStorage(store secrets) (*SecureStorage, error) {
-	files, err := newStorage("secrets")
-	if err != nil {
-		return nil, err
-	}
-	return &SecureStorage{store, files}, nil
-}
+func newSecureStorage(store secrets) *SecureStorage { return &SecureStorage{store} }
 
 // unsupported says the system has no credential store.
 func unsupported(err error) bool { return errors.Is(err, errors.ErrUnsupported) }
 
+// files returns the fallback files, making their directory.
+func files() (*Storage, error) { return newStorage("secrets") }
+
+// existing returns the fallback files when their directory exists, else nil.
+func existing() *Storage {
+	data, err := mygo.App.Path(mygo.PathUserData)
+	if err != nil {
+		return nil
+	}
+	dir := filepath.Join(data, "secrets")
+	if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
+		return nil
+	}
+	return &Storage{dir}
+}
+
 func (s *SecureStorage) Load(key string) ([]byte, error) {
-	if data, err := s.files.Load(key); !errors.Is(err, platform.ErrNotFound) {
-		if err == nil && s.store.Set(key, data) == nil {
-			_ = s.files.Delete(key) // moved; a file left behind is moved again
+	if f := existing(); f != nil {
+		if _, err := f.Load(key + deleted); err == nil {
+			if s.store.Delete(key) == nil {
+				_ = f.Delete(key + deleted) // taken; a marker left behind is taken again
+			}
+			return nil, platform.ErrNotFound
 		}
-		return data, err
+		if data, err := f.Load(key); err == nil {
+			if s.store.Set(key, data) == nil {
+				_ = f.Delete(key) // moved; a file left behind is moved again
+			}
+			return data, nil
+		}
 	}
 	data, err := s.store.Get(key)
 	if unsupported(err) || errors.Is(err, mygo.ErrSecretNotFound) {
@@ -125,20 +148,46 @@ func (s *SecureStorage) Load(key string) ([]byte, error) {
 func (s *SecureStorage) Save(key string, data []byte) error {
 	err := s.store.Set(key, data)
 	if unsupported(err) {
-		return s.files.Save(key, data)
+		f, err := files()
+		if err != nil {
+			return err
+		}
+		if err := f.Delete(key + deleted); err != nil {
+			return err
+		}
+		return f.Save(key, data)
 	}
 	if err != nil {
 		return err
 	}
-	return s.files.Delete(key)
+	return clearFiles(key)
 }
 
 func (s *SecureStorage) Delete(key string) error {
 	err := s.store.Delete(key)
 	if unsupported(err) {
-		err = nil
+		f, err := files()
+		if err != nil {
+			return err
+		}
+		if err := f.Delete(key); err != nil {
+			return err
+		}
+		return f.Save(key+deleted, nil)
 	}
-	return errors.Join(err, s.files.Delete(key))
+	if err != nil {
+		return err
+	}
+	return clearFiles(key)
+}
+
+// clearFiles removes the files of key after the store took a write.
+func clearFiles(key string) error {
+	f := existing()
+	if f == nil {
+		return nil
+	}
+	return errors.Join(f.Delete(key), f.Delete(key+deleted))
 }
 
 var (
