@@ -37,7 +37,7 @@ func ProfileSetup(e Env) {
 				text(locales.NicknameLater, theme.Text12, theme.InkMuted).Style(s.Grow(1), s.Basis(0))
 				f.nameCount()
 			})
-			component.PrimaryButton(component.Normal, locales.EnterApp, f.save).Style(s.Width(s.Fill), s.MarginTop(theme.Space24)).
+			component.PrimaryButton(component.Normal, locales.EnterApp, f.save).KeepFocus().Style(s.Width(s.Fill), s.MarginTop(theme.Space24)).
 				Disabled(func() bool { return !f.valid() })
 		})
 	})

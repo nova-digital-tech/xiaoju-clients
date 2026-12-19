@@ -149,7 +149,7 @@ func Phone(e Env) {
 			}, theme.Text12, theme.InkMuted).Style(s.MarginTop(theme.Space4)).
 				Hidden(func() bool { return sentTo.Get() == "" || wait() == 0 || e.WrongCode.Get() })
 
-			component.PrimaryButton(component.Normal, locales.LogIn, logIn).Style(s.MarginTop(theme.Space16)).
+			component.PrimaryButton(component.Normal, locales.LogIn, logIn).KeepFocus().Style(s.MarginTop(theme.Space16)).
 				Disabled(func() bool { return !ready() })
 			text(locales.CodeAutoLogIn, theme.Text12, theme.InkMuted).Style(s.AlignSelf(s.Center), s.MarginTop(theme.Space12), s.TextAlign(s.Center))
 		})

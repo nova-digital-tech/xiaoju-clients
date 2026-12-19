@@ -293,7 +293,7 @@ func chatBody(e Env, open *ui.Signal[bool], muteText, reportText func() string, 
 							return s.TextColor(theme.InkMuted)
 						}))
 				})
-				component.PrimaryButton(component.Normal, locales.Send, sendText).Disabled(func() bool {
+				component.PrimaryButton(component.Normal, locales.Send, sendText).KeepFocus().Disabled(func() bool {
 					return strings.TrimSpace(draft.Get()) == "" || count() > chat.MaxText
 				})
 			})

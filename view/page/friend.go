@@ -248,7 +248,7 @@ func joinSheet(e Env, open *ui.Signal[bool]) {
 				e.JoinFailed.Set("")
 				code.Set(digits(code.Peek(), roomCodeLen))
 			})
-			component.PrimaryButton(component.Normal, locales.Join, submit).Disabled(func() bool { return e.Room.Get().Busy })
+			component.PrimaryButton(component.Normal, locales.Join, submit).KeepFocus().Disabled(func() bool { return e.Room.Get().Busy })
 		})
 	})
 }
