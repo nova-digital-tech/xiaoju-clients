@@ -18,6 +18,8 @@ const (
 	PlateHalo    = 1.6
 
 	ToolHeight = 40
+	// The panel of the sandbox (P24) over a game, as high as the draft draws it.
+	SandboxHeight = 446
 	// The pieces each side has taken, in a row: one's diameter, and how much
 	// of it the next covers.
 	CapturedPiece   = 20

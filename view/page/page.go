@@ -69,6 +69,13 @@ type Core interface {
 	EditorStart()
 	CloseEditor()
 
+	LocalToSandbox()
+	OnlineToSandbox()
+	SandboxTap(rules.Square)
+	SandboxUndo()
+	SandboxReset()
+	CloseSandbox()
+
 	OnlineTap(rules.Square)
 	OnlineAsk(kind string)
 	OnlineWithdrawAsk()
@@ -95,6 +102,7 @@ type Env struct {
 	Room     *ui.Signal[room.Snapshot]
 	Local    *ui.Signal[local.Snapshot]
 	Editor   *ui.Signal[local.EditorSnapshot]
+	Sandbox  *ui.Signal[local.SandboxSnapshot]
 	Online   *ui.Signal[online.Snapshot]
 	Chat     *ui.Signal[chat.Snapshot]
 	Skin     *ui.Signal[*skin.Skin]

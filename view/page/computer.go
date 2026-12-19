@@ -306,6 +306,8 @@ func ComputerGame(e Env) {
 		}
 	})
 
+	sandboxKey := sandbox(e, e.Core.LocalToSandbox, over)
+
 	scene(e)
 	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
 		modeLabel(e, locales.ComputerGame)
@@ -343,7 +345,7 @@ func ComputerGame(e Env) {
 					func() bool { return e.Settings.Get().Coordinates }, e.Core.LocalTap, e.Lifted, e.Landed)
 			})
 		})
-		captured(user)
+		toolRow(func() { captured(user) }, sandboxKey)
 
 		ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4)).Children(func() {
 			ended := func() string {
@@ -385,6 +387,15 @@ func ComputerGame(e Env) {
 		}
 		return lost
 	}, func() string { return result(game.Get().Board.Status) }, nil, e.Core.LocalRestart, leave)
+}
+
+// toolRow is the row under the board: what left makes, then the board's tools
+// (棋盘功能区) at its right end.
+func toolRow(left, tools func()) {
+	ui.Row().Style(s.NoShrink(true), s.Align(s.Center), s.PaddingX(theme.Space4)).Children(func() {
+		ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(left)
+		tools()
+	})
 }
 
 // clockTick is how often a running clock's text changes.

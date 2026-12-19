@@ -292,6 +292,19 @@ func (x *Game) Review(n int) {
 	}
 }
 
+// Sandbox opens a sandbox on the position shown, turned as the game's board.
+func (x *Game) Sandbox() (*Sandbox, error) {
+	fen := x.g.FEN()
+	if x.review != nil {
+		fen = x.review.g.FEN()
+	}
+	s, err := NewSandbox(fen)
+	if err == nil && x.b.Snapshot().Flipped {
+		s.Flip()
+	}
+	return s, err
+}
+
 // Played is a game so far, for the records.
 type Played struct {
 	Start  string

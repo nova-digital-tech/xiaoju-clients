@@ -206,6 +206,8 @@ func simulated(e Env, reedit, home func()) {
 		}
 	})
 
+	sandboxKey := sandbox(e, e.Core.LocalToSandbox, over)
+
 	scene(e)
 	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
 		modeLabel(e, locales.Simulation)
@@ -215,6 +217,7 @@ func simulated(e Env, reedit, home func()) {
 					func() bool { return e.Settings.Get().Coordinates }, e.Core.LocalTap, e.Lifted, e.Landed)
 			})
 		})
+		toolRow(func() {}, sandboxKey)
 		ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
 			gameMenu(e, menu, []menuItem{
 				{icon: undoIcon, label: locales.Undo, do: e.Core.LocalUndo, off: func() string {

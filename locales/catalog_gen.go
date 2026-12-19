@@ -5327,3 +5327,39 @@ func ReviewNext() string {
 func (msgs Messages) ReviewNext() string {
 	return Catalog.Format(msgs.locale, "reviewNext", nil)
 }
+
+// Sandbox says "沙盘"
+// in the language the app shows.
+func Sandbox() string {
+	return i18n.Say(func(l string) string { return In(l).Sandbox() })
+}
+
+// Sandbox says "沙盘"
+// in the language of msgs.
+func (msgs Messages) Sandbox() string {
+	return Catalog.Format(msgs.locale, "sandbox", nil)
+}
+
+// SandboxUndo says "撤回"
+// in the language the app shows.
+func SandboxUndo() string {
+	return i18n.Say(func(l string) string { return In(l).SandboxUndo() })
+}
+
+// SandboxUndo says "撤回"
+// in the language of msgs.
+func (msgs Messages) SandboxUndo() string {
+	return Catalog.Format(msgs.locale, "sandboxUndo", nil)
+}
+
+// SandboxReset says "重置"
+// in the language the app shows.
+func SandboxReset() string {
+	return i18n.Say(func(l string) string { return In(l).SandboxReset() })
+}
+
+// SandboxReset says "重置"
+// in the language of msgs.
+func (msgs Messages) SandboxReset() string {
+	return Catalog.Format(msgs.locale, "sandboxReset", nil)
+}
