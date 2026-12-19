@@ -1,0 +1,238 @@
+package view
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/nova-digital-tech/xiaoju-core/rules"
+
+	"github.com/nova-digital-tech/xiaoju-clients/core"
+	"github.com/nova-digital-tech/xiaoju-clients/core/account"
+	"github.com/nova-digital-tech/xiaoju-clients/core/local"
+	"github.com/nova-digital-tech/xiaoju-clients/core/online"
+	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
+	"github.com/nova-digital-tech/xiaoju-clients/core/record"
+)
+
+func savedSummary(id, name, source string) protocol.RecordSummary {
+	return protocol.RecordSummary{ID: id, Name: name, Source: source,
+		PlayedAt: time.Date(2026, 12, 5, 21, 53, 0, 0, time.Local).UnixMilli()}
+}
+
+// answer publishes the records module busy with a request and then s.
+func answer(f *fakeCore, tt *ui.Tester, s record.Snapshot) {
+	busy := s
+	busy.Busy = true
+	publishRecords(f, tt, busy)
+	publishRecords(f, tt, s)
+}
+
+func wantNoNewReads(t *testing.T, tt *ui.Tester) {
+	t.Helper()
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
+	}
+	if d := tt.DisposedMemos(); len(d) > 0 {
+		t.Errorf("disposed memos: %v", d)
+	}
+}
+
+// 录入棋谱 in the result of a xiangqi game offers a name, keeps what was typed
+// after a failure, and once saved shows 已录入 and the toast.
+func TestSaveFromOnlineResult(t *testing.T) {
+	g := onlineGame()
+	f, a, tt := openOnline(t, g)
+	g.Over, g.Final = true, true
+	g.Result = online.Result{Winner: rules.Red, Reason: "resign"}
+	publishOnline(f, tt, g)
+	click(t, tt, "录入棋谱")
+	tt.Advance(time.Second)
+	name := "与松风 · " + a.window.Now().Format("01/02")
+	wantText(t, tt, "象棋自由场 · 共 0 步")
+	f.calls = nil
+	click(t, tt, "保存")
+	wantCalls(t, f, "save online "+name)
+
+	answer(f, tt, record.Snapshot{})
+	wantText(t, tt, "保存失败，请重试")
+	f.calls = nil
+	click(t, tt, "重试")
+	wantCalls(t, f, "save online "+name)
+	answer(f, tt, record.Snapshot{SavedID: "r1"})
+	wantText(t, tt, "已保存到我的棋谱")
+	wantText(t, tt, "已录入 ✓")
+	if tt.HasText("保存失败，请重试") {
+		t.Error("the sheet stays open")
+	}
+	f.calls = nil
+	click(t, tt, "已录入 ✓")
+	tt.Advance(time.Second)
+	if len(f.calls) > 0 || tt.HasText("请输入棋谱名称") {
+		t.Errorf("a saved game saves again: %q", f.calls)
+	}
+	wantNoNewReads(t, tt)
+}
+
+// A jieqi game cannot be kept.
+func TestNoSaveFromJieqi(t *testing.T) {
+	g := onlineGame()
+	g.Game = online.GameJieqi
+	f, _, tt := openOnline(t, g)
+	g.Over, g.Final = true, true
+	g.Result = online.Result{Winner: rules.Red, Reason: "resign"}
+	publishOnline(f, tt, g)
+	wantText(t, tt, "再来一局")
+	if tt.HasText("录入棋谱") {
+		t.Error("录入棋谱 after a jieqi game")
+	}
+}
+
+// From a record's replay the record is saved under the name given; a guest is
+// told to log in and nothing is sent.
+func TestSaveFromReplay(t *testing.T) {
+	for _, guest := range []bool{false, true} {
+		t.Run(fmt.Sprint("guest ", guest), func(t *testing.T) {
+			f, _, tt := openRecords(t)
+			if guest {
+				publish(f, tt, account.Snapshot{State: account.SignedIn, Me: guestMe})
+			}
+			publishRecords(f, tt, record.Snapshot{Pages: 1, Total: 1, Games: []record.Game{
+				recordGame(3, protocol.SourceFriend, "red", "red", protocol.BySide[string]{Red: "小橘", Black: "山月"}, "h2e2"),
+			}})
+			click(t, tt, "好友对战 · 山月")
+			f.l.Snapshot(local.ReplaySnapshot{Active: true, Board: startBoard(), Total: 1})
+			tt.Frame()
+			f.calls = nil
+			click(t, tt, "录入棋谱")
+			tt.Advance(time.Second)
+			if guest {
+				wantText(t, tt, "录入、查看和管理棋谱需要登录")
+				if len(f.calls) > 0 || tt.HasText("请输入棋谱名称") {
+					t.Fatalf("a guest saves: %q", f.calls)
+				}
+				return
+			}
+			wantText(t, tt, "好友对战 · 山月 · 共 1 步")
+			click(t, tt, "保存")
+			wantCalls(t, f, "save record 3 与山月 · 12/05")
+			answer(f, tt, record.Snapshot{Pages: 1, Total: 1, Games: []record.Game{
+				recordGame(3, protocol.SourceFriend, "red", "red", protocol.BySide[string]{Red: "小橘", Black: "山月"}, "h2e2"),
+			}, SavedID: "r9"})
+			wantText(t, tt, "已录入 ✓")
+			wantNoNewReads(t, tt)
+		})
+	}
+}
+
+// openSaved goes from the home page to the saved games.
+func openSaved(t *testing.T) (*fakeCore, *App, *ui.Tester) {
+	t.Helper()
+	f, a, tt := start(t)
+	notify(f, tt, core.Navigate{To: core.PageHome})
+	f.calls = nil
+	click(t, tt, "我的棋谱")
+	wantPath(t, a, "/saved-games")
+	wantCalls(t, f, "saved list")
+	return f, a, tt
+}
+
+// The list shows each saved game's name, day and kind, and asks for more near
+// its end.
+func TestSavedGamesList(t *testing.T) {
+	f, _, tt := openSaved(t)
+	if tt.HasText("暂无棋谱") {
+		t.Error("empty before the answer")
+	}
+	var games []protocol.RecordSummary
+	for i := range 12 {
+		games = append(games, savedSummary(fmt.Sprint("r", i), fmt.Sprint("车兵残局 ", i), protocol.SourceComputer))
+	}
+	answer(f, tt, record.Snapshot{Saved: games, More: true})
+	wantText(t, tt, "车兵残局 0")
+	wantText(t, tt, "12/05 · 人机对战")
+	f.calls = nil
+	list, _ := tt.Find("车兵残局 3")
+	for range 10 {
+		tt.Scroll(ui.Point{X: list.X + list.W/2, Y: list.Y}, 0, 400)
+		tt.Advance(time.Second)
+	}
+	wantCall(t, f, "saved more")
+	wantNoNewReads(t, tt)
+}
+
+// Without saved games the page says so, and 查看对局记录 shows the records in
+// its place.
+func TestSavedGamesEmpty(t *testing.T) {
+	f, a, tt := openSaved(t)
+	answer(f, tt, record.Snapshot{})
+	wantText(t, tt, "暂无棋谱")
+	click(t, tt, "查看对局记录")
+	wantPath(t, a, "/records")
+	wantCall(t, f, "records 0")
+	a.Router.Back()
+	tt.Advance(time.Second)
+	wantPath(t, a, "/home")
+}
+
+// The detail replays the saved game; its name changes in place, and deleting
+// after the question goes back to the list and closes the replay.
+func TestSavedGameDetail(t *testing.T) {
+	f, a, tt := openSaved(t)
+	row := savedSummary("r1", "车兵残局", protocol.SourceSimulation)
+	answer(f, tt, record.Snapshot{Saved: []protocol.RecordSummary{row}})
+	f.calls = nil
+	click(t, tt, "车兵残局")
+	wantPath(t, a, "/saved-games/r1")
+	wantCalls(t, f, "saved open r1")
+	detail := protocol.Record{RecordSummary: row, StartFEN: rules.StartFEN, Moves: []string{"h2e2", "h9g7"}}
+	answer(f, tt, record.Snapshot{Saved: []protocol.RecordSummary{row}, Detail: &detail})
+	f.l.Snapshot(local.ReplaySnapshot{Active: true, Board: startBoard(), Total: 2})
+	tt.Frame()
+	wantText(t, tt, "车兵残局 · 共 2 步")
+	wantText(t, tt, "第 0 / 2 步")
+	f.calls = nil
+	click(t, tt, "下一步")
+	wantCalls(t, f, "replay next")
+
+	// The name, changed in place.
+	click(t, tt, "更多操作")
+	tt.Advance(time.Second)
+	click(t, tt, "修改名称")
+	tt.Advance(time.Second)
+	for range len([]rune("车兵残局")) {
+		tt.Key(0, ui.KeyBackspace)
+	}
+	tt.Type("车马残局")
+	f.calls = nil
+	click(t, tt, "保存")
+	wantCalls(t, f, "saved rename r1 车马残局")
+	renamed := detail
+	renamed.Name = "车马残局"
+	answer(f, tt, record.Snapshot{Saved: []protocol.RecordSummary{renamed.RecordSummary}, Detail: &renamed})
+	wantText(t, tt, "车马残局 · 共 2 步")
+	if tt.HasText("取消") {
+		t.Error("still renaming")
+	}
+
+	// Deleting, after the question.
+	click(t, tt, "更多操作")
+	tt.Advance(time.Second)
+	click(t, tt, "删除棋谱")
+	tt.Advance(time.Second)
+	wantText(t, tt, "删除这份棋谱？")
+	f.calls = nil
+	click(t, tt, "删除")
+	wantCalls(t, f, "saved delete r1")
+	answer(f, tt, record.Snapshot{})
+	wantPath(t, a, "/saved-games")
+	wantCall(t, f, "close replay")
+	wantText(t, tt, "暂无棋谱")
+	if !strings.Contains(strings.Join(f.calls, ","), "close replay") {
+		t.Errorf("calls %q", f.calls)
+	}
+	wantNoNewReads(t, tt)
+}

@@ -204,9 +204,15 @@ func TestHome(t *testing.T) {
 	if err := tt.Click("我的棋谱"); err != nil {
 		t.Fatal(err)
 	}
-	wantText(t, tt, "暂未开放")
+	// A guest is told to log in for the saved games, and nothing is sent.
+	tt.Advance(time.Second)
+	wantText(t, tt, "录入、查看和管理棋谱需要登录")
 	wantPath(t, a, "/home")
-	tt.Advance(3 * time.Second)
+	if len(f.calls) > 0 {
+		t.Fatalf("calls %q", f.calls)
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Advance(time.Second)
 
 	// 模拟棋局 opens the editor with the two kings.
 	click(t, tt, "模拟棋局")

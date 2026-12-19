@@ -41,7 +41,7 @@ var pages = map[core.Page]entry{
 	core.PageJieqi:        {"/jieqi", 1, locales.PageJieqi, func(a *App, _ string) { page.Jieqi(a.env) }},
 	core.PageFriend:       {"/friend", 1, locales.PageFriend, func(a *App, _ string) { page.Friend(a.env) }},
 	core.PageRecords:      {"/records", 1, locales.PageRecords, func(a *App, arg string) { page.Records(a.env, arg) }},
-	core.PageSavedGames:   {"/saved-games", 1, locales.PageSavedGames, nil},
+	core.PageSavedGames:   {"/saved-games", 1, locales.PageSavedGames, func(a *App, arg string) { page.SavedGames(a.env, arg) }},
 	core.PageMode:         {"/mode", 2, locales.PageMode, func(a *App, arg string) { page.Mode(a.env, arg) }},
 	core.PageRoom:         {"/room", 2, locales.PageRoom, func(a *App, _ string) { page.Room(a.env) }},
 	core.PageGame:         {"/game", 3, locales.PageGame, game},
@@ -143,17 +143,17 @@ func depth(path string) int {
 	return 0
 }
 
-// leftReplay closes the core's replay once the page shown is no longer the
-// replay or a page above it: the records list, the home page or any other
-// page no deeper than the replay. The router keeps a page it left, so the
+// leftReplay closes the core's replay once the page shown is no longer a
+// replay (of a local record or a saved game) or a page above it: the lists,
+// the home page or any other page no deeper than the replay. The router keeps a page it left, so the
 // replay page cannot do this on its own cleanup; and a return to the replay
 // from the editor it opened keeps the move shown. It goes by the replay's
 // route, not by its snapshot: the core may not have opened the replay yet,
 // and its queue runs the close after the open.
 func (a *App) leftReplay(path, _ string) {
-	rec := pages[core.PageRecords]
+	rec, saved := pages[core.PageRecords], pages[core.PageSavedGames]
 	switch {
-	case strings.HasPrefix(path, rec.path+"/"):
+	case strings.HasPrefix(path, rec.path+"/"), strings.HasPrefix(path, saved.path+"/"):
 		a.replaying = true
 	case a.replaying && depth(path) <= rec.depth:
 		a.replaying = false

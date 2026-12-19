@@ -226,7 +226,7 @@ func TestGuestSavingGetsTheLoginPrompt(t *testing.T) {
 		func() { e.m.SaveLocal(id, "a") },
 		func() { e.m.Save(game(2).RecordInput) },
 		e.m.List,
-		func() { e.m.Open("r1") },
+		func() { e.m.Open("r1", nil) },
 		func() { e.m.Rename("r1", "b") },
 		func() { e.m.Delete("r1") },
 	} {
@@ -306,7 +306,7 @@ func TestSavedGames(t *testing.T) {
 
 	// Detail, rename, delete.
 	e.replies["GET /v1/records/r3"] = saved("r3", "my game", 3)
-	e.m.Open("r3")
+	e.m.Open("r3", nil)
 	if d, ok := e.m.Detail(); !ok || d.StartFEN != rules.StartFEN || !reflect.DeepEqual(d.Moves, []string{"h2e2"}) || e.snap.Detail.ID != "r3" {
 		t.Fatalf("detail %+v", e.snap.Detail)
 	}
@@ -330,7 +330,7 @@ func TestSavedGames(t *testing.T) {
 	}
 
 	// A request that never got an answer is shown as unavailable.
-	e.m.Open("nowhere")
+	e.m.Open("nowhere", nil)
 	if e.toasts[len(e.toasts)-1] != protocol.CodeUnavailable {
 		t.Errorf("toasts %v", e.toasts)
 	}
@@ -345,7 +345,7 @@ func TestReplyAfterAccountChangeIsDropped(t *testing.T) {
 	if !e.snap.Busy {
 		t.Fatal("not busy while the request is under way")
 	}
-	e.m.Open("r1") // ignored while busy
+	e.m.Open("r1", nil) // ignored while busy
 	if len(e.calls) != 1 {
 		t.Fatalf("calls %v", e.calls)
 	}

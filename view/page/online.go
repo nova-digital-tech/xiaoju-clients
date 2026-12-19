@@ -213,9 +213,15 @@ func OnlineGame(e Env) {
 	}
 	setting := ui.NewSignal(false)
 	showing, menu := ui.NewSignal(false), ui.NewSignal(false)
+	opponent := func() string { g := game.Peek(); return g.Players[g.You.Opponent()].Name }
+	save := newSaveGame(e, func() string { return savedName(opponent(), sourceTitle(game.Peek().Mode), c.Now().UnixMilli()) }, func() string {
+		g := game.Get()
+		return locales.SavedSummary(sourceTitle(g.Mode), len(g.Moves))
+	}, e.Core.SaveOnlineGame, func() { e.Open(core.PageLogin, "") })
 	ui.Watch(over, func(now, _ bool) {
 		showing.Set(now)
 		if now {
+			save.reset() // a new game ended
 			menu.Set(false)
 			leaving.Set(false)
 			resigning.Set(false)
@@ -321,6 +327,11 @@ func OnlineGame(e Env) {
 		return result(rules.Status{Over: true, Drawn: r.Drawn, Winner: r.Winner, Reason: rules.Reason(r.Reason)})
 	}, func() {
 		ui.Show(func() bool { return rated() && game.Get().Result.Rated }, func() { ratingChange(e, game) })
+	}, func() {
+		// Only xiangqi games are kept, once the server sent the whole game.
+		ui.Show(func() bool { return game.Get().Game == online.GameXiangqi }, func() {
+			save.button(component.Normal).Style(s.Width(s.Fill)).Disabled(func() bool { return save.done.Get() || !game.Get().Final })
+		})
 	}, func() {
 		// 再来一局 matches again in the same mode, from that mode's page; after
 		// a friend game it returns to the room, to get ready again.

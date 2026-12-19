@@ -186,8 +186,9 @@ var sealText = [...]func() string{won: locales.SealWin, lost: locales.SealLoss, 
 // resultCard shows over the final board, while open, the seal of how the game
 // ended for the user (outcome: won, lost or drawn), the result with its
 // reason, detail when not nil (the rating change of an online game), and
-// what to do next. Escape, which is also Android's Back, goes back.
-func resultCard(e Env, open *ui.Signal[bool], outcome func() int, result func() string, detail func(), again, back func()) {
+// what to do next: 再来一局, then what more makes when not nil (录入棋谱), then
+// 返回. Escape, which is also Android's Back, goes back.
+func resultCard(e Env, open *ui.Signal[bool], outcome func() int, result func() string, detail, more func(), again, back func()) {
 	again, back = whileOpen(open, again), whileOpen(open, back)
 	o := func() skin.Overlay { return e.Skin.Get().Overlay }
 	resultFrame(e, open, result, back, func() {
@@ -204,6 +205,9 @@ func resultCard(e Env, open *ui.Signal[bool], outcome func() int, result func() 
 			detail()
 		}
 		component.PrimaryButton(component.Normal, locales.PlayAgain, again).Style(s.Width(s.Fill), s.MarginTop(theme.Space8))
+		if more != nil {
+			more()
+		}
 		resultLink(e, locales.Back, back)
 	})
 }

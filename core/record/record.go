@@ -288,10 +288,16 @@ func (m *Records) fetch(cursor *string) {
 	})
 }
 
-// Open fetches the saved game id, with its moves, into Detail.
-func (m *Records) Open(id string) {
+// Open fetches the saved game id, with its moves, into Detail; then, when not
+// nil, runs with it before the snapshot is published.
+func (m *Records) Open(id string, then func(protocol.Record)) {
 	var r protocol.Record
-	m.call("GET", path(id), nil, nil, &r, func() { m.detail = &r })
+	m.call("GET", path(id), nil, nil, &r, func() {
+		m.detail = &r
+		if then != nil {
+			then(r.Clone())
+		}
+	})
 }
 
 // Detail returns the saved game last opened.

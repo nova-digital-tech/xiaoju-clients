@@ -82,14 +82,24 @@ func TestComputerGameIsRecordedAndReplayed(t *testing.T) {
 	c.SaveRecord(g.ID, "n")
 	c.SaveLocalGame("n")
 	e.http.set("GET /v1/records/r1", `{"id":"r1","startFen":"`+rules.StartFEN+`","moves":["h2e2","h9g7"]}`)
-	c.OpenSavedGame("r1")
 	c.CloseReplay()
-	c.ReplaySavedGame()
+	c.OpenSavedGame("r1")
 	if s := snapOf[record.Snapshot](c); s.SavedID != "r1" || len(s.Saved) != 2 {
 		t.Fatalf("saved %+v", s)
 	}
 	if r := snapOf[local.ReplaySnapshot](c); !r.Active || r.Total != 2 {
 		t.Fatalf("replay of the saved game %+v", r)
+	}
+	// Left before the saved game arrived, it opens no replay.
+	c.CloseReplay()
+	c.OpenSavedGame("r1")
+	c.CloseReplay()
+	if r := snapOf[local.ReplaySnapshot](c); r.Active {
+		t.Fatalf("replay after leaving %+v", r)
+	}
+	c.ReplaySavedGame()
+	if r := snapOf[local.ReplaySnapshot](c); !r.Active || r.Total != 2 {
+		t.Fatalf("replay of the detail %+v", r)
 	}
 
 	// Logged out, the records leave the snapshot; another account has none.

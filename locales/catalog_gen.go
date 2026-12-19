@@ -5543,3 +5543,255 @@ func ReplayLast() string {
 func (msgs Messages) ReplayLast() string {
 	return Catalog.Format(msgs.locale, "replayLast", nil)
 }
+
+// SaveGame says "录入棋谱"
+// in the language the app shows.
+func SaveGame() string {
+	return i18n.Say(func(l string) string { return In(l).SaveGame() })
+}
+
+// SaveGame says "录入棋谱"
+// in the language of msgs.
+func (msgs Messages) SaveGame() string {
+	return Catalog.Format(msgs.locale, "saveGame", nil)
+}
+
+// GameSaved says "已录入 ✓"
+// in the language the app shows.
+func GameSaved() string {
+	return i18n.Say(func(l string) string { return In(l).GameSaved() })
+}
+
+// GameSaved says "已录入 ✓"
+// in the language of msgs.
+func (msgs Messages) GameSaved() string {
+	return Catalog.Format(msgs.locale, "gameSaved", nil)
+}
+
+// SavedToast says "已保存到我的棋谱"
+// in the language the app shows.
+func SavedToast() string {
+	return i18n.Say(func(l string) string { return In(l).SavedToast() })
+}
+
+// SavedToast says "已保存到我的棋谱"
+// in the language of msgs.
+func (msgs Messages) SavedToast() string {
+	return Catalog.Format(msgs.locale, "savedToast", nil)
+}
+
+// SavedName says "请输入棋谱名称"
+// in the language the app shows.
+func SavedName() string {
+	return i18n.Say(func(l string) string { return In(l).SavedName() })
+}
+
+// SavedName says "请输入棋谱名称"
+// in the language of msgs.
+func (msgs Messages) SavedName() string {
+	return Catalog.Format(msgs.locale, "savedName", nil)
+}
+
+// SaveFailed says "保存失败，请重试"
+// in the language the app shows.
+func SaveFailed() string {
+	return i18n.Say(func(l string) string { return In(l).SaveFailed() })
+}
+
+// SaveFailed says "保存失败，请重试"
+// in the language of msgs.
+func (msgs Messages) SaveFailed() string {
+	return Catalog.Format(msgs.locale, "saveFailed", nil)
+}
+
+// Retry says "重试"
+// in the language the app shows.
+func Retry() string {
+	return i18n.Say(func(l string) string { return In(l).Retry() })
+}
+
+// Retry says "重试"
+// in the language of msgs.
+func (msgs Messages) Retry() string {
+	return Catalog.Format(msgs.locale, "retry", nil)
+}
+
+// SavedNameWith says "与{name} · {date}"
+// in the language the app shows.
+func SavedNameWith(name string, date string) string {
+	return i18n.Say(func(l string) string { return In(l).SavedNameWith(name, date) })
+}
+
+// SavedNameWith says "与{name} · {date}"
+// in the language of msgs.
+func (msgs Messages) SavedNameWith(name string, date string) string {
+	return Catalog.Format(msgs.locale, "savedNameWith", map[string]any{"name": name, "date": date})
+}
+
+// SavedNameOf says "{title} · {date}"
+// in the language the app shows.
+func SavedNameOf(title string, date string) string {
+	return i18n.Say(func(l string) string { return In(l).SavedNameOf(title, date) })
+}
+
+// SavedNameOf says "{title} · {date}"
+// in the language of msgs.
+func (msgs Messages) SavedNameOf(title string, date string) string {
+	return Catalog.Format(msgs.locale, "savedNameOf", map[string]any{"title": title, "date": date})
+}
+
+// SavedSummary says "{title} · 共 {plies} 步"
+// in the language the app shows.
+func SavedSummary(title string, plies int) string {
+	return i18n.Say(func(l string) string { return In(l).SavedSummary(title, plies) })
+}
+
+// SavedSummary says "{title} · 共 {plies} 步"
+// in the language of msgs.
+func (msgs Messages) SavedSummary(title string, plies int) string {
+	return Catalog.Format(msgs.locale, "savedSummary", map[string]any{"title": title, "plies": plies})
+}
+
+// SavedLine says "{date} · {kind}"
+// in the language the app shows.
+func SavedLine(date string, kind string) string {
+	return i18n.Say(func(l string) string { return In(l).SavedLine(date, kind) })
+}
+
+// SavedLine says "{date} · {kind}"
+// in the language of msgs.
+func (msgs Messages) SavedLine(date string, kind string) string {
+	return Catalog.Format(msgs.locale, "savedLine", map[string]any{"date": date, "kind": kind})
+}
+
+// NoSavedGames says "暂无棋谱"
+// in the language the app shows.
+func NoSavedGames() string {
+	return i18n.Say(func(l string) string { return In(l).NoSavedGames() })
+}
+
+// NoSavedGames says "暂无棋谱"
+// in the language of msgs.
+func (msgs Messages) NoSavedGames() string {
+	return Catalog.Format(msgs.locale, "noSavedGames", nil)
+}
+
+// NoSavedGamesNote says "结算或回放时可录入棋谱"
+// in the language the app shows.
+func NoSavedGamesNote() string {
+	return i18n.Say(func(l string) string { return In(l).NoSavedGamesNote() })
+}
+
+// NoSavedGamesNote says "结算或回放时可录入棋谱"
+// in the language of msgs.
+func (msgs Messages) NoSavedGamesNote() string {
+	return Catalog.Format(msgs.locale, "noSavedGamesNote", nil)
+}
+
+// SeeRecords says "查看对局记录"
+// in the language the app shows.
+func SeeRecords() string {
+	return i18n.Say(func(l string) string { return In(l).SeeRecords() })
+}
+
+// SeeRecords says "查看对局记录"
+// in the language of msgs.
+func (msgs Messages) SeeRecords() string {
+	return Catalog.Format(msgs.locale, "seeRecords", nil)
+}
+
+// SavedGameTitle says "棋谱详情"
+// in the language the app shows.
+func SavedGameTitle() string {
+	return i18n.Say(func(l string) string { return In(l).SavedGameTitle() })
+}
+
+// SavedGameTitle says "棋谱详情"
+// in the language of msgs.
+func (msgs Messages) SavedGameTitle() string {
+	return Catalog.Format(msgs.locale, "savedGameTitle", nil)
+}
+
+// Rename says "修改名称"
+// in the language the app shows.
+func Rename() string {
+	return i18n.Say(func(l string) string { return In(l).Rename() })
+}
+
+// Rename says "修改名称"
+// in the language of msgs.
+func (msgs Messages) Rename() string {
+	return Catalog.Format(msgs.locale, "rename", nil)
+}
+
+// DeleteSavedGame says "删除棋谱"
+// in the language the app shows.
+func DeleteSavedGame() string {
+	return i18n.Say(func(l string) string { return In(l).DeleteSavedGame() })
+}
+
+// DeleteSavedGame says "删除棋谱"
+// in the language of msgs.
+func (msgs Messages) DeleteSavedGame() string {
+	return Catalog.Format(msgs.locale, "deleteSavedGame", nil)
+}
+
+// DeleteSavedTitle says "删除这份棋谱？"
+// in the language the app shows.
+func DeleteSavedTitle() string {
+	return i18n.Say(func(l string) string { return In(l).DeleteSavedTitle() })
+}
+
+// DeleteSavedTitle says "删除这份棋谱？"
+// in the language of msgs.
+func (msgs Messages) DeleteSavedTitle() string {
+	return Catalog.Format(msgs.locale, "deleteSavedTitle", nil)
+}
+
+// DeleteSavedText says "删除后不能恢复。"
+// in the language the app shows.
+func DeleteSavedText() string {
+	return i18n.Say(func(l string) string { return In(l).DeleteSavedText() })
+}
+
+// DeleteSavedText says "删除后不能恢复。"
+// in the language of msgs.
+func (msgs Messages) DeleteSavedText() string {
+	return Catalog.Format(msgs.locale, "deleteSavedText", nil)
+}
+
+// Delete says "删除"
+// in the language the app shows.
+func Delete() string {
+	return i18n.Say(func(l string) string { return In(l).Delete() })
+}
+
+// Delete says "删除"
+// in the language of msgs.
+func (msgs Messages) Delete() string {
+	return Catalog.Format(msgs.locale, "delete", nil)
+}
+
+// GuestSavedTitle says "登录后可使用棋谱"
+// in the language the app shows.
+func GuestSavedTitle() string {
+	return i18n.Say(func(l string) string { return In(l).GuestSavedTitle() })
+}
+
+// GuestSavedTitle says "登录后可使用棋谱"
+// in the language of msgs.
+func (msgs Messages) GuestSavedTitle() string {
+	return Catalog.Format(msgs.locale, "guestSavedTitle", nil)
+}
+
+// GuestSavedText says "录入、查看和管理棋谱需要登录"
+// in the language the app shows.
+func GuestSavedText() string {
+	return i18n.Say(func(l string) string { return In(l).GuestSavedText() })
+}
+
+// GuestSavedText says "录入、查看和管理棋谱需要登录"
+// in the language of msgs.
+func (msgs Messages) GuestSavedText() string {
+	return Catalog.Format(msgs.locale, "guestSavedText", nil)
+}

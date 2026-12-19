@@ -35,10 +35,13 @@ const (
 )
 
 // The rows of the records page (P26) and their result seal (visual spec 3.2,
-// 结果印), as the visual draft draws them.
+// 结果印), and the rows of the saved games page (P28), as the visual draft
+// draws them.
 const (
 	RecordSeal      = 26
 	RecordSealText  = 15
 	RecordSealInset = 2.5 // from the seal's edge to its light inner frame
 	RecordSealTilt  = -4  // degrees
+
+	SavedRowHeight = 64 // a row of the saved games page (P28)
 )

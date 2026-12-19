@@ -299,9 +299,13 @@ func ComputerGame(e Env) {
 	// The result shows over the final board, until a new game or the user
 	// leaves.
 	showing, menu := ui.NewSignal(false), ui.NewSignal(false)
+	save := newSaveGame(e, func() string { return savedName("", locales.ComputerGame(), c.Now().UnixMilli()) }, func() string {
+		return locales.SavedSummary(locales.ComputerGame(), game.Get().Plies)
+	}, e.Core.SaveLocalGame, func() { e.Open(core.PageLogin, "") })
 	ui.Watch(over, func(now, _ bool) {
 		showing.Set(now)
 		if now {
+			save.reset()    // a new game ended
 			menu.Set(false) // the game may end on time with the menu open
 		}
 	})
@@ -386,7 +390,9 @@ func ComputerGame(e Env) {
 			return won
 		}
 		return lost
-	}, func() string { return result(game.Get().Board.Status) }, nil, e.Core.LocalRestart, leave)
+	}, func() string { return result(game.Get().Board.Status) }, nil, func() {
+		save.button(component.Normal).Style(s.Width(s.Fill))
+	}, e.Core.LocalRestart, leave)
 }
 
 // toolRow is the row under the board: what left makes, then the board's tools

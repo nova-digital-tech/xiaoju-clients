@@ -107,6 +107,19 @@ func (f *fakeCore) ReplayToSandbox()    { f.calls = append(f.calls, "replay sand
 func (f *fakeCore) ReplayToEditor()     { f.calls = append(f.calls, "replay editor") }
 func (f *fakeCore) CloseReplay()        { f.calls = append(f.calls, "close replay") }
 
+func (f *fakeCore) SaveRecord(id int, name string) {
+	f.calls = append(f.calls, fmt.Sprintf("save record %d %s", id, name))
+}
+func (f *fakeCore) SaveLocalGame(name string)  { f.calls = append(f.calls, "save local "+name) }
+func (f *fakeCore) SaveOnlineGame(name string) { f.calls = append(f.calls, "save online "+name) }
+func (f *fakeCore) ListSavedGames()            { f.calls = append(f.calls, "saved list") }
+func (f *fakeCore) MoreSavedGames()            { f.calls = append(f.calls, "saved more") }
+func (f *fakeCore) OpenSavedGame(id string)    { f.calls = append(f.calls, "saved open "+id) }
+func (f *fakeCore) RenameSavedGame(id, name string) {
+	f.calls = append(f.calls, "saved rename "+id+" "+name)
+}
+func (f *fakeCore) DeleteSavedGame(id string) { f.calls = append(f.calls, "saved delete "+id) }
+
 func (f *fakeCore) OnlineTap(sq rules.Square) { f.calls = append(f.calls, "online tap "+sq.String()) }
 func (f *fakeCore) OnlineAsk(kind string)     { f.calls = append(f.calls, "ask "+kind) }
 func (f *fakeCore) OnlineWithdrawAsk()        { f.calls = append(f.calls, "withdraw") }
