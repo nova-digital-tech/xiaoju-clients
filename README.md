@@ -117,7 +117,7 @@ make dev-android DEVICE=Medium_Phone_API_37.0 LOCALE=zh-Hans   # 这一次用简
 三个 `dev` 命令都带热重载：保存后会重新构建并重启应用。提交前运行：
 
 ```bash
-make check        # gofmt、go vet 和 MyGo 的界面写法检查
+make check        # gofmt、go vet、MyGo 的界面写法检查和三种语言文案的检查
 make test         # go test ./...
 ```
 
@@ -157,6 +157,7 @@ go generate ./view/theme                 # tokens.json 改动后重新生成 tok
 go tool mygo generate                    # locales/*.json 改动后重新生成 catalog_gen.go
 go tool mygo i18n check                  # 检查三种语言的文案是否对应
 go run scripts/sync_api.go -ref <提交>   # 从 xiaoju 复制 api/ 并更新 scripts/api.sum
+go run scripts/font_subset.go            # 文案改动后重新生成 assets/fonts 里的字体子集
 ```
 
 `api/` 由 `sync_api.go` 写入，不手工修改；它与 `scripts/api.sum` 不一致时 `go test ./scripts/` 会失败。
