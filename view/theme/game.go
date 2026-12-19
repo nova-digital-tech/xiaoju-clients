@@ -18,6 +18,8 @@ const (
 	PlateHalo    = 1.6
 
 	ToolHeight = 40
+	// The panel of the sandbox (P24) over a game, as high as the draft draws it.
+	SandboxHeight = 446
 	// The pieces each side has taken, in a row: one's diameter, and how much
 	// of it the next covers.
 	CapturedPiece   = 20
@@ -46,6 +48,10 @@ const (
 	ToolNoteRise    = 8
 	ToolBase        = 3 // the thickness seen below a button
 	ToolInset       = 2 // from a button's edge to the thin line inside it
+	// A tool beside the board drawn as an ink circle (青溪石枰): the circle's
+	// diameter and line.
+	ToolRing     = 25
+	ToolRingLine = 1.6
 
 	SegmentedHeight = 36
 	SegmentedInset  = 2

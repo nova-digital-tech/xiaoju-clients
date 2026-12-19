@@ -34,8 +34,11 @@ type Skin struct {
 	Mine, Theirs     Label // the bubbles of the chat
 
 	Tool, ToolOn Button // sandbox and the like, beside the board; On is pressed or open
-	Key, KeyOn   Button // menu and chat, at the bottom
-	Unread       Label  // the dot on the chat key; no text
+	// ToolRing: the tools are ink circles around their icons, the label below
+	// (青溪石枰), rather than keys with the label on them.
+	ToolRing   bool
+	Key, KeyOn Button // menu and chat, at the bottom
+	Unread     Label  // the dot on the chat key; no text
 
 	Overlay                    Overlay
 	Primary, Secondary, Danger Button // in the overlays

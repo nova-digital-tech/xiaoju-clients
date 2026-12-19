@@ -571,6 +571,16 @@ func (x *Online) Flip() {
 	}
 }
 
+// Position returns the position of the xiangqi game shown and whether its
+// board is turned round, for a sandbox; ok is false for jieqi, which has no
+// sandbox, or when no game is shown.
+func (x *Online) Position() (fen string, flipped, ok bool) {
+	if x.cur == nil || x.cur.g == nil {
+		return "", false, false
+	}
+	return x.cur.g.FEN(), x.cur.b.Snapshot().Flipped, true
+}
+
 // Ask asks the opponent for a draw or to take a move back. Jieqi has no
 // takeback (ws.md 6.1): the request is refused here.
 func (x *Online) Ask(kind string) {

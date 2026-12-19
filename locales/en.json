@@ -464,5 +464,8 @@
   "setup_opponent_in_check": "The side not to move is in check",
   "reviewFirst": "To start",
   "reviewPrev": "Back",
-  "reviewNext": "Forward"
+  "reviewNext": "Forward",
+  "sandbox": "Sandbox",
+  "sandboxUndo": "Take back",
+  "sandboxReset": "Reset"
 }

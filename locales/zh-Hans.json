@@ -481,5 +481,8 @@
   "setup_opponent_in_check": "后走的一方正被将军，请调整局面",
   "reviewFirst": "回到起点",
   "reviewPrev": "上一步",
-  "reviewNext": "下一步"
+  "reviewNext": "下一步",
+  "sandbox": "沙盘",
+  "sandboxUndo": "撤回",
+  "sandboxReset": "重置"
 }
