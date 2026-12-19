@@ -93,7 +93,7 @@ func recordRow(e Env, g record.Game) {
 		ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
 			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
 				text(recordTitle(g), theme.Text16, theme.Ink).Style(s.SingleLine(true))
-				text(locales.RecordLine(playedAt(g.PlayedAt, "01/02 15:04"), playedSide(g.Side), len(g.Moves)), theme.Text12, theme.InkMuted).Style(s.SingleLine(true))
+				text(locales.RecordLine(playedAt(g.PlayedAt), playedSide(g.Side), len(g.Moves)), theme.Text12, theme.InkMuted).Style(s.SingleLine(true))
 			})
 			// The score change of a rated game, before the seal: a gain in
 			// 印朱 (文字), a loss in 灰青 (visual spec 3.2).
@@ -145,8 +145,8 @@ func playedSide(side string) string {
 	return locales.PlayedBlack()
 }
 
-// playedAt is the device's local time of ms in layout.
-func playedAt(ms int64, layout string) string { return time.UnixMilli(ms).Format(layout) }
+// playedAt is the device's local time of ms; the catalogs write it in the current language.
+func playedAt(ms int64) time.Time { return time.UnixMilli(ms) }
 
 // outcomeOf is how g ended for the user (won, lost, drawn), -1 when it did
 // not end.
@@ -209,7 +209,7 @@ func Replay(e Env, id int) {
 		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(0, theme.Space16, theme.Space16), s.Gap(theme.Space8)).Children(func() {
 			text(func() string {
 				g := game.Get()
-				return locales.ReplayInfo(recordTitle(g), playedAt(g.PlayedAt, "01/02"), len(g.Moves))
+				return locales.ReplayInfo(recordTitle(g), playedAt(g.PlayedAt), len(g.Moves))
 			}, theme.Text14, theme.InkMuted).Style(s.SingleLine(true), s.PaddingX(theme.Space4))
 			ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
 				ui.Show(func() bool { return e.Replay.Get().Active }, func() {

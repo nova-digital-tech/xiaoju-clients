@@ -176,7 +176,7 @@ func sourceTitle(source string) string {
 // savedName is the name offered for a game played against opponent, or of
 // the kind title when there is none, on the day ms.
 func savedName(opponent, title string, ms int64) string {
-	date := playedAt(ms, "01/02")
+	date := playedAt(ms)
 	if opponent != "" {
 		return locales.SavedNameWith(opponent, date)
 	}
@@ -254,7 +254,7 @@ func savedRow(e Env, r protocol.RecordSummary) {
 		ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
 			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(theme.Space4)).Children(func() {
 				text(r.Name, theme.Text16, theme.Ink).Style(s.FontWeight(s.Semibold), s.SingleLine(true))
-				text(locales.SavedLine(playedAt(r.PlayedAt, "01/02"), sourceTitle(r.Source)), theme.Text12, theme.InkMuted).Style(s.SingleLine(true))
+				text(locales.SavedLine(playedAt(r.PlayedAt), sourceTitle(r.Source)), theme.Text12, theme.InkMuted).Style(s.SingleLine(true))
 			})
 			ui.Icon(nextIcon).Style(s.Size(s.Px(theme.RowArrow), s.Px(theme.RowArrow)), s.TextColor(theme.InkMuted), s.NoShrink(true))
 		})

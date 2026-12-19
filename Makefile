@@ -59,10 +59,13 @@ build-android: ## .apk and .aab; the debug key signs unless mygo.json names a ke
 
 build-all: build-macos build-windows build-ios build-android
 
-check: ## gofmt, vet and MyGo's check of the UI code
+check: ## gofmt, vet, MyGo's check of the UI code and of the catalogs
 	@test -z "$$(gofmt -l .)" || { gofmt -l .; echo "gofmt: the files above need formatting"; exit 1; }
 	go vet ./...
 	$(MYGO) vet
+	@# i18n check only warns of a missing message; a warning fails here too.
+	@out="$$($(MYGO) i18n check -generated 2>&1)"; st=$$?; echo "$$out"; \
+		test $$st -eq 0 && ! echo "$$out" | grep -q ': warning:'
 
 test:
 	go test ./...

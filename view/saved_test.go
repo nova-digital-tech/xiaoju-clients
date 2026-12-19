@@ -16,6 +16,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/online"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/core/record"
+	"github.com/nova-digital-tech/xiaoju-clients/locales"
 )
 
 func savedSummary(id, name, source string) protocol.RecordSummary {
@@ -52,7 +53,7 @@ func TestSaveFromOnlineResult(t *testing.T) {
 	publishOnline(f, tt, g)
 	click(t, tt, "录入棋谱")
 	tt.Advance(time.Second)
-	name := "与松风 · " + a.window.Now().Format("01/02")
+	name := locales.SavedNameWith("松风", a.window.Now())
 	wantText(t, tt, "象棋自由场 · 共 0 步")
 	f.calls = nil
 	click(t, tt, "保存")
@@ -119,7 +120,7 @@ func TestSaveFromReplay(t *testing.T) {
 			}
 			wantText(t, tt, "好友对战 · 山月 · 共 1 步")
 			click(t, tt, "保存")
-			wantCalls(t, f, "save record 3 与山月 · 12/05")
+			wantCalls(t, f, "save record 3 与山月 · 12月5日")
 			answer(f, tt, record.Snapshot{Pages: 1, Total: 1, Games: []record.Game{
 				recordGame(3, protocol.SourceFriend, "red", "red", protocol.BySide[string]{Red: "小橘", Black: "山月"}, "h2e2"),
 			}, SavedID: "r9"})
@@ -154,7 +155,7 @@ func TestSavedGamesList(t *testing.T) {
 	}
 	answer(f, tt, record.Snapshot{Saved: games, More: true})
 	wantText(t, tt, "车兵残局 0")
-	wantText(t, tt, "12/05 · 人机对战")
+	wantText(t, tt, "12月5日 · 人机对战")
 	f.calls = nil
 	list, _ := tt.Find("车兵残局 3")
 	for range 10 {

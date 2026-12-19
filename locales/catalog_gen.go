@@ -4,6 +4,7 @@ package locales
 
 import (
 	"embed"
+	"time"
 
 	"github.com/egoist/mygo/i18n"
 
@@ -5376,15 +5377,15 @@ func (msgs Messages) RecordsCount(n int) string {
 	return Catalog.Format(msgs.locale, "recordsCount", map[string]any{"n": n})
 }
 
-// RecordLine says "{time} · {side} · {plies} 步"
+// RecordLine says "{time, date, ::MMMdjm} · {side} · {plies} 步"
 // in the language the app shows.
-func RecordLine(time_ string, side string, plies int) string {
+func RecordLine(time_ time.Time, side string, plies int) string {
 	return i18n.Say(func(l string) string { return In(l).RecordLine(time_, side, plies) })
 }
 
-// RecordLine says "{time} · {side} · {plies} 步"
+// RecordLine says "{time, date, ::MMMdjm} · {side} · {plies} 步"
 // in the language of msgs.
-func (msgs Messages) RecordLine(time_ string, side string, plies int) string {
+func (msgs Messages) RecordLine(time_ time.Time, side string, plies int) string {
 	return Catalog.Format(msgs.locale, "recordLine", map[string]any{"time": time_, "side": side, "plies": plies})
 }
 
@@ -5484,15 +5485,15 @@ func (msgs Messages) ReplayTitle() string {
 	return Catalog.Format(msgs.locale, "replayTitle", nil)
 }
 
-// ReplayInfo says "{title} · {date} · 共 {plies} 步"
+// ReplayInfo says "{title} · {date, date, ::MMMd} · 共 {plies} 步"
 // in the language the app shows.
-func ReplayInfo(title string, date string, plies int) string {
+func ReplayInfo(title string, date time.Time, plies int) string {
 	return i18n.Say(func(l string) string { return In(l).ReplayInfo(title, date, plies) })
 }
 
-// ReplayInfo says "{title} · {date} · 共 {plies} 步"
+// ReplayInfo says "{title} · {date, date, ::MMMd} · 共 {plies} 步"
 // in the language of msgs.
-func (msgs Messages) ReplayInfo(title string, date string, plies int) string {
+func (msgs Messages) ReplayInfo(title string, date time.Time, plies int) string {
 	return Catalog.Format(msgs.locale, "replayInfo", map[string]any{"title": title, "date": date, "plies": plies})
 }
 
@@ -5616,27 +5617,27 @@ func (msgs Messages) Retry() string {
 	return Catalog.Format(msgs.locale, "retry", nil)
 }
 
-// SavedNameWith says "与{name} · {date}"
+// SavedNameWith says "与{name} · {date, date, ::MMMd}"
 // in the language the app shows.
-func SavedNameWith(name string, date string) string {
+func SavedNameWith(name string, date time.Time) string {
 	return i18n.Say(func(l string) string { return In(l).SavedNameWith(name, date) })
 }
 
-// SavedNameWith says "与{name} · {date}"
+// SavedNameWith says "与{name} · {date, date, ::MMMd}"
 // in the language of msgs.
-func (msgs Messages) SavedNameWith(name string, date string) string {
+func (msgs Messages) SavedNameWith(name string, date time.Time) string {
 	return Catalog.Format(msgs.locale, "savedNameWith", map[string]any{"name": name, "date": date})
 }
 
-// SavedNameOf says "{title} · {date}"
+// SavedNameOf says "{title} · {date, date, ::MMMd}"
 // in the language the app shows.
-func SavedNameOf(title string, date string) string {
+func SavedNameOf(title string, date time.Time) string {
 	return i18n.Say(func(l string) string { return In(l).SavedNameOf(title, date) })
 }
 
-// SavedNameOf says "{title} · {date}"
+// SavedNameOf says "{title} · {date, date, ::MMMd}"
 // in the language of msgs.
-func (msgs Messages) SavedNameOf(title string, date string) string {
+func (msgs Messages) SavedNameOf(title string, date time.Time) string {
 	return Catalog.Format(msgs.locale, "savedNameOf", map[string]any{"title": title, "date": date})
 }
 
@@ -5652,15 +5653,15 @@ func (msgs Messages) SavedSummary(title string, plies int) string {
 	return Catalog.Format(msgs.locale, "savedSummary", map[string]any{"title": title, "plies": plies})
 }
 
-// SavedLine says "{date} · {kind}"
+// SavedLine says "{date, date, ::MMMd} · {kind}"
 // in the language the app shows.
-func SavedLine(date string, kind string) string {
+func SavedLine(date time.Time, kind string) string {
 	return i18n.Say(func(l string) string { return In(l).SavedLine(date, kind) })
 }
 
-// SavedLine says "{date} · {kind}"
+// SavedLine says "{date, date, ::MMMd} · {kind}"
 // in the language of msgs.
-func (msgs Messages) SavedLine(date string, kind string) string {
+func (msgs Messages) SavedLine(date time.Time, kind string) string {
 	return Catalog.Format(msgs.locale, "savedLine", map[string]any{"date": date, "kind": kind})
 }
 
