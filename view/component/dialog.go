@@ -14,7 +14,9 @@ type Confirm struct {
 	Title func() string
 	Text  func() string // nil for a title alone
 
-	Cancel, Confirm func() string // the labels of the two buttons
+	// Cancel and Confirm are the labels of the two buttons. Without Cancel the dialog
+	// has one button, cannot be dismissed, and stays open when it is pressed.
+	Cancel, Confirm func() string
 	// Danger gives the confirm button the look of what cannot be undone.
 	Danger bool
 	// Disabled keeps the confirm button from being pressed; nil for never.
@@ -47,6 +49,12 @@ func ConfirmDialog(open *ui.Signal[bool], d Confirm) {
 			if !open.Peek() {
 				return // answered already; the dialog is fading out
 			}
+			if d.Cancel == nil {
+				if then != nil {
+					then()
+				}
+				return
+			}
 			open.Set(false)
 			if then != nil {
 				then()
@@ -55,7 +63,9 @@ func ConfirmDialog(open *ui.Signal[bool], d Confirm) {
 	}
 	cancel, confirm := answer(d.OnCancel), answer(d.OnConfirm)
 	escape := cancel
-	if d.Dismiss {
+	if d.Cancel == nil {
+		escape = func() {}
+	} else if d.Dismiss {
 		escape = answer(nil)
 	}
 	ui.DialogBase(open, func(_, panel ui.Element) {
@@ -85,7 +95,9 @@ func ConfirmDialog(open *ui.Signal[bool], d Confirm) {
 			// the buttons onto two lines. Cancel then fills its line, while beside
 			// the other its share of the room left is next to nothing.
 			ui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.GapX(theme.Space12), s.GapY(theme.Space12+buttonEdge), s.MarginTop(theme.Space20)).Children(func() {
-				SecondaryButton(Normal, d.Cancel, cancel).Style(s.MinWidth(92), s.MaxWidth(s.Fill), s.Basis(s.Auto), s.Grow(1))
+				if d.Cancel != nil {
+					SecondaryButton(Normal, d.Cancel, cancel).Style(s.MinWidth(92), s.MaxWidth(s.Fill), s.Basis(s.Auto), s.Grow(1))
+				}
 				look := primaryLook
 				if d.Danger {
 					look = dangerLook

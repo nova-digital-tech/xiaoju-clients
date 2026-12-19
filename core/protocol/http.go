@@ -6,13 +6,15 @@ import "slices"
 
 // Status codes the client acts on (codes.md §1).
 const (
-	CodeUnauthorized  = "unauthorized"
-	CodeUnavailable   = "unavailable"
-	CodeLoginFailed   = "login-failed"
-	CodeInvalidCode   = "invalid-code"
-	CodeAlreadyInGame = "already-in-game"
-	CodeNotQueued     = "not-queued"
-	CodeRoomNotFound  = "room-not-found"
+	CodeUnauthorized       = "unauthorized"
+	CodeClientTooOld       = "client-too-old"
+	CodeUnsupportedVersion = "unsupported-version"
+	CodeUnavailable        = "unavailable"
+	CodeLoginFailed        = "login-failed"
+	CodeInvalidCode        = "invalid-code"
+	CodeAlreadyInGame      = "already-in-game"
+	CodeNotQueued          = "not-queued"
+	CodeRoomNotFound       = "room-not-found"
 
 	CodeChatNotAllowed = "chat-not-allowed"
 	CodeChatTooLong    = "chat-too-long"

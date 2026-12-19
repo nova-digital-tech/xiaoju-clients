@@ -44,7 +44,8 @@ type Core struct {
 	quit   chan struct{}
 	done   chan struct{}
 
-	p Platform
+	p       Platform
+	version AppVersion
 	// clock, socket and login are p's with their callbacks moved onto the queue.
 	clock  platform.Clock
 	socket platform.Socket
@@ -114,6 +115,7 @@ func newCore(p Platform, httpDo account.Do) *Core {
 	c.online = c.newOnline()
 	c.chat = c.newChat()
 	c.post(c.account.Start)
+	c.post(c.checkVersion)
 	go c.loop()
 	return c
 }

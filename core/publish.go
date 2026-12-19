@@ -56,6 +56,10 @@ func publish[T Cloner[T]](c *Core, s T) {
 
 // notify sends n to every listener. Call it on the queue.
 func (c *Core) notify(n Notification) {
+	if t, ok := n.(Toast); ok && isTooOld(t.Code) {
+		c.tooOld() // the update dialog says it, not a toast
+		return
+	}
 	for _, id := range c.listenerIDs() {
 		c.listeners[id].Notify(n)
 	}

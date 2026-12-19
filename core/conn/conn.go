@@ -195,7 +195,7 @@ func (c *Conn) hello() {
 	c.send(m, protocol.TypeHelloOK, func(data []byte, err error) {
 		var e *protocol.Error
 		switch {
-		case errors.As(err, &e) && e.Code == "unsupported-version":
+		case errors.As(err, &e) && e.Code == protocol.CodeUnsupportedVersion:
 			c.stop(Stop{Code: e.Code})
 		case errors.As(err, &e):
 			// client-too-old and unauthorized: the server closes with 4005 or 4003 next.

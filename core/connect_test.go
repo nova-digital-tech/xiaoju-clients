@@ -67,7 +67,8 @@ func TestCloseCodeNotifications(t *testing.T) {
 		{func(s *mock.ServerConn) { s.CloseWith(4004) }, true, nil},
 		{func(s *mock.ServerConn) { s.Drop() }, true, nil},
 		{func(s *mock.ServerConn) { s.CloseWith(4002) }, false, []string{fmt.Sprintf("note %#v", Toast{"4002"})}},
-		{func(s *mock.ServerConn) { s.CloseWith(4005) }, false, []string{fmt.Sprintf("note %#v", Toast{"4005"})}},
+		// Too old: the update dialog says it, not a toast.
+		{func(s *mock.ServerConn) { s.CloseWith(4005) }, false, []string{fmt.Sprintf("snap %#v", AppVersion{TooOld: true})}},
 	} {
 		c, clock, server, rec, _ := connectedCore(t)
 		first := server.Last()

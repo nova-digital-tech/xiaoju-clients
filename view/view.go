@@ -55,6 +55,7 @@ type App struct {
 	Editor   *ui.Signal[local.EditorSnapshot]
 	Sandbox  *ui.Signal[local.SandboxSnapshot]
 	Replay   *ui.Signal[local.ReplaySnapshot]
+	Version  *ui.Signal[core.AppVersion]
 
 	// Skin is the look of the skin chosen in Settings.
 	Skin *ui.Signal[*skin.Skin]
@@ -94,6 +95,7 @@ func New(c Core) *App {
 	a.Editor = signal[local.EditorSnapshot](a)
 	a.Sandbox = signal[local.SandboxSnapshot](a)
 	a.Replay = signal[local.ReplaySnapshot](a)
+	a.Version = signal[core.AppVersion](a)
 	a.Skin = ui.NewSignal(skin.Of(""))
 	a.env = page.Env{
 		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Room: a.Room, Local: a.Local, Editor: a.Editor, Sandbox: a.Sandbox, Online: a.Online, Chat: a.Chat, Record: a.Record, Replay: a.Replay, Skin: a.Skin,
@@ -171,6 +173,7 @@ func (a *App) View() {
 		ui.Shortcut(ui.Cmd, ui.KeyBracketRight, func() {})
 		ui.Shortcut(ui.Alt, ui.KeyRight, func() {})
 	})
+	page.Update(c, a.Version.Get)
 }
 
 // MayClose says whether the window may close now; the page shown may ask the

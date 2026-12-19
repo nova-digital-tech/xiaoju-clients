@@ -2077,6 +2077,78 @@ func (msgs Messages) PlayAgain() string {
 	return Catalog.Format(msgs.locale, "playAgain", nil)
 }
 
+// UpdateRequired says "版本过旧"
+// in the language the app shows.
+func UpdateRequired() string {
+	return i18n.Say(func(l string) string { return In(l).UpdateRequired() })
+}
+
+// UpdateRequired says "版本过旧"
+// in the language of msgs.
+func (msgs Messages) UpdateRequired() string {
+	return Catalog.Format(msgs.locale, "updateRequired", nil)
+}
+
+// UpdateRequiredText says "当前版本已不能使用，请升级到最新版本。"
+// in the language the app shows.
+func UpdateRequiredText() string {
+	return i18n.Say(func(l string) string { return In(l).UpdateRequiredText() })
+}
+
+// UpdateRequiredText says "当前版本已不能使用，请升级到最新版本。"
+// in the language of msgs.
+func (msgs Messages) UpdateRequiredText() string {
+	return Catalog.Format(msgs.locale, "updateRequiredText", nil)
+}
+
+// UpdateAvailable says "发现新版本"
+// in the language the app shows.
+func UpdateAvailable() string {
+	return i18n.Say(func(l string) string { return In(l).UpdateAvailable() })
+}
+
+// UpdateAvailable says "发现新版本"
+// in the language of msgs.
+func (msgs Messages) UpdateAvailable() string {
+	return Catalog.Format(msgs.locale, "updateAvailable", nil)
+}
+
+// UpdateAvailableText says "新版本 {version} 可以下载了。"
+// in the language the app shows.
+func UpdateAvailableText(version string) string {
+	return i18n.Say(func(l string) string { return In(l).UpdateAvailableText(version) })
+}
+
+// UpdateAvailableText says "新版本 {version} 可以下载了。"
+// in the language of msgs.
+func (msgs Messages) UpdateAvailableText(version string) string {
+	return Catalog.Format(msgs.locale, "updateAvailableText", map[string]any{"version": version})
+}
+
+// UpdateNow says "去升级"
+// in the language the app shows.
+func UpdateNow() string {
+	return i18n.Say(func(l string) string { return In(l).UpdateNow() })
+}
+
+// UpdateNow says "去升级"
+// in the language of msgs.
+func (msgs Messages) UpdateNow() string {
+	return Catalog.Format(msgs.locale, "updateNow", nil)
+}
+
+// UpdateLater says "以后再说"
+// in the language the app shows.
+func UpdateLater() string {
+	return i18n.Say(func(l string) string { return In(l).UpdateLater() })
+}
+
+// UpdateLater says "以后再说"
+// in the language of msgs.
+func (msgs Messages) UpdateLater() string {
+	return Catalog.Format(msgs.locale, "updateLater", nil)
+}
+
 // Review says "复盘"
 // in the language the app shows.
 func Review() string {

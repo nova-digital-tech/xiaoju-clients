@@ -869,9 +869,9 @@ paths:
                     $ref: '#/components/schemas/Version'
                     description: 最新版本
                   downloadUrl:
-                    type: string
+                    type: [string, 'null']
                     format: uri
-                    description: 下载地址
+                    description: 下载地址；服务端没有配置时为 `null`
         '400':
           $ref: '#/components/responses/BadRequest'
         '429':
