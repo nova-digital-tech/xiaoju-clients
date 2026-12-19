@@ -80,6 +80,9 @@ type Snapshot struct {
 	// ListFailed: the last request for the first page of Saved failed. It is
 	// also true while that request is under way.
 	ListFailed bool
+	// Listing is true from a request for the first page of Saved, including
+	// one waiting for another request, until its answer.
+	Listing bool
 }
 
 func (s Snapshot) Clone() Snapshot {
@@ -131,6 +134,10 @@ type Records struct {
 	busy       bool
 	savedID    string
 	listFailed bool
+	listing    bool
+	// listQueued is a List asked while another request was under way; it
+	// runs once that one is answered, before any Open waiting.
+	listQueued bool
 	// queued is an Open asked while another request was under way; it runs
 	// once that one is answered.
 	queued func()
@@ -270,8 +277,16 @@ func (m *Records) SaveLocal(id int, name string) {
 	}
 }
 
-// List fetches the first page of the saved games, replacing Saved.
-func (m *Records) List() { m.fetch(nil) }
+// List fetches the first page of the saved games, replacing Saved. Asked
+// while another request is under way, it waits for that one.
+func (m *Records) List() {
+	if m.busy {
+		m.listQueued, m.listing, m.listFailed = true, true, true
+		m.publish()
+		return
+	}
+	m.fetch(nil)
+}
 
 // More fetches the next page of the saved games, if there is one.
 func (m *Records) More() {
@@ -289,6 +304,7 @@ func (m *Records) fetch(cursor *string) {
 		q = url.Values{"cursor": {*cursor}}
 	} else {
 		m.listFailed = true // until the answer says otherwise
+		m.listing = true
 	}
 	var p protocol.RecordPage
 	m.do("GET", "/v1/records", q, nil, &p, func() {
@@ -379,17 +395,25 @@ func (m *Records) do(method, path string, query url.Values, in, out any, ok func
 	m.busy = true
 	m.publish()
 	gen := m.gen
+	list := m.listing && !m.listQueued // this is the first page's request
 	m.cfg.Do(method, path, query, in, out, func(err error) {
 		if gen != m.gen {
 			return
 		}
 		m.busy = false
+		if list {
+			m.listing = false
+		}
 		if err == nil {
 			ok()
 		}
 		if q := m.queued; q != nil {
 			m.queued = nil
 			defer q()
+		}
+		if m.listQueued { // deferred after q, so it runs first
+			m.listQueued = false
+			defer m.fetch(nil)
 		}
 		m.publish()
 		var pe *protocol.Error
@@ -426,6 +450,7 @@ func (m *Records) publish() {
 		Busy:       m.busy,
 		SavedID:    m.savedID,
 		ListFailed: m.listFailed,
+		Listing:    m.listing,
 	}.Clone())
 }
 

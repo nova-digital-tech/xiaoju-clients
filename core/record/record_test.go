@@ -436,3 +436,36 @@ func TestRecordWithoutRatingChangeLoads(t *testing.T) {
 		t.Fatalf("records %+v", e.snap.Games)
 	}
 }
+
+// A first page asked while a save is under way waits for it, then is fetched
+// and replaces Saved, whether the save worked or not.
+func TestListWaitsForSave(t *testing.T) {
+	for _, saveOK := range []bool{true, false} {
+		e := newEnv()
+		e.m.Load("u_1", false)
+		if saveOK {
+			e.replies["POST /v1/records"] = saved("r3", "new", 3)
+		} else {
+			e.replies["POST /v1/records"] = &protocol.Error{Code: protocol.CodeUnavailable}
+		}
+		e.replies["GET /v1/records"] = `{"items":[` + saved("r2", "two", 2) + `,` + saved("r1", "one", 1) + `],"nextCursor":null}`
+		e.hold = true
+		e.m.Save(game(1).RecordInput)
+		e.m.List()
+		if len(e.calls) != 1 || !e.snap.Listing {
+			t.Fatalf("save %v: calls %v, snap %+v", saveOK, e.calls, e.snap)
+		}
+		e.held() // the save answers; the list request goes out and is held
+		if len(e.calls) != 2 || !strings.HasPrefix(e.calls[1], "GET /v1/records") || !e.snap.Listing || !e.snap.Busy {
+			t.Fatalf("save %v: calls %v, snap %+v", saveOK, e.calls, e.snap)
+		}
+		e.held()
+		var names []string
+		for _, s := range e.snap.Saved {
+			names = append(names, s.Name)
+		}
+		if e.snap.Listing || e.snap.ListFailed || e.snap.Busy || !reflect.DeepEqual(names, []string{"two", "one"}) {
+			t.Fatalf("save %v: saved %v, snap %+v", saveOK, names, e.snap)
+		}
+	}
+}
