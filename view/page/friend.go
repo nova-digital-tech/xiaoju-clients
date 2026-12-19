@@ -47,8 +47,8 @@ func Friend(e Env) {
 	component.Header(locales.PageFriend, e.Router.Back, nil)
 	scroll(func() {
 		ui.Column().Style(s.Grow(1), s.Padding(theme.Space24, theme.Space20, theme.Space16)).Children(func() {
-			ticket(locales.CreateRoom, locales.CreateRoomNote, func() { roomArt(false) }, locales.RoomGameKind, locales.RoomGameKinds, func() { create.Set(true) })
-			ticket(locales.JoinRoom, locales.JoinRoomNote, func() { roomArt(true) }, locales.RoomCode, locales.RoomCodeDigits, func() {
+			ticket(locales.CreateRoom, locales.CreateRoomNote, func() { ticketIcon(homeIcon) }, locales.RoomGameKind, locales.RoomGameKinds, func() { create.Set(true) })
+			ticket(locales.JoinRoom, locales.JoinRoomNote, func() { ticketIcon(enterIcon) }, locales.RoomCode, locales.RoomCodeDigits, func() {
 				e.JoinFailed.Set("")
 				join.Set(true)
 			})
@@ -170,9 +170,15 @@ func createSheet(e Env, open *ui.Signal[bool]) {
 func joinSheet(e Env, open *ui.Signal[bool]) {
 	code := ui.NewSignal("")
 	short := ui.NewSignal(false) // 加入 was pressed with fewer digits
+	// sent is the number last sent: a refusal is about it, and shows only
+	// while the input still holds it, however late the reply.
+	sent := ui.NewSignal("")
 	failure := func() string {
 		if short.Get() {
 			return locales.RoomCodeShort()
+		}
+		if code.Get() != sent.Get() {
+			return ""
 		}
 		if f := joinFailureText[e.JoinFailed.Get()]; f != nil {
 			return f()
@@ -188,6 +194,7 @@ func joinSheet(e Env, open *ui.Signal[bool]) {
 			return
 		}
 		e.JoinFailed.Set("")
+		sent.Set(code.Peek())
 		e.Core.JoinRoom(code.Peek())
 	}
 	component.Sheet(open, locales.JoinRoom, func() {
@@ -204,41 +211,16 @@ func joinSheet(e Env, open *ui.Signal[bool]) {
 	})
 }
 
-// roomArt is the mark of a friend ticket on a dark disc: a house with a plus
-// for creating a room, an open door for joining one (visual draft, roomArt).
-func roomArt(door bool) {
-	ui.Box().AccessHidden(true).Style(s.Size(s.Px(cardPiece+8), s.Px(cardPiece+8)), s.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
-		cx, cy := r.X+r.W/2, r.Y+r.H/2
-		disc := ui.Rect{X: cx - 28, Y: cy - 28, W: 56, H: 56}
-		p.Fill(disc, theme.Ink, 28)
-		p.Border(disc, theme.BtnSecondaryBorder, 1.2, 28)
-		fill := func(c s.Color, pts ...[2]float32) {
-			path := &ui.Path{}
-			for i, pt := range pts {
-				if i == 0 {
-					path.MoveTo(cx+pt[0], cy+pt[1])
-				} else {
-					path.LineTo(cx+pt[0], cy+pt[1])
-				}
-			}
-			p.FillPath(path.Close(), c)
-		}
-		light := theme.LogoPaperOnDark
-		if !door {
-			fill(light, [2]float32{-18, -3.5}, [2]float32{-1, -16.5}, [2]float32{16, -3.5}, [2]float32{13.4, -0.6}, [2]float32{-1, -11.6}, [2]float32{-15.4, -0.6})
-			fill(light, [2]float32{-12, -1.2}, [2]float32{-1, -9.6}, [2]float32{10, -1.2}, [2]float32{10, 12.5}, [2]float32{3.2, 12.5}, [2]float32{3.2, 3.5}, [2]float32{-5.2, 3.5}, [2]float32{-5.2, 12.5}, [2]float32{-12, 12.5})
-			plus := ui.Rect{X: cx + 7, Y: cy + 5, W: 18, H: 18}
-			p.Fill(plus, theme.PlaqueGold, 9)
-			p.Border(plus, theme.Ink, 2, 9)
-			p.Line(cx+11.6, cy+14, cx+20.4, cy+14, 2, theme.Ink)
-			p.Line(cx+16, cy+9.6, cx+16, cy+18.4, 2, theme.Ink)
-			return
-		}
-		p.Fill(ui.Rect{X: cx - 10, Y: cy - 15, W: 22, H: 30}, theme.PlaqueGold, 1.5)
-		p.StrokePolyline([][2]float32{{cx - 10, cy + 15}, {cx - 10, cy - 15}, {cx + 12, cy - 15}, {cx + 12, cy + 15}}, 2.4, light)
-		p.Line(cx-16, cy+15, cx+17, cy+15, 2.4, light)
-		fill(light, [2]float32{-10, -15}, [2]float32{3.5, -10.5}, [2]float32{3.5, 19}, [2]float32{-10, 15})
-		knob := ui.Rect{X: cx - 1.5, Y: cy + 2.5, W: 3.4, H: 3.4}
-		p.Fill(knob, theme.Ink, 1.7)
+// ticketIcon is the mark of a friend ticket: a line icon on a soft disc
+// (visual draft, gameCard's icon mark).
+func ticketIcon(svg *ui.SVG) {
+	ui.Row().AccessHidden(true).Style(s.Size(s.Px(theme.TicketIconDisc), s.Px(theme.TicketIconDisc)), s.NoShrink(true), s.Radius(theme.RadiusFull),
+		s.Background(theme.SurfaceSoft), s.BorderWidth(theme.RuleWidth), s.BorderColor(theme.Line), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+		ui.Icon(svg).Style(s.Size(s.Px(theme.TicketIcon), s.Px(theme.TicketIcon)), s.TextColor(theme.Ink))
 	})
 }
+
+var (
+	homeIcon  = icon("M2 10l9-8 9 8M5 9v11h12V9")       // the draft's home
+	enterIcon = icon("M9 3h8v16H9M2 11h10M8 7l4 4-4 4") // its 退出, entering
+)

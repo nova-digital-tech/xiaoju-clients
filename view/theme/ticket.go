@@ -18,6 +18,9 @@ const (
 	TicketMarkDash    = 4
 	TicketMarkGap     = 3
 	TicketMarkOpacity = 0.6 // of the dashed line
+	// The disc of a ticket's icon mark (好友对战's tickets) and its line icon.
+	TicketIconDisc = 56
+	TicketIcon     = 22
 	// How much the game's small seal (象, 揭) leans, in degrees.
 	SealTilt = -4
 

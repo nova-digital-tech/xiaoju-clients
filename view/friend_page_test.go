@@ -82,7 +82,7 @@ func TestFriendCreateWaits(t *testing.T) {
 // Each refusal of a room number shows at the input, which keeps the digits;
 // editing them takes the text away. Other codes are toasts.
 func TestFriendJoin(t *testing.T) {
-	f, _, tt := openFriend(t)
+	f, a, tt := openFriend(t)
 	click(t, tt, "加入房间")
 	typeIn(t, tt, "房间号", "58a2104")
 	click(t, tt, "加入")
@@ -112,6 +112,28 @@ func TestFriendJoin(t *testing.T) {
 	click(t, tt, "加入")
 	wantText(t, tt, "请输入 7 位房间号")
 	wantCalls(t, f)
+
+	// A refusal that comes after the number was edited is not about the
+	// number shown; the number shown gets its own answer.
+	typeIn(t, tt, "房间号", "8")
+	f.calls = nil
+	click(t, tt, "加入")
+	wantCalls(t, f, "join 5821048")
+	send(f, tt, room.Snapshot{Busy: true})
+	if err := tt.Focus("房间号"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Key(0, ui.KeyBackspace)
+	tt.Type("9")
+	send(f, tt, room.Snapshot{})
+	notify(f, tt, core.Toast{Code: "room-full"})
+	wantNoText(t, tt, "房间已满")
+	f.calls = nil
+	click(t, tt, "加入")
+	wantCalls(t, f, "join 5821049")
+	notify(f, tt, core.Toast{Code: "room-full"})
+	wantText(t, tt, "房间已满")
+	wantPath(t, a, "/friend")
 
 	// A code that is not about the number stays a toast.
 	notify(f, tt, core.Toast{Code: "already-in-room"})
