@@ -2053,6 +2053,18 @@ func (msgs Messages) PlayAgain() string {
 	return Catalog.Format(msgs.locale, "playAgain", nil)
 }
 
+// Review says "复盘"
+// in the language the app shows.
+func Review() string {
+	return i18n.Say(func(l string) string { return In(l).Review() })
+}
+
+// Review says "复盘"
+// in the language of msgs.
+func (msgs Messages) Review() string {
+	return Catalog.Format(msgs.locale, "review", nil)
+}
+
 // GameMenu says "棋局菜单"
 // in the language the app shows.
 func GameMenu() string {

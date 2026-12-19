@@ -10,6 +10,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/url"
 	"slices"
 
@@ -68,6 +69,8 @@ type Snapshot struct {
 	Page  int // from 0
 	Pages int
 	Total int
+	// Online is the local record of each online game kept, by game id, on every page.
+	Online map[string]int
 
 	// Saved is the part of the saved-game list fetched so far, newest first;
 	// More says the server has further pages.
@@ -90,6 +93,7 @@ type Snapshot struct {
 }
 
 func (s Snapshot) Clone() Snapshot {
+	s.Online = maps.Clone(s.Online)
 	s.Games = slices.Clone(s.Games)
 	for i := range s.Games {
 		s.Games[i] = s.Games[i].clone()
@@ -458,7 +462,14 @@ func (m *Records) publish() {
 	pages := (len(m.games) + PageSize - 1) / PageSize
 	m.page = max(min(m.page, pages-1), 0)
 	from := min(m.page*PageSize, len(m.games))
+	online := map[string]int{}
+	for _, g := range m.games {
+		if g.GameID != "" {
+			online[g.GameID] = g.ID
+		}
+	}
 	m.cfg.Publish(Snapshot{
+		Online:     online,
 		Games:      m.games[from:min(from+PageSize, len(m.games))],
 		Page:       m.page,
 		Pages:      pages,

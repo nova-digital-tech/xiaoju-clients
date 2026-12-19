@@ -2,6 +2,7 @@ package page
 
 import (
 	"fmt"
+	"strconv"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -331,6 +332,16 @@ func OnlineGame(e Env) {
 		// Only xiangqi games are kept, once the server sent the whole game.
 		ui.Show(func() bool { return game.Get().Game == online.GameXiangqi }, func() {
 			save.button(component.Normal).Style(s.Width(s.Fill)).Disabled(func() bool { return save.done.Get() || !game.Get().Final })
+			// 复盘 (product doc 12.2) opens the replay of the local record the finished game became.
+			// The game just kept is the newest record: on the first page, which the replay reads.
+			kept := func() int { return e.Record.Get().Online[game.Get().GameID] }
+			component.SecondaryButton(component.Normal, locales.Review, func() {
+				if id := kept(); id != 0 {
+					e.Core.ShowRecords(0)
+					e.Core.ReplayRecord(id)
+					e.Open(core.PageRecords, strconv.Itoa(id))
+				}
+			}).Style(s.Width(s.Fill)).Disabled(func() bool { return !game.Get().Final || kept() == 0 })
 		})
 	}, func() {
 		// 再来一局 matches again in the same mode, from that mode's page; after

@@ -491,6 +491,9 @@ func TestRatingChangeAddedToKeptGame(t *testing.T) {
 	if e.snap.Total != 1 || e.snap.Games[0].RatingChange == nil || *e.snap.Games[0].RatingChange != 12 {
 		t.Fatalf("records %+v", e.snap.Games)
 	}
+	if e.snap.Online["g_1"] != e.snap.Games[0].ID { // the online game's record, for 复盘
+		t.Errorf("online %v", e.snap.Online)
+	}
 	e.m.Load("u_1", false) // and it is on disk
 	if e.snap.Games[0].RatingChange == nil || *e.snap.Games[0].RatingChange != 12 {
 		t.Fatal("the rating change was not written")

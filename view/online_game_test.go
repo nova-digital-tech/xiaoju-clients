@@ -2,6 +2,7 @@ package view
 
 import (
 	"fmt"
+	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"slices"
 	"strings"
 	"testing"
@@ -446,4 +447,36 @@ func TestOnlineGameJieqiCaptured(t *testing.T) {
 		t.Errorf("the opponent's capture of a dark piece: %q", tt.Texts())
 	}
 	wantText(t, tt, "揭棋自由场")
+}
+
+// 复盘 on the result of a finished xiangqi game opens the replay of the local record
+// it became (product doc 12.2); it does nothing until that record is kept, and a jieqi
+// game has none.
+func TestOnlineGameReview(t *testing.T) {
+	g := onlineGame()
+	f, a, tt := openOnline(t, g)
+	g.Over, g.Final = true, true
+	g.Result = online.Result{Drawn: true, Reason: "draw-agreed"}
+	publishOnline(f, tt, g)
+	_ = tt.Click("复盘") // no record yet: the button is off
+	tt.Advance(time.Second)
+	if slices.Contains(f.calls, "replay 7") {
+		t.Fatalf("calls %q before the record is kept", f.calls)
+	}
+	publishRecords(f, tt, record.Snapshot{Pages: 1, Total: 1, Online: map[string]int{"g1": 7}})
+	click(t, tt, "复盘")
+	if !slices.Contains(f.calls, "records 0") || !slices.Contains(f.calls, "replay 7") {
+		t.Fatalf("calls %q", f.calls)
+	}
+	wantPath(t, a, "/records/7")
+
+	j := onlineGame()
+	j.GameID, j.Game = "g2", online.GameJieqi
+	f, _, tt = openOnline(t, j)
+	j.Over, j.Final = true, true
+	j.Result = online.Result{Drawn: true, Reason: "draw-agreed"}
+	publishOnline(f, tt, j)
+	if hasLabel(tt, "复盘") {
+		t.Error("a jieqi game offers 复盘")
+	}
 }
