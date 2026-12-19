@@ -77,6 +77,9 @@ type Snapshot struct {
 	// SavedID is the saved game the last save created; empty while that save
 	// is under way and when it failed.
 	SavedID string
+	// ListFailed: the last request for the first page of Saved failed. It is
+	// also true while that request is under way.
+	ListFailed bool
 }
 
 func (s Snapshot) Clone() Snapshot {
@@ -122,11 +125,15 @@ type Records struct {
 	games   []Game // newest first
 	page    int
 
-	saved   []protocol.RecordSummary
-	cursor  *string
-	detail  *protocol.Record
-	busy    bool
-	savedID string
+	saved      []protocol.RecordSummary
+	cursor     *string
+	detail     *protocol.Record
+	busy       bool
+	savedID    string
+	listFailed bool
+	// queued is an Open asked while another request was under way; it runs
+	// once that one is answered.
+	queued func()
 	// gen changes with the account, so a reply to a request made under an
 	// earlier one is dropped.
 	gen int
@@ -274,24 +281,41 @@ func (m *Records) More() {
 }
 
 func (m *Records) fetch(cursor *string) {
+	if !m.ready() {
+		return
+	}
 	var q url.Values
 	if cursor != nil {
 		q = url.Values{"cursor": {*cursor}}
+	} else {
+		m.listFailed = true // until the answer says otherwise
 	}
 	var p protocol.RecordPage
-	m.call("GET", "/v1/records", q, nil, &p, func() {
+	m.do("GET", "/v1/records", q, nil, &p, func() {
 		if cursor == nil {
 			m.saved = nil
+			m.listFailed = false
 		}
 		m.saved = append(m.saved, p.Items...)
 		m.cursor = p.NextCursor
 	})
 }
 
-// Open fetches the saved game id, with its moves, into Detail.
-func (m *Records) Open(id string) {
+// Open fetches the saved game id, with its moves, into Detail; then, when not
+// nil, runs with it before the snapshot is published. Asked while another
+// request is under way, it waits for that one, in place of any Open waiting.
+func (m *Records) Open(id string, then func(protocol.Record)) {
+	if m.busy {
+		m.queued = func() { m.Open(id, then) }
+		return
+	}
 	var r protocol.Record
-	m.call("GET", path(id), nil, nil, &r, func() { m.detail = &r })
+	m.call("GET", path(id), nil, nil, &r, func() {
+		m.detail = &r
+		if then != nil {
+			then(r.Clone())
+		}
+	})
 }
 
 // Detail returns the saved game last opened.
@@ -363,6 +387,10 @@ func (m *Records) do(method, path string, query url.Values, in, out any, ok func
 		if err == nil {
 			ok()
 		}
+		if q := m.queued; q != nil {
+			m.queued = nil
+			defer q()
+		}
 		m.publish()
 		var pe *protocol.Error
 		switch {
@@ -388,15 +416,16 @@ func (m *Records) publish() {
 	m.page = max(min(m.page, pages-1), 0)
 	from := min(m.page*PageSize, len(m.games))
 	m.cfg.Publish(Snapshot{
-		Games:   m.games[from:min(from+PageSize, len(m.games))],
-		Page:    m.page,
-		Pages:   pages,
-		Total:   len(m.games),
-		Saved:   m.saved,
-		More:    m.cursor != nil,
-		Detail:  m.detail,
-		Busy:    m.busy,
-		SavedID: m.savedID,
+		Games:      m.games[from:min(from+PageSize, len(m.games))],
+		Page:       m.page,
+		Pages:      pages,
+		Total:      len(m.games),
+		Saved:      m.saved,
+		More:       m.cursor != nil,
+		Detail:     m.detail,
+		Busy:       m.busy,
+		SavedID:    m.savedID,
+		ListFailed: m.listFailed,
 	}.Clone())
 }
 

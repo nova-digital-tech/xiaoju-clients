@@ -15,13 +15,12 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
-// Home is the home page (P04): the account and the five entries. Until the
-// pages behind them are built, the entries say so.
+// Home is the home page (P04): the account and the five entries.
 func Home(e Env) {
-	c := ui.Current()
-	closed := func() { component.ShowToast(c, locales.NotOpen()) }
 	guest := func() bool { return e.me().Guest }
 	menu := ui.NewSignal(false)
+	savedLogin := ui.NewSignal(false)
+	savedGuestSheet(savedLogin, func() { e.LogIn(core.PageSavedGames) })
 
 	scroll(func() {
 		ui.Column().Style(s.Grow(1), s.Padding(theme.Space12, theme.Space20, theme.Space16)).Children(func() {
@@ -67,7 +66,13 @@ func Home(e Env) {
 				rowTitle(bookIcon, locales.HomeGames)
 				rowLink(locales.HomeRecords, func() { OpenRecords(e) })
 				ui.Box().Style(s.Size(s.Px(1), s.Px(18)), s.Background(theme.InkMuted))
-				rowLink(locales.HomeSavedGames, closed).Style(s.PaddingRight(0))
+				rowLink(locales.HomeSavedGames, func() {
+					if guest() {
+						savedLogin.Set(true)
+					} else {
+						e.Open(core.PageSavedGames, "")
+					}
+				}).Style(s.PaddingRight(0))
 			})
 
 			proverb(locales.Proverb)

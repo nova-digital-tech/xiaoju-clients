@@ -40,7 +40,7 @@ type hubGame struct {
 
 func hub(e Env, g hubGame) {
 	login := ui.NewSignal(false)
-	guestRatingSheet(e, login, g.page)
+	guestSheet(login, locales.GuestRatingTitle, locales.GuestRatingText, func() { e.LogIn(g.page) })
 	setup := ui.NewSignal(false)
 	if g.computer {
 		computerSheet(e, setup)
@@ -129,23 +129,6 @@ func rateTicket(e Env, g hubGame, onClick func()) {
 func drawEmptyMark(p *ui.Painter, r ui.Rect) {
 	box := (&ui.Path{}).MoveTo(r.X, r.Y).LineTo(r.X+r.W, r.Y).LineTo(r.X+r.W, r.Y+r.H).LineTo(r.X, r.Y+r.H).Close()
 	p.StrokePath(box.Dash(0, theme.TicketMarkDash, theme.TicketMarkGap), theme.RuleWidth, theme.InkMuted.Alpha(theme.TicketMarkOpacity))
-}
-
-// guestRatingSheet tells a guest who chose rated play to log in, and why (P33),
-// with the way to the log-in page, after which the user comes back to this
-// page, back.
-func guestRatingSheet(e Env, open *ui.Signal[bool], back core.Page) {
-	component.Sheet(open, locales.GuestRatingTitle, func() {
-		ui.Column().Style(s.PaddingTop(theme.Space20), s.Gap(theme.Space20)).Children(func() {
-			text(locales.GuestRatingText, theme.Text14, theme.InkMuted).Style(s.AlignSelf(s.Center), s.TextAlign(s.Center))
-			component.PrimaryButton(component.Normal, locales.LogInOrSignUp, func() {
-				if open.Peek() { // pressed already; the sheet is sliding out
-					open.Set(false)
-					e.LogIn(back)
-				}
-			})
-		})
-	})
 }
 
 var gridIcon = icon("M3 3h15v16H3z M8 3v16m5-16v16M3 8h15M3 14h15")

@@ -44,8 +44,19 @@ func (c *Core) SaveLocalGame(name string) {
 func (c *Core) ListSavedGames() { c.post(c.records.List) }
 func (c *Core) MoreSavedGames() { c.post(c.records.More) }
 
-// OpenSavedGame fetches the saved game id into the snapshot's Detail.
-func (c *Core) OpenSavedGame(id string) { c.post(func() { c.records.Open(id) }) }
+// OpenSavedGame fetches the saved game id into the snapshot's Detail and
+// opens a replay of it, unless CloseReplay came first.
+func (c *Core) OpenSavedGame(id string) {
+	c.post(func() {
+		c.savedReplay = id
+		c.records.Open(id, func(r protocol.Record) {
+			if c.savedReplay == id {
+				c.savedReplay = ""
+				c.replayRecord(r.StartFEN, r.Moves)
+			}
+		})
+	})
+}
 
 // ReplaySavedGame opens a replay of the saved game in Detail.
 func (c *Core) ReplaySavedGame() {

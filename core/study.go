@@ -189,7 +189,12 @@ func (c *Core) ReplayToEditor() {
 }
 
 // CloseReplay closes the replay.
-func (c *Core) CloseReplay() { c.post(func() { c.setReplay(nil) }) }
+func (c *Core) CloseReplay() {
+	c.post(func() {
+		c.savedReplay = "" // a saved game still on its way opens no replay
+		c.setReplay(nil)
+	})
+}
 
 // The set and on helpers run on the queue and publish after every change.
 

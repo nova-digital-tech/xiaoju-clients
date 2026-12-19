@@ -199,6 +199,12 @@ func simulated(e Env, reedit, home func()) {
 	// The game's end, which stays while an earlier position is shown.
 	over := func() bool { return game.Get().Status.Over }
 	menu, setting, showing := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false)
+	c := ui.Current()
+	save := newSaveGame(e, func() string { return savedName("", locales.Simulation(), c.Now().UnixMilli()) }, func() string {
+		return locales.SavedSummary(locales.Simulation(), game.Get().Plies)
+	}, e.Core.SaveLocalGame, func() { e.Open(core.PageLogin, "") })
+	// A move played makes another game to keep.
+	ui.Watch(func() int { return game.Get().Plies }, func(int, int) { save.reset() })
 	ui.Watch(over, func(now, _ bool) {
 		if now {
 			menu.Set(false)
@@ -254,7 +260,8 @@ func simulated(e Env, reedit, home func()) {
 		ui.Text(func() string {
 			return locales.SimulationSummary(game.Get().Plies, sideName(e.Editor.Get().Side))
 		}).Style(component.TextStyle(theme.Text14), s.TextAlign(s.Center), s.Dynamic(look))
-		component.PrimaryButton(component.Normal, locales.Reedit, whileOpen(showing, reedit)).Style(s.Width(s.Fill), s.MarginTop(theme.Space8))
+		component.PrimaryButton(component.Normal, save.label, whileOpen(showing, save.press)).Style(s.Width(s.Fill), s.MarginTop(theme.Space8)).Disabled(save.done.Get)
+		component.SecondaryButton(component.Normal, locales.Reedit, whileOpen(showing, reedit)).Style(s.Width(s.Fill))
 		resultLink(e, locales.BackHome, whileOpen(showing, home))
 	})
 }

@@ -87,6 +87,15 @@ type Core interface {
 	ReplayToEditor()
 	CloseReplay()
 
+	SaveRecord(id int, name string)
+	SaveLocalGame(name string)
+	SaveOnlineGame(name string)
+	ListSavedGames()
+	MoreSavedGames()
+	OpenSavedGame(id string)
+	RenameSavedGame(id, name string)
+	DeleteSavedGame(id string)
+
 	OnlineTap(rules.Square)
 	OnlineAsk(kind string)
 	OnlineWithdrawAsk()

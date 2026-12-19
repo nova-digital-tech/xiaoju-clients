@@ -178,8 +178,8 @@ func recordSeal(outcome int) {
 	})
 }
 
-// Replay is the replay of the local record id (P27): the board, 局面推演, the
-// move shown, 沙盘, and the keys that step through the game. It has no menu.
+// Replay is the replay of the local record id (P27): the board, 录入棋谱,
+// 局面推演, the move shown, 沙盘, and the keys that step through the game. It has no menu.
 // The row that opens the page opens the core's replay; package view closes it
 // once the page has left the stack.
 func Replay(e Env, id int) {
@@ -197,6 +197,13 @@ func Replay(e Env, id int) {
 		e.Core.ReplayToEditor()
 		e.Open(core.PageGame, EditorArg)
 	}
+	save := newSaveGame(e, func() string {
+		g := game.Peek()
+		return savedName(opponent(g), sourceTitle(g.Source), g.PlayedAt)
+	}, func() string {
+		g := game.Get()
+		return locales.SavedSummary(recordTitle(g), len(g.Moves))
+	}, func(name string) { e.Core.SaveRecord(id, name) }, func() { e.LogIn(core.PageRecords) })
 	ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
 		component.Header(locales.ReplayTitle, e.Router.Back, nil)
 		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(0, theme.Space16, theme.Space16), s.Gap(theme.Space8)).Children(func() {
@@ -210,22 +217,13 @@ func Replay(e Env, id int) {
 				})
 			})
 			toolRow(func() {
-				ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
+				ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
+					save.button(component.Small)
 					component.SecondaryButton(component.Small, locales.ToEditor, toEditor).Disabled(func() bool { return !e.Replay.Get().Active })
 					text(func() string { r := e.Replay.Get(); return locales.ReplayPly(r.Ply, r.Total) }, theme.Text12, theme.InkMuted).Style(s.NoWrap(true))
 				})
 			}, sandboxKey)
-			ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space8)).Children(func() {
-				step := func(label func() string, do func(), off func() bool) {
-					component.SecondaryButton(component.Step, label, do).Label(label).Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Disabled(off)
-				}
-				atStart := func() bool { return e.Replay.Get().Ply == 0 }
-				atEnd := func() bool { r := e.Replay.Get(); return r.Ply >= r.Total }
-				step(locales.ReplayFirst, e.Core.ReplayFirst, atStart)
-				step(locales.ReviewPrev, e.Core.ReplayPrev, atStart)
-				step(locales.ReviewNext, e.Core.ReplayNext, atEnd)
-				step(locales.ReplayLast, e.Core.ReplayLast, atEnd)
-			})
+			ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space8)).Children(func() { stepKeys(e) })
 		})
 	})
 }
