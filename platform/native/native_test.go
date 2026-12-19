@@ -423,3 +423,55 @@ func TestSecureStorageNoFiles(t *testing.T) {
 		t.Fatalf("not deleted: %v", err)
 	}
 }
+
+// TestSecureStorageFailedSaveKeepsDeletion checks that a log-out the store
+// missed holds until a new session is written: a save that fails without the
+// store leaves the deletion, across a restart; one that succeeds counts.
+func TestSecureStorageFailedSaveKeepsDeletion(t *testing.T) {
+	dir := t.TempDir()
+	mygo.App.SetPath(mygo.PathUserData, dir)
+	defer mygo.App.SetPath(mygo.PathUserData, "")
+	store := &switchStore{data: map[string][]byte{}}
+	const k = "session"
+
+	store.off = false
+	if err := newSecureStorage(store).Save(k, []byte("old")); err != nil {
+		t.Fatal(err)
+	}
+	store.off = true
+	if err := newSecureStorage(store).Delete(k); err != nil { // log-out without the store
+		t.Fatal(err)
+	}
+	rename = func(string, string) error { return errors.New("disk full") } // the save fails as it commits
+	err := newSecureStorage(store).Save(k, []byte("new"))
+	rename = os.Rename
+	if err == nil {
+		t.Fatal("save succeeded with a failing rename")
+	}
+	for _, off := range []bool{true, false} { // restart, without and with the store
+		store.off = off
+		if got, err := newSecureStorage(store).Load(k); !errors.Is(err, platform.ErrNotFound) {
+			t.Fatalf("store off=%v after the failed save: %q, %v; want none", off, got, err)
+		}
+	}
+	if _, ok := store.data[k]; ok {
+		t.Fatal("logged-out session left in the store")
+	}
+
+	store.off = true
+	if err := newSecureStorage(store).Save(k, []byte("new")); err != nil {
+		t.Fatal(err)
+	}
+	for _, off := range []bool{true, false, true} {
+		store.off = off
+		if got, err := newSecureStorage(store).Load(k); err != nil || string(got) != "new" {
+			if off && err != nil && string(store.data[k]) == "new" {
+				continue // moved into the store, which is away again
+			}
+			t.Fatalf("store off=%v after the save: %q, %v; want new", off, got, err)
+		}
+	}
+	if string(store.data[k]) != "new" {
+		t.Fatalf("store holds %q, want new", store.data[k])
+	}
+}

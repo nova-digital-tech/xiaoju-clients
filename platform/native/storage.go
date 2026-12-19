@@ -64,8 +64,11 @@ func (s *Storage) Save(key string, data []byte) error {
 	if err := errors.Join(err, f.Close()); err != nil {
 		return err
 	}
-	return os.Rename(f.Name(), s.path(key))
+	return rename(f.Name(), s.path(key))
 }
+
+// rename commits a save; tests make it fail.
+var rename = os.Rename
 
 func (s *Storage) Delete(key string) error {
 	if err := os.Remove(s.path(key)); !errors.Is(err, fs.ErrNotExist) {
@@ -84,20 +87,24 @@ type secrets interface {
 // SecureStorage is a platform.SecureStorage in the system's credential store.
 // Where the system has none (Linux without a Secret Service: the store fails
 // with errors.ErrUnsupported), it keeps the secrets in plain files in
-// "secrets" under the app's data directory, readable by the user only, and a
-// deletion the store could not take as a marker file. A working store needs
-// no files: the directory is made only for the fallback.
+// "secrets" under the app's data directory, readable by the user only. A
+// working store needs no files: the directory is made only for the fallback.
 //
-// The store can come and go between runs. A file is always newer than the
-// store's copy, as every write to the store removes it: Load moves a secret
-// or a deletion into the store once there is one, and Save and Delete to the
-// store leave no file behind.
+// The file of a key holds one of two states, a secret or a deletion the
+// store could not take, so that one atomic save replaces either with the
+// other. The store can come and go between runs, and a file is always newer
+// than the store's copy: Load passes its state on to the store once there is
+// one, and a write while a file exists puts the new state in the file first,
+// so that a failure part way leaves the new state, never the old.
 type SecureStorage struct {
 	store secrets // mygo.Secrets; tests replace it
 }
 
-// deleted ends the key of the marker of a deletion the store could not take.
-const deleted = "\x00deleted"
+// The first byte of a fallback file.
+const (
+	stateSecret  byte = 's' // followed by the secret
+	stateDeleted byte = 'd'
+)
 
 // NewSecureStorage uses the system's credential store.
 func NewSecureStorage() *SecureStorage { return newSecureStorage(mygo.Secrets) }
@@ -106,9 +113,6 @@ func newSecureStorage(store secrets) *SecureStorage { return &SecureStorage{stor
 
 // unsupported says the system has no credential store.
 func unsupported(err error) bool { return errors.Is(err, errors.ErrUnsupported) }
-
-// files returns the fallback files, making their directory.
-func files() (*Storage, error) { return newStorage("secrets") }
 
 // existing returns the fallback files when their directory exists, else nil.
 func existing() *Storage {
@@ -125,17 +129,20 @@ func existing() *Storage {
 
 func (s *SecureStorage) Load(key string) ([]byte, error) {
 	if f := existing(); f != nil {
-		if _, err := f.Load(key + deleted); err == nil {
-			if s.store.Delete(key) == nil {
-				_ = f.Delete(key + deleted) // taken; a marker left behind is taken again
+		if state, err := f.Load(key); err == nil && len(state) > 0 {
+			switch state[0] {
+			case stateDeleted:
+				if s.store.Delete(key) == nil {
+					_ = f.Delete(key) // passed on; a file left behind is passed on again
+				}
+				return nil, platform.ErrNotFound
+			case stateSecret:
+				data := state[1:]
+				if s.store.Set(key, data) == nil {
+					_ = f.Delete(key)
+				}
+				return data, nil
 			}
-			return nil, platform.ErrNotFound
-		}
-		if data, err := f.Load(key); err == nil {
-			if s.store.Set(key, data) == nil {
-				_ = f.Delete(key) // moved; a file left behind is moved again
-			}
-			return data, nil
 		}
 	}
 	data, err := s.store.Get(key)
@@ -146,48 +153,41 @@ func (s *SecureStorage) Load(key string) ([]byte, error) {
 }
 
 func (s *SecureStorage) Save(key string, data []byte) error {
-	err := s.store.Set(key, data)
-	if unsupported(err) {
-		f, err := files()
-		if err != nil {
-			return err
-		}
-		if err := f.Delete(key + deleted); err != nil {
-			return err
-		}
-		return f.Save(key, data)
-	}
-	if err != nil {
-		return err
-	}
-	return clearFiles(key)
+	return s.write(key, append([]byte{stateSecret}, data...), func() error { return s.store.Set(key, data) })
 }
 
 func (s *SecureStorage) Delete(key string) error {
-	err := s.store.Delete(key)
+	return s.write(key, []byte{stateDeleted}, func() error { return s.store.Delete(key) })
+}
+
+// write gives key the state, by op on the store or, without one, in its file.
+func (s *SecureStorage) write(key string, state []byte, op func() error) error {
+	f := existing()
+	pending := false
+	if f != nil {
+		_, err := f.Load(key)
+		pending = err == nil
+	}
+	if pending {
+		if err := f.Save(key, state); err != nil {
+			return err
+		}
+	}
+	err := op()
 	if unsupported(err) {
-		f, err := files()
+		if pending {
+			return nil
+		}
+		f, err := newStorage("secrets")
 		if err != nil {
 			return err
 		}
-		if err := f.Delete(key); err != nil {
-			return err
-		}
-		return f.Save(key+deleted, nil)
+		return f.Save(key, state)
 	}
-	if err != nil {
+	if err != nil || !pending {
 		return err
 	}
-	return clearFiles(key)
-}
-
-// clearFiles removes the files of key after the store took a write.
-func clearFiles(key string) error {
-	f := existing()
-	if f == nil {
-		return nil
-	}
-	return errors.Join(f.Delete(key), f.Delete(key+deleted))
+	return f.Delete(key)
 }
 
 var (
