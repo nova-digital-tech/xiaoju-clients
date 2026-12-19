@@ -34,8 +34,8 @@ func TestStorage(t *testing.T) {
 	}
 	stores := map[string]platform.Storage{
 		"files":          files,
-		"secure":         NewSecureStorage(),
-		"secure-nostore": &SecureStorage{store: noStore{}},
+		"secure":         must(NewSecureStorage()),
+		"secure-nostore": must(newSecureStorage(noStore{})),
 	}
 	for name, st := range stores {
 		t.Run(name, func(t *testing.T) {
@@ -274,4 +274,114 @@ func TestDevice(t *testing.T) {
 	if err != nil || !bytes.Contains(api, []byte("`"+App{}.Platform()+"`")) {
 		t.Errorf("platform %q is not one of the protocol's (%v)", App{}.Platform(), err)
 	}
+}
+
+// switchStore is a credential store that can disappear and come back, as a
+// Secret Service that is stopped and started.
+type switchStore struct {
+	off  bool
+	data map[string][]byte
+}
+
+func (s *switchStore) Get(key string) ([]byte, error) {
+	if s.off {
+		return nil, errNoStore
+	}
+	if v, ok := s.data[key]; ok {
+		return v, nil
+	}
+	return nil, mygo.ErrSecretNotFound
+}
+
+func (s *switchStore) Set(key string, value []byte) error {
+	if s.off {
+		return errNoStore
+	}
+	s.data[key] = value
+	return nil
+}
+
+func (s *switchStore) Delete(key string) error {
+	if s.off {
+		return errNoStore
+	}
+	delete(s.data, key)
+	return nil
+}
+
+func TestSecureStorageStoreComesAndGoes(t *testing.T) {
+	dir := t.TempDir()
+	mygo.App.SetPath(mygo.PathUserData, dir)
+	defer mygo.App.SetPath(mygo.PathUserData, "")
+	store := &switchStore{data: map[string][]byte{}}
+	const k = "session"
+	// Each step opens the storage again, as after a restart.
+	open := func(off bool) platform.SecureStorage {
+		store.off = off
+		s, err := newSecureStorage(store)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	load := func(off bool, want string) {
+		t.Helper()
+		got, err := open(off).Load(k)
+		if want == "" {
+			if !errors.Is(err, platform.ErrNotFound) {
+				t.Fatalf("store off=%v: %q, %v; want none", off, got, err)
+			}
+			return
+		}
+		if err != nil || string(got) != want {
+			t.Fatalf("store off=%v: %q, %v; want %q", off, got, err, want)
+		}
+	}
+	save := func(off bool, v string) {
+		t.Helper()
+		if err := open(off).Save(k, []byte(v)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	file := filepath.Join(dir, "secrets", k+".dat")
+	exists := func() bool { _, err := os.Stat(file); return err == nil }
+
+	save(true, "a") // signed in without a store
+	load(true, "a")
+	load(false, "a") // the store comes back: the session moves into it
+	if exists() || string(store.data[k]) != "a" {
+		t.Fatalf("not moved: file %v, store %q", exists(), store.data[k])
+	}
+	load(true, "") // and is not read from a file again
+
+	save(true, "b") // replaced while the store is away: newer than the store's
+	load(false, "b")
+	if exists() || string(store.data[k]) != "b" {
+		t.Fatalf("not replaced: file %v, store %q", exists(), store.data[k])
+	}
+
+	save(true, "c")
+	save(false, "d") // a save to the store leaves no older file behind
+	if exists() {
+		t.Fatal("file left after a save to the store")
+	}
+	load(true, "")
+	load(false, "d")
+
+	save(true, "e")
+	if err := open(false).Delete(k); err != nil { // log-out with the store back
+		t.Fatal(err)
+	}
+	load(true, "")
+	load(false, "")
+	if err := open(true).Delete(k); err != nil { // log-out without a store
+		t.Fatal(err)
+	}
+}
+
+func must(s *SecureStorage, err error) *SecureStorage {
+	if err != nil {
+		panic(err)
+	}
+	return s
 }

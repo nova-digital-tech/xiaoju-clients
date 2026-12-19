@@ -85,29 +85,38 @@ type secrets interface {
 // Where the system has none (Linux without a Secret Service: the store fails
 // with errors.ErrUnsupported), it keeps the secrets in plain files in
 // "secrets" under the app's data directory, readable by the user only.
+//
+// The store can come and go between runs. A file is always newer than the
+// store's copy, as every write to the store removes it: Load moves it into
+// the store once there is one, and Save and Delete leave no file behind.
 type SecureStorage struct {
 	store secrets // mygo.Secrets; tests replace it
+	files *Storage
 }
 
 // NewSecureStorage uses the system's credential store.
-func NewSecureStorage() *SecureStorage { return &SecureStorage{store: mygo.Secrets} }
+func NewSecureStorage() (*SecureStorage, error) { return newSecureStorage(mygo.Secrets) }
+
+func newSecureStorage(store secrets) (*SecureStorage, error) {
+	files, err := newStorage("secrets")
+	if err != nil {
+		return nil, err
+	}
+	return &SecureStorage{store, files}, nil
+}
 
 // unsupported says the system has no credential store.
 func unsupported(err error) bool { return errors.Is(err, errors.ErrUnsupported) }
 
-// files is the fallback where the system has no credential store.
-func files() (*Storage, error) { return newStorage("secrets") }
-
 func (s *SecureStorage) Load(key string) ([]byte, error) {
-	data, err := s.store.Get(key)
-	if unsupported(err) {
-		f, err := files()
-		if err != nil {
-			return nil, err
+	if data, err := s.files.Load(key); !errors.Is(err, platform.ErrNotFound) {
+		if err == nil && s.store.Set(key, data) == nil {
+			_ = s.files.Delete(key) // moved; a file left behind is moved again
 		}
-		return f.Load(key)
+		return data, err
 	}
-	if errors.Is(err, mygo.ErrSecretNotFound) {
+	data, err := s.store.Get(key)
+	if unsupported(err) || errors.Is(err, mygo.ErrSecretNotFound) {
 		return nil, platform.ErrNotFound
 	}
 	return data, err
@@ -116,25 +125,20 @@ func (s *SecureStorage) Load(key string) ([]byte, error) {
 func (s *SecureStorage) Save(key string, data []byte) error {
 	err := s.store.Set(key, data)
 	if unsupported(err) {
-		f, err := files()
-		if err != nil {
-			return err
-		}
-		return f.Save(key, data)
+		return s.files.Save(key, data)
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	return s.files.Delete(key)
 }
 
 func (s *SecureStorage) Delete(key string) error {
 	err := s.store.Delete(key)
 	if unsupported(err) {
-		f, err := files()
-		if err != nil {
-			return err
-		}
-		return f.Delete(key)
+		err = nil
 	}
-	return err
+	return errors.Join(err, s.files.Delete(key))
 }
 
 var (
