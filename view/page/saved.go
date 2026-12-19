@@ -205,7 +205,9 @@ func savedList(e Env) {
 			answered.Set(true)
 		}
 	}, nil)
-	none := func() bool { return answered.Get() && len(snap.Get().Saved) == 0 }
+	// A first page that failed is not an empty list: it offers a retry.
+	failed := func() bool { r := snap.Get(); return r.ListFailed && !r.Busy && len(r.Saved) == 0 }
+	none := func() bool { return answered.Get() && !snap.Get().ListFailed && len(snap.Get().Saved) == 0 }
 	ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
 		component.Header(locales.PageSavedGames, e.Router.Back, nil)
 		ui.Show(none, func() {
@@ -219,7 +221,14 @@ func savedList(e Env) {
 				}).Style(s.MarginTop(theme.Space16))
 			})
 		})
-		ui.Show(func() bool { return !none() }, func() {
+		ui.Show(failed, func() {
+			ui.Column().Style(s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space8), s.PaddingX(theme.Space20)).Children(func() {
+				text(locales.SavedLoadFailed, theme.Text16, theme.Ink)
+				component.PrimaryButton(component.Normal, locales.Retry, e.Core.ListSavedGames).Style(s.MarginTop(theme.Space16)).
+					Disabled(func() bool { return snap.Get().Busy })
+			})
+		})
+		ui.Show(func() bool { return !none() && !failed() }, func() {
 			ui.List(func() []protocol.RecordSummary { return snap.Get().Saved }, func(r protocol.RecordSummary) string { return r.ID },
 				func(r protocol.RecordSummary, _ ui.ListRow) { savedRow(e, r) }).
 				NearEnd(2).EndReached(func(int) {

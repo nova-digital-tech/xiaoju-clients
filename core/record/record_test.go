@@ -345,7 +345,7 @@ func TestReplyAfterAccountChangeIsDropped(t *testing.T) {
 	if !e.snap.Busy {
 		t.Fatal("not busy while the request is under way")
 	}
-	e.m.Open("r1", nil) // ignored while busy
+	e.m.Open("r1", nil) // waits for the list, and is dropped with its account
 	if len(e.calls) != 1 {
 		t.Fatalf("calls %v", e.calls)
 	}
@@ -353,6 +353,45 @@ func TestReplyAfterAccountChangeIsDropped(t *testing.T) {
 	e.held()
 	if len(e.snap.Saved) != 0 || e.snap.Busy {
 		t.Errorf("u_2 got u_1's saved games: %+v", e.snap)
+	}
+}
+
+// A saved game opened while the next page loads is fetched once the page has
+// arrived.
+func TestOpenWaitsForTheRequestUnderWay(t *testing.T) {
+	e := newEnv()
+	e.m.Load("u_1", false)
+	e.replies["GET /v1/records"] = `{"items":[` + saved("r1", "one", 1) + `],"nextCursor":null}`
+	e.replies["GET /v1/records/r1"] = saved("r1", "one", 1)
+	e.hold = true
+	e.m.List()
+	var got []string
+	e.m.Open("r1", func(r protocol.Record) { got = r.Moves })
+	e.m.Open("r1", func(r protocol.Record) { got = r.Moves }) // replaces the one waiting
+	if len(e.calls) != 1 {
+		t.Fatalf("calls %v", e.calls)
+	}
+	e.hold = false
+	e.held()
+	if len(e.calls) != 2 || e.snap.Detail == nil || e.snap.Detail.ID != "r1" || !reflect.DeepEqual(got, []string{"h2e2"}) || e.snap.Busy {
+		t.Fatalf("calls %v, detail %+v, moves %v", e.calls, e.snap.Detail, got)
+	}
+}
+
+// A first page that failed is told apart from an empty list until a retry
+// succeeds.
+func TestListFailure(t *testing.T) {
+	e := newEnv()
+	e.m.Load("u_1", false)
+	e.replies["GET /v1/records"] = &protocol.Error{Code: protocol.CodeUnavailable}
+	e.m.List()
+	if !e.snap.ListFailed || e.snap.Busy || len(e.snap.Saved) != 0 {
+		t.Fatalf("after failure %+v", e.snap)
+	}
+	e.replies["GET /v1/records"] = `{"items":[` + saved("r1", "one", 1) + `],"nextCursor":null}`
+	e.m.List()
+	if e.snap.ListFailed || len(e.snap.Saved) != 1 {
+		t.Fatalf("after retry %+v", e.snap)
 	}
 }
 

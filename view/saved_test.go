@@ -178,6 +178,25 @@ func TestSavedGamesEmpty(t *testing.T) {
 	wantPath(t, a, "/home")
 }
 
+// A first page that failed is not shown as an empty list; 重试 asks again.
+func TestSavedGamesListFailed(t *testing.T) {
+	f, _, tt := openSaved(t)
+	answer(f, tt, record.Snapshot{ListFailed: true})
+	wantText(t, tt, "棋谱没有加载出来")
+	if tt.HasText("暂无棋谱") {
+		t.Error("a failed list shown as empty")
+	}
+	f.calls = nil
+	click(t, tt, "重试")
+	wantCalls(t, f, "saved list")
+	answer(f, tt, record.Snapshot{Saved: []protocol.RecordSummary{savedSummary("r1", "车兵残局", protocol.SourceFree)}})
+	wantText(t, tt, "车兵残局")
+	if tt.HasText("棋谱没有加载出来") {
+		t.Error("the failure stays")
+	}
+	wantNoNewReads(t, tt)
+}
+
 // The detail replays the saved game; its name changes in place, and deleting
 // after the question goes back to the list and closes the replay.
 func TestSavedGameDetail(t *testing.T) {

@@ -503,5 +503,6 @@
   "deleteSavedText": "刪除後不能恢復。",
   "delete": "刪除",
   "guestSavedTitle": "登入後可使用棋譜",
-  "guestSavedText": "錄入、查看和管理棋譜需要登入"
+  "guestSavedText": "錄入、查看和管理棋譜需要登入",
+  "savedLoadFailed": "棋譜沒有載入出來"
 }

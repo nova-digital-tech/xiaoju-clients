@@ -5795,3 +5795,15 @@ func GuestSavedText() string {
 func (msgs Messages) GuestSavedText() string {
 	return Catalog.Format(msgs.locale, "guestSavedText", nil)
 }
+
+// SavedLoadFailed says "棋谱没有加载出来"
+// in the language the app shows.
+func SavedLoadFailed() string {
+	return i18n.Say(func(l string) string { return In(l).SavedLoadFailed() })
+}
+
+// SavedLoadFailed says "棋谱没有加载出来"
+// in the language of msgs.
+func (msgs Messages) SavedLoadFailed() string {
+	return Catalog.Format(msgs.locale, "savedLoadFailed", nil)
+}

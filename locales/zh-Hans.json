@@ -528,5 +528,6 @@
   "deleteSavedText": "删除后不能恢复。",
   "delete": "删除",
   "guestSavedTitle": "登录后可使用棋谱",
-  "guestSavedText": "录入、查看和管理棋谱需要登录"
+  "guestSavedText": "录入、查看和管理棋谱需要登录",
+  "savedLoadFailed": "棋谱没有加载出来"
 }

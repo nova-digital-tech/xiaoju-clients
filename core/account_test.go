@@ -36,7 +36,13 @@ func testSession(isNew bool) string {
 type fakeHTTP struct {
 	mu      sync.Mutex
 	replies map[string]any
+	// held is the answer to a request whose reply was set as heldReply; a
+	// test runs it on the queue to answer.
+	held func()
 }
+
+// heldReply answers only when the test runs fakeHTTP.held.
+type heldReply struct{ reply any }
 
 func (f *fakeHTTP) set(route string, reply any) {
 	f.mu.Lock()
@@ -48,6 +54,16 @@ func (f *fakeHTTP) do(method, path string, _ url.Values, _, out any, done func(e
 	f.mu.Lock()
 	r := f.replies[method+" "+path]
 	f.mu.Unlock()
+	if h, ok := r.(heldReply); ok {
+		f.mu.Lock()
+		f.held = func() { f.answer(h.reply, out, done) }
+		f.mu.Unlock()
+		return
+	}
+	f.answer(r, out, done)
+}
+
+func (f *fakeHTTP) answer(r, out any, done func(error)) {
 	switch r := r.(type) {
 	case string:
 		if out != nil {

@@ -503,5 +503,6 @@
   "deleteSavedText": "It cannot be restored.",
   "delete": "Delete",
   "guestSavedTitle": "Log in to save games",
-  "guestSavedText": "Saving, viewing and managing games needs an account"
+  "guestSavedText": "Saving, viewing and managing games needs an account",
+  "savedLoadFailed": "Could not load your saved games"
 }
