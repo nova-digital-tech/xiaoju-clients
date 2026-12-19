@@ -4919,3 +4919,411 @@ func ReasonStalling() string {
 func (msgs Messages) ReasonStalling() string {
 	return Catalog.Format(msgs.locale, "reason_stalling", nil)
 }
+
+// EditorTitle says "自由摆棋"
+// in the language the app shows.
+func EditorTitle() string {
+	return i18n.Say(func(l string) string { return In(l).EditorTitle() })
+}
+
+// EditorTitle says "自由摆棋"
+// in the language of msgs.
+func (msgs Messages) EditorTitle() string {
+	return Catalog.Format(msgs.locale, "editorTitle", nil)
+}
+
+// Simulation says "模拟棋局"
+// in the language the app shows.
+func Simulation() string {
+	return i18n.Say(func(l string) string { return In(l).Simulation() })
+}
+
+// Simulation says "模拟棋局"
+// in the language of msgs.
+func (msgs Messages) Simulation() string {
+	return Catalog.Format(msgs.locale, "simulation", nil)
+}
+
+// TrayPiece says "{piece}，还可放 {count} 枚"
+// in the language the app shows.
+func TrayPiece(piece string, count int) string {
+	return i18n.Say(func(l string) string { return In(l).TrayPiece(piece, count) })
+}
+
+// TrayPiece says "{piece}，还可放 {count} 枚"
+// in the language of msgs.
+func (msgs Messages) TrayPiece(piece string, count int) string {
+	return Catalog.Format(msgs.locale, "trayPiece", map[string]any{"piece": piece, "count": count})
+}
+
+// TrayPieceGone says "{piece}已用完"
+// in the language the app shows.
+func TrayPieceGone(piece string) string {
+	return i18n.Say(func(l string) string { return In(l).TrayPieceGone(piece) })
+}
+
+// TrayPieceGone says "{piece}已用完"
+// in the language of msgs.
+func (msgs Messages) TrayPieceGone(piece string) string {
+	return Catalog.Format(msgs.locale, "trayPieceGone", map[string]any{"piece": piece})
+}
+
+// RemoveTap says "点这里移除"
+// in the language the app shows.
+func RemoveTap() string {
+	return i18n.Say(func(l string) string { return In(l).RemoveTap() })
+}
+
+// RemoveTap says "点这里移除"
+// in the language of msgs.
+func (msgs Messages) RemoveTap() string {
+	return Catalog.Format(msgs.locale, "removeTap", nil)
+}
+
+// RemoveDrop says "拖到这里移除"
+// in the language the app shows.
+func RemoveDrop() string {
+	return i18n.Say(func(l string) string { return In(l).RemoveDrop() })
+}
+
+// RemoveDrop says "拖到这里移除"
+// in the language of msgs.
+func (msgs Messages) RemoveDrop() string {
+	return Catalog.Format(msgs.locale, "removeDrop", nil)
+}
+
+// FirstSide says "先手"
+// in the language the app shows.
+func FirstSide() string {
+	return i18n.Say(func(l string) string { return In(l).FirstSide() })
+}
+
+// FirstSide says "先手"
+// in the language of msgs.
+func (msgs Messages) FirstSide() string {
+	return Catalog.Format(msgs.locale, "firstSide", nil)
+}
+
+// EditorMore says "更多操作"
+// in the language the app shows.
+func EditorMore() string {
+	return i18n.Say(func(l string) string { return In(l).EditorMore() })
+}
+
+// EditorMore says "更多操作"
+// in the language of msgs.
+func (msgs Messages) EditorMore() string {
+	return Catalog.Format(msgs.locale, "editorMore", nil)
+}
+
+// FlipBoard says "翻转棋盘"
+// in the language the app shows.
+func FlipBoard() string {
+	return i18n.Say(func(l string) string { return In(l).FlipBoard() })
+}
+
+// FlipBoard says "翻转棋盘"
+// in the language of msgs.
+func (msgs Messages) FlipBoard() string {
+	return Catalog.Format(msgs.locale, "flipBoard", nil)
+}
+
+// StandardStart says "标准开局"
+// in the language the app shows.
+func StandardStart() string {
+	return i18n.Say(func(l string) string { return In(l).StandardStart() })
+}
+
+// StandardStart says "标准开局"
+// in the language of msgs.
+func (msgs Messages) StandardStart() string {
+	return Catalog.Format(msgs.locale, "standardStart", nil)
+}
+
+// ClearBoard says "清空"
+// in the language the app shows.
+func ClearBoard() string {
+	return i18n.Say(func(l string) string { return In(l).ClearBoard() })
+}
+
+// ClearBoard says "清空"
+// in the language of msgs.
+func (msgs Messages) ClearBoard() string {
+	return Catalog.Format(msgs.locale, "clearBoard", nil)
+}
+
+// ClearTitle says "清空棋盘？"
+// in the language the app shows.
+func ClearTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ClearTitle() })
+}
+
+// ClearTitle says "清空棋盘？"
+// in the language of msgs.
+func (msgs Messages) ClearTitle() string {
+	return Catalog.Format(msgs.locale, "clearTitle", nil)
+}
+
+// ClearText says "除将帅外的棋子都会移走。"
+// in the language the app shows.
+func ClearText() string {
+	return i18n.Say(func(l string) string { return In(l).ClearText() })
+}
+
+// ClearText says "除将帅外的棋子都会移走。"
+// in the language of msgs.
+func (msgs Messages) ClearText() string {
+	return Catalog.Format(msgs.locale, "clearText", nil)
+}
+
+// StandardTitle says "摆成标准开局？"
+// in the language the app shows.
+func StandardTitle() string {
+	return i18n.Say(func(l string) string { return In(l).StandardTitle() })
+}
+
+// StandardTitle says "摆成标准开局？"
+// in the language of msgs.
+func (msgs Messages) StandardTitle() string {
+	return Catalog.Format(msgs.locale, "standardTitle", nil)
+}
+
+// StandardText says "当前摆好的局面不会保留。"
+// in the language the app shows.
+func StandardText() string {
+	return i18n.Say(func(l string) string { return In(l).StandardText() })
+}
+
+// StandardText says "当前摆好的局面不会保留。"
+// in the language of msgs.
+func (msgs Messages) StandardText() string {
+	return Catalog.Format(msgs.locale, "standardText", nil)
+}
+
+// StandardConfirm says "恢复"
+// in the language the app shows.
+func StandardConfirm() string {
+	return i18n.Say(func(l string) string { return In(l).StandardConfirm() })
+}
+
+// StandardConfirm says "恢复"
+// in the language of msgs.
+func (msgs Messages) StandardConfirm() string {
+	return Catalog.Format(msgs.locale, "standardConfirm", nil)
+}
+
+// StartSimulation says "开始"
+// in the language the app shows.
+func StartSimulation() string {
+	return i18n.Say(func(l string) string { return In(l).StartSimulation() })
+}
+
+// StartSimulation says "开始"
+// in the language of msgs.
+func (msgs Messages) StartSimulation() string {
+	return Catalog.Format(msgs.locale, "startSimulation", nil)
+}
+
+// Reedit says "重新摆棋"
+// in the language the app shows.
+func Reedit() string {
+	return i18n.Say(func(l string) string { return In(l).Reedit() })
+}
+
+// Reedit says "重新摆棋"
+// in the language of msgs.
+func (msgs Messages) Reedit() string {
+	return Catalog.Format(msgs.locale, "reedit", nil)
+}
+
+// EndSimulation says "结束模拟"
+// in the language the app shows.
+func EndSimulation() string {
+	return i18n.Say(func(l string) string { return In(l).EndSimulation() })
+}
+
+// EndSimulation says "结束模拟"
+// in the language of msgs.
+func (msgs Messages) EndSimulation() string {
+	return Catalog.Format(msgs.locale, "endSimulation", nil)
+}
+
+// SimulationEnded says "模拟结束"
+// in the language the app shows.
+func SimulationEnded() string {
+	return i18n.Say(func(l string) string { return In(l).SimulationEnded() })
+}
+
+// SimulationEnded says "模拟结束"
+// in the language of msgs.
+func (msgs Messages) SimulationEnded() string {
+	return Catalog.Format(msgs.locale, "simulationEnded", nil)
+}
+
+// SimulationSummary says "共 {plies} 步 · {side}先行"
+// in the language the app shows.
+func SimulationSummary(plies int, side string) string {
+	return i18n.Say(func(l string) string { return In(l).SimulationSummary(plies, side) })
+}
+
+// SimulationSummary says "共 {plies} 步 · {side}先行"
+// in the language of msgs.
+func (msgs Messages) SimulationSummary(plies int, side string) string {
+	return Catalog.Format(msgs.locale, "simulationSummary", map[string]any{"plies": plies, "side": side})
+}
+
+// BackHome says "返回首页"
+// in the language the app shows.
+func BackHome() string {
+	return i18n.Say(func(l string) string { return In(l).BackHome() })
+}
+
+// BackHome says "返回首页"
+// in the language of msgs.
+func (msgs Messages) BackHome() string {
+	return Catalog.Format(msgs.locale, "backHome", nil)
+}
+
+// SetupFen says "局面无法识别"
+// in the language the app shows.
+func SetupFen() string {
+	return i18n.Say(func(l string) string { return In(l).SetupFen() })
+}
+
+// SetupFen says "局面无法识别"
+// in the language of msgs.
+func (msgs Messages) SetupFen() string {
+	return Catalog.Format(msgs.locale, "setup_fen", nil)
+}
+
+// SetupKingCount says "红帅、黑将各需一个"
+// in the language the app shows.
+func SetupKingCount() string {
+	return i18n.Say(func(l string) string { return In(l).SetupKingCount() })
+}
+
+// SetupKingCount says "红帅、黑将各需一个"
+// in the language of msgs.
+func (msgs Messages) SetupKingCount() string {
+	return Catalog.Format(msgs.locale, "setup_king_count", nil)
+}
+
+// SetupKingPlace says "请调整将帅至各自九宫"
+// in the language the app shows.
+func SetupKingPlace() string {
+	return i18n.Say(func(l string) string { return In(l).SetupKingPlace() })
+}
+
+// SetupKingPlace says "请调整将帅至各自九宫"
+// in the language of msgs.
+func (msgs Messages) SetupKingPlace() string {
+	return Catalog.Format(msgs.locale, "setup_king_place", nil)
+}
+
+// SetupPieceCount says "棋子数量超出"
+// in the language the app shows.
+func SetupPieceCount() string {
+	return i18n.Say(func(l string) string { return In(l).SetupPieceCount() })
+}
+
+// SetupPieceCount says "棋子数量超出"
+// in the language of msgs.
+func (msgs Messages) SetupPieceCount() string {
+	return Catalog.Format(msgs.locale, "setup_piece_count", nil)
+}
+
+// SetupAdvisorPlace says "请调整仕、士的位置"
+// in the language the app shows.
+func SetupAdvisorPlace() string {
+	return i18n.Say(func(l string) string { return In(l).SetupAdvisorPlace() })
+}
+
+// SetupAdvisorPlace says "请调整仕、士的位置"
+// in the language of msgs.
+func (msgs Messages) SetupAdvisorPlace() string {
+	return Catalog.Format(msgs.locale, "setup_advisor_place", nil)
+}
+
+// SetupBishopPlace says "请调整相、象的位置"
+// in the language the app shows.
+func SetupBishopPlace() string {
+	return i18n.Say(func(l string) string { return In(l).SetupBishopPlace() })
+}
+
+// SetupBishopPlace says "请调整相、象的位置"
+// in the language of msgs.
+func (msgs Messages) SetupBishopPlace() string {
+	return Catalog.Format(msgs.locale, "setup_bishop_place", nil)
+}
+
+// SetupPawnPlace says "请调整兵、卒的位置"
+// in the language the app shows.
+func SetupPawnPlace() string {
+	return i18n.Say(func(l string) string { return In(l).SetupPawnPlace() })
+}
+
+// SetupPawnPlace says "请调整兵、卒的位置"
+// in the language of msgs.
+func (msgs Messages) SetupPawnPlace() string {
+	return Catalog.Format(msgs.locale, "setup_pawn_place", nil)
+}
+
+// SetupKingsFacing says "请调整局面，避免将帅照面"
+// in the language the app shows.
+func SetupKingsFacing() string {
+	return i18n.Say(func(l string) string { return In(l).SetupKingsFacing() })
+}
+
+// SetupKingsFacing says "请调整局面，避免将帅照面"
+// in the language of msgs.
+func (msgs Messages) SetupKingsFacing() string {
+	return Catalog.Format(msgs.locale, "setup_kings_facing", nil)
+}
+
+// SetupOpponentInCheck says "后走的一方正被将军，请调整局面"
+// in the language the app shows.
+func SetupOpponentInCheck() string {
+	return i18n.Say(func(l string) string { return In(l).SetupOpponentInCheck() })
+}
+
+// SetupOpponentInCheck says "后走的一方正被将军，请调整局面"
+// in the language of msgs.
+func (msgs Messages) SetupOpponentInCheck() string {
+	return Catalog.Format(msgs.locale, "setup_opponent_in_check", nil)
+}
+
+// ReviewFirst says "回到起点"
+// in the language the app shows.
+func ReviewFirst() string {
+	return i18n.Say(func(l string) string { return In(l).ReviewFirst() })
+}
+
+// ReviewFirst says "回到起点"
+// in the language of msgs.
+func (msgs Messages) ReviewFirst() string {
+	return Catalog.Format(msgs.locale, "reviewFirst", nil)
+}
+
+// ReviewPrev says "上一步"
+// in the language the app shows.
+func ReviewPrev() string {
+	return i18n.Say(func(l string) string { return In(l).ReviewPrev() })
+}
+
+// ReviewPrev says "上一步"
+// in the language of msgs.
+func (msgs Messages) ReviewPrev() string {
+	return Catalog.Format(msgs.locale, "reviewPrev", nil)
+}
+
+// ReviewNext says "下一步"
+// in the language the app shows.
+func ReviewNext() string {
+	return i18n.Say(func(l string) string { return In(l).ReviewNext() })
+}
+
+// ReviewNext says "下一步"
+// in the language of msgs.
+func (msgs Messages) ReviewNext() string {
+	return Catalog.Format(msgs.locale, "reviewNext", nil)
+}

@@ -59,7 +59,10 @@ func Home(e Env) {
 			card(locales.PageJieqi, locales.HomeJieqiNote, board.Cell{Piece: rules.Piece{Color: rules.Black}, Dark: true}, e, func(r protocol.Ratings) protocol.Strength { return r.Jieqi }, func() { e.Open(core.PageJieqi, "") })
 
 			row(peopleIcon, locales.PageFriend, locales.HomeFriendNote, func() { e.Open(core.PageFriend, "") })
-			row(editIcon, locales.HomeEditor, locales.HomeEditorNote, closed)
+			row(editIcon, locales.HomeEditor, locales.HomeEditorNote, func() {
+				_ = e.Core.OpenEditor("") // only a position carried in can fail to parse
+				e.Open(core.PageGame, EditorArg)
+			})
 			ui.Row().Style(rowLook).Children(func() {
 				rowTitle(bookIcon, locales.HomeGames)
 				rowLink(locales.HomeRecords, closed)

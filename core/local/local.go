@@ -86,6 +86,13 @@ type Snapshot struct {
 	MoveLimit int64
 	Thinking  bool // the engine is looking for a move
 	CanUndo   bool
+	Plies     int // the moves played so far
+	// Status is the game's, which Board.Status is not while an earlier
+	// position is shown.
+	Status rules.Status
+	// Shown is how many moves lead to the position Board shows: Plies,
+	// unless a simulated game is reviewed at an earlier one (Review).
+	Shown int
 }
 
 // Clone returns a copy that shares nothing with s.
@@ -104,6 +111,8 @@ type Game struct {
 	b     *board.Board
 	clk   clock.Clock
 	timer platform.Timer
+
+	review *Replay // the earlier position shown; nil while the game is shown as it stands
 
 	cancel context.CancelFunc // the engine's search; nil when not thinking
 	gen    int                // bumped to discard a search's result
@@ -171,6 +180,7 @@ func (x *Game) Start() {
 		return
 	}
 	x.stopThinking()
+	x.review = nil
 	x.g, _ = rules.NewGame(x.start, rules.Options{PerpetualCheck: true}) // New checked it
 	x.b = board.NewXiangqi(x.start, x.g, !x.cfg.Engine[rules.Red], !x.cfg.Engine[rules.Black])
 	now := x.now()
@@ -192,6 +202,9 @@ func (x *Game) Tap(s rules.Square) {
 		return
 	}
 	now := x.now()
+	if x.review != nil {
+		return // an earlier position takes no move
+	}
 	if m, ok := x.b.Tap(s); ok {
 		x.play(m, now)
 		return
@@ -221,6 +234,7 @@ func (x *Game) Undo() {
 		return
 	}
 	x.stopThinking()
+	x.review = nil
 	for x.g.Undo() == nil && x.cfg.Engine[x.g.SideToMove()] && x.g.Plies() > 0 {
 	}
 	if x.timed() {
@@ -243,8 +257,39 @@ func (x *Game) Resign() {
 		loser = loser.Opponent()
 	}
 	x.stopThinking()
+	x.review = nil
 	_ = x.g.Resign(loser) // the game is not over
 	x.settle(x.b.Update(), now)
+}
+
+// Review shows the position after the first n moves of a simulated game,
+// keeping every move played (product doc §8.3: 上一步, 下一步, 回到起点); n
+// at or past the last move shows the game as it stands again, where moves
+// are played. A game against the computer is not reviewed.
+func (x *Game) Review(n int) {
+	if x.closed || x.cfg.Engine[rules.Red] || x.cfg.Engine[rules.Black] {
+		return
+	}
+	n = max(n, 0)
+	if x.review == nil {
+		if n >= x.g.Plies() {
+			return
+		}
+		r, err := NewReplay(x.start, x.g.Moves())
+		if err != nil {
+			return // the moves were played on this start
+		}
+		r.Last()
+		x.review = r
+	}
+	ev := x.review.Jump(n)
+	if n >= x.g.Plies() {
+		x.review = nil
+	}
+	x.publish(x.now())
+	if len(ev) > 0 {
+		x.d.Events(ev)
+	}
 }
 
 // Played is a game so far, for the records.
@@ -411,6 +456,12 @@ func (x *Game) publish(now int64) {
 		Timed:    x.timed(),
 		Thinking: x.cancel != nil,
 		CanUndo:  x.canUndo(),
+		Plies:    x.g.Plies(),
+		Shown:    x.g.Plies(),
+		Status:   x.g.Status(),
+	}
+	if x.review != nil {
+		s.Board, s.Shown = x.review.b.Snapshot(), x.review.g.Plies()
 	}
 	if s.Timed {
 		s.Clock, s.At, s.MoveLimit = x.clk.View(now), now, x.cfg.Time.MoveLimit

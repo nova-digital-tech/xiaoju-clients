@@ -80,6 +80,10 @@ func (c *Core) LocalUndo() { c.onLocal((*local.Game).Undo) }
 // LocalRestart starts the local game again with the same settings.
 func (c *Core) LocalRestart() { c.onLocal((*local.Game).Restart) }
 
+// LocalReview shows the position after the first n moves of a simulated
+// game, or the game as it stands for n at or past its last move.
+func (c *Core) LocalReview(n int) { c.onLocal(func(g *local.Game) { g.Review(n) }) }
+
 // LocalResign resigns the local game for the user.
 func (c *Core) LocalResign() { c.onLocal((*local.Game).Resign) }
 

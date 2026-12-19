@@ -56,9 +56,12 @@ func login(a *App, arg string) {
 }
 
 func game(a *App, arg string) {
-	if arg == page.ComputerArg {
+	switch arg {
+	case page.ComputerArg:
 		page.ComputerGame(a.env)
-	} else {
+	case page.EditorArg:
+		page.Simulation(a.env)
+	default:
 		page.OnlineGame(a.env)
 	}
 }
