@@ -170,3 +170,52 @@ func TestRoomPlayAgain(t *testing.T) {
 	wantPath(t, a, "/room/1234567")
 	wantOrder(t, tt, "棋友123456", "松风", "未准备", "开始对局")
 }
+
+// friendOver shows a finished friend game of room 1234567 over its room page.
+func friendOver(t *testing.T, s room.Snapshot) (*fakeCore, *App, *ui.Tester) {
+	t.Helper()
+	f, a, tt := openRoom(t, s)
+	game := onlineGame()
+	game.Mode, game.RoomCode = "friend", "1234567"
+	publishOnline(f, tt, game)
+	notify(f, tt, core.Navigate{To: core.PageGame, Arg: game.GameID})
+	game.Over, game.Final = true, true
+	game.Result = online.Result{Drawn: true, Reason: "draw-agreed"}
+	publishOnline(f, tt, game)
+	f.calls = nil
+	return f, a, tt
+}
+
+// 返回 after a friend game leaves the room: the guest's seat at once, and the
+// host's room once dissolving is confirmed; the core then shows the friend page.
+func TestRoomLeaveAfterGame(t *testing.T) {
+	g := roomGuest
+	f, a, tt := friendOver(t, room.Snapshot{Room: aRoom(&g)})
+	click(t, tt, "返回")
+	wantCalls(t, f, "online leave", "leave room")
+	send(f, tt, room.Snapshot{})
+	notify(f, tt, core.Navigate{To: core.PageFriend})
+	wantPath(t, a, "/friend")
+
+	f, a, tt = friendOver(t, room.Snapshot{Room: aRoom(&g), Host: true})
+	click(t, tt, "返回")
+	wantText(t, tt, "解散这个房间？")
+	click(t, tt, "取消")
+	wantCalls(t, f)
+	wantPath(t, a, "/game/g1")
+	tt.Key(0, ui.KeyEscape) // Android's Back on the result asks the same
+	tt.Advance(time.Second)
+	wantText(t, tt, "解散这个房间？")
+	click(t, tt, "解散房间")
+	wantCalls(t, f, "online leave", "close room")
+	send(f, tt, room.Snapshot{})
+	notify(f, tt, core.Navigate{To: core.PageFriend})
+	wantPath(t, a, "/friend")
+
+	// The room already gone, 返回 only goes back.
+	f, a, tt = friendOver(t, room.Snapshot{Room: aRoom(&g)})
+	send(f, tt, room.Snapshot{})
+	click(t, tt, "返回")
+	wantCalls(t, f, "online leave")
+	wantPath(t, a, "/room/1234567")
+}

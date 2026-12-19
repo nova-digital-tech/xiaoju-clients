@@ -114,8 +114,8 @@ func plaque(code func() string, onCopy func()) {
 	ui.Row().Style(s.Padding(theme.Space16), s.Align(s.Center), s.Radius(theme.RadiusMd), s.Background(theme.Paper),
 		s.BorderWidth(theme.RuleWidth), s.BorderColor(theme.LineCard), s.Shadow(theme.ShadowCard)).Children(func() {
 		ui.Column().Style(s.Grow(1), s.Gap(theme.Space4)).Children(func() {
-			text(locales.RoomCode, theme.Text12, theme.InkMuted).Style(s.LetterSpacing(4))
-			text(code, theme.Numeral30, theme.Ink).Style(s.LetterSpacing(5))
+			text(locales.RoomCode, theme.Text12, theme.InkMuted).Style(s.LetterSpacing(theme.RoomLabelTracking))
+			text(code, theme.Numeral30, theme.Ink).Style(s.LetterSpacing(theme.RoomCodeTracking))
 		})
 		component.SecondaryButton(component.Small, locales.Copy, onCopy)
 	})
@@ -190,7 +190,7 @@ func seat(player func() protocol.Player, role func() string, ready func() bool) 
 		ui.Show(ready, func() {
 			ui.Row().Style(s.Size(s.Px(theme.RoomStampW), s.Px(theme.RoomStampH)), s.Align(s.Center), s.Justify(s.Center), s.Rotate(theme.RoomStampTilt),
 				s.Radius(theme.RadiusSm), s.BorderWidth(theme.RuleWidth), s.BorderColor(theme.Gold)).Children(func() {
-				text(locales.ReadyMark, theme.Kai12, theme.GoldText).Style(s.FontWeight(s.Bold), s.LetterSpacing(2), s.NoWrap(true))
+				text(locales.ReadyMark, theme.Kai12, theme.GoldText).Style(s.FontWeight(s.Bold), s.LetterSpacing(theme.RoomStampTracking), s.NoWrap(true))
 			})
 		})
 		ui.Show(func() bool { return !ready() }, func() { text(locales.NotReady, theme.Text14, theme.InkMuted) })

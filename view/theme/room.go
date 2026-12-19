@@ -9,4 +9,8 @@ const (
 	RoomStampW     = 52 // the 已准备 stamp
 	RoomStampH     = 24
 	RoomStampTilt  = -6 // degrees
+	// Letter spacing: of 房间号 above the number, of the number, of 已准备.
+	RoomLabelTracking = 4
+	RoomCodeTracking  = 5
+	RoomStampTracking = 2
 )
