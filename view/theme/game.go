@@ -59,7 +59,8 @@ const (
 	ChatMessage      = 30 // a message in the chat
 	ChatList         = 168
 	ChatUnreadDot    = 9
-	ChatCount        = 50 // the width of the 0/50 count
+	ChatCount        = 50  // the width of the 0/50 count
+	ChatRefused      = 0.6 // the opacity of a text that was not sent
 
 	CardAvatar = 46
 	CardBadge  = 26

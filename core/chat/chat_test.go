@@ -22,6 +22,9 @@ type env struct {
 	done    []conn.Done
 	reports []protocol.ReportRequest
 	httpErr error
+	// held, when set, keeps each report's done for the test to call.
+	held      bool
+	reportEnd []func(error)
 	// gets holds the paths read and their done, for the test to answer.
 	gets []string
 	got  []func(error)
@@ -41,6 +44,10 @@ func newEnv(mode string) *env {
 				return
 			}
 			e.reports = append(e.reports, in.(protocol.ReportRequest))
+			if e.held {
+				e.reportEnd = append(e.reportEnd, done)
+				return
+			}
 			done(e.httpErr)
 		},
 		Local:   func(ms int64) int64 { return ms - 1000 },
@@ -242,5 +249,58 @@ func TestCard(t *testing.T) {
 	e.c.Close()
 	if e.s.Card != nil {
 		t.Fatal("card outlived the game")
+	}
+}
+
+// A report on its way blocks another until it ends; after a failure the user
+// may try again, after a success never.
+func TestReportPending(t *testing.T) {
+	e := newEnv("rated")
+	e.held = true
+	e.c.Report("abuse", "")
+	if !e.s.Reporting || e.s.Reported {
+		t.Fatalf("pending: %+v", e.s)
+	}
+	e.c.Report("cheating", "")
+	if len(e.reports) != 1 {
+		t.Fatalf("a second report was sent while the first was pending: %+v", e.reports)
+	}
+	e.reportEnd[0](errors.New("no network"))
+	if e.s.Reporting || e.s.Reported || !reflect.DeepEqual(e.toasts, []string{"unavailable"}) {
+		t.Fatalf("failed: %+v, toasts %q", e.s, e.toasts)
+	}
+	e.c.Report("cheating", "")
+	if len(e.reports) != 2 || e.reports[1].Reason != "cheating" {
+		t.Fatalf("no retry after a failure: %+v", e.reports)
+	}
+	e.reportEnd[1](nil)
+	e.c.Report("stalling", "")
+	if e.s.Reporting || !e.s.Reported || len(e.reports) != 2 {
+		t.Fatalf("after success: %+v, reports %d", e.s, len(e.reports))
+	}
+}
+
+// A text the filter refuses is kept for the user, after the message it
+// followed, with its code and no toast; it is not a delivered message.
+// Other refusals stay toasts.
+func TestRefusedText(t *testing.T) {
+	e := newEnv("friend")
+	e.handle(said("black", "", "你好"))
+	e.c.Send(KindText, "臭棋篓子")
+	e.reply(nil, &protocol.Error{Code: "chat-blocked"})
+	want := []Refusal{{Text: "臭棋篓子", Code: "chat-blocked", After: 1}}
+	if !reflect.DeepEqual(e.s.Refused, want) || len(e.s.Messages) != 1 || len(e.toasts) != 0 {
+		t.Fatalf("refused %+v, messages %+v, toasts %q", e.s.Refused, e.s.Messages, e.toasts)
+	}
+	e.c.Send(KindText, "好")
+	e.reply(nil, &protocol.Error{Code: "chat-too-fast"})
+	e.c.Send(KindQuick, "hello")
+	e.reply(nil, &protocol.Error{Code: "chat-blocked"})
+	if len(e.s.Refused) != 1 || !reflect.DeepEqual(e.toasts, []string{"chat-too-fast", "chat-blocked"}) {
+		t.Fatalf("refused %+v, toasts %q", e.s.Refused, e.toasts)
+	}
+	e.game("g_2", "friend", false)
+	if len(e.s.Refused) != 0 {
+		t.Fatal("a refusal outlived its game")
 	}
 }

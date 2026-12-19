@@ -94,6 +94,19 @@ func TestChatText(t *testing.T) {
 	wantText(t, tt, "5/50")
 	click(t, tt, "发送")
 	wantCall(t, f, "chat text 这步好险！")
+	// The sheet stays open; a text the filter refused shows there with why,
+	// and not as a message or a bubble.
+	c.Unread = 0
+	c.Refused = []chat.Refusal{{Text: "臭棋篓子", Code: "chat-blocked", After: 1}}
+	publishChat(f, tt, c)
+	wantText(t, tt, "聊天 · 松风")
+	wantText(t, tt, "臭棋篓子")
+	wantText(t, tt, "消息含有不合适的内容，没有发出")
+	tt.Key(0, ui.KeyEscape)
+	tt.Advance(time.Second)
+	if tt.HasText("臭棋篓子") {
+		t.Fatalf("a refused text shows over the game: %q", tt.Texts())
+	}
 }
 
 // Blocking the opponent; once blocked, the opponent's bubble no longer shows.
@@ -123,6 +136,26 @@ func TestChatMute(t *testing.T) {
 func TestChatReport(t *testing.T) {
 	g := onlineGame()
 	f, _, tt := openOnline(t, g)
+	publishChat(f, tt, chatOf(g))
+	click(t, tt, "聊天")
+	// While a report is on its way, 举报 is off in the chat and on the card.
+	pending := chatOf(g)
+	pending.Reporting = true
+	publishChat(f, tt, pending)
+	click(t, tt, "举报")
+	if tt.HasText("辱骂") {
+		t.Fatal("the report sheet opened while a report was pending")
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Advance(time.Second)
+	pending.Card = &chat.Card{ID: "u2"}
+	publishChat(f, tt, pending)
+	click(t, tt, "举报")
+	if tt.HasText("辱骂") {
+		t.Fatal("the card's 举报 opened the report sheet while a report was pending")
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Advance(time.Second)
 	publishChat(f, tt, chatOf(g))
 	click(t, tt, "聊天")
 	click(t, tt, "举报")

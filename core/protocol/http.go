@@ -16,6 +16,7 @@ const (
 
 	CodeChatNotAllowed = "chat-not-allowed"
 	CodeChatTooLong    = "chat-too-long"
+	CodeChatBlocked    = "chat-blocked"
 )
 
 // Log-in methods that can be bound (codes.md §5).

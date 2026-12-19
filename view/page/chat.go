@@ -199,13 +199,15 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot]) gameChat {
 
 // chatBody is what the chat sheet holds: blocking and, in a matched game,
 // reporting; the messages; the quick phrases; and in a friend game a line of
-// text with its count. Sending closes the sheet, as the draft does.
+// text with its count. A quick phrase sent closes the sheet, as the draft
+// does; a text keeps it open, so that a text the filter refuses shows there,
+// apart from the messages, with why it was not sent.
 func chatBody(e Env, open *ui.Signal[bool], muteText, reportText func() string, mute, report func()) {
 	cs := func() chat.Snapshot { return e.Chat.Get() }
-	send := func(kind, content string) {
+	sendQuick := func(code string) {
 		if open.Peek() {
 			open.Set(false)
-			e.Core.SendChat(kind, content)
+			e.Core.SendChat(chat.KindQuick, code)
 		}
 	}
 	draft := ui.NewSignal("")
@@ -213,7 +215,7 @@ func chatBody(e Env, open *ui.Signal[bool], muteText, reportText func() string, 
 	sendText := func() {
 		if t := strings.TrimSpace(draft.Peek()); t != "" && utf8.RuneCountInString(draft.Peek()) <= chat.MaxText {
 			draft.Set("")
-			send(chat.KindText, t)
+			e.Core.SendChat(chat.KindText, t)
 		}
 	}
 	ui.Column().Style(s.Gap(theme.Space12), s.PaddingTop(theme.Space8)).Children(func() {
@@ -221,31 +223,45 @@ func chatBody(e Env, open *ui.Signal[bool], muteText, reportText func() string, 
 			text(locales.Muted, theme.Text12, theme.InkMuted).Hidden(func() bool { return !cs().Muted }).Style(s.Grow(1))
 			ui.Box().Style(s.Grow(1)).Hidden(func() bool { return cs().Muted })
 			ui.Show(func() bool { return cs().CanReport }, func() {
-				component.SecondaryButton(component.Small, reportText, report).Disabled(func() bool { return cs().Reported })
+				component.SecondaryButton(component.Small, reportText, report).Disabled(func() bool { v := cs(); return v.Reporting || v.Reported })
 			})
 			component.SecondaryButton(component.Small, muteText, mute)
 		})
 
+		// The messages, each refused text after the message it followed.
 		type item struct {
-			key string
-			m   chat.Message
+			key     string
+			m       chat.Message
+			refused *chat.Refusal
 		}
 		items := func() []item {
 			v := cs()
-			out := make([]item, len(v.Messages))
-			for i, m := range v.Messages {
-				out[i] = item{v.GameID + "/" + strconv.Itoa(i), m}
+			var out []item
+			r := 0
+			for i := 0; i <= len(v.Messages); i++ {
+				for ; r < len(v.Refused) && v.Refused[r].After <= i; r++ {
+					out = append(out, item{key: v.GameID + "/r" + strconv.Itoa(r), refused: &v.Refused[r]})
+				}
+				if i < len(v.Messages) {
+					out = append(out, item{key: v.GameID + "/" + strconv.Itoa(i), m: v.Messages[i]})
+				}
 			}
 			return out
 		}
 		list := ui.NewScrollState()
-		ui.Watch(func() int { return len(cs().Messages) }, func(int, int) { list.ScrollTo(0, math.MaxFloat32) })
+		ui.Watch(func() int { return len(cs().Messages) + len(cs().Refused) }, func(int, int) { list.ScrollTo(0, math.MaxFloat32) })
 		ui.ScrollView().TrackScroll(list).Style(s.Height(theme.ChatList)).Children(func() {
 			ui.Column().Style(s.Gap(theme.Space8)).Children(func() {
-				ui.Show(func() bool { return len(cs().Messages) == 0 }, func() {
+				ui.Show(func() bool { return len(cs().Messages)+len(cs().Refused) == 0 }, func() {
 					text(locales.NoMessages, theme.Text12, theme.InkMuted).Style(s.AlignSelf(s.Center), s.PaddingTop(theme.Space24))
 				})
-				ui.For(items, func(it item) string { return it.key }, func(it item) { message(it.m) })
+				ui.For(items, func(it item) string { return it.key }, func(it item) {
+					if it.refused != nil {
+						refused(*it.refused)
+						return
+					}
+					message(it.m)
+				})
 			})
 		})
 
@@ -254,7 +270,7 @@ func chatBody(e Env, open *ui.Signal[bool], muteText, reportText func() string, 
 		ui.Row().Style(s.Wrap(true), s.Gap(theme.Space8)).Children(func() {
 			for _, code := range quickCodes {
 				label := func() string { return codeName("quick_", code) }
-				component.Pressable(func() { send(chat.KindQuick, code) }).Label(label).Children(func() {
+				component.Pressable(func() { sendQuick(code) }).Label(label).Children(func() {
 					ui.Row().Style(component.Sink, s.Height(theme.ChatMessage+2), s.PaddingX(theme.Space12), s.Align(s.Center),
 						s.Radius(theme.RadiusFull), s.BorderWidth(1), s.BorderColor(theme.Line), s.Background(theme.SurfaceSoft)).Children(func() {
 						text(label, theme.Text14, theme.Ink).AccessHidden(true)
@@ -297,6 +313,18 @@ func message(m chat.Message) {
 			s.Radius(theme.ChatMessage/2), s.Background(bg)).Children(func() {
 			text(func() string { return said(m) }, theme.Text14, ink)
 		})
+	})
+}
+
+// refused is a text of the user's the filter refused: on the right, faded,
+// with why it was not sent below it in red.
+func refused(r chat.Refusal) {
+	ui.Column().Style(s.Width(s.Fill), s.Align(s.End), s.Gap(theme.Space4)).Children(func() {
+		ui.Row().Style(s.MinHeight(theme.ChatMessage), s.MaxWidth(s.Percent(80)), s.Padding(theme.Space4, theme.Space12), s.Align(s.Center),
+			s.Radius(theme.ChatMessage/2), s.Background(theme.Ink), s.Opacity(theme.ChatRefused)).Children(func() {
+			text(r.Text, theme.Text14, theme.Paper)
+		})
+		text(func() string { return codeName("code_", r.Code) }, theme.Text10, theme.Danger)
 	})
 }
 
@@ -392,7 +420,7 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], muteText, reportText fu
 					component.SecondaryButton(component.Normal, muteText, mute).Style(s.Grow(1), s.Basis(0))
 					ui.Show(func() bool { return e.Chat.Get().CanReport }, func() {
 						component.SecondaryButton(component.Normal, reportText, func() { open.Set(false); report() }).
-							Disabled(func() bool { return e.Chat.Get().Reported }).Style(s.Grow(1), s.Basis(0))
+							Disabled(func() bool { v := e.Chat.Get(); return v.Reporting || v.Reported }).Style(s.Grow(1), s.Basis(0))
 					})
 				})
 			})
