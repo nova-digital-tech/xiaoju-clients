@@ -6,6 +6,7 @@ package view
 import (
 	"log"
 	"reflect"
+	"slices"
 	"sync"
 
 	"github.com/egoist/mygo"
@@ -91,8 +92,8 @@ func New(c Core) *App {
 	a.Replay = signal[local.ReplaySnapshot](a)
 	a.Skin = ui.NewSignal(skin.Of(""))
 	a.env = page.Env{
-		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Local: a.Local, Online: a.Online, Skin: a.Skin,
-		Starting: ui.NewSignal(false), Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false),
+		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Room: a.Room, Local: a.Local, Online: a.Online, Skin: a.Skin,
+		Starting: ui.NewSignal(false), Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false), JoinFailed: ui.NewSignal(""),
 		Language: language.chosen, SetLanguage: language.set,
 		BeforeClose: func(ask func() bool) { a.beforeClose = ask },
 		Open: func(to core.Page, arg string) {
@@ -258,11 +259,15 @@ func (a *App) leaveStart(s account.Snapshot) {
 	}
 }
 
-// toast shows the text of a status code. A wrong SMS code shows at its input
-// instead, on the page that has it.
+// toast shows the text of a status code. A wrong SMS code and a room number
+// refused show at their input instead, on the page that has it.
 func (a *App) toast(code string) {
 	if code == protocol.CodeInvalidCode && a.Router.Path() == target(pages[core.PageLogin].path, page.PhoneArg) {
 		a.env.WrongCode.Set(true)
+		return
+	}
+	if slices.Contains(page.JoinFailures, code) && a.Router.Path() == pages[core.PageFriend].path {
+		a.env.JoinFailed.Set(code)
 		return
 	}
 	component.ShowToast(a.window, codeText(code))

@@ -201,7 +201,7 @@ func TestHome(t *testing.T) {
 	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: guestMe})
 	wantText(t, tt, "游客8372")
 	wantText(t, tt, "登录后可测评")
-	for _, entry := range []string{"好友对战", "模拟棋局", "对局记录", "我的棋谱"} {
+	for _, entry := range []string{"模拟棋局", "对局记录", "我的棋谱"} {
 		if tt.HasText("暂未开放") {
 			t.Fatal("the last toast is still shown")
 		}

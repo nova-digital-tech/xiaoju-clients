@@ -366,5 +366,18 @@
   "askedUndoText": "同意后，撤回对方的上一步。15 秒内未回应，视为拒绝。",
   "askLeft": "剩余 {n} 秒",
   "@askLeft": {"placeholders": {"n": {"type": "int"}}},
-  "waitReconnect": "连接恢复后才能确认"
+  "waitReconnect": "连接恢复后才能确认",
+  "createRoom": "创建房间",
+  "createRoomNote": "设好棋类和局时，邀请好友",
+  "joinRoom": "加入房间",
+  "joinRoomNote": "输入好友给你的 7 位房间号",
+  "roomGameKind": "棋类",
+  "roomGameKinds": "象棋 · 揭棋",
+  "roomCode": "房间号",
+  "roomCodeDigits": "7 位数字",
+  "roomCodePlaceholder": "7 位房间号",
+  "roomCodeShort": "请输入 7 位房间号",
+  "join": "加入",
+  "roomHandicapHint": "点选你要让出的棋子，开局时从你这一方拿走",
+  "proverbFriend": "棋逢对手，将遇良才"
 }

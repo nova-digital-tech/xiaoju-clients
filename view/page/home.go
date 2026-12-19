@@ -58,7 +58,7 @@ func Home(e Env) {
 			card(locales.PageXiangqi, locales.HomeXiangqiNote, king, e, func(r protocol.Ratings) protocol.Strength { return r.Xiangqi }, func() { e.Open(core.PageXiangqi, "") })
 			card(locales.PageJieqi, locales.HomeJieqiNote, board.Cell{Piece: rules.Piece{Color: rules.Black}, Dark: true}, e, func(r protocol.Ratings) protocol.Strength { return r.Jieqi }, func() { e.Open(core.PageJieqi, "") })
 
-			row(peopleIcon, locales.PageFriend, locales.HomeFriendNote, closed)
+			row(peopleIcon, locales.PageFriend, locales.HomeFriendNote, func() { e.Open(core.PageFriend, "") })
 			row(editIcon, locales.HomeEditor, locales.HomeEditorNote, closed)
 			ui.Row().Style(rowLook).Children(func() {
 				rowTitle(bookIcon, locales.HomeGames)
@@ -136,15 +136,34 @@ func framedAvatar(diameter, frame float32, avatar func() *string) ui.Element {
 	})
 }
 
-// card is the entry of xiangqi or jieqi, a ticket (入口票据卡, visual spec 3.2)
-// with the player's rating on its stub.
+// card is the entry of xiangqi or jieqi, with the player's rating on its stub.
 // shortcut: the stub shows the score without the rank (rankName); add it with the rating pages.
 func card(title, note func() string, mark board.Cell, e Env, of func(protocol.Ratings) protocol.Strength, onClick func()) {
+	ticket(title, note, func() { component.Piece(cardPiece, skin.Of(""), mark) }, func() string {
+		if e.me().Guest {
+			return locales.GuestNoRating()
+		}
+		return locales.RatingNow()
+	}, func() string {
+		me := e.me()
+		if me.Guest {
+			return ""
+		}
+		if score := of(me.Ratings).Score; score != nil {
+			return locales.RatingScore(*score)
+		}
+		return locales.Unrated()
+	}, onClick)
+}
+
+// ticket is an entry ticket (入口票据卡, visual spec 3.2): mark, the title and
+// a note above the dashed line, and two texts on the stub below it.
+func ticket(title, note func() string, mark func(), stubLeft, stubRight func() string, onClick func()) {
 	component.Pressable(onClick).Label(title).Style(s.MarginBottom(theme.Space12)).Children(func() {
 		ui.Column().Style(component.Sink, s.Grow(1), s.Radius(theme.RadiusMd), s.BorderWidth(theme.TicketBorder), s.BorderColor(theme.LineCard),
 			s.Background(theme.Paper), s.Shadow(theme.ShadowCard)).Draw(notches(theme.TicketTop)).Children(func() {
 			ui.Row().Style(s.Height(theme.TicketTop), s.PaddingLeft(theme.Space24), s.PaddingRight(theme.Space16), s.Align(s.Center), s.Gap(theme.Space24)).Children(func() {
-				component.Piece(cardPiece, skin.Of(""), mark)
+				mark()
 				ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(theme.Space4)).Children(func() {
 					text(title, theme.Title18, theme.Ink)
 					text(note, theme.Text12, theme.InkMuted)
@@ -152,22 +171,8 @@ func card(title, note func() string, mark board.Cell, e Env, of func(protocol.Ra
 				ui.Icon(nextIcon).Style(s.Size(s.Px(16), s.Px(16)), s.TextColor(theme.Ink))
 			})
 			ui.Row().Style(s.Height(theme.TicketStub), s.PaddingX(theme.Space20), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
-				text(func() string {
-					if e.me().Guest {
-						return locales.GuestNoRating()
-					}
-					return locales.RatingNow()
-				}, theme.Text12, theme.InkMuted)
-				text(func() string {
-					me := e.me()
-					if me.Guest {
-						return ""
-					}
-					if score := of(me.Ratings).Score; score != nil {
-						return locales.RatingScore(*score)
-					}
-					return locales.Unrated()
-				}, theme.Text12, theme.Ink)
+				text(stubLeft, theme.Text12, theme.InkMuted)
+				text(stubRight, theme.Text12, theme.Ink)
 			})
 		})
 	})
