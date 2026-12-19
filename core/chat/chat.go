@@ -1,6 +1,7 @@
 // Package chat is the chat of an online game (client doc §6, 聊天; api/ws.md
 // §7): send, receive, the unread mark, blocking the opponent, and reporting
-// the opponent over HTTP (API doc §3.6). A friend game allows text, emoji and
+// the opponent over HTTP (API doc §3.6), and the player card, with a player's
+// public profile (product doc §11.1). A friend game allows text, emoji and
 // quick phrases; a matched game quick phrases only.
 //
 // All methods and callbacks run on the core's queue.
@@ -52,11 +53,28 @@ type Snapshot struct {
 	// Unread counts the opponent's messages that arrived while the chat was
 	// not shown (SetOpen); the UI marks the chat button when it is not 0.
 	Unread int
+	// Card is the player card open over the game, nil for none.
+	Card *Card
+}
+
+// Card is the player card of one of the game's players.
+type Card struct {
+	ID string // the account's internal id
+	// Profile is the player's public profile, nil until the server sent it.
+	Profile *protocol.PublicProfile
 }
 
 // Clone returns a copy that shares nothing with s.
 func (s Snapshot) Clone() Snapshot {
 	s.Messages = slices.Clone(s.Messages)
+	if s.Card != nil {
+		card := *s.Card
+		if card.Profile != nil {
+			p := card.Profile.Clone()
+			card.Profile = &p
+		}
+		s.Card = &card
+	}
 	return s
 }
 
@@ -208,6 +226,41 @@ func (c *Chat) Report(reason, note string) {
 			c.cfg.Publish(c.s)
 		}
 	})
+}
+
+// ShowCard opens the card of the game's player with the account id id and
+// asks the server for the player's public profile. A failure closes the card
+// and shows a toast.
+func (c *Chat) ShowCard(id string) {
+	if !c.s.Active || id == "" {
+		return
+	}
+	card := &Card{ID: id}
+	c.s.Card = card
+	c.cfg.Publish(c.s)
+	var p protocol.PublicProfile
+	c.cfg.Do(http.MethodGet, "/v1/players/"+url.PathEscape(id), nil, nil, &p, func(err error) {
+		if c.s.Card != card { // closed, or another card opened since
+			return
+		}
+		if err != nil {
+			if code := protocol.CodeOf(err); code != protocol.CodeUnauthorized {
+				c.cfg.Toast(code)
+			}
+			c.s.Card = nil
+		} else {
+			c.s.Card = &Card{ID: id, Profile: &p}
+		}
+		c.cfg.Publish(c.s)
+	})
+}
+
+// HideCard closes the player card.
+func (c *Chat) HideCard() {
+	if c.s.Card != nil {
+		c.s.Card = nil
+		c.cfg.Publish(c.s)
+	}
 }
 
 // Close ends the chat: the game was closed or the session ended.

@@ -12,6 +12,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/core/account"
 	"github.com/nova-digital-tech/xiaoju-clients/core/board"
+	"github.com/nova-digital-tech/xiaoju-clients/core/chat"
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/match"
 	"github.com/nova-digital-tech/xiaoju-clients/core/mode"
@@ -62,6 +63,13 @@ type Core interface {
 	OnlineAnswer(accept bool)
 	OnlineResign()
 	OnlineLeave()
+
+	SendChat(kind, content string)
+	MuteChat(on bool)
+	SetChatOpen(open bool)
+	ReportOpponent(reason, note string)
+	ShowPlayer(id string)
+	HidePlayer()
 }
 
 // Env is what the pages work with.
@@ -75,6 +83,7 @@ type Env struct {
 	Room     *ui.Signal[room.Snapshot]
 	Local    *ui.Signal[local.Snapshot]
 	Online   *ui.Signal[online.Snapshot]
+	Chat     *ui.Signal[chat.Snapshot]
 	Skin     *ui.Signal[*skin.Skin]
 
 	// Starting: a start of matching was asked of the core, which has not
