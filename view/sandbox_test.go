@@ -7,6 +7,7 @@ import (
 
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 
+	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/online"
 )
@@ -132,5 +133,32 @@ func TestSimulationSandbox(t *testing.T) {
 	g.sync()
 	if sb := g.a.Sandbox.Peek(); !sb.Active || sb.Board.Squares != g.snap().Board.Squares {
 		t.Fatalf("sandbox %+v, want the simulated game's position", sb.Board)
+	}
+}
+
+// A piece picked up before the first trial move can be dropped with 重置,
+// which shows the position opened on with nothing selected.
+func TestSandboxResetDropsSelection(t *testing.T) {
+	g := startComputerGame(t, "入门")
+	before := g.snap().Board
+	click(t, g.Tester, "沙盘")
+	g.sync()
+	horse := sq(1, 0)
+	g.ClickAt(g.at(horse)) // the board on top is the sandbox's
+	g.sync()
+	if sb := g.a.Sandbox.Peek().Board; sb.Selected != horse || len(sb.Targets) == 0 {
+		t.Fatalf("not selected: %v %v", sb.Selected, sb.Targets)
+	}
+	if g.snap().Board.Selected == horse {
+		t.Fatal("the tap reached the game's board")
+	}
+	click(t, g.Tester, "重置")
+	g.sync()
+	sb := g.a.Sandbox.Peek()
+	if sb.Board.Selected != board.NoSquare || len(sb.Board.Targets) != 0 || sb.CanUndo {
+		t.Fatalf("after 重置: selected %v, targets %v", sb.Board.Selected, sb.Board.Targets)
+	}
+	if sb.Board.Squares != before.Squares || sb.Board.Turn != rules.Red {
+		t.Fatal("after 重置 the board is not the position opened on")
 	}
 }

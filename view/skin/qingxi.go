@@ -58,7 +58,7 @@ func qingxi() *Skin {
 		},
 		Plate: plate, PlateTurn: turn,
 		Mine: bubble, Theirs: bubble,
-		Tool: outlined, ToolOn: filled,
+		Tool: outlined, ToolOn: filled, ToolRing: true,
 		Key: outlined, KeyOn: filled,
 		Unread:    Label{Face: flat(red), Edge: paper},
 		Overlay:   Overlay{Scrim: paper.Alpha(0.7), Faint: colors.GameResultScrim.Alpha(0.45), Face: paper, Edge: ink, Text: ink},
