@@ -119,7 +119,7 @@ func TestOnlineGameDraw(t *testing.T) {
 	}
 }
 
-// 悔棋 is open in a free xiangqi game and grey, with its reason, in a rated
+// 悔棋 is open in a free or friend xiangqi game and grey, with its reason, in a rated
 // game, in jieqi and once its three are used.
 func TestOnlineGameUndo(t *testing.T) {
 	for name, c := range map[string]struct {
@@ -132,6 +132,8 @@ func TestOnlineGameUndo(t *testing.T) {
 		"rated by rules": {func(g *online.Snapshot) { g.Mode = "rated" }, mode.Snapshot{Loaded: true, Rules: []protocol.ModeRule{{Game: "xiangqi", Mode: "rated", Takeback: true}}}, ""},
 		"free by rules":  {func(*online.Snapshot) {}, mode.Snapshot{Loaded: true, Rules: []protocol.ModeRule{{Game: "xiangqi", Mode: "free"}}}, "本模式不可悔棋"},
 		"jieqi":          {func(g *online.Snapshot) { g.Game = online.GameJieqi }, mode.Snapshot{}, "揭棋不可悔棋"},
+		"friend":         {func(g *online.Snapshot) { g.Mode = "friend" }, mode.Snapshot{Loaded: true, Rules: []protocol.ModeRule{{Game: "xiangqi", Mode: "free"}}}, ""},
+		"friend jieqi":   {func(g *online.Snapshot) { g.Mode, g.Game = "friend", online.GameJieqi }, mode.Snapshot{}, "揭棋不可悔棋"},
 		"used up":        {func(g *online.Snapshot) { g.AsksLeft[rules.Red].Takeback = 0 }, mode.Snapshot{}, "次数已用完"},
 	} {
 		t.Run(name, func(t *testing.T) {

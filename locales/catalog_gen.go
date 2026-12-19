@@ -4223,3 +4223,303 @@ func ProverbFriend() string {
 func (msgs Messages) ProverbFriend() string {
 	return Catalog.Format(msgs.locale, "proverbFriend", nil)
 }
+
+// CodeRoomClosed says "房主已解散房间"
+// in the language the app shows.
+func CodeRoomClosed() string {
+	return i18n.Say(func(l string) string { return In(l).CodeRoomClosed() })
+}
+
+// CodeRoomClosed says "房主已解散房间"
+// in the language of msgs.
+func (msgs Messages) CodeRoomClosed() string {
+	return Catalog.Format(msgs.locale, "code_room_closed", nil)
+}
+
+// Copy says "复制"
+// in the language the app shows.
+func Copy() string {
+	return i18n.Say(func(l string) string { return In(l).Copy() })
+}
+
+// Copy says "复制"
+// in the language of msgs.
+func (msgs Messages) Copy() string {
+	return Catalog.Format(msgs.locale, "copy", nil)
+}
+
+// RoomCodeCopied says "房间号已复制"
+// in the language the app shows.
+func RoomCodeCopied() string {
+	return i18n.Say(func(l string) string { return In(l).RoomCodeCopied() })
+}
+
+// RoomCodeCopied says "房间号已复制"
+// in the language of msgs.
+func (msgs Messages) RoomCodeCopied() string {
+	return Catalog.Format(msgs.locale, "roomCodeCopied", nil)
+}
+
+// RoomManage says "管理"
+// in the language the app shows.
+func RoomManage() string {
+	return i18n.Say(func(l string) string { return In(l).RoomManage() })
+}
+
+// RoomManage says "管理"
+// in the language of msgs.
+func (msgs Messages) RoomManage() string {
+	return Catalog.Format(msgs.locale, "roomManage", nil)
+}
+
+// RoomManageTitle says "房间管理"
+// in the language the app shows.
+func RoomManageTitle() string {
+	return i18n.Say(func(l string) string { return In(l).RoomManageTitle() })
+}
+
+// RoomManageTitle says "房间管理"
+// in the language of msgs.
+func (msgs Messages) RoomManageTitle() string {
+	return Catalog.Format(msgs.locale, "roomManageTitle", nil)
+}
+
+// EditRoom says "修改设置"
+// in the language the app shows.
+func EditRoom() string {
+	return i18n.Say(func(l string) string { return In(l).EditRoom() })
+}
+
+// EditRoom says "修改设置"
+// in the language of msgs.
+func (msgs Messages) EditRoom() string {
+	return Catalog.Format(msgs.locale, "editRoom", nil)
+}
+
+// DissolveRoom says "解散房间"
+// in the language the app shows.
+func DissolveRoom() string {
+	return i18n.Say(func(l string) string { return In(l).DissolveRoom() })
+}
+
+// DissolveRoom says "解散房间"
+// in the language of msgs.
+func (msgs Messages) DissolveRoom() string {
+	return Catalog.Format(msgs.locale, "dissolveRoom", nil)
+}
+
+// DissolveTitle says "解散这个房间？"
+// in the language the app shows.
+func DissolveTitle() string {
+	return i18n.Say(func(l string) string { return In(l).DissolveTitle() })
+}
+
+// DissolveTitle says "解散这个房间？"
+// in the language of msgs.
+func (msgs Messages) DissolveTitle() string {
+	return Catalog.Format(msgs.locale, "dissolveTitle", nil)
+}
+
+// DissolveText says "房间内的棋手会被移出，房间号随即失效。"
+// in the language the app shows.
+func DissolveText() string {
+	return i18n.Say(func(l string) string { return In(l).DissolveText() })
+}
+
+// DissolveText says "房间内的棋手会被移出，房间号随即失效。"
+// in the language of msgs.
+func (msgs Messages) DissolveText() string {
+	return Catalog.Format(msgs.locale, "dissolveText", nil)
+}
+
+// RoomHost says "房主"
+// in the language the app shows.
+func RoomHost() string {
+	return i18n.Say(func(l string) string { return In(l).RoomHost() })
+}
+
+// RoomHost says "房主"
+// in the language of msgs.
+func (msgs Messages) RoomHost() string {
+	return Catalog.Format(msgs.locale, "roomHost", nil)
+}
+
+// RoomGuest says "受邀棋手"
+// in the language the app shows.
+func RoomGuest() string {
+	return i18n.Say(func(l string) string { return In(l).RoomGuest() })
+}
+
+// RoomGuest says "受邀棋手"
+// in the language of msgs.
+func (msgs Messages) RoomGuest() string {
+	return Catalog.Format(msgs.locale, "roomGuest", nil)
+}
+
+// SeatRed says "{role} · 执红"
+// in the language the app shows.
+func SeatRed(role string) string {
+	return i18n.Say(func(l string) string { return In(l).SeatRed(role) })
+}
+
+// SeatRed says "{role} · 执红"
+// in the language of msgs.
+func (msgs Messages) SeatRed(role string) string {
+	return Catalog.Format(msgs.locale, "seatRed", map[string]any{"role": role})
+}
+
+// SeatBlack says "{role} · 执黑"
+// in the language the app shows.
+func SeatBlack(role string) string {
+	return i18n.Say(func(l string) string { return In(l).SeatBlack(role) })
+}
+
+// SeatBlack says "{role} · 执黑"
+// in the language of msgs.
+func (msgs Messages) SeatBlack(role string) string {
+	return Catalog.Format(msgs.locale, "seatBlack", map[string]any{"role": role})
+}
+
+// Ready says "准备"
+// in the language the app shows.
+func Ready() string {
+	return i18n.Say(func(l string) string { return In(l).Ready() })
+}
+
+// Ready says "准备"
+// in the language of msgs.
+func (msgs Messages) Ready() string {
+	return Catalog.Format(msgs.locale, "ready", nil)
+}
+
+// CancelReady says "取消准备"
+// in the language the app shows.
+func CancelReady() string {
+	return i18n.Say(func(l string) string { return In(l).CancelReady() })
+}
+
+// CancelReady says "取消准备"
+// in the language of msgs.
+func (msgs Messages) CancelReady() string {
+	return Catalog.Format(msgs.locale, "cancelReady", nil)
+}
+
+// ReadyMark says "已准备"
+// in the language the app shows.
+func ReadyMark() string {
+	return i18n.Say(func(l string) string { return In(l).ReadyMark() })
+}
+
+// ReadyMark says "已准备"
+// in the language of msgs.
+func (msgs Messages) ReadyMark() string {
+	return Catalog.Format(msgs.locale, "readyMark", nil)
+}
+
+// NotReady says "未准备"
+// in the language the app shows.
+func NotReady() string {
+	return i18n.Say(func(l string) string { return In(l).NotReady() })
+}
+
+// NotReady says "未准备"
+// in the language of msgs.
+func (msgs Messages) NotReady() string {
+	return Catalog.Format(msgs.locale, "notReady", nil)
+}
+
+// WaitHost says "等待房主开始"
+// in the language the app shows.
+func WaitHost() string {
+	return i18n.Say(func(l string) string { return In(l).WaitHost() })
+}
+
+// WaitHost says "等待房主开始"
+// in the language of msgs.
+func (msgs Messages) WaitHost() string {
+	return Catalog.Format(msgs.locale, "waitHost", nil)
+}
+
+// WaitFriend says "等待好友加入"
+// in the language the app shows.
+func WaitFriend() string {
+	return i18n.Say(func(l string) string { return In(l).WaitFriend() })
+}
+
+// WaitFriend says "等待好友加入"
+// in the language of msgs.
+func (msgs Messages) WaitFriend() string {
+	return Catalog.Format(msgs.locale, "waitFriend", nil)
+}
+
+// HostRed says "房主执红"
+// in the language the app shows.
+func HostRed() string {
+	return i18n.Say(func(l string) string { return In(l).HostRed() })
+}
+
+// HostRed says "房主执红"
+// in the language of msgs.
+func (msgs Messages) HostRed() string {
+	return Catalog.Format(msgs.locale, "hostRed", nil)
+}
+
+// HostBlack says "房主执黑"
+// in the language the app shows.
+func HostBlack() string {
+	return i18n.Say(func(l string) string { return In(l).HostBlack() })
+}
+
+// HostBlack says "房主执黑"
+// in the language of msgs.
+func (msgs Messages) HostBlack() string {
+	return Catalog.Format(msgs.locale, "hostBlack", nil)
+}
+
+// HostRandom says "随机执子"
+// in the language the app shows.
+func HostRandom() string {
+	return i18n.Say(func(l string) string { return In(l).HostRandom() })
+}
+
+// HostRandom says "随机执子"
+// in the language of msgs.
+func (msgs Messages) HostRandom() string {
+	return Catalog.Format(msgs.locale, "hostRandom", nil)
+}
+
+// MoveLimitRule says "步时 {limit}"
+// in the language the app shows.
+func MoveLimitRule(limit string) string {
+	return i18n.Say(func(l string) string { return In(l).MoveLimitRule(limit) })
+}
+
+// MoveLimitRule says "步时 {limit}"
+// in the language of msgs.
+func (msgs Messages) MoveLimitRule(limit string) string {
+	return Catalog.Format(msgs.locale, "moveLimitRule", map[string]any{"limit": limit})
+}
+
+// RoomHandicap says "让 {n} 子"
+// in the language the app shows.
+func RoomHandicap(n int) string {
+	return i18n.Say(func(l string) string { return In(l).RoomHandicap(n) })
+}
+
+// RoomHandicap says "让 {n} 子"
+// in the language of msgs.
+func (msgs Messages) RoomHandicap(n int) string {
+	return Catalog.Format(msgs.locale, "roomHandicap", map[string]any{"n": n})
+}
+
+// RoomNoHandicap says "不让子"
+// in the language the app shows.
+func RoomNoHandicap() string {
+	return i18n.Say(func(l string) string { return In(l).RoomNoHandicap() })
+}
+
+// RoomNoHandicap says "不让子"
+// in the language of msgs.
+func (msgs Messages) RoomNoHandicap() string {
+	return Catalog.Format(msgs.locale, "roomNoHandicap", nil)
+}

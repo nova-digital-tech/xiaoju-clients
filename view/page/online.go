@@ -117,10 +117,30 @@ func OnlineGame(e Env) {
 	}
 	e.BeforeClose(mayLeave)
 	ui.OnCleanup(func() { e.BeforeClose(nil) })
+	// dissolving asks the host, leaving a finished friend game, to dissolve
+	// the room.
+	dissolving := ui.NewSignal(false)
+	component.ConfirmDialog(dissolving, component.Confirm{Title: locales.DissolveTitle, Text: locales.DissolveText,
+		Cancel: locales.Cancel, Confirm: locales.DissolveRoom, Danger: true, OnConfirm: func() {
+			e.Core.OnlineLeave()
+			e.Core.CloseRoom()
+		}})
 	// leave quits a game under way, once the user confirmed, which loses it
 	// and shows the result; from a finished game it closes it and goes back.
+	// A finished friend game leaves the room too (product doc §7.3): the guest
+	// gives up the seat, the host dissolves the room once asked, and the core
+	// moves to the friend page when the server has answered.
 	leave := func() {
 		if !mayLeave() {
+			return
+		}
+		if r := e.Room.Peek(); game.Peek().Mode == "friend" && r.Room != nil {
+			if r.Host {
+				dissolving.Set(true)
+				return
+			}
+			e.Core.OnlineLeave()
+			e.Core.LeaveRoom()
 			return
 		}
 		e.Core.OnlineLeave()
@@ -288,12 +308,12 @@ func OnlineGame(e Env) {
 	}, func() {
 		ui.Show(func() bool { return rated() && game.Get().Result.Rated }, func() { ratingChange(e, game) })
 	}, func() {
-		// 再来一局 matches again in the same mode, from that mode's page.
+		// 再来一局 matches again in the same mode, from that mode's page; after
+		// a friend game it returns to the room, to get ready again.
 		g := game.Peek()
 		e.Core.OnlineLeave()
 		if g.Mode == "friend" {
-			// shortcut: a friend game goes back for now; M18 returns it to its room.
-			e.Router.Back()
+			e.Core.PlayAgain()
 			return
 		}
 		// The mode page waits, and its Back cancels, from now on.

@@ -42,7 +42,7 @@ func Friend(e Env) {
 			join.Set(false)
 		}
 	}, nil)
-	createSheet(e, create)
+	createSheet(e, create, false)
 	joinSheet(e, join)
 	component.Header(locales.PageFriend, e.Router.Back, nil)
 	scroll(func() {
@@ -70,6 +70,28 @@ func roomSettings(game string, c side, base, step int64, given component.Handica
 	return rs
 }
 
+// sideOf is the choice of a room's hostSide.
+func sideOf(hostSide string) side {
+	switch hostSide {
+	case "black":
+		return sideBlack
+	case "random":
+		return sideRandom
+	}
+	return sideRed
+}
+
+// handicapOf is the handicap of a room's settings, as roomSettings names it.
+func handicapOf(squares []string) component.Handicap {
+	var h component.Handicap
+	for _, name := range squares {
+		if sq, err := rules.ParseSquare(name); err == nil {
+			h[sq] = true
+		}
+	}
+	return h
+}
+
 var roomGames = []string{"xiangqi", "jieqi"}
 
 func roomGameName(g string) string {
@@ -81,8 +103,9 @@ func roomGameName(g string) string {
 
 // createSheet is the settings of a new room (P14): the game, the side, the
 // base time and the move limit from the choices of the modes, and for xiangqi
-// the pieces the host gives, on the host's half.
-func createSheet(e Env, open *ui.Signal[bool]) {
+// the pieces the host gives, on the host's half. With edit it changes the
+// settings of the room the host is in, starting from them (P16).
+func createSheet(e Env, open *ui.Signal[bool], edit bool) {
 	game := ui.NewSignal(roomGames[0])
 	chosen := ui.NewSignal(sideRed)
 	base, step := ui.NewSignal(int64(0)), ui.NewSignal(int64(0))
@@ -91,6 +114,13 @@ func createSheet(e Env, open *ui.Signal[bool]) {
 	// The choices come with the modes, read once at sign-in; when that failed,
 	// opening the settings reads them again.
 	ui.Watch(open.Get, func(now, _ bool) {
+		if r := e.Room.Peek().Room; now && edit && r != nil {
+			game.Set(r.Settings.Game)
+			chosen.Set(sideOf(r.Settings.HostSide))
+			base.Set(r.Settings.BaseMs)
+			step.Set(r.Settings.MoveLimitMs)
+			given.Set(handicapOf(r.Settings.Handicap))
+		}
 		if now && !e.Mode.Peek().Loaded && e.Account.Peek().State == account.SignedIn {
 			e.Core.LoadModes()
 		}
@@ -105,10 +135,22 @@ func createSheet(e Env, open *ui.Signal[bool]) {
 		}
 	}, nil)
 	ready := func() bool { return len(friend().BaseMs) > 0 && len(friend().MoveLimitMs) > 0 && !e.Room.Get().Busy }
+	title, label := locales.CreateRoom, locales.CreateRoom
+	if edit {
+		title, label = locales.EditRoom, locales.Save
+	}
 	submit := func() {
-		if open.Peek() && ui.Untrack(ready) {
-			e.Core.CreateRoom(roomSettings(game.Peek(), chosen.Peek(), base.Peek(), step.Peek(), given.Peek()))
+		if !open.Peek() || !ui.Untrack(ready) {
+			return
 		}
+		rs := roomSettings(game.Peek(), chosen.Peek(), base.Peek(), step.Peek(), given.Peek())
+		if edit {
+			// The room shows the change once the server has made it.
+			open.Set(false)
+			e.Core.UpdateRoom(rs)
+			return
+		}
+		e.Core.CreateRoom(rs)
 	}
 	line := func(label func() string, control func()) {
 		ui.Row().Style(s.Height(theme.RowHeight), s.Align(s.Center), s.Gap(theme.Space16), s.NoShrink(true)).Children(func() {
@@ -116,7 +158,7 @@ func createSheet(e Env, open *ui.Signal[bool]) {
 			ui.Box().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(control)
 		})
 	}
-	component.Sheet(open, locales.CreateRoom, func() {
+	component.Sheet(open, title, func() {
 		ui.Column().Style(s.PaddingTop(theme.Space8)).Children(func() {
 			line(locales.RoomGameKind, func() { component.Segmented(locales.RoomGameKind, game, roomGames, roomGameName) })
 			line(locales.ComputerSide, func() { component.Segmented(locales.ComputerSide, chosen, sides, side.String) })
@@ -159,7 +201,7 @@ func createSheet(e Env, open *ui.Signal[bool]) {
 					given.Update(func(h component.Handicap) component.Handicap { h[sq] = !h[sq]; return h })
 				})
 			})
-			component.PrimaryButton(component.Normal, locales.CreateRoom, submit).Disabled(func() bool { return !ready() }).Style(s.MarginTop(theme.Space20))
+			component.PrimaryButton(component.Normal, label, submit).Disabled(func() bool { return !ready() }).Style(s.MarginTop(theme.Space20))
 		})
 	})
 }

@@ -80,6 +80,7 @@ ui.Column().Style(s.Grow(1), s.Gap(theme.Space8)).Children(func() {
 | 确认框 | `component.ConfirmDialog(open 信号, component.Confirm{…})` |
 | 底部弹层 | `component.Sheet(open 信号, 标题, body)` |
 | 提示 | `component.ShowToast(c, 文字)`；核心发来的状态码由 `view` 包统一提示，页面不用管 |
+| 复制 | `c.WriteClipboard(文字)`（`c` 为 `ui.Current()`）；测试里用 `Tester.Clipboard()` 读出 |
 | 棋盘 | `component.Board(棋盘数据, 皮肤, 是否显示路标, onTap)`，前三个是读信号的函数（如 `app.Skin.Get`）。占满父元素给它的地方，棋盘按宽高中较小的一个放到最大并居中。点和拖都只通过 `onTap` 报告格子，把它接到核心的 `LocalTap`、`OnlineTap` 等；`onTap` 传 `nil` 时棋盘只显示，点击落到下面的元素上（如系统设置里皮肤卡片的小棋盘）；落子动画由前后两份数据的差别得出，页面不用管。拖动松手后棋子停在松手处，等核心给出结果再落下或回原位。尺寸在 `view/theme/board.go`；棋盘以外的（名牌、头像、按钮、分段选择）在 `view/theme/game.go`，两套皮肤不同的由 `skin` 给出 |
 | 棋盘外的单个棋子 | `component.Piece(直径, 皮肤, 棋子)`，画法与棋盘上的相同；`Dark: true` 是背面朝上的暗子。首页的象棋、揭棋卡片用它，皮肤取默认的 `skin.Of("")` |
 | 从触发键升起的一列工具键（对局菜单） | `page` 包的 `gameMenu`：`ui.DialogBase` 加 `ui.AttachTo(触发键, Placement{Side: ui.SideTop, Offset: -键高})`，面板最下面是盖在触发键上的「关闭」键，所以打开时触发键显示为关闭；底托、键面、灰签的颜色在皮肤的 `Menu` 里 |

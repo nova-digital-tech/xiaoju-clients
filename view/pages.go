@@ -43,7 +43,7 @@ var pages = map[core.Page]entry{
 	core.PageRecords:      {"/records", 1, locales.PageRecords, nil},
 	core.PageSavedGames:   {"/saved-games", 1, locales.PageSavedGames, nil},
 	core.PageMode:         {"/mode", 2, locales.PageMode, func(a *App, arg string) { page.Mode(a.env, arg) }},
-	core.PageRoom:         {"/room", 2, locales.PageRoom, nil},
+	core.PageRoom:         {"/room", 2, locales.PageRoom, func(a *App, _ string) { page.Room(a.env) }},
 	core.PageGame:         {"/game", 3, locales.PageGame, game},
 }
 
