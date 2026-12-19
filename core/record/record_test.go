@@ -469,3 +469,30 @@ func TestListWaitsForSave(t *testing.T) {
 		}
 	}
 }
+
+// After a reconnect the finished game comes before game-end, which brings the rating
+// change: the record kept without it gets the change, once, and is not kept twice.
+func TestRatingChangeAddedToKeptGame(t *testing.T) {
+	e := newEnv()
+	e.m.Load("u_1", false)
+	g := game(1)
+	g.Source, g.GameID = protocol.SourceRated, "g_1"
+	if err := e.m.Add(g); err != nil {
+		t.Fatal(err)
+	}
+	d := 12
+	g.RatingChange = &d
+	if err := e.m.Add(g); err != nil {
+		t.Fatal(err)
+	}
+	other := -3
+	g.RatingChange = &other
+	_ = e.m.Add(g) // a change already kept is not replaced
+	if e.snap.Total != 1 || e.snap.Games[0].RatingChange == nil || *e.snap.Games[0].RatingChange != 12 {
+		t.Fatalf("records %+v", e.snap.Games)
+	}
+	e.m.Load("u_1", false) // and it is on disk
+	if e.snap.Games[0].RatingChange == nil || *e.snap.Games[0].RatingChange != 12 {
+		t.Fatal("the rating change was not written")
+	}
+}

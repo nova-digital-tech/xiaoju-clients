@@ -243,3 +243,60 @@ func TestRatedGameKeepsItsRatingChange(t *testing.T) {
 		t.Fatalf("records %+v", s.Games)
 	}
 }
+
+// After a reconnect the server sends the finished game, then its game-end with the
+// rating change (ws.md 8.3): the record is written from the game and gets the change.
+func TestRatingChangeAfterReconnect(t *testing.T) {
+	pg := serverGame(t, "red", "h2e2", "h9g7")
+	pg.Mode = "rated"
+	c, gs, server, _ := onlineCore(t, pg)
+	c.post(func() { c.records.Load("u_1", false) })
+	reason := "abandoned"
+	winner := "black"
+	over := pg
+	over.Status = protocol.Status{Over: true, Winner: &winner, Reason: &reason}
+	over.Clock.Active = nil
+	over.Digest = online.Digest(over.GameID, over.Seq, over.Fen, over.Status)
+	gs.resume, gs.game = "game", over
+	server.Last().Drop()
+	c.Sync()
+	gs.clock.Advance(time.Minute)
+	for i := 0; !onlineSnap(c).Final; i++ { // the game comes after hello-ok, on the connection's goroutine
+		if i == 100 {
+			t.Fatal("the finished game was not shown again")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if s := snapOf[record.Snapshot](c); s.Total != 1 || s.Games[0].RatingChange != nil {
+		t.Fatalf("records after the game: %+v", s.Games)
+	}
+	before, after, level := 1180, 1171, 7
+	end := protocol.GameEnd{Head: protocol.Head{Type: protocol.TypeGameEnd}, GameID: pg.GameID, Reason: reason, Winner: &winner, Seq: pg.Seq,
+		Digest: over.Digest,
+		Rating: &protocol.Rating{Placed: true, Placement: protocol.Placement{Done: 5, Total: 5}, ScoreBefore: &before, ScoreAfter: &after, LevelBefore: &level, LevelAfter: &level}}
+	push(server.Last(), end)
+	c.Sync()
+	if s := snapOf[record.Snapshot](c); s.Total != 1 || s.Games[0].RatingChange == nil || *s.Games[0].RatingChange != -9 {
+		t.Fatalf("records after game-end: %+v", s.Games)
+	}
+}
+
+// A game whose moves this client could not replay goes on from the server's position
+// without its opening (ws.md 2.1). At the end it is not recorded: the moves are not the
+// whole game.
+func TestGameWithoutOpeningIsNotRecorded(t *testing.T) {
+	pg := serverGame(t, "red", "h2e2", "h9g7")
+	pg.Steps[0].Move = "b2e2" // not what the server played: the replay ends elsewhere
+	c, _, server, _ := onlineCore(t, pg)
+	c.post(func() { c.records.Load("u_1", false) })
+	end := protocol.GameEnd{Head: protocol.Head{Type: protocol.TypeGameEnd}, GameID: pg.GameID, Reason: "draw-agreed", Seq: pg.Seq}
+	end.Digest = online.Digest(pg.GameID, pg.Seq, pg.Fen, protocol.Status{Over: true, Reason: &end.Reason})
+	push(server.Last(), end)
+	c.Sync()
+	if !onlineSnap(c).Over || onlineSnap(c).Final {
+		t.Fatalf("over=%v final=%v, want over and not final", onlineSnap(c).Over, onlineSnap(c).Final)
+	}
+	if s := snapOf[record.Snapshot](c); s.Total != 0 {
+		t.Fatalf("%d records", s.Total)
+	}
+}

@@ -217,9 +217,24 @@ func (m *Records) write(next int, games []Game) error {
 // simulated games are not (ErrSource), and neither is a game that does not
 // start from a xiangqi position, which a jieqi game never does. g.ID is
 // assigned here. Nothing is kept while signed out, and an online game
-// already kept (the same GameID) is not kept again.
+// already kept (the same GameID) is not kept again; only its rating change
+// is added when it was kept without one (after a reconnect, game-end brings
+// the change after the finished game).
 func (m *Records) Add(g Game) error {
-	if m.account == "" || g.GameID != "" && slices.ContainsFunc(m.games, func(o Game) bool { return o.GameID == g.GameID }) {
+	if m.account == "" {
+		return nil
+	}
+	if i := slices.IndexFunc(m.games, func(o Game) bool { return g.GameID != "" && o.GameID == g.GameID }); i >= 0 {
+		if m.games[i].RatingChange != nil || g.RatingChange == nil {
+			return nil
+		}
+		games := slices.Clone(m.games)
+		games[i] = games[i].clone()
+		games[i].RatingChange = g.RatingChange
+		if err := m.write(m.next, games); err != nil {
+			return err
+		}
+		m.publish()
 		return nil
 	}
 	switch g.Source {

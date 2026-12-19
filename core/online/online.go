@@ -442,7 +442,8 @@ func (st *game) follow(steps []protocol.Step) error {
 // jieqi check would pass on the part of the game that is here.
 func (x *Online) settle(st *game) {
 	e := st.end
-	if e == nil || st.final || st.syncing || st.sent || !st.agrees(e.Seq, st.p.FEN(), e.Digest) {
+	// With base set the opening moves were never had (adopt), so the moves are not the whole game.
+	if e == nil || st.final || st.syncing || st.sent || st.base != 0 || !st.agrees(e.Seq, st.p.FEN(), e.Digest) {
 		return
 	}
 	st.final = true
