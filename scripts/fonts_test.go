@@ -109,3 +109,38 @@ func TestSubsetKeepsOnlyTheChars(t *testing.T) {
 		t.Errorf("subset of 2 chars is %d bytes", len(out))
 	}
 }
+
+// A char beyond the BMP keeps its glyph: the fixture is a packaged font whose
+// cmap maps U+1F100 to the glyph of 帥.
+func TestSubsetKeepsSupplementaryChars(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "assets", "fonts", "XJKai-Regular-subset.ttf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tabs, err := tables(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmap, err := readCmap(tabs["cmap"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	const far = rune(0x1f100)
+	g := cmap['帥']
+	fixture := map[string][]byte{}
+	for k, v := range tabs {
+		fixture[k] = v
+	}
+	fixture["cmap"] = writeCmap([]rune{'帥', far}, map[rune]int{'帥': g, far: g}, map[int]int{g: g})
+	out, missing, err := Subset(writeFont(fixture), []rune{'帥', far})
+	if err != nil || len(missing) > 0 {
+		t.Fatalf("missing %q, %v", string(missing), err)
+	}
+	glyphs, err := Glyphs(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if glyphs[far] == 0 || glyphs[far] != glyphs['帥'] {
+		t.Errorf("glyphs %v, want U+1F100 on the glyph of 帥", glyphs)
+	}
+}

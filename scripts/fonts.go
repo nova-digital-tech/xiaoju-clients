@@ -397,21 +397,25 @@ func components(g []byte, f func(at, glyph int)) error {
 	}
 }
 
-// writeCmap is a format 4 cmap of the chars, all in the BMP, for Unicode and
-// Windows: a segment for each run of consecutive chars and glyphs.
+// writeCmap is the cmap of the chars, for Unicode and Windows: format 4 for
+// those in the BMP, a segment for each run of consecutive chars and glyphs,
+// and, when a char is beyond the BMP, format 12 for all of them as well.
 func writeCmap(chars []rune, cmap map[rune]int, renum map[int]int) []byte {
 	type seg struct{ start, end, delta int }
-	var segs []seg
-	for _, r := range chars {
-		if r > 0xfffe {
-			continue
-		}
+	var segs, groups []seg
+	add := func(segs []seg, r rune) []seg {
 		g := renum[cmap[r]]
 		if l := len(segs) - 1; l >= 0 && segs[l].end == int(r)-1 && segs[l].delta == g-int(r) {
 			segs[l].end++
-			continue
+			return segs
 		}
-		segs = append(segs, seg{int(r), int(r), g - int(r)})
+		return append(segs, seg{int(r), int(r), g - int(r)})
+	}
+	for _, r := range chars {
+		if r <= 0xfffe {
+			segs = add(segs, r)
+		}
+		groups = add(groups, r)
 	}
 	segs = append(segs, seg{0xffff, 0xffff, 1})
 	sc := len(segs)
@@ -419,26 +423,44 @@ func writeCmap(chars []rune, cmap map[rune]int, renum map[int]int) []byte {
 	for 1<<(entry+1) <= sc {
 		entry++
 	}
-	sub := make([]byte, 16+8*sc)
-	be.PutUint16(sub[0:], 4)
-	be.PutUint16(sub[2:], uint16(len(sub)))
-	be.PutUint16(sub[6:], uint16(2*sc))
-	be.PutUint16(sub[8:], uint16(2<<entry))
-	be.PutUint16(sub[10:], uint16(entry))
-	be.PutUint16(sub[12:], uint16(2*sc-2<<entry))
+	f4 := make([]byte, 16+8*sc)
+	be.PutUint16(f4[0:], 4)
+	be.PutUint16(f4[2:], uint16(len(f4)))
+	be.PutUint16(f4[6:], uint16(2*sc))
+	be.PutUint16(f4[8:], uint16(2<<entry))
+	be.PutUint16(f4[10:], uint16(entry))
+	be.PutUint16(f4[12:], uint16(2*sc-2<<entry))
 	for i, s := range segs {
-		be.PutUint16(sub[14+2*i:], uint16(s.end))
-		be.PutUint16(sub[16+2*sc+2*i:], uint16(s.start))
-		be.PutUint16(sub[16+4*sc+2*i:], uint16(s.delta))
+		be.PutUint16(f4[14+2*i:], uint16(s.end))
+		be.PutUint16(f4[16+2*sc+2*i:], uint16(s.start))
+		be.PutUint16(f4[16+4*sc+2*i:], uint16(s.delta))
 	}
-	c := make([]byte, 4+16)
-	be.PutUint16(c[2:], 2)
-	for i, enc := range [][2]uint16{{0, 3}, {3, 1}} {
-		be.PutUint16(c[4+8*i:], enc[0])
-		be.PutUint16(c[6+8*i:], enc[1])
-		be.PutUint32(c[8+8*i:], 20)
+	encs := [][3]uint16{{0, 3, 4}, {3, 1, 4}}
+	var f12 []byte
+	if len(chars) > 0 && chars[len(chars)-1] > 0xffff {
+		encs = [][3]uint16{{0, 3, 4}, {0, 4, 12}, {3, 1, 4}, {3, 10, 12}}
+		f12 = make([]byte, 16+12*len(groups))
+		be.PutUint16(f12[0:], 12)
+		be.PutUint32(f12[4:], uint32(len(f12)))
+		be.PutUint32(f12[12:], uint32(len(groups)))
+		for i, s := range groups {
+			be.PutUint32(f12[16+12*i:], uint32(s.start))
+			be.PutUint32(f12[20+12*i:], uint32(s.end))
+			be.PutUint32(f12[24+12*i:], uint32(s.start+s.delta))
+		}
 	}
-	return append(c, sub...)
+	c := make([]byte, 4+8*len(encs))
+	be.PutUint16(c[2:], uint16(len(encs)))
+	for i, e := range encs {
+		be.PutUint16(c[4+8*i:], e[0])
+		be.PutUint16(c[6+8*i:], e[1])
+		at := len(c)
+		if e[2] == 12 {
+			at += len(f4)
+		}
+		be.PutUint32(c[8+8*i:], uint32(at))
+	}
+	return append(append(c, f4...), f12...)
 }
 
 // subsetGvar keeps the variations of the old glyphs, in their new order.

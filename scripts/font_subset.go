@@ -29,7 +29,8 @@ import (
 
 const (
 	wenkai = "https://github.com/lxgw/LxgwWenKai/releases/download/v1.530/"
-	noto   = "https://github.com/google/fonts/raw/main/ofl/notoserifsc/"
+	// The commit that added Noto Serif SC 2.003, pinned so the checksum holds.
+	noto = "https://github.com/google/fonts/raw/2e61f4355afd22b801791b0df176065082423b87/ofl/notoserifsc/"
 )
 
 // The fonts made, from which original, at which address and checksum.
