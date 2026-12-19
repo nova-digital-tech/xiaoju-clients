@@ -3,6 +3,8 @@
 package page
 
 import (
+	"strings"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -21,6 +23,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"github.com/nova-digital-tech/xiaoju-clients/core/room"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
+	"github.com/nova-digital-tech/xiaoju-clients/locales"
 	"github.com/nova-digital-tech/xiaoju-clients/view/component"
 	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
@@ -221,4 +224,17 @@ func bitmap(data []byte) *ui.Bitmap {
 		panic(err) // an embedded file
 	}
 	return b
+}
+
+// serverGuest is how the server names a guest: 游客 and a number
+// (xiaoju driver/account), which shownName writes in the current language.
+const serverGuest = "游客"
+
+// shownName is a player's name as shown: a guest's in the current language,
+// a registered user's nickname as written.
+func shownName(name string, guest bool) string {
+	if n, ok := strings.CutPrefix(name, serverGuest); guest && ok {
+		return locales.GuestName(n)
+	}
+	return name
 }

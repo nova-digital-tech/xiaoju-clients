@@ -324,7 +324,7 @@ func ComputerGame(e Env) {
 			plate(e, turn(computer), func() *string { return &bot }, locales.Computer, func() string {
 				return sideName(computer()) + " · " + levelName(game.Get().Level)
 			}, func() (string, string) { return clock(computer()) }, nil)
-			plate(e, turn(user), func() *string { return e.me().Avatar }, func() string { return e.me().Name }, func() string { return sideName(user()) }, func() (string, string) { return clock(user()) }, nil)
+			plate(e, turn(user), func() *string { return e.me().Avatar }, func() string { return shownName(e.me().Name, e.me().Guest) }, func() string { return sideName(user()) }, func() (string, string) { return clock(user()) }, nil)
 		})
 
 		// Each side's captures by its plate: those of the computer above the

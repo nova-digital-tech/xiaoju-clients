@@ -19,7 +19,7 @@ func Profile(e Env) {
 		})
 		profileBody(e, false, func() {
 			profileAvatar(func() *string { return e.me().Avatar })
-			text(func() string { return e.me().Name }, theme.Title18, theme.Ink).Style(s.MarginTop(theme.Space12), s.TextAlign(s.Center))
+			text(func() string { return shownName(e.me().Name, e.me().Guest) }, theme.Title18, theme.Ink).Style(s.MarginTop(theme.Space12), s.TextAlign(s.Center))
 			text(func() string { return userNumber(e) }, theme.Text12, theme.InkMuted).Style(s.MarginTop(theme.Space4))
 		})
 	})

@@ -138,7 +138,7 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot]) gameChat {
 		return locales.Report()
 	}
 
-	component.Sheet(open, func() string { return locales.ChatTitle(opponent().Name) }, func() {
+	component.Sheet(open, func() string { return locales.ChatTitle(shownName(opponent().Name, opponent().Guest)) }, func() {
 		chatBody(e, open, muteText(locales.Mute), reportText, mute, report)
 	})
 	playerCard(e, game, muteText(locales.MuteMessages), reportText, mute, report)
@@ -371,7 +371,7 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], muteText, reportText fu
 			ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
 				component.Avatar(theme.CardAvatar, func() *string { a := player().Avatar; return &a })
 				ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(theme.Space4)).Children(func() {
-					text(func() string { return player().Name }, theme.Title18, theme.Ink).Style(s.SingleLine(true))
+					text(func() string { return shownName(player().Name, player().Guest) }, theme.Title18, theme.Ink).Style(s.SingleLine(true))
 					ui.Show(func() bool { return !guest() }, func() {
 						ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
 							component.RankBadge(ui.Untrack(func() string { return game.Get().Game }), func() *int {

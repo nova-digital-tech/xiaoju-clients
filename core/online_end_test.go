@@ -273,3 +273,29 @@ func TestSaveOnlineGame(t *testing.T) {
 		t.Fatalf("jieqi: final=%v saved %+v", s.Final, *saved)
 	}
 }
+
+// A finished game keeps which players were guests in the local record, and
+// reads it back after a restart; the server's record payload has no such field.
+func TestOnlineRecordKeepsGuests(t *testing.T) {
+	pg := serverGame(t, "red", "h2e2", "h9g7")
+	pg.Players.Black = protocol.Player{ID: "g_2", Name: "游客0042", Guest: true}
+	pg.Players.Red.Name = "游客0007" // a registered user's nickname
+	held, end := ended(pg)
+	c, _, server, _ := onlineCore(t, held)
+	c.post(func() { c.records.Load("u_1", false) })
+	push(server.Last(), end)
+	c.Sync()
+	r := snapOf[record.Snapshot](c)
+	if r.Total != 1 || r.Games[0].Guests != (protocol.BySide[bool]{Black: true}) {
+		t.Fatalf("records %+v", r.Games)
+	}
+	var again record.Snapshot
+	m := record.New(record.Config{Storage: c.p.Storage, Publish: func(s record.Snapshot) { again = s }})
+	m.Load("u_1", false)
+	if again.Total != 1 || again.Games[0].Guests != (protocol.BySide[bool]{Black: true}) || again.Games[0].Players.Black != "游客0042" {
+		t.Fatalf("read back %+v", again.Games)
+	}
+	if b, _ := json.Marshal(again.Games[0].RecordInput); strings.Contains(string(b), "guest") {
+		t.Errorf("record payload carries the guest flag: %s", b)
+	}
+}

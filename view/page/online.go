@@ -213,7 +213,7 @@ func OnlineGame(e Env) {
 	}
 	setting := ui.NewSignal(false)
 	showing, menu := ui.NewSignal(false), ui.NewSignal(false)
-	opponent := func() string { g := game.Peek(); return g.Players[g.You.Opponent()].Name }
+	opponent := func() string { g := game.Peek(); p := g.Players[g.You.Opponent()]; return shownName(p.Name, p.Guest) }
 	save := newSaveGame(e, func() string { return savedName(opponent(), sourceTitle(game.Peek().Mode), c.Now().UnixMilli()) }, func() string {
 		g := game.Get()
 		return locales.SavedSummary(sourceTitle(g.Mode), len(g.Moves))
@@ -239,7 +239,7 @@ func OnlineGame(e Env) {
 			for _, side := range []func() rules.Color{them, you} {
 				player := func() online.Player { return game.Get().Players[side()] }
 				ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
-					plate(e, turn(side), func() *string { a := player().Avatar; return &a }, func() string { return player().Name }, note(side),
+					plate(e, turn(side), func() *string { a := player().Avatar; return &a }, func() string { return shownName(player().Name, player().Guest) }, note(side),
 						func() (string, string) { return clock(side()) }, func() { talk.card(side()) })
 					talk.bubble(side)
 				})
@@ -408,7 +408,7 @@ func status(e Env, game *ui.Signal[online.Snapshot], now func() int64, quit func
 	component.ConfirmDialog(waiting, component.Confirm{Title: pick(locales.PendingUndoTitle, locales.PendingDrawTitle), Text: locales.PendingText,
 		Note:   func() string { return locales.AskWaited(max(0, askWindow-secs(game.Get().Pending.ExpiresAt))) },
 		Cancel: locales.Withdraw, Confirm: locales.BackToGame, Dismiss: true, OnCancel: e.Core.OnlineWithdrawAsk})
-	name := func() string { g := game.Get(); return g.Players[g.You.Opponent()].Name }
+	name := func() string { g := game.Get(); p := g.Players[g.You.Opponent()]; return shownName(p.Name, p.Guest) }
 	component.ConfirmDialog(asked, component.Confirm{
 		Title: func() string {
 			return pick(func() string { return locales.AskedUndoTitle(name()) }, func() string { return locales.AskedDrawTitle(name()) })()
