@@ -55,6 +55,7 @@ type Core interface {
 	LocalUndo()
 	LocalRestart()
 	LocalResign()
+	LocalReview(n int)
 	CloseLocalGame()
 
 	OpenEditor(fen string) error

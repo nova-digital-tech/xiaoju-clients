@@ -461,5 +461,8 @@
   "setup_bishop_place": "Move the elephants",
   "setup_pawn_place": "Move the pawns",
   "setup_kings_facing": "The kings must not face each other",
-  "setup_opponent_in_check": "The side not to move is in check"
+  "setup_opponent_in_check": "The side not to move is in check",
+  "reviewFirst": "To start",
+  "reviewPrev": "Back",
+  "reviewNext": "Forward"
 }

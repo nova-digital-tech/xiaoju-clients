@@ -5291,3 +5291,39 @@ func SetupOpponentInCheck() string {
 func (msgs Messages) SetupOpponentInCheck() string {
 	return Catalog.Format(msgs.locale, "setup_opponent_in_check", nil)
 }
+
+// ReviewFirst says "回到起点"
+// in the language the app shows.
+func ReviewFirst() string {
+	return i18n.Say(func(l string) string { return In(l).ReviewFirst() })
+}
+
+// ReviewFirst says "回到起点"
+// in the language of msgs.
+func (msgs Messages) ReviewFirst() string {
+	return Catalog.Format(msgs.locale, "reviewFirst", nil)
+}
+
+// ReviewPrev says "上一步"
+// in the language the app shows.
+func ReviewPrev() string {
+	return i18n.Say(func(l string) string { return In(l).ReviewPrev() })
+}
+
+// ReviewPrev says "上一步"
+// in the language of msgs.
+func (msgs Messages) ReviewPrev() string {
+	return Catalog.Format(msgs.locale, "reviewPrev", nil)
+}
+
+// ReviewNext says "下一步"
+// in the language the app shows.
+func ReviewNext() string {
+	return i18n.Say(func(l string) string { return In(l).ReviewNext() })
+}
+
+// ReviewNext says "下一步"
+// in the language of msgs.
+func (msgs Messages) ReviewNext() string {
+	return Catalog.Format(msgs.locale, "reviewNext", nil)
+}

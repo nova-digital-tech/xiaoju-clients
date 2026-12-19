@@ -194,6 +194,43 @@ func TestSimulatedGameUndoAndResign(t *testing.T) {
 	}
 }
 
+// Review steps through a simulated game without losing a move, and takes no
+// move until the game is shown as it stands again.
+func TestSimulatedGameReview(t *testing.T) {
+	h := newHarness(t, Config{}, nil)
+	h.move(mv("h2e2"))
+	h.move(mv("h9g7"))
+	live := h.last().Board.Squares
+	h.g.Review(1)
+	if s := h.last(); s.Shown != 1 || s.Plies != 2 || s.Board.CanMove || s.Board.LastMove != mv("h2e2") {
+		t.Fatalf("one move back: %+v", s)
+	}
+	h.g.Tap(mv("b9c7").From)
+	h.g.Tap(mv("b9c7").To)
+	if h.g.g.Plies() != 2 {
+		t.Fatal("a move played on an earlier position")
+	}
+	h.g.Review(0)
+	if s := h.last(); s.Shown != 0 || s.Board.HasLast {
+		t.Fatalf("at the start: %+v", s)
+	}
+	h.g.Review(1)
+	h.g.Review(2)
+	if s := h.last(); s.Shown != 2 || !s.Board.CanMove || s.Board.Squares != live {
+		t.Fatalf("back to the game: %+v", s)
+	}
+	h.move(mv("b0c2"))
+	if h.last().Plies != 3 {
+		t.Fatal("no move after the review")
+	}
+	// A game against the computer is not reviewed.
+	e := newHarness(t, Config{Engine: [2]bool{false, true}, Level: LevelNovice}, nil)
+	e.g.Review(0)
+	if e.last().Shown != e.last().Plies {
+		t.Fatal("a game against the computer reviewed")
+	}
+}
+
 func TestHandicapStart(t *testing.T) {
 	given := []rules.Square{rules.NewSquare(1, 0), rules.NewSquare(7, 0)}          // the giver's knights
 	want, err := rules.HandicapStart(rules.NewSquare(1, 9), rules.NewSquare(7, 9)) // Black's knights

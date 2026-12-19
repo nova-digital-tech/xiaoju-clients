@@ -73,6 +73,7 @@ func (f *fakeCore) LocalTap(sq rules.Square) { f.calls = append(f.calls, "tap "+
 func (f *fakeCore) LocalUndo()               { f.calls = append(f.calls, "undo") }
 func (f *fakeCore) LocalRestart()            { f.calls = append(f.calls, "restart") }
 func (f *fakeCore) LocalResign()             { f.calls = append(f.calls, "resign") }
+func (f *fakeCore) LocalReview(n int)        { f.calls = append(f.calls, fmt.Sprint("review ", n)) }
 func (f *fakeCore) CloseLocalGame()          { f.calls = append(f.calls, "close") }
 
 func (f *fakeCore) OpenEditor(fen string) error { f.calls = append(f.calls, "editor "+fen); return nil }

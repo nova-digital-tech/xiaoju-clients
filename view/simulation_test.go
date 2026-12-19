@@ -246,27 +246,99 @@ func TestSimulationReedit(t *testing.T) {
 	}
 }
 
-// 清空 and 标准开局 ask first once the board holds more than the kings.
+// 标准开局 and 清空 ask before they replace the setup: cancelled, the moved
+// king and the side to move stay.
 func TestEditorMoreMenu(t *testing.T) {
 	g := startEditor(t)
+	g.Drag(g.at(sq(4, 9)), g.at(sq(3, 9)))
+	click(t, g.Tester, "黑方")
+	g.sync()
 	click(t, g.Tester, "更多操作")
 	click(t, g.Tester, "标准开局")
+	wantText(t, g.Tester, "摆成标准开局？")
+	click(t, g.Tester, "取消")
 	g.sync()
-	if g.editor().Remaining[rules.Red][rules.Pawn] != 0 {
-		t.Fatal("standard start not set up from a bare board")
+	if g.editor().Squares[sq(3, 9)] != blackKing || g.editor().Side != rules.Black {
+		t.Fatal("cancelled 标准开局 changed the setup")
 	}
+	click(t, g.Tester, "更多操作")
+	click(t, g.Tester, "标准开局")
+	click(t, g.Tester, "恢复")
+	g.sync()
+	if g.editor().Squares != standardSquares() || g.editor().Side != rules.Red {
+		t.Fatal("standard start not set up")
+	}
+
 	click(t, g.Tester, "更多操作")
 	click(t, g.Tester, "清空")
 	wantText(t, g.Tester, "清空棋盘？")
+	click(t, g.Tester, "取消")
+	g.sync()
+	if g.editor().Remaining[rules.Red][rules.Pawn] != 0 {
+		t.Fatal("cancelled 清空 cleared")
+	}
+	click(t, g.Tester, "更多操作")
+	click(t, g.Tester, "清空")
 	click(t, g.Tester, "清空") // the dialog's
 	g.sync()
 	if g.editor().Remaining[rules.Red][rules.Pawn] != 5 || g.editor().Squares[sq(4, 0)] != redKing {
 		t.Fatalf("not cleared: %v", g.editor().Squares)
 	}
+	// 标准开局 on the standard start, and 清空 on the kings alone, change
+	// nothing and ask nothing.
+	click(t, g.Tester, "更多操作")
+	click(t, g.Tester, "清空")
+	if g.HasText("清空棋盘？") {
+		t.Fatal("清空 asks on the kings alone")
+	}
+
 	click(t, g.Tester, "更多操作")
 	click(t, g.Tester, "翻转棋盘")
 	g.sync()
 	if !g.editor().Flipped {
 		t.Fatal("not flipped")
+	}
+}
+
+func standardSquares() [rules.Squares]rules.Piece {
+	e, _ := local.EditorFrom(rules.StartFEN)
+	return e.Snapshot().Squares
+}
+
+// The simulated game is reviewed move by move, back to its start and forward
+// again, without losing a move; moves are played again at the last.
+func TestSimulationReview(t *testing.T) {
+	g := startEditor(t)
+	g.Drag(g.at(sq(4, 9)), g.at(sq(3, 9)))
+	g.sync()
+	g.Drag(g.center("红方車，还可放 2 枚"), g.at(sq(0, 0)))
+	g.sync()
+	click(t, g.Tester, "开始")
+	g.sync()
+	g.Drag(g.at(sq(4, 0)), g.at(sq(4, 1)))
+	g.sync()
+	g.Drag(g.at(sq(3, 9)), g.at(sq(3, 8)))
+	g.sync()
+	live := g.snap().Board.Squares
+	click(t, g.Tester, "上一步")
+	g.sync()
+	if s := g.snap(); s.Shown != 1 || s.Plies != 2 || s.Board.Squares[sq(3, 9)].Piece != blackKing {
+		t.Fatalf("one back: shown %d of %d", s.Shown, s.Plies)
+	}
+	click(t, g.Tester, "回到起点")
+	g.sync()
+	if s := g.snap(); s.Shown != 0 || s.Board.Squares[sq(4, 0)].Piece != redKing {
+		t.Fatalf("at the start: shown %d", s.Shown)
+	}
+	click(t, g.Tester, "下一步")
+	click(t, g.Tester, "下一步")
+	g.sync()
+	if s := g.snap(); s.Shown != 2 || s.Plies != 2 || s.Board.Squares != live {
+		t.Fatalf("forward again: shown %d of %d", s.Shown, s.Plies)
+	}
+	g.Drag(g.at(sq(4, 1)), g.at(sq(4, 0)))
+	g.sync()
+	if g.snap().Plies != 3 {
+		t.Fatal("no move after the review")
 	}
 }

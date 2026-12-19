@@ -110,8 +110,9 @@ func Simulation(e Env) {
 // 更多 and 开始.
 func editor(e Env, start, leave func()) {
 	more, clearing, standard := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false)
-	// bare: nothing on the board but the kings, which a question would not
-	// save.
+	// Both replace the setup, so they ask first (product doc §8.1), unless
+	// they would change nothing: 清空 keeps the kings where they are and the
+	// side to move, so a board of the kings alone stays as it is.
 	bare := func() bool {
 		for _, p := range e.Editor.Peek().Squares {
 			if p.Kind != rules.NoKind && p.Kind != rules.King {
@@ -119,6 +120,10 @@ func editor(e Env, start, leave func()) {
 			}
 		}
 		return true
+	}
+	isStandard := func() bool {
+		ed := e.Editor.Peek()
+		return ed.Squares == standardSquares && ed.Side == rules.Red
 	}
 	ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
 		component.Header(locales.EditorTitle, leave, nil)
@@ -158,7 +163,7 @@ func editor(e Env, start, leave func()) {
 				toolMenu(e, more, moreIcon, locales.EditorMore, []menuItem{
 					{icon: flipIcon, label: locales.FlipBoard, do: e.Core.EditorFlip},
 					{icon: restartIcon, label: locales.StandardStart, do: func() {
-						if bare() || e.Editor.Peek().Squares == standardSquares {
+						if isStandard() {
 							e.Core.EditorStandard()
 						} else {
 							standard.Set(true)
@@ -209,7 +214,7 @@ func simulated(e Env, reedit, home func()) {
 					func() bool { return e.Settings.Get().Coordinates }, e.Core.LocalTap, e.Lifted, e.Landed)
 			})
 		})
-		ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4)).Children(func() {
+		ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
 			gameMenu(e, menu, []menuItem{
 				{icon: undoIcon, label: locales.Undo, do: e.Core.LocalUndo, off: func() string {
 					if g := game.Get(); g.CanUndo {
@@ -223,6 +228,16 @@ func simulated(e Env, reedit, home func()) {
 				{icon: endIcon, label: locales.EndSimulation, do: func() { showing.Set(true) }},
 				{icon: gearIcon, label: locales.GameSettings, do: func() { setting.Set(true) }},
 			}, 4)
+			// Move review (product doc §8.3): every move played stays, and
+			// moves are played again once the last is shown.
+			step := func(label func() string, to func(g local.Snapshot) int, off func(g local.Snapshot) bool) {
+				component.SecondaryButton(component.Small, label, func() { e.Core.LocalReview(to(game.Peek())) }).
+					Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Disabled(func() bool { return off(game.Get()) })
+			}
+			atStart := func(g local.Snapshot) bool { return g.Shown == 0 }
+			step(locales.ReviewFirst, func(local.Snapshot) int { return 0 }, atStart)
+			step(locales.ReviewPrev, func(g local.Snapshot) int { return g.Shown - 1 }, atStart)
+			step(locales.ReviewNext, func(g local.Snapshot) int { return g.Shown + 1 }, func(g local.Snapshot) bool { return g.Shown >= g.Plies })
 		})
 	})
 	boardSettings(e, setting)

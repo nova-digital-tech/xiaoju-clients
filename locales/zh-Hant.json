@@ -461,5 +461,8 @@
   "setup_bishop_place": "請調整相、象的位置",
   "setup_pawn_place": "請調整兵、卒的位置",
   "setup_kings_facing": "請調整局面，避免將帥照面",
-  "setup_opponent_in_check": "後走的一方正被將軍，請調整局面"
+  "setup_opponent_in_check": "後走的一方正被將軍，請調整局面",
+  "reviewFirst": "回到起點",
+  "reviewPrev": "上一步",
+  "reviewNext": "下一步"
 }
