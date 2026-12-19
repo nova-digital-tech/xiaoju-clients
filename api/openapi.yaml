@@ -12,7 +12,6 @@
 # - 游客登录的校验和防滥用做法。
 # - 棋谱的存储额度（超出时返回 record-quota-full，数值未定）。
 # - 棋谱导出的文件格式：GET /v1/records/{id}/export 只列出接口，回应内容未定义。
-# - 举报理由代码的清单（api/codes.md 第 7 节）。
 # - 各模式的参加条件：GET /v1/modes 的回应里暂时没有这一项。
 # - 登录服务商给出的凭证的具体形式（一键登录、微信、QQ），随服务商接入确定，
 #   目前都是一个字符串。
@@ -811,7 +810,8 @@ paths:
                   description: 对局编号
                 reason:
                   type: string
-                  description: 理由代码。清单待定，见 api/codes.md 第 7 节
+                  enum: [cheating, abuse, stalling]
+                  description: 理由代码，见 api/codes.md 第 7.3 节
                 note:
                   type: [string, 'null']
                   description: 补充说明，可空
