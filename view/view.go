@@ -67,6 +67,10 @@ type App struct {
 	// sends the UI to; "" for none.
 	resume string
 
+	// replaying: a replay's route was shown and the flow it began, the
+	// editor opened from it included, has not been left (leftReplay).
+	replaying bool
+
 	set map[reflect.Type]func(any) // sets the signal of a snapshot type
 
 	mu      sync.Mutex

@@ -161,6 +161,21 @@ func (g *computerGame) openReplay(id string, moves ...string) {
 	g.sync()
 }
 
+// Back before the core's first replay snapshot still closes the replay, after
+// the request that opens it.
+func TestReplayBackBeforeSnapshot(t *testing.T) {
+	f, a, tt := openRecords(t)
+	publishRecords(f, tt, record.Snapshot{Pages: 1, Total: 1, Games: []record.Game{
+		recordGame(3, protocol.SourceFriend, "red", "red", protocol.BySide[string]{Red: "小橘", Black: "山月"}, "h2e2"),
+	}})
+	f.calls = nil
+	click(t, tt, "好友对战 · 山月")
+	tt.Key(0, ui.KeyBack)
+	tt.Advance(time.Second)
+	wantPath(t, a, "/records")
+	wantCalls(t, f, "replay 3", "close replay")
+}
+
 // On the real core, the step keys reach every move of a game, forward and
 // back.
 func TestReplayEveryMove(t *testing.T) {

@@ -147,10 +147,16 @@ func depth(path string) int {
 // replay or a page above it: the records list, the home page or any other
 // page no deeper than the replay. The router keeps a page it left, so the
 // replay page cannot do this on its own cleanup; and a return to the replay
-// from the editor it opened keeps the move shown.
+// from the editor it opened keeps the move shown. It goes by the replay's
+// route, not by its snapshot: the core may not have opened the replay yet,
+// and its queue runs the close after the open.
 func (a *App) leftReplay(path, _ string) {
 	rec := pages[core.PageRecords]
-	if a.Replay.Peek().Active && depth(path) <= rec.depth && !strings.HasPrefix(path, rec.path+"/") {
+	switch {
+	case strings.HasPrefix(path, rec.path+"/"):
+		a.replaying = true
+	case a.replaying && depth(path) <= rec.depth:
+		a.replaying = false
 		a.env.Core.CloseReplay()
 	}
 }
