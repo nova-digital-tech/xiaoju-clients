@@ -467,5 +467,20 @@
   "reviewNext": "Forward",
   "sandbox": "Sandbox",
   "sandboxUndo": "Take back",
-  "sandboxReset": "Reset"
+  "sandboxReset": "Reset",
+  "recordsCount": "Game records · {n}",
+  "recordLine": "{time} · {side} · {plies} moves",
+  "playedRed": "Red",
+  "playedBlack": "Black",
+  "noRecords": "No game records yet",
+  "noRecordsNote": "Finished games are kept here, up to 20",
+  "playAGame": "Play a game",
+  "prevPage": "‹ Previous",
+  "nextPage": "Next ›",
+  "replayTitle": "Replay",
+  "replayInfo": "{title} · {date} · {plies} moves",
+  "replayPly": "Move {ply} / {total}",
+  "toEditor": "Explore position",
+  "replayFirst": "Start",
+  "replayLast": "End"
 }

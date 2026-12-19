@@ -65,7 +65,7 @@ func Home(e Env) {
 			})
 			ui.Row().Style(rowLook).Children(func() {
 				rowTitle(bookIcon, locales.HomeGames)
-				rowLink(locales.HomeRecords, closed)
+				rowLink(locales.HomeRecords, func() { OpenRecords(e) })
 				ui.Box().Style(s.Size(s.Px(1), s.Px(18)), s.Background(theme.InkMuted))
 				rowLink(locales.HomeSavedGames, closed).Style(s.PaddingRight(0))
 			})

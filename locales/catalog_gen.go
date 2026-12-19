@@ -5363,3 +5363,183 @@ func SandboxReset() string {
 func (msgs Messages) SandboxReset() string {
 	return Catalog.Format(msgs.locale, "sandboxReset", nil)
 }
+
+// RecordsCount says "对局记录 · {n} 场"
+// in the language the app shows.
+func RecordsCount(n int) string {
+	return i18n.Say(func(l string) string { return In(l).RecordsCount(n) })
+}
+
+// RecordsCount says "对局记录 · {n} 场"
+// in the language of msgs.
+func (msgs Messages) RecordsCount(n int) string {
+	return Catalog.Format(msgs.locale, "recordsCount", map[string]any{"n": n})
+}
+
+// RecordLine says "{time} · {side} · {plies} 步"
+// in the language the app shows.
+func RecordLine(time_ string, side string, plies int) string {
+	return i18n.Say(func(l string) string { return In(l).RecordLine(time_, side, plies) })
+}
+
+// RecordLine says "{time} · {side} · {plies} 步"
+// in the language of msgs.
+func (msgs Messages) RecordLine(time_ string, side string, plies int) string {
+	return Catalog.Format(msgs.locale, "recordLine", map[string]any{"time": time_, "side": side, "plies": plies})
+}
+
+// PlayedRed says "执红"
+// in the language the app shows.
+func PlayedRed() string {
+	return i18n.Say(func(l string) string { return In(l).PlayedRed() })
+}
+
+// PlayedRed says "执红"
+// in the language of msgs.
+func (msgs Messages) PlayedRed() string {
+	return Catalog.Format(msgs.locale, "playedRed", nil)
+}
+
+// PlayedBlack says "执黑"
+// in the language the app shows.
+func PlayedBlack() string {
+	return i18n.Say(func(l string) string { return In(l).PlayedBlack() })
+}
+
+// PlayedBlack says "执黑"
+// in the language of msgs.
+func (msgs Messages) PlayedBlack() string {
+	return Catalog.Format(msgs.locale, "playedBlack", nil)
+}
+
+// NoRecords says "暂无对局记录"
+// in the language the app shows.
+func NoRecords() string {
+	return i18n.Say(func(l string) string { return In(l).NoRecords() })
+}
+
+// NoRecords says "暂无对局记录"
+// in the language of msgs.
+func (msgs Messages) NoRecords() string {
+	return Catalog.Format(msgs.locale, "noRecords", nil)
+}
+
+// NoRecordsNote says "下完的对局会记在这里，最多保留 20 场"
+// in the language the app shows.
+func NoRecordsNote() string {
+	return i18n.Say(func(l string) string { return In(l).NoRecordsNote() })
+}
+
+// NoRecordsNote says "下完的对局会记在这里，最多保留 20 场"
+// in the language of msgs.
+func (msgs Messages) NoRecordsNote() string {
+	return Catalog.Format(msgs.locale, "noRecordsNote", nil)
+}
+
+// PlayAGame says "去下一局"
+// in the language the app shows.
+func PlayAGame() string {
+	return i18n.Say(func(l string) string { return In(l).PlayAGame() })
+}
+
+// PlayAGame says "去下一局"
+// in the language of msgs.
+func (msgs Messages) PlayAGame() string {
+	return Catalog.Format(msgs.locale, "playAGame", nil)
+}
+
+// PrevPage says "‹ 上一页"
+// in the language the app shows.
+func PrevPage() string {
+	return i18n.Say(func(l string) string { return In(l).PrevPage() })
+}
+
+// PrevPage says "‹ 上一页"
+// in the language of msgs.
+func (msgs Messages) PrevPage() string {
+	return Catalog.Format(msgs.locale, "prevPage", nil)
+}
+
+// NextPage says "下一页 ›"
+// in the language the app shows.
+func NextPage() string {
+	return i18n.Say(func(l string) string { return In(l).NextPage() })
+}
+
+// NextPage says "下一页 ›"
+// in the language of msgs.
+func (msgs Messages) NextPage() string {
+	return Catalog.Format(msgs.locale, "nextPage", nil)
+}
+
+// ReplayTitle says "对局回放"
+// in the language the app shows.
+func ReplayTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ReplayTitle() })
+}
+
+// ReplayTitle says "对局回放"
+// in the language of msgs.
+func (msgs Messages) ReplayTitle() string {
+	return Catalog.Format(msgs.locale, "replayTitle", nil)
+}
+
+// ReplayInfo says "{title} · {date} · 共 {plies} 步"
+// in the language the app shows.
+func ReplayInfo(title string, date string, plies int) string {
+	return i18n.Say(func(l string) string { return In(l).ReplayInfo(title, date, plies) })
+}
+
+// ReplayInfo says "{title} · {date} · 共 {plies} 步"
+// in the language of msgs.
+func (msgs Messages) ReplayInfo(title string, date string, plies int) string {
+	return Catalog.Format(msgs.locale, "replayInfo", map[string]any{"title": title, "date": date, "plies": plies})
+}
+
+// ReplayPly says "第 {ply} / {total} 步"
+// in the language the app shows.
+func ReplayPly(ply int, total int) string {
+	return i18n.Say(func(l string) string { return In(l).ReplayPly(ply, total) })
+}
+
+// ReplayPly says "第 {ply} / {total} 步"
+// in the language of msgs.
+func (msgs Messages) ReplayPly(ply int, total int) string {
+	return Catalog.Format(msgs.locale, "replayPly", map[string]any{"ply": ply, "total": total})
+}
+
+// ToEditor says "局面推演"
+// in the language the app shows.
+func ToEditor() string {
+	return i18n.Say(func(l string) string { return In(l).ToEditor() })
+}
+
+// ToEditor says "局面推演"
+// in the language of msgs.
+func (msgs Messages) ToEditor() string {
+	return Catalog.Format(msgs.locale, "toEditor", nil)
+}
+
+// ReplayFirst says "起始"
+// in the language the app shows.
+func ReplayFirst() string {
+	return i18n.Say(func(l string) string { return In(l).ReplayFirst() })
+}
+
+// ReplayFirst says "起始"
+// in the language of msgs.
+func (msgs Messages) ReplayFirst() string {
+	return Catalog.Format(msgs.locale, "replayFirst", nil)
+}
+
+// ReplayLast says "末步"
+// in the language the app shows.
+func ReplayLast() string {
+	return i18n.Say(func(l string) string { return In(l).ReplayLast() })
+}
+
+// ReplayLast says "末步"
+// in the language of msgs.
+func (msgs Messages) ReplayLast() string {
+	return Catalog.Format(msgs.locale, "replayLast", nil)
+}
