@@ -352,5 +352,18 @@
   "askedUndoText": "同意後，撤回對方的上一步。15 秒內未回應，視為拒絕。",
   "askLeft": "剩餘 {n} 秒",
   "@askLeft": {"placeholders": {"n": {"type": "int"}}},
-  "waitReconnect": "連線恢復後才能確認"
+  "waitReconnect": "連線恢復後才能確認",
+  "createRoom": "創建房間",
+  "createRoomNote": "設好棋類和局時，邀請好友",
+  "joinRoom": "加入房間",
+  "joinRoomNote": "輸入好友給你的 7 位房間號",
+  "roomGameKind": "棋類",
+  "roomGameKinds": "象棋 · 揭棋",
+  "roomCode": "房間號",
+  "roomCodeDigits": "7 位數字",
+  "roomCodePlaceholder": "7 位房間號",
+  "roomCodeShort": "請輸入 7 位房間號",
+  "join": "加入",
+  "roomHandicapHint": "點選你要讓出的棋子，開局時從你這一方拿走",
+  "proverbFriend": "棋逢對手，將遇良才"
 }

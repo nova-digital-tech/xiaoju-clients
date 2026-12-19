@@ -4067,3 +4067,159 @@ func WaitReconnect() string {
 func (msgs Messages) WaitReconnect() string {
 	return Catalog.Format(msgs.locale, "waitReconnect", nil)
 }
+
+// CreateRoom says "创建房间"
+// in the language the app shows.
+func CreateRoom() string {
+	return i18n.Say(func(l string) string { return In(l).CreateRoom() })
+}
+
+// CreateRoom says "创建房间"
+// in the language of msgs.
+func (msgs Messages) CreateRoom() string {
+	return Catalog.Format(msgs.locale, "createRoom", nil)
+}
+
+// CreateRoomNote says "设好棋类和局时，邀请好友"
+// in the language the app shows.
+func CreateRoomNote() string {
+	return i18n.Say(func(l string) string { return In(l).CreateRoomNote() })
+}
+
+// CreateRoomNote says "设好棋类和局时，邀请好友"
+// in the language of msgs.
+func (msgs Messages) CreateRoomNote() string {
+	return Catalog.Format(msgs.locale, "createRoomNote", nil)
+}
+
+// JoinRoom says "加入房间"
+// in the language the app shows.
+func JoinRoom() string {
+	return i18n.Say(func(l string) string { return In(l).JoinRoom() })
+}
+
+// JoinRoom says "加入房间"
+// in the language of msgs.
+func (msgs Messages) JoinRoom() string {
+	return Catalog.Format(msgs.locale, "joinRoom", nil)
+}
+
+// JoinRoomNote says "输入好友给你的 7 位房间号"
+// in the language the app shows.
+func JoinRoomNote() string {
+	return i18n.Say(func(l string) string { return In(l).JoinRoomNote() })
+}
+
+// JoinRoomNote says "输入好友给你的 7 位房间号"
+// in the language of msgs.
+func (msgs Messages) JoinRoomNote() string {
+	return Catalog.Format(msgs.locale, "joinRoomNote", nil)
+}
+
+// RoomGameKind says "棋类"
+// in the language the app shows.
+func RoomGameKind() string {
+	return i18n.Say(func(l string) string { return In(l).RoomGameKind() })
+}
+
+// RoomGameKind says "棋类"
+// in the language of msgs.
+func (msgs Messages) RoomGameKind() string {
+	return Catalog.Format(msgs.locale, "roomGameKind", nil)
+}
+
+// RoomGameKinds says "象棋 · 揭棋"
+// in the language the app shows.
+func RoomGameKinds() string {
+	return i18n.Say(func(l string) string { return In(l).RoomGameKinds() })
+}
+
+// RoomGameKinds says "象棋 · 揭棋"
+// in the language of msgs.
+func (msgs Messages) RoomGameKinds() string {
+	return Catalog.Format(msgs.locale, "roomGameKinds", nil)
+}
+
+// RoomCode says "房间号"
+// in the language the app shows.
+func RoomCode() string {
+	return i18n.Say(func(l string) string { return In(l).RoomCode() })
+}
+
+// RoomCode says "房间号"
+// in the language of msgs.
+func (msgs Messages) RoomCode() string {
+	return Catalog.Format(msgs.locale, "roomCode", nil)
+}
+
+// RoomCodeDigits says "7 位数字"
+// in the language the app shows.
+func RoomCodeDigits() string {
+	return i18n.Say(func(l string) string { return In(l).RoomCodeDigits() })
+}
+
+// RoomCodeDigits says "7 位数字"
+// in the language of msgs.
+func (msgs Messages) RoomCodeDigits() string {
+	return Catalog.Format(msgs.locale, "roomCodeDigits", nil)
+}
+
+// RoomCodePlaceholder says "7 位房间号"
+// in the language the app shows.
+func RoomCodePlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).RoomCodePlaceholder() })
+}
+
+// RoomCodePlaceholder says "7 位房间号"
+// in the language of msgs.
+func (msgs Messages) RoomCodePlaceholder() string {
+	return Catalog.Format(msgs.locale, "roomCodePlaceholder", nil)
+}
+
+// RoomCodeShort says "请输入 7 位房间号"
+// in the language the app shows.
+func RoomCodeShort() string {
+	return i18n.Say(func(l string) string { return In(l).RoomCodeShort() })
+}
+
+// RoomCodeShort says "请输入 7 位房间号"
+// in the language of msgs.
+func (msgs Messages) RoomCodeShort() string {
+	return Catalog.Format(msgs.locale, "roomCodeShort", nil)
+}
+
+// Join says "加入"
+// in the language the app shows.
+func Join() string {
+	return i18n.Say(func(l string) string { return In(l).Join() })
+}
+
+// Join says "加入"
+// in the language of msgs.
+func (msgs Messages) Join() string {
+	return Catalog.Format(msgs.locale, "join", nil)
+}
+
+// RoomHandicapHint says "点选你要让出的棋子，开局时从你这一方拿走"
+// in the language the app shows.
+func RoomHandicapHint() string {
+	return i18n.Say(func(l string) string { return In(l).RoomHandicapHint() })
+}
+
+// RoomHandicapHint says "点选你要让出的棋子，开局时从你这一方拿走"
+// in the language of msgs.
+func (msgs Messages) RoomHandicapHint() string {
+	return Catalog.Format(msgs.locale, "roomHandicapHint", nil)
+}
+
+// ProverbFriend says "棋逢对手，将遇良才"
+// in the language the app shows.
+func ProverbFriend() string {
+	return i18n.Say(func(l string) string { return In(l).ProverbFriend() })
+}
+
+// ProverbFriend says "棋逢对手，将遇良才"
+// in the language of msgs.
+func (msgs Messages) ProverbFriend() string {
+	return Catalog.Format(msgs.locale, "proverbFriend", nil)
+}

@@ -17,6 +17,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/mode"
 	"github.com/nova-digital-tech/xiaoju-clients/core/online"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
+	"github.com/nova-digital-tech/xiaoju-clients/core/room"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 	"github.com/nova-digital-tech/xiaoju-clients/view/component"
 	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
@@ -39,6 +40,8 @@ type Core interface {
 	LoadModes()
 	StartMatch(game, mode string)
 	CancelMatch()
+	CreateRoom(protocol.RoomSettings)
+	JoinRoom(code string)
 
 	StartLocalGame(local.Config) error
 	LocalTap(rules.Square)
@@ -63,6 +66,7 @@ type Env struct {
 	Settings *ui.Signal[settings.Snapshot]
 	Mode     *ui.Signal[mode.Snapshot]
 	Match    *ui.Signal[match.Snapshot]
+	Room     *ui.Signal[room.Snapshot]
 	Local    *ui.Signal[local.Snapshot]
 	Online   *ui.Signal[online.Snapshot]
 	Skin     *ui.Signal[*skin.Skin]
@@ -78,6 +82,9 @@ type Env struct {
 	// WrongCode is true after the server refused the SMS code of PhoneArg's
 	// page, until the code is edited.
 	WrongCode *ui.Signal[bool]
+	// JoinFailed is the status code of JoinFailures the server answered the
+	// last room number with on the friend page, "" for none.
+	JoinFailed *ui.Signal[string]
 
 	// Language is the language the user chose for the interface, "" while it
 	// follows the system's; SetLanguage changes it at once and keeps it.
