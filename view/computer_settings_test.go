@@ -26,22 +26,24 @@ var friendTimes = mode.Snapshot{Loaded: true, Friend: protocol.FriendOptions{
 
 // tapHalf taps the piece that starts on sq (named on Red's half) on the half
 // board of the settings.
-func (g *computerGame) tapHalf(name string) {
-	g.t.Helper()
+func (g *computerGame) tapHalf(name string) { g.t.Helper(); tapHalf(g.t, g.Tester, name) }
+
+func tapHalf(t *testing.T, tt *ui.Tester, name string) {
+	t.Helper()
 	sq, err := rules.ParseSquare(name)
 	if err != nil {
-		g.t.Fatal(err)
+		t.Fatal(err)
 	}
-	box, ok := g.Find("让子棋盘")
+	box, ok := tt.Find("让子棋盘")
 	if !ok {
-		g.t.Fatalf("no half board; the window shows %q", g.Texts())
+		t.Fatalf("no half board; the window shows %q", tt.Texts())
 	}
 	const side = theme.BoardSides * theme.HandicapHalfPitch / theme.BoardPitch
-	g.ClickAt(ui.Point{
+	tt.ClickAt(ui.Point{
 		X: box.X + side + float32(sq.File())*theme.HandicapHalfPitch,
 		Y: box.Y + side + float32(4-sq.Rank())*theme.HandicapHalfPitch,
 	})
-	g.Frame()
+	tt.Frame()
 }
 
 // Black, a time limit and two pieces given: the computer plays Red without

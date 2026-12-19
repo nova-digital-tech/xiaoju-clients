@@ -352,5 +352,18 @@
   "askedUndoText": "If you agree, your opponent's last move is taken back. No reply within 15 seconds counts as a refusal.",
   "askLeft": "{n} s left",
   "@askLeft": {"placeholders": {"n": {"type": "int"}}},
-  "waitReconnect": "You can confirm once the connection is back"
+  "waitReconnect": "You can confirm once the connection is back",
+  "createRoom": "Create a room",
+  "createRoomNote": "Set the game and time, then invite a friend",
+  "joinRoom": "Join a room",
+  "joinRoomNote": "Enter the 7-digit number your friend gave you",
+  "roomGameKind": "Game",
+  "roomGameKinds": "Xiangqi · Jieqi",
+  "roomCode": "Room number",
+  "roomCodeDigits": "7 digits",
+  "roomCodePlaceholder": "7-digit room number",
+  "roomCodeShort": "Enter all 7 digits of the room number",
+  "join": "Join",
+  "roomHandicapHint": "Tap the pieces you give up; they leave your side at the start",
+  "proverbFriend": "A worthy opponent makes a fine game"
 }

@@ -51,6 +51,10 @@ func (f *fakeCore) StartMatch(game, mode string) {
 	f.calls = append(f.calls, "match "+game+" "+mode)
 }
 func (f *fakeCore) CancelMatch() { f.calls = append(f.calls, "cancel match") }
+func (f *fakeCore) CreateRoom(s protocol.RoomSettings) {
+	f.calls = append(f.calls, fmt.Sprintf("create %s %s %d %d %v", s.Game, s.HostSide, s.BaseMs, s.MoveLimitMs, s.Handicap))
+}
+func (f *fakeCore) JoinRoom(code string) { f.calls = append(f.calls, "join "+code) }
 
 func (f *fakeCore) StartLocalGame(cfg local.Config) error {
 	f.calls = append(f.calls, "start "+string(cfg.Level))
@@ -215,21 +219,21 @@ func TestLanguage(t *testing.T) {
 	notify(f, tt, core.Navigate{To: core.PageHome})
 	notify(f, tt, core.Navigate{To: core.PageFriend})
 	for _, c := range []struct{ lang, page, toast string }{
-		{"zh-Hans", "好友对战", "房间已满"},
-		{"en", "Play a friend", "The room is full."},
-		{"zh-Hant", "好友對戰", "房間已滿"},
+		{"zh-Hans", "好友对战", "你已经在好友房间里"},
+		{"en", "Play a friend", "You are already in a friend room."},
+		{"zh-Hant", "好友對戰", "你已經在好友房間裡"},
 	} {
 		tt.SetLocale(c.lang)
 		wantText(t, tt, c.page)
-		f.l.Notify(core.Toast{Code: "room-full"})
+		f.l.Notify(core.Toast{Code: "already-in-room"})
 		tt.Frame()
 		wantText(t, tt, c.toast)
 		wantPath(t, a, "/friend")
 	}
 	tt.SetLocale("en") // while the toast still shows
-	wantText(t, tt, "The room is full.")
+	wantText(t, tt, "You are already in a friend room.")
 	tt.Advance(3 * time.Second)
-	if tt.HasText("The room is full.") {
+	if tt.HasText("You are already in a friend room.") {
 		t.Error("the toast is still shown")
 	}
 	a.Router.Back()
