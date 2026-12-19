@@ -16,6 +16,7 @@ const (
 
 	CodeChatNotAllowed = "chat-not-allowed"
 	CodeChatTooLong    = "chat-too-long"
+	CodeChatBlocked    = "chat-blocked"
 )
 
 // Log-in methods that can be bound (codes.md §5).
@@ -238,4 +239,34 @@ type ReportRequest struct {
 	GameID string  `json:"gameId"`
 	Reason string  `json:"reason"`
 	Note   *string `json:"note"`
+}
+
+// PublicProfile is another player's public profile (GET /v1/players/{id}),
+// shown on the player card.
+type PublicProfile struct {
+	ID      string  `json:"id"`
+	Name    string  `json:"name"`
+	Avatar  *string `json:"avatar"`
+	Guest   bool    `json:"guest"`
+	Ratings struct {
+		Xiangqi PublicRating `json:"xiangqi"`
+		Jieqi   PublicRating `json:"jieqi"`
+	} `json:"ratings"`
+}
+
+// Clone returns a copy that shares nothing mutable.
+func (p PublicProfile) Clone() PublicProfile {
+	p.Avatar = clonePtr(p.Avatar)
+	p.Ratings.Xiangqi.Level, p.Ratings.Jieqi.Level = clonePtr(p.Ratings.Xiangqi.Level), clonePtr(p.Ratings.Jieqi.Level)
+	return p
+}
+
+// PublicRating is one game's public rank and record; Level is nil before
+// placement and for a guest.
+type PublicRating struct {
+	Level  *int `json:"level"`
+	Games  int  `json:"games"`
+	Wins   int  `json:"wins"`
+	Draws  int  `json:"draws"`
+	Losses int  `json:"losses"`
 }

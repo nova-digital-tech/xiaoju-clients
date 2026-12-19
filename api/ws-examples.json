@@ -1170,16 +1170,6 @@
       }
     },
     {
-      "name": "chat.request.emoji",
-      "kind": "request",
-      "message": {
-        "type": "chat",
-        "id": "c22",
-        "kind": "emoji",
-        "code": "tea"
-      }
-    },
-    {
       "name": "chat.request.text",
       "kind": "request",
       "message": {

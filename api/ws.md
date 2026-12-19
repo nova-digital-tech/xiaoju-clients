@@ -452,7 +452,6 @@ gameId|seq|fen|over|winner|reason
 
 ```json
 { "type": "chat", "id": "c21", "kind": "quick", "code": "good-move" }
-{ "type": "chat", "id": "c22", "kind": "emoji", "code": "tea" }
 { "type": "chat", "id": "c23", "kind": "text", "text": "这步好险！" }
 ```
 
@@ -470,7 +469,9 @@ gameId|seq|fen|over|winner|reason
 
 发送方的带 `re`，对方的不带。
 
-表情和快捷语的代码清单放在 `codes.md`，内容待定。
+表情和快捷语的代码清单见 `codes.md` 第 7 节。表情的清单在图画好之前为空，所以目前没有能发出去的表情。
+
+服务端先查本局是否允许这种消息，再查代码：匹配局发表情回 `chat-not-allowed`，好友局发不在清单里的表情或快捷语回 `bad-code`。
 
 ### 7.3 过滤、屏蔽、举报
 
