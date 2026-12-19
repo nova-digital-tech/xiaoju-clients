@@ -30,7 +30,7 @@ func Home(e Env) {
 				})
 				accountMenu(e, avatar, menu)
 				ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(theme.Space4)).Children(func() {
-					text(func() string { return e.me().Name }, theme.Text16, theme.Ink).Style(s.FontWeight(s.Semibold), s.SingleLine(true))
+					text(func() string { return shownName(e.me().Name, e.me().Guest) }, theme.Text16, theme.Ink).Style(s.FontWeight(s.Semibold), s.SingleLine(true))
 					ui.Show(func() bool { return !guest() }, func() {
 						ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space4)).Children(func() {
 							rank(e, "象", theme.SealRed, "xiangqi", func(r protocol.Ratings) protocol.Strength { return r.Xiangqi })

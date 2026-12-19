@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo/ui"
 
@@ -305,4 +306,34 @@ func TestSavedGameSandboxWaitsForDetail(t *testing.T) {
 	click(t, tt, "沙盘")
 	wantCalls(t, f, "replay sandbox")
 	wantNoNewReads(t, tt)
+}
+
+// The name offered fits the name field in every language, and is saved as
+// offered: a long kind title or opponent name is cut, the date kept.
+func TestSavedNameFitsTheField(t *testing.T) {
+	for _, c := range []struct {
+		game record.Game
+		row  string
+		want string
+	}{
+		{recordGame(4, protocol.SourceComputer, "red", "red", protocol.BySide[string]{Red: "小橘"}, "h2e2"),
+			"Play the computer", "save record 4 Play the co… · Dec 5"},
+		{recordGame(5, protocol.SourceFriend, "red", "red", protocol.BySide[string]{Red: "小橘", Black: "Moonlight over the river"}, "h2e2"),
+			"Play a friend · Moonlight over the river", "save record 5 vs Moonligh… · Dec 5"},
+	} {
+		f, _, tt := openRecords(t)
+		tt.SetLocale("en")
+		publishRecords(f, tt, record.Snapshot{Pages: 1, Total: 1, Games: []record.Game{c.game}})
+		click(t, tt, c.row)
+		f.l.Snapshot(local.ReplaySnapshot{Active: true, Board: startBoard(), Total: 1})
+		tt.Frame()
+		f.calls = nil
+		click(t, tt, "Save game")
+		tt.Advance(time.Second)
+		click(t, tt, "Save")
+		wantCalls(t, f, c.want)
+		if n := utf8.RuneCountInString(strings.TrimPrefix(c.want, fmt.Sprintf("save record %d ", c.game.ID))); n > 20 {
+			t.Errorf("%q has %d characters", c.want, n)
+		}
+	}
 }

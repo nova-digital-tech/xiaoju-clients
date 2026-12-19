@@ -3061,6 +3061,18 @@ func (msgs Messages) Guest() string {
 	return Catalog.Format(msgs.locale, "guest", nil)
 }
 
+// GuestName says "游客{number}"
+// in the language the app shows.
+func GuestName(number string) string {
+	return i18n.Say(func(l string) string { return In(l).GuestName(number) })
+}
+
+// GuestName says "游客{number}"
+// in the language of msgs.
+func (msgs Messages) GuestName(number string) string {
+	return Catalog.Format(msgs.locale, "guestName", map[string]any{"number": number})
+}
+
 // BestRank says "历史最高"
 // in the language the app shows.
 func BestRank() string {

@@ -265,6 +265,8 @@
   "jieqiRated": "揭棋测评",
   "jieqiRatedNote": "正式匹配 · 计入揭棋测评分",
   "guest": "游客",
+  "guestName": "游客{number}",
+  "@guestName": {"placeholders": {"number": {"type": "String"}}},
   "bestRank": "历史最高",
   "hubPractice": "练 习",
   "freePlay": "自由场",

@@ -174,13 +174,19 @@ func sourceTitle(source string) string {
 }
 
 // savedName is the name offered for a game played against opponent, or of
-// the kind title when there is none, on the day ms.
+// the kind title when there is none, on the day ms. It fits the name field:
+// a name or title too long is cut, with an ellipsis, and the date kept.
 func savedName(opponent, title string, ms int64) string {
 	date := playedAt(ms)
+	say, who := locales.SavedNameOf, []rune(title)
 	if opponent != "" {
-		return locales.SavedNameWith(opponent, date)
+		say, who = locales.SavedNameWith, []rune(opponent)
 	}
-	return locales.SavedNameOf(title, date)
+	name := say(string(who), date)
+	for n := len(who) - 1; n >= 0 && utf8.RuneCountInString(name) > maxSavedName; n-- {
+		name = say(string(who[:n])+"…", date)
+	}
+	return name
 }
 
 // SavedGames is the saved games page (P28) without arg, and with a saved

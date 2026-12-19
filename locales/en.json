@@ -257,6 +257,7 @@
   "jieqiRated": "Rated jieqi",
   "jieqiRatedNote": "Ranked matching · counts toward your jieqi rating",
   "guest": "Guest",
+  "guestName": "Guest {number}",
   "bestRank": "Best",
   "hubPractice": "PRACTICE",
   "freePlay": "Free play",
