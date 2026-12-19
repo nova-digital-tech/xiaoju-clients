@@ -82,14 +82,24 @@ func TestComputerGameIsRecordedAndReplayed(t *testing.T) {
 	c.SaveRecord(g.ID, "n")
 	c.SaveLocalGame("n")
 	e.http.set("GET /v1/records/r1", `{"id":"r1","startFen":"`+rules.StartFEN+`","moves":["h2e2","h9g7"]}`)
-	c.OpenSavedGame("r1")
 	c.CloseReplay()
-	c.ReplaySavedGame()
+	c.OpenSavedGame("r1")
 	if s := snapOf[record.Snapshot](c); s.SavedID != "r1" || len(s.Saved) != 2 {
 		t.Fatalf("saved %+v", s)
 	}
 	if r := snapOf[local.ReplaySnapshot](c); !r.Active || r.Total != 2 {
 		t.Fatalf("replay of the saved game %+v", r)
+	}
+	// Left before the saved game arrived, it opens no replay.
+	c.CloseReplay()
+	c.OpenSavedGame("r1")
+	c.CloseReplay()
+	if r := snapOf[local.ReplaySnapshot](c); r.Active {
+		t.Fatalf("replay after leaving %+v", r)
+	}
+	c.ReplaySavedGame()
+	if r := snapOf[local.ReplaySnapshot](c); !r.Active || r.Total != 2 {
+		t.Fatalf("replay of the detail %+v", r)
 	}
 
 	// Logged out, the records leave the snapshot; another account has none.
@@ -101,6 +111,54 @@ func TestComputerGameIsRecordedAndReplayed(t *testing.T) {
 	c.LoginSms("13900000000", "123456")
 	if s := snapOf[record.Snapshot](c); s.Total != 0 {
 		t.Fatalf("u_2 sees %+v", s.Games)
+	}
+}
+
+// A saved game opened while the next page of the list loads opens its replay
+// once that page arrived; left before, it opens none.
+func TestSavedGameOpenedDuringPagination(t *testing.T) {
+	for _, leave := range []bool{false, true} {
+		t.Run(fmt.Sprint("leave ", leave), func(t *testing.T) {
+			e := newAccountEnv()
+			e.http.set("POST /v1/auth/sms/login", testSession(false))
+			c, _ := e.start(t)
+			c.LoginSms("13800000000", "123456")
+			e.http.set("GET /v1/records", `{"items":[{"id":"r1","name":"one"}],"nextCursor":"c2"}`)
+			c.ListSavedGames()
+			c.Sync()
+			e.http.set("GET /v1/records", heldReply{`{"items":[{"id":"r2","name":"two"}],"nextCursor":null}`})
+			e.http.set("GET /v1/records/r1", `{"id":"r1","name":"one","startFen":"`+rules.StartFEN+`","moves":["h2e2","h9g7"]}`)
+			c.MoreSavedGames()
+			c.OpenSavedGame("r1")
+			if leave {
+				c.CloseReplay()
+			}
+			c.Sync()
+			c.post(func() { e.http.held() })
+			s := snapOf[record.Snapshot](c)
+			if len(s.Saved) != 2 || s.Detail == nil || s.Detail.ID != "r1" || len(s.Detail.Moves) != 2 {
+				t.Fatalf("saved %+v, detail %+v", s.Saved, s.Detail)
+			}
+			r := snapOf[local.ReplaySnapshot](c)
+			if leave {
+				if r.Active {
+					t.Fatalf("replay after leaving %+v", r)
+				}
+				return
+			}
+			c.ReplayLast()
+			want, _ := rules.NewGame(rules.StartFEN, rules.Options{})
+			for _, mv := range []string{"h2e2", "h9g7"} {
+				m, _ := rules.ParseMove(mv)
+				if err := want.Play(m); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if r = snapOf[local.ReplaySnapshot](c); !r.Active || r.Total != 2 || r.Ply != 2 {
+				t.Fatalf("replay %+v", r)
+			}
+			checkPosition(t, online.Snapshot{Board: r.Board}, want.FEN())
+		})
 	}
 }
 

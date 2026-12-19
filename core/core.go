@@ -65,11 +65,12 @@ type Core struct {
 	room     *room.Room
 	// resumeRoom: the last handshake found the account in a room, and the
 	// room the server pushes next has not arrived yet.
-	resumeRoom bool
-	conn       *conn.Conn
-	online     *online.Online
-	onlineLast online.Snapshot // the online game as last published, for SaveOnlineGame
-	chat       *chat.Chat
+	resumeRoom  bool
+	conn        *conn.Conn
+	online      *online.Online
+	onlineLast  online.Snapshot // the online game as last published, for SaveOnlineGame
+	savedReplay string          // the saved game whose replay opens once it arrives (OpenSavedGame)
+	chat        *chat.Chat
 	// httpDo makes HTTP requests; tests replace it with a fake server.
 	httpDo account.Do
 
