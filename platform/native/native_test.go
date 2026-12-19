@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -31,7 +32,12 @@ func TestStorage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name, st := range map[string]platform.Storage{"files": files, "secure": SecureStorage{}} {
+	stores := map[string]platform.Storage{
+		"files":          files,
+		"secure":         NewSecureStorage(),
+		"secure-nostore": newSecureStorage(noStore{}),
+	}
+	for name, st := range stores {
 		t.Run(name, func(t *testing.T) {
 			keys := []string{"settings/", "settings/a_1", "../../out", "records-guest"}
 			for _, k := range keys {
@@ -52,12 +58,26 @@ func TestStorage(t *testing.T) {
 					t.Fatalf("load %q: %q, %v", k, got, err)
 				}
 			}
-			if name == "files" {
-				// Every file is in the storage directory, and no temporary one is left.
-				in, _ := filepath.Glob(filepath.Join(dir, "storage", "*.dat"))
-				all, _ := os.ReadDir(filepath.Join(dir, "storage"))
-				if len(in) != len(keys) || len(all) != len(keys) {
-					t.Fatalf("files: %v", all)
+			// Every file is in its directory, and no temporary one is left.
+			sub := map[string]string{"files": "storage", "secure-nostore": "secrets"}[name]
+			in, _ := filepath.Glob(filepath.Join(dir, sub, "*.dat"))
+			all, _ := os.ReadDir(filepath.Join(dir, sub))
+			switch {
+			case sub == "":
+				// The credential store keeps the secrets: no directory is made.
+				if _, err := os.Stat(filepath.Join(dir, "secrets")); !errors.Is(err, os.ErrNotExist) {
+					t.Fatalf("secrets directory made: %v", err)
+				}
+			case len(in) != len(keys) || len(all) != len(keys):
+				t.Fatalf("files: %v", all)
+			case sub == "secrets":
+				for _, f := range in {
+					if fi, err := os.Stat(f); err != nil || fi.Mode().Perm() != 0o600 {
+						t.Fatalf("%s: %v, %v", f, fi.Mode(), err)
+					}
+				}
+				if fi, err := os.Stat(filepath.Join(dir, sub)); err != nil || fi.Mode().Perm() != 0o700 {
+					t.Fatalf("secrets directory: %v, %v", fi.Mode(), err)
 				}
 			}
 			for _, k := range keys {
@@ -71,6 +91,15 @@ func TestStorage(t *testing.T) {
 		})
 	}
 }
+
+// noStore is mygo.Secrets where the system has no credential store.
+type noStore struct{}
+
+var errNoStore = fmt.Errorf("mygo: secrets: no Secret Service: %w", errors.ErrUnsupported)
+
+func (noStore) Get(string) ([]byte, error) { return nil, errNoStore }
+func (noStore) Set(string, []byte) error   { return errNoStore }
+func (noStore) Delete(string) error        { return errNoStore }
 
 // serve starts a WebSocket server that runs h on each connection.
 func serve(t *testing.T, h func(ctx context.Context, ws *websocket.Conn)) string {
@@ -233,8 +262,216 @@ func TestDevice(t *testing.T) {
 	if a, b := rulesVersion(info), rulesVersion(nil); a != "v0.1.0" || b != "unknown" {
 		t.Errorf("rules version %q, %q", a, b)
 	}
+	for goos, want := range map[string]string{"darwin": "macos", "linux": "linux", "windows": "windows", "android": "android", "ios": "ios"} {
+		if got := platformName(goos); got != want {
+			t.Errorf("platform of %s: %q, want %q", goos, got, want)
+		}
+		if api, _ := os.ReadFile("../../api/ws.md"); !bytes.Contains(api, []byte("`"+want+"`")) {
+			t.Errorf("platform %q is not one of the protocol's", want)
+		}
+	}
 	api, err := os.ReadFile("../../api/ws.md")
 	if err != nil || !bytes.Contains(api, []byte("`"+App{}.Platform()+"`")) {
 		t.Errorf("platform %q is not one of the protocol's (%v)", App{}.Platform(), err)
+	}
+}
+
+// switchStore is a credential store that can disappear and come back, as a
+// Secret Service that is stopped and started.
+type switchStore struct {
+	off  bool
+	data map[string][]byte
+}
+
+func (s *switchStore) Get(key string) ([]byte, error) {
+	if s.off {
+		return nil, errNoStore
+	}
+	if v, ok := s.data[key]; ok {
+		return v, nil
+	}
+	return nil, mygo.ErrSecretNotFound
+}
+
+func (s *switchStore) Set(key string, value []byte) error {
+	if s.off {
+		return errNoStore
+	}
+	s.data[key] = value
+	return nil
+}
+
+func (s *switchStore) Delete(key string) error {
+	if s.off {
+		return errNoStore
+	}
+	delete(s.data, key)
+	return nil
+}
+
+func TestSecureStorageStoreComesAndGoes(t *testing.T) {
+	dir := t.TempDir()
+	mygo.App.SetPath(mygo.PathUserData, dir)
+	defer mygo.App.SetPath(mygo.PathUserData, "")
+	store := &switchStore{data: map[string][]byte{}}
+	const k = "session"
+	// Each step opens the storage again, as after a restart.
+	open := func(off bool) platform.SecureStorage {
+		store.off = off
+		return newSecureStorage(store)
+	}
+	load := func(off bool, want string) {
+		t.Helper()
+		got, err := open(off).Load(k)
+		if want == "" {
+			if !errors.Is(err, platform.ErrNotFound) {
+				t.Fatalf("store off=%v: %q, %v; want none", off, got, err)
+			}
+			return
+		}
+		if err != nil || string(got) != want {
+			t.Fatalf("store off=%v: %q, %v; want %q", off, got, err, want)
+		}
+	}
+	save := func(off bool, v string) {
+		t.Helper()
+		if err := open(off).Save(k, []byte(v)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	file := filepath.Join(dir, "secrets", k+".dat")
+	exists := func() bool { _, err := os.Stat(file); return err == nil }
+
+	save(true, "a") // signed in without a store
+	load(true, "a")
+	load(false, "a") // the store comes back: the session moves into it
+	if exists() || string(store.data[k]) != "a" {
+		t.Fatalf("not moved: file %v, store %q", exists(), store.data[k])
+	}
+	load(true, "") // and is not read from a file again
+
+	save(true, "b") // replaced while the store is away: newer than the store's
+	load(false, "b")
+	if exists() || string(store.data[k]) != "b" {
+		t.Fatalf("not replaced: file %v, store %q", exists(), store.data[k])
+	}
+
+	save(true, "c")
+	save(false, "d") // a save to the store leaves no older file behind
+	if exists() {
+		t.Fatal("file left after a save to the store")
+	}
+	load(true, "")
+	load(false, "d")
+
+	save(true, "e")
+	if err := open(false).Delete(k); err != nil { // log-out with the store back
+		t.Fatal(err)
+	}
+	load(true, "")
+	load(false, "")
+	if err := open(true).Delete(k); err != nil { // log-out without a store
+		t.Fatal(err)
+	}
+
+	save(false, "f")                             // signed in with the store, which then goes away
+	if err := open(true).Delete(k); err != nil { // log-out without it
+		t.Fatal(err)
+	}
+	load(true, "")
+	load(false, "") // the store's old session does not come back
+	if _, ok := store.data[k]; ok {
+		t.Fatal("old session left in the store")
+	}
+	load(false, "")
+
+	save(false, "g")
+	if err := open(true).Delete(k); err != nil {
+		t.Fatal(err)
+	}
+	save(true, "h") // signed in again without the store: the new session counts
+	load(false, "h")
+	save(false, "i")
+	if err := open(true).Delete(k); err != nil {
+		t.Fatal(err)
+	}
+	save(false, "j") // or with it
+	load(false, "j")
+	load(true, "")
+}
+
+// TestSecureStorageNoFiles checks that a working credential store needs no
+// files: "secrets" here is a file, so no directory can be made there.
+func TestSecureStorageNoFiles(t *testing.T) {
+	dir := t.TempDir()
+	mygo.App.SetPath(mygo.PathUserData, dir)
+	defer mygo.App.SetPath(mygo.PathUserData, "")
+	if err := os.WriteFile(filepath.Join(dir, "secrets"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s := newSecureStorage(&switchStore{data: map[string][]byte{}})
+	if err := s.Save("session", []byte("a")); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.Load("session"); err != nil || string(got) != "a" {
+		t.Fatalf("load: %q, %v", got, err)
+	}
+	if err := s.Delete("session"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Load("session"); !errors.Is(err, platform.ErrNotFound) {
+		t.Fatalf("not deleted: %v", err)
+	}
+}
+
+// TestSecureStorageFailedSaveKeepsDeletion checks that a log-out the store
+// missed holds until a new session is written: a save that fails without the
+// store leaves the deletion, across a restart; one that succeeds counts.
+func TestSecureStorageFailedSaveKeepsDeletion(t *testing.T) {
+	dir := t.TempDir()
+	mygo.App.SetPath(mygo.PathUserData, dir)
+	defer mygo.App.SetPath(mygo.PathUserData, "")
+	store := &switchStore{data: map[string][]byte{}}
+	const k = "session"
+
+	store.off = false
+	if err := newSecureStorage(store).Save(k, []byte("old")); err != nil {
+		t.Fatal(err)
+	}
+	store.off = true
+	if err := newSecureStorage(store).Delete(k); err != nil { // log-out without the store
+		t.Fatal(err)
+	}
+	rename = func(string, string) error { return errors.New("disk full") } // the save fails as it commits
+	err := newSecureStorage(store).Save(k, []byte("new"))
+	rename = os.Rename
+	if err == nil {
+		t.Fatal("save succeeded with a failing rename")
+	}
+	for _, off := range []bool{true, false} { // restart, without and with the store
+		store.off = off
+		if got, err := newSecureStorage(store).Load(k); !errors.Is(err, platform.ErrNotFound) {
+			t.Fatalf("store off=%v after the failed save: %q, %v; want none", off, got, err)
+		}
+	}
+	if _, ok := store.data[k]; ok {
+		t.Fatal("logged-out session left in the store")
+	}
+
+	store.off = true
+	if err := newSecureStorage(store).Save(k, []byte("new")); err != nil {
+		t.Fatal(err)
+	}
+	for _, off := range []bool{true, false, true} {
+		store.off = off
+		if got, err := newSecureStorage(store).Load(k); err != nil || string(got) != "new" {
+			if off && err != nil && string(store.data[k]) == "new" {
+				continue // moved into the store, which is away again
+			}
+			t.Fatalf("store off=%v after the save: %q, %v; want new", off, got, err)
+		}
+	}
+	if string(store.data[k]) != "new" {
+		t.Fatalf("store holds %q, want new", store.data[k])
 	}
 }

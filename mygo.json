@@ -5,6 +5,12 @@
   "version": "0.1.0",
   "out": "build",
   "resources": ["assets/fonts/OFL-LXGWWenKai.txt", "assets/fonts/OFL-NotoSerifSC.txt"],
+  "linux": {
+    "comment": "中国象棋与揭棋对弈",
+    "categories": ["Game", "BoardGame"],
+    "webview": false,
+    "formats": ["deb", "rpm"]
+  },
   "i18n": {
     "dir": "locales",
     "source": "zh-Hans"

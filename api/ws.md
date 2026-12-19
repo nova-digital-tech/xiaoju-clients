@@ -56,7 +56,7 @@
 |---|---|---|
 | `v` | 是 | 协议版本号 |
 | `token` | 是 | 登录后得到的会话令牌。游客也有令牌 |
-| `app.platform` | 是 | `android`、`ios`、`windows`、`macos` |
+| `app.platform` | 是 | `android`、`ios`、`windows`、`macos`、`linux` |
 | `app.version` | 是 | 客户端版本号，`主.次.修订` |
 | `core` | 是 | 客户端引用的 `xiaoju-core` 版本号 |
 

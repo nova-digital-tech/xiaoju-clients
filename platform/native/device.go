@@ -39,11 +39,13 @@ type App struct{}
 func (App) Version() string { return mygo.App.Version() }
 
 // Platform is the build target, by the protocol's name for it (api/ws.md 2.1).
-func (App) Platform() string {
-	if runtime.GOOS == "darwin" {
+func (App) Platform() string { return platformName(runtime.GOOS) }
+
+func platformName(goos string) string {
+	if goos == "darwin" {
 		return "macos"
 	}
-	return runtime.GOOS // android, ios, windows
+	return goos // android, ios, linux, windows
 }
 
 func (App) RulesVersion() string {

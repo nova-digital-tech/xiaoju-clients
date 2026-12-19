@@ -5,6 +5,7 @@ package main
 import (
 	"log"
 	"os"
+	"runtime"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -42,7 +43,7 @@ func main() {
 		}
 		app := view.New(core.New(core.Platform{
 			Storage: storage,
-			Secure:  native.SecureStorage{},
+			Secure:  native.NewSecureStorage(),
 			Clock:   native.Clock{},
 			Socket:  native.Socket{},
 			Login:   native.Login{},
@@ -52,7 +53,11 @@ func main() {
 		// shortcut: the sample's portrait window; its final size is judged on devices.
 		window := mygo.NewWindow(mygo.WindowOptions{
 			Title: "小J对弈", Width: 400, Height: 820, MinWidth: 320, MinHeight: 560,
-			Content: ui.View(app.View),
+			// GTK has no aspect lock that maximizing or a Wayland compositor
+			// keeps, so on Linux the window keeps its portrait size and cannot
+			// be maximized.
+			DisableResize: runtime.GOOS == "linux",
+			Content:       ui.View(app.View),
 		})
 		window.OnClose(func(e *mygo.CloseEvent) {
 			if !app.MayClose() {
