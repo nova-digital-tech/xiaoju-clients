@@ -1,0 +1,257 @@
+package page
+
+import (
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/nova-digital-tech/xiaoju-core/rules"
+
+	"github.com/nova-digital-tech/xiaoju-clients/core"
+	"github.com/nova-digital-tech/xiaoju-clients/core/board"
+	"github.com/nova-digital-tech/xiaoju-clients/core/local"
+	"github.com/nova-digital-tech/xiaoju-clients/locales"
+	"github.com/nova-digital-tech/xiaoju-clients/view/component"
+	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
+)
+
+// EditorArg is the argument of the game page that shows Simulation.
+const EditorArg = "editor"
+
+// The icons of the editor's menu and the simulation's, as the visual draft
+// draws them.
+var (
+	moreIcon  = icon("M4 11a.9.9 0 1 0 .01 0M11 11a.9.9 0 1 0 .01 0M18 11a.9.9 0 1 0 .01 0")
+	flipIcon  = icon("M7 3v16M3 7l4-4 4 4M15 19V3M11 15l4 4 4-4")
+	trashIcon = icon("M4 6h14M8 6V3h6v3M6 7l1 12h8l1-12")
+	endIcon   = icon("M3 11l5 5 11-11")
+)
+
+var setupTexts = map[local.SetupCode]func() string{
+	local.SetupFEN:             locales.SetupFen,
+	local.SetupKingCount:       locales.SetupKingCount,
+	local.SetupKingPlace:       locales.SetupKingPlace,
+	local.SetupPieceCount:      locales.SetupPieceCount,
+	local.SetupAdvisorPlace:    locales.SetupAdvisorPlace,
+	local.SetupBishopPlace:     locales.SetupBishopPlace,
+	local.SetupPawnPlace:       locales.SetupPawnPlace,
+	local.SetupKingsFacing:     locales.SetupKingsFacing,
+	local.SetupOpponentInCheck: locales.SetupOpponentInCheck,
+}
+
+// standardSquares is the standard start, which needs no question to set up
+// again.
+var standardSquares = func() [rules.Squares]rules.Piece {
+	e, _ := local.EditorFrom(rules.StartFEN) // always parses
+	return e.Snapshot().Squares
+}()
+
+// setup is what the editor's board shows of ed: its position and the pieces
+// behind the last failed start.
+func setup(ed local.EditorSnapshot) component.Setup {
+	st := component.Setup{Squares: ed.Squares, Remaining: ed.Remaining, Flipped: ed.Flipped}
+	if ed.Error != nil {
+		st.Marked = ed.Error.Squares
+	}
+	return st
+}
+
+// Simulation is the editor (P22) and, once its position starts, the simulated
+// game on it (P23), in which the user moves both sides (product doc §8). Back
+// leaves the editor, and returns from the game to the editor, as 重新摆棋 does.
+func Simulation(e Env) {
+	playing := ui.NewSignal(false)
+	// starting: 开始 was pressed and the editor has not answered yet.
+	starting := false
+	ui.WatchFunc(e.Editor.Get, func(ed, _ local.EditorSnapshot) {
+		switch {
+		case !starting:
+		case ed.Start != "":
+			starting = false
+			playing.Set(true)
+		case ed.Error != nil:
+			starting = false
+		}
+	}, nil)
+	start := func() {
+		starting = true
+		e.Core.EditorStart()
+	}
+	leave := func() {
+		e.Core.CloseLocalGame()
+		e.Core.CloseEditor()
+		e.Router.Back()
+	}
+	reedit := func() {
+		e.Core.CloseLocalGame()
+		playing.Set(false)
+	}
+	home := func() {
+		e.Core.CloseLocalGame()
+		e.Core.CloseEditor()
+		e.Go(core.PageHome, "")
+	}
+	back := func() {
+		if playing.Peek() {
+			reedit()
+		} else {
+			leave()
+		}
+	}
+	// The system's Back, the swipe on a phone and the router's own keys.
+	ui.Shortcut(0, ui.KeyBack, back)
+	ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, back)
+	ui.Shortcut(ui.Alt, ui.KeyLeft, back)
+
+	ui.Show(func() bool { return !playing.Get() }, func() { editor(e, start, leave) })
+	ui.Show(playing.Get, func() { simulated(e, reedit, home) })
+}
+
+// editor is the board with the trays, the side to move first, the menu of
+// 更多 and 开始.
+func editor(e Env, start, leave func()) {
+	more, clearing, standard := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false)
+	// Both replace the setup, so they ask first (product doc §8.1), unless
+	// they would change nothing: 清空 keeps the kings where they are and the
+	// side to move, so a board of the kings alone stays as it is.
+	bare := func() bool {
+		for _, p := range e.Editor.Peek().Squares {
+			if p.Kind != rules.NoKind && p.Kind != rules.King {
+				return false
+			}
+		}
+		return true
+	}
+	isStandard := func() bool {
+		ed := e.Editor.Peek()
+		return ed.Squares == standardSquares && ed.Side == rules.Red
+	}
+	ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
+		component.Header(locales.EditorTitle, leave, nil)
+		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(0, theme.Space16, theme.Space16), s.Gap(theme.Space8)).Children(func() {
+			ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
+				ui.Show(func() bool { return e.Editor.Get().Active }, func() {
+					component.EditorBoard(func() component.Setup { return setup(e.Editor.Get()) }, e.Skin.Get, func() bool { return e.Settings.Get().Coordinates },
+						component.EditorActions{Place: e.Core.EditorPlace, Move: e.Core.EditorMove, Remove: e.Core.EditorRemove})
+				})
+				// Why the last start failed, over the board until the next
+				// change, as the draft shows it.
+				ui.Show(func() bool { return e.Editor.Get().Error != nil }, func() {
+					ui.Row().Style(s.Position(s.Absolute), s.Insets(0), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+						ui.Row().Role(ui.RoleAlert).Style(s.PaddingX(theme.Space16), s.PaddingY(theme.Space8), s.Radius(theme.RadiusSm), s.Background(theme.Toast)).Children(func() {
+							text(func() string {
+								if err := e.Editor.Get().Error; err != nil && setupTexts[err.Code] != nil {
+									return setupTexts[err.Code]()
+								}
+								return ""
+							}, theme.Text14, theme.Paper)
+						})
+					})
+				})
+			})
+			ui.Row().Style(s.Height(theme.RowHeight), s.Align(s.Center), s.Gap(theme.Space16), s.NoShrink(true)).Children(func() {
+				text(locales.FirstSide, theme.Text14, theme.Ink).Style(s.FontWeight(s.Semibold), s.NoShrink(true)).AccessHidden(true)
+				ui.Box().Style(s.Grow(1)).AccessHidden(true)
+				component.Switch(locales.FirstSide, func() bool { return e.Editor.Get().Side == rules.Red }, locales.SideRed, locales.SideBlack, func(red bool) {
+					if red {
+						e.Core.EditorSetSide(rules.Red)
+					} else {
+						e.Core.EditorSetSide(rules.Black)
+					}
+				})
+			})
+			ui.Row().Style(s.NoShrink(true), s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
+				toolMenu(e, more, moreIcon, locales.EditorMore, []menuItem{
+					{icon: flipIcon, label: locales.FlipBoard, do: e.Core.EditorFlip},
+					{icon: restartIcon, label: locales.StandardStart, do: func() {
+						if isStandard() {
+							e.Core.EditorStandard()
+						} else {
+							standard.Set(true)
+						}
+					}},
+					{icon: trashIcon, label: locales.ClearBoard, danger: true, do: func() {
+						if bare() {
+							e.Core.EditorClear()
+						} else {
+							clearing.Set(true)
+						}
+					}},
+				}, 2)
+				component.PrimaryButton(component.Normal, locales.StartSimulation, start).Style(s.Grow(1))
+			})
+		})
+	})
+	component.ConfirmDialog(clearing, component.Confirm{Title: locales.ClearTitle, Text: locales.ClearText, Cancel: locales.Cancel, Confirm: locales.ClearBoard, Danger: true, OnConfirm: e.Core.EditorClear})
+	component.ConfirmDialog(standard, component.Confirm{Title: locales.StandardTitle, Text: locales.StandardText, Cancel: locales.Cancel, Confirm: locales.StandardConfirm, OnConfirm: e.Core.EditorStandard})
+}
+
+// simulated is the game on the position set up, both sides the user's, with
+// its menu and its result.
+func simulated(e Env, reedit, home func()) {
+	// The page keeps the game's last picture while it goes away, after the
+	// core has closed the game.
+	game := ui.NewSignalFunc(e.Local.Peek(), nil)
+	ui.WatchFunc(e.Local.Get, func(g, _ local.Snapshot) {
+		if g.Active {
+			game.Set(g)
+		}
+	}, nil)
+	// The game's end, which stays while an earlier position is shown.
+	over := func() bool { return game.Get().Status.Over }
+	menu, setting, showing := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false)
+	ui.Watch(over, func(now, _ bool) {
+		if now {
+			menu.Set(false)
+			showing.Set(true)
+		}
+	})
+
+	scene(e)
+	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
+		modeLabel(e, locales.Simulation)
+		ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
+			ui.Show(func() bool { return game.Get().Active }, func() {
+				component.Board(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
+					func() bool { return e.Settings.Get().Coordinates }, e.Core.LocalTap, e.Lifted, e.Landed)
+			})
+		})
+		ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
+			gameMenu(e, menu, []menuItem{
+				{icon: undoIcon, label: locales.Undo, do: e.Core.LocalUndo, off: func() string {
+					if g := game.Get(); g.CanUndo {
+						return ""
+					} else if g.Status.Over {
+						return locales.GameEnded()
+					}
+					return locales.NoMoveToUndo()
+				}},
+				{icon: editIcon, label: locales.Reedit, do: reedit},
+				{icon: endIcon, label: locales.EndSimulation, do: func() { showing.Set(true) }},
+				{icon: gearIcon, label: locales.GameSettings, do: func() { setting.Set(true) }},
+			}, 4)
+			// Move review (product doc §8.3): every move played stays, and
+			// moves are played again once the last is shown.
+			step := func(label func() string, to func(g local.Snapshot) int, off func(g local.Snapshot) bool) {
+				component.SecondaryButton(component.Small, label, func() { e.Core.LocalReview(to(game.Peek())) }).
+					Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Disabled(func() bool { return off(game.Get()) })
+			}
+			atStart := func(g local.Snapshot) bool { return g.Shown == 0 }
+			step(locales.ReviewFirst, func(local.Snapshot) int { return 0 }, atStart)
+			step(locales.ReviewPrev, func(g local.Snapshot) int { return g.Shown - 1 }, atStart)
+			step(locales.ReviewNext, func(g local.Snapshot) int { return g.Shown + 1 }, func(g local.Snapshot) bool { return g.Shown >= g.Plies })
+		})
+	})
+	boardSettings(e, setting)
+	look := func() s.Attr { return s.TextColor(e.Skin.Get().Overlay.Text) }
+	resultFrame(e, showing, locales.SimulationEnded, whileOpen(showing, func() { showing.Set(false) }), func() {
+		ui.Text(locales.SimulationEnded).Style(component.TextStyle(theme.Title22), s.Dynamic(look))
+		ui.Show(over, func() {
+			ui.Text(func() string { return result(game.Get().Status) }).Style(component.TextStyle(theme.Text14), s.TextAlign(s.Center), s.Dynamic(look))
+		})
+		ui.Text(func() string {
+			return locales.SimulationSummary(game.Get().Plies, sideName(e.Editor.Get().Side))
+		}).Style(component.TextStyle(theme.Text14), s.TextAlign(s.Center), s.Dynamic(look))
+		component.PrimaryButton(component.Normal, locales.Reedit, whileOpen(showing, reedit)).Style(s.Width(s.Fill), s.MarginTop(theme.Space8))
+		resultLink(e, locales.BackHome, whileOpen(showing, home))
+	})
+}

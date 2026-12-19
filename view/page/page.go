@@ -55,7 +55,19 @@ type Core interface {
 	LocalUndo()
 	LocalRestart()
 	LocalResign()
+	LocalReview(n int)
 	CloseLocalGame()
+
+	OpenEditor(fen string) error
+	EditorPlace(rules.Piece, rules.Square)
+	EditorMove(from, to rules.Square)
+	EditorRemove(rules.Square)
+	EditorSetSide(rules.Color)
+	EditorStandard()
+	EditorClear()
+	EditorFlip()
+	EditorStart()
+	CloseEditor()
 
 	OnlineTap(rules.Square)
 	OnlineAsk(kind string)
@@ -82,6 +94,7 @@ type Env struct {
 	Match    *ui.Signal[match.Snapshot]
 	Room     *ui.Signal[room.Snapshot]
 	Local    *ui.Signal[local.Snapshot]
+	Editor   *ui.Signal[local.EditorSnapshot]
 	Online   *ui.Signal[online.Snapshot]
 	Chat     *ui.Signal[chat.Snapshot]
 	Skin     *ui.Signal[*skin.Skin]
