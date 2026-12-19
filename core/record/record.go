@@ -40,11 +40,19 @@ type Game struct {
 	Side string `json:"side"`
 	// GameID is the server's id of an online game; Add keeps a game once.
 	GameID string `json:"gameId,omitempty"`
+	// RatingChange is the user's score change of a rated game, when the
+	// server sent one and the user was placed before and after it; records
+	// written before it existed have none.
+	RatingChange *int `json:"ratingChange,omitempty"`
 	protocol.RecordInput
 }
 
 func (g Game) clone() Game {
 	g.Moves = slices.Clone(g.Moves)
+	if g.RatingChange != nil {
+		d := *g.RatingChange
+		g.RatingChange = &d
+	}
 	g.Result = g.Result.Clone()
 	return g
 }

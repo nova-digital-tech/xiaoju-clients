@@ -97,6 +97,16 @@ func (f *fakeCore) SandboxUndo()                 { f.calls = append(f.calls, "sa
 func (f *fakeCore) SandboxReset()                { f.calls = append(f.calls, "sandbox reset") }
 func (f *fakeCore) CloseSandbox()                { f.calls = append(f.calls, "close sandbox") }
 
+func (f *fakeCore) ShowRecords(n int)   { f.calls = append(f.calls, fmt.Sprint("records ", n)) }
+func (f *fakeCore) ReplayRecord(id int) { f.calls = append(f.calls, fmt.Sprint("replay ", id)) }
+func (f *fakeCore) ReplayFirst()        { f.calls = append(f.calls, "replay first") }
+func (f *fakeCore) ReplayPrev()         { f.calls = append(f.calls, "replay prev") }
+func (f *fakeCore) ReplayNext()         { f.calls = append(f.calls, "replay next") }
+func (f *fakeCore) ReplayLast()         { f.calls = append(f.calls, "replay last") }
+func (f *fakeCore) ReplayToSandbox()    { f.calls = append(f.calls, "replay sandbox") }
+func (f *fakeCore) ReplayToEditor()     { f.calls = append(f.calls, "replay editor") }
+func (f *fakeCore) CloseReplay()        { f.calls = append(f.calls, "close replay") }
+
 func (f *fakeCore) OnlineTap(sq rules.Square) { f.calls = append(f.calls, "online tap "+sq.String()) }
 func (f *fakeCore) OnlineAsk(kind string)     { f.calls = append(f.calls, "ask "+kind) }
 func (f *fakeCore) OnlineWithdrawAsk()        { f.calls = append(f.calls, "withdraw") }

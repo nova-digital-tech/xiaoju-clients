@@ -165,3 +165,23 @@ func TestOnlineGameIsRecordedOnce(t *testing.T) {
 		t.Fatalf("after reconnect: %d records, over=%v, %d connections", s.Total, onlineSnap(c).Over, len(server.Conns()))
 	}
 }
+
+// A rated game keeps the user's score change, also after the records are read
+// again from storage, as after a restart; a free game has none.
+func TestRatedGameKeepsItsRatingChange(t *testing.T) {
+	pg := serverGame(t, "red", "h2e2", "h9g7")
+	pg.Mode = "rated"
+	c, _, server, _ := onlineCore(t, pg)
+	c.post(func() { c.records.Load("u_1", false) })
+	before, after, level := 1180, 1192, 7
+	end := protocol.GameEnd{Head: protocol.Head{Type: protocol.TypeGameEnd}, GameID: pg.GameID, Reason: "draw-agreed", Seq: pg.Seq,
+		Rating: &protocol.Rating{Placed: true, Placement: protocol.Placement{Done: 5, Total: 5}, ScoreBefore: &before, ScoreAfter: &after, LevelBefore: &level, LevelAfter: &level}}
+	end.Digest = online.Digest(pg.GameID, pg.Seq, pg.Fen, protocol.Status{Over: true, Reason: &end.Reason})
+	push(server.Last(), end)
+	c.Sync()
+	c.post(func() { c.records.Load("u_1", false) }) // read again from storage
+	s := snapOf[record.Snapshot](c)
+	if s.Total != 1 || s.Games[0].Source != protocol.SourceRated || s.Games[0].RatingChange == nil || *s.Games[0].RatingChange != 12 {
+		t.Fatalf("records %+v", s.Games)
+	}
+}

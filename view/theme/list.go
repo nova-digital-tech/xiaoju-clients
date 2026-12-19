@@ -33,3 +33,12 @@ const (
 	AccountFrame       = 3  // the wooden ring around it
 	AccountFrameBorder = 1
 )
+
+// The rows of the records page (P26) and their result seal (visual spec 3.2,
+// 结果印), as the visual draft draws them.
+const (
+	RecordSeal      = 26
+	RecordSealText  = 15
+	RecordSealInset = 2.5 // from the seal's edge to its light inner frame
+	RecordSealTilt  = -4  // degrees
+)

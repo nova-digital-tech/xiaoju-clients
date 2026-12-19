@@ -67,6 +67,10 @@ type App struct {
 	// sends the UI to; "" for none.
 	resume string
 
+	// replaying: a replay's route was shown and the flow it began, the
+	// editor opened from it included, has not been left (leftReplay).
+	replaying bool
+
 	set map[reflect.Type]func(any) // sets the signal of a snapshot type
 
 	mu      sync.Mutex
@@ -92,7 +96,7 @@ func New(c Core) *App {
 	a.Replay = signal[local.ReplaySnapshot](a)
 	a.Skin = ui.NewSignal(skin.Of(""))
 	a.env = page.Env{
-		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Room: a.Room, Local: a.Local, Editor: a.Editor, Sandbox: a.Sandbox, Online: a.Online, Chat: a.Chat, Skin: a.Skin,
+		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Room: a.Room, Local: a.Local, Editor: a.Editor, Sandbox: a.Sandbox, Online: a.Online, Chat: a.Chat, Record: a.Record, Replay: a.Replay, Skin: a.Skin,
 		Starting: ui.NewSignal(false), Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false), JoinFailed: ui.NewSignal(""),
 		Language: language.chosen, SetLanguage: language.set,
 		BeforeClose: func(ask func() bool) { a.beforeClose = ask },
@@ -158,6 +162,7 @@ func (a *App) View() {
 	look.Background = theme.Page
 	c.SetTheme(&look)
 	component.Toasts()
+	ui.Watch(a.Router.Path, a.leftReplay)
 	ui.Column().Style(s.Grow(1)).Children(func() {
 		a.Router.View(a.page)
 		// The app has no "forward": without these, a page the user or the core

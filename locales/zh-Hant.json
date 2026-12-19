@@ -467,5 +467,20 @@
   "reviewNext": "下一步",
   "sandbox": "沙盤",
   "sandboxUndo": "撤回",
-  "sandboxReset": "重置"
+  "sandboxReset": "重置",
+  "recordsCount": "對局記錄 · {n} 場",
+  "recordLine": "{time} · {side} · {plies} 步",
+  "playedRed": "執紅",
+  "playedBlack": "執黑",
+  "noRecords": "暫無對局記錄",
+  "noRecordsNote": "下完的對局會記在這裡，最多保留 20 場",
+  "playAGame": "去下一局",
+  "prevPage": "‹ 上一頁",
+  "nextPage": "下一頁 ›",
+  "replayTitle": "對局回放",
+  "replayInfo": "{title} · {date} · 共 {plies} 步",
+  "replayPly": "第 {ply} / {total} 步",
+  "toEditor": "局面推演",
+  "replayFirst": "起始",
+  "replayLast": "末步"
 }

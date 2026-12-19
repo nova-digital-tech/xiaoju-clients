@@ -96,6 +96,7 @@ func TestButtons(t *testing.T) {
 		"small primary":   {func(z ButtonSize, f func()) ui.Element { return PrimaryButton(z, "OK", f) }, Small, 36, primary},
 		"secondary":       {func(z ButtonSize, f func()) ui.Element { return SecondaryButton(z, "OK", f) }, Normal, 44, secondary},
 		"small secondary": {func(z ButtonSize, f func()) ui.Element { return SecondaryButton(z, "OK", f) }, Small, 36, secondary},
+		"step secondary":  {func(z ButtonSize, f func()) ui.Element { return SecondaryButton(z, "OK", f) }, Step, 40, secondary},
 		"danger":          {func(z ButtonSize, f func()) ui.Element { return button(dangerLook, z, "OK", f) }, Normal, 44, danger},
 	} {
 		t.Run(name, func(t *testing.T) {

@@ -384,3 +384,16 @@ func TestInputAndParseMoves(t *testing.T) {
 		t.Error("bad move accepted")
 	}
 }
+
+// A record written before the rating change was kept loads without one.
+func TestRecordWithoutRatingChangeLoads(t *testing.T) {
+	e := newEnv()
+	old := `{"next":2,"games":[{"id":1,"side":"red","gameId":"g_1","name":"","source":"rated","startFen":"` + rules.StartFEN + `","moves":["h2e2"],"result":{},"players":{"red":"a","black":"b"},"playedAt":5}]}`
+	if err := e.storage.Save("records/u_1", []byte(old)); err != nil {
+		t.Fatal(err)
+	}
+	e.m.Load("u_1", false)
+	if e.snap.Total != 1 || e.snap.Games[0].RatingChange != nil || e.snap.Games[0].GameID != "g_1" {
+		t.Fatalf("records %+v", e.snap.Games)
+	}
+}

@@ -201,17 +201,12 @@ func TestHome(t *testing.T) {
 	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: guestMe})
 	wantText(t, tt, "游客8372")
 	wantText(t, tt, "登录后可测评")
-	for _, entry := range []string{"对局记录", "我的棋谱"} {
-		if tt.HasText("暂未开放") {
-			t.Fatal("the last toast is still shown")
-		}
-		if err := tt.Click(entry); err != nil {
-			t.Fatal(err)
-		}
-		wantText(t, tt, "暂未开放")
-		wantPath(t, a, "/home")
-		tt.Advance(3 * time.Second)
+	if err := tt.Click("我的棋谱"); err != nil {
+		t.Fatal(err)
 	}
+	wantText(t, tt, "暂未开放")
+	wantPath(t, a, "/home")
+	tt.Advance(3 * time.Second)
 
 	// 模拟棋局 opens the editor with the two kings.
 	click(t, tt, "模拟棋局")
