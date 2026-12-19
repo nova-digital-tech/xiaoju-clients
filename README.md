@@ -96,6 +96,27 @@ make dev-android DEVICE=Medium_Phone_API_37.0 LOCALE=zh-Hans   # 这一次用简
 - **iPhone、Android 手机**：`make devices` 里 `KIND` 为 `device` 的就是连着的真机，用 `DEVICE=<名称>` 指定。手机访问不到本机的 `localhost`，要用 `SERVER` 给出本机在局域网里的地址，例如 `make dev-ios DEVICE='<手机名称>' SERVER=ws://192.168.1.20:8080/ws`。iPhone 还需要 Apple 开发证书和描述文件（`make doctor` 的 `signing`、`profiles` 两行）。
 - **Windows**：没有 `dev` 命令。在 Mac 上用 `make build-windows SERVER=…` 出包（见下面的「打包」），拿到 Windows 机器上运行。
 
+#### Linux（OrbStack）
+
+没有 `dev` 命令。在 Mac 上出 Linux 包，装到 OrbStack 的一台 Ubuntu 机器里，用远程桌面看。OrbStack 的机器没有显卡，MyGo 改用 CPU 绘制，帧率不作数。
+
+```bash
+orb create ubuntu:noble xiaoju-linux
+orb -m xiaoju-linux sudo apt-get install -y --no-install-recommends \
+  xfce4 xfce4-terminal xorgxrdp xrdp dbus-x11 fcitx5 fcitx5-chinese-addons \
+  fcitx5-frontend-gtk4 im-config fonts-noto-cjk libgtk-4-1
+make build-linux SERVER=ws://host.orb.internal:8080/ws          # 机器里访问本机用 host.orb.internal
+orb -m xiaoju-linux sudo apt install -y ./build/linux-arm64/xiaoju_0.1.0_arm64.deb
+orb -m xiaoju-linux sudo passwd $USER                          # 远程桌面登录用的密码
+```
+
+- 在机器里的 `~/.xsession` 写上 `export GTK_IM_MODULE=fcitx XMODIFIERS=@im=fcitx`、`fcitx5 -d --replace`、`exec startxfce4`。
+- 用 Mac 的 Windows App 连 `orb list` 给出的 IP（不认 `.orb.local` 的名字；要在「隐私与安全性 → 本地网络」里允许 Windows App），用户名是 Mac 的用户名。
+- 应用在「游戏 → 小J对弈」，或在终端里运行 `/opt/xiaoju/xiaoju`。
+- 切换拼音：Ctrl+Space 被 Mac 占用，在 `~/.config/fcitx5/config` 里把 `[Hotkey/TriggerKeys]` 设为 `F9`，`[Behavior]` 设 `ActiveByDefault=True`。
+- 不要用 `orb -m xiaoju-linux …` 直接启动应用：OrbStack 会把 Mac 的代理（`HTTP_PROXY`）带进去，请求走代理后连不上本机的服务端（502）。从远程桌面里启动就没有这个问题。
+- 远程桌面不传声音，在这里听不到落子声。机器里没有钥匙串，登录凭证存在应用数据目录的文件里，正好用来测这条路。
+
 #### 换一种语言
 
 界面语言默认跟随系统，模拟器跟随模拟器自己的系统语言；在应用的系统设置里选了语言后，用选的那一种。三个 `dev` 命令都可以加 `LOCALE=<语言>`，只在这一次运行里换语言，可取 `zh-Hans`、`en`、`zh-Hant`。它优先于系统设置里选的语言，这一次运行里在系统设置中的选择也不会保存。
