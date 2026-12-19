@@ -25,9 +25,10 @@
 // low-passed twice at 3.2 kHz, silence cut, peak 50%), whose licence does not allow shipping it; replace
 // with recorded lines, under the same names, before a release.
 //
-// 楷体 is LXGW WenKai. Its licence keeps that name from a changed copy packaged
-// in an app, so the copies here carry the name XJ Kai, in the file and in the
-// font's name table; the glyphs are unchanged. Rename again when replacing them.
+// The fonts are subsets made by scripts/font_subset.go from the originals:
+// 宋体 is Noto Serif SC, 楷体 is LXGW WenKai. Its licence keeps that name from
+// a changed copy packaged in an app, so the script names the copies XJ Kai, in
+// the file and in the font's name table; the glyphs are unchanged.
 package assets
 
 import "embed"
@@ -59,10 +60,10 @@ var (
 	//go:embed qq-symbol.png
 	QQSymbol []byte
 
-	//go:embed fonts/NotoSerifSC-subset.woff2
-	Song []byte // 400 to 700, variable
-	//go:embed fonts/XJKai-Regular-subset.woff2
+	//go:embed fonts/NotoSerifSC-subset.ttf
+	Song []byte // 200 to 900, variable
+	//go:embed fonts/XJKai-Regular-subset.ttf
 	KaiRegular []byte
-	//go:embed fonts/XJKai-Medium-subset.woff2
+	//go:embed fonts/XJKai-Medium-subset.ttf
 	KaiMedium []byte
 )
