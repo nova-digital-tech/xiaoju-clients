@@ -202,3 +202,49 @@ func TestEditorStartOpensSimulatedGame(t *testing.T) {
 		t.Fatalf("move not played: %+v", g.Board)
 	}
 }
+
+// A sandbox opened on a simulated game starts on the position shown, an
+// earlier one while moves are reviewed, turned as the game's board; its moves
+// leave the game as it was.
+func TestLocalGameToSandbox(t *testing.T) {
+	c, _, _ := newTestCore(t)
+	l := &studyLog{}
+	c.Subscribe(l)
+	c.LocalToSandbox() // no game: nothing opens
+	if err := c.StartLocalGame(local.Config{}); err != nil {
+		t.Fatal(err)
+	}
+	for _, text := range []string{"h2e2", "h9g7"} {
+		m := move(t, text)
+		c.LocalTap(m.From)
+		c.LocalTap(m.To)
+	}
+	c.LocalFlip()
+	c.LocalReview(1)
+	c.Sync()
+	if l.sandbox.Active {
+		t.Fatal("a sandbox opened without a game")
+	}
+	g := snapOf[local.Snapshot](c)
+	if g.Shown != 1 || g.Plies != 2 {
+		t.Fatalf("review: shown %d of %d", g.Shown, g.Plies)
+	}
+	c.LocalToSandbox()
+	c.Sync()
+	if sb := l.sandbox; !sb.Active || sb.Board.Squares != g.Board.Squares || sb.Board.Turn != rules.Black || !sb.Board.Flipped {
+		t.Fatalf("sandbox %+v, want the position shown, turned", sb.Board)
+	}
+	trial := move(t, "b9c7")
+	c.SandboxTap(trial.From)
+	c.SandboxTap(trial.To)
+	c.SandboxReset()
+	c.SandboxTap(trial.From)
+	c.SandboxTap(trial.To)
+	c.Sync()
+	if !l.sandbox.CanUndo || !l.sandbox.Board.Flipped {
+		t.Fatalf("trial after reset: %+v", l.sandbox)
+	}
+	if now := snapOf[local.Snapshot](c); now.Shown != 1 || now.Plies != 2 || now.Board.Squares != g.Board.Squares {
+		t.Fatal("the sandbox changed the game")
+	}
+}

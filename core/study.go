@@ -84,6 +84,35 @@ func (c *Core) OpenSandbox(fen string) error {
 	return nil
 }
 
+// LocalToSandbox opens a sandbox on the position the local game shows.
+func (c *Core) LocalToSandbox() {
+	c.post(func() {
+		if c.local == nil {
+			return
+		}
+		if s, err := c.local.Sandbox(); err == nil { // a played position always parses
+			c.setSandbox(s)
+		}
+	})
+}
+
+// OnlineToSandbox opens a sandbox on the position of the online xiangqi game;
+// a jieqi game opens none.
+func (c *Core) OnlineToSandbox() {
+	c.post(func() {
+		fen, flipped, ok := c.online.Position()
+		if !ok {
+			return
+		}
+		if s, err := local.NewSandbox(fen); err == nil { // a played position always parses
+			if flipped {
+				s.Flip()
+			}
+			c.setSandbox(s)
+		}
+	})
+}
+
 // SandboxTap handles a tap on a square of the sandbox's board.
 func (c *Core) SandboxTap(s rules.Square) {
 	c.onSandbox(func(sb *local.Sandbox) []board.Event { return sb.Tap(s) })

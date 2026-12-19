@@ -374,6 +374,13 @@ func TestScenarioJieqiGameWithCheck(t *testing.T) {
 		t.Fatalf("game %q %q, notes %q", g.Game, g.GameID, notes(rec))
 	}
 
+	// Jieqi has no sandbox.
+	c.OnlineToSandbox()
+	c.Sync()
+	if snapOf[local.SandboxSnapshot](c).Active {
+		t.Fatal("a sandbox opened on jieqi")
+	}
+
 	// Red and black play the rules' moves to the end, captures first.
 	for !js.full.Status().Over {
 		before := js.full.Plies()
@@ -446,5 +453,53 @@ func TestScenarioInvalidTokenBackToLogin(t *testing.T) {
 	c.Sync()
 	if got := notes(rec); len(got) != 1 || got[0] != toHome || connState(c) != conn.Ready {
 		t.Fatalf("after logging in again: notes %q, connection %v", got, connState(c))
+	}
+}
+
+// A sandbox opened on an online xiangqi game tries moves on its own copy:
+// the game goes on under it, and neither touches the other.
+func TestScenarioOnlineGameSandbox(t *testing.T) {
+	c, _, _, s := scenarioCore(t, guestSession())
+	var played []string
+	s.on = opponent(t, "free", &played)
+	c.LoginGuest()
+	c.Sync()
+	c.StartMatch("xiangqi", "free")
+	c.Sync()
+	playRed(t, c, 0, 2)
+
+	before := onlineSnap(c)
+	c.OnlineToSandbox()
+	c.Sync()
+	sb := snapOf[local.SandboxSnapshot](c)
+	if !sb.Active || sb.Board.Squares != before.Board.Squares || sb.Board.Turn != rules.Red || sb.CanUndo {
+		t.Fatalf("the sandbox is not the game's position: %+v", sb)
+	}
+	// Red's trial move in the sandbox, then black's: both sides move there.
+	for _, text := range []string{"h2e2", "h9g7"} {
+		m, _ := rules.ParseMove(text)
+		c.SandboxTap(m.From)
+		c.SandboxTap(m.To)
+	}
+	c.Sync()
+	if sb := snapOf[local.SandboxSnapshot](c); sb.Board.Turn != rules.Red || !sb.CanUndo {
+		t.Fatalf("trial moves not played: %+v", sb.Board)
+	}
+	if g := onlineSnap(c); len(g.Moves) != len(before.Moves) || g.Board.Squares != before.Board.Squares {
+		t.Fatal("the sandbox changed the game")
+	}
+	// The game goes on and ends meanwhile; the sandbox keeps its copy.
+	tried := snapOf[local.SandboxSnapshot](c).Board.Squares
+	playRed(t, c, 2, len(mateLine))
+	if g := onlineSnap(c); !g.Over || len(g.Moves) != len(mateLine) {
+		t.Fatalf("game after the sandbox: over=%v moves=%d", g.Over, len(g.Moves))
+	}
+	if sb := snapOf[local.SandboxSnapshot](c); sb.Board.Squares != tried {
+		t.Fatal("the game changed the sandbox")
+	}
+	c.CloseSandbox()
+	c.Sync()
+	if snapOf[local.SandboxSnapshot](c).Active {
+		t.Fatal("sandbox still open")
 	}
 }

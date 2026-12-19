@@ -223,6 +223,7 @@ func OnlineGame(e Env) {
 		}
 	})
 
+	sandboxKey := sandbox(e, e.Core.OnlineToSandbox, over)
 	talk := newGameChat(e, game)
 	scene(e)
 	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
@@ -260,7 +261,10 @@ func OnlineGame(e Env) {
 			})
 			status(e, game, now, func() { mayLeave() })
 		})
-		captured(you)
+		// Jieqi has no sandbox (product doc §11.2).
+		toolRow(func() { captured(you) }, func() {
+			ui.Show(func() bool { return game.Get().Game != online.GameJieqi }, sandboxKey)
+		})
 
 		ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4)).Children(func() {
 			ended := func() string {

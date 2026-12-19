@@ -90,6 +90,12 @@ func (f *fakeCore) EditorClear()                 { f.calls = append(f.calls, "cl
 func (f *fakeCore) EditorFlip()                  { f.calls = append(f.calls, "editor flip") }
 func (f *fakeCore) EditorStart()                 { f.calls = append(f.calls, "editor start") }
 func (f *fakeCore) CloseEditor()                 { f.calls = append(f.calls, "close editor") }
+func (f *fakeCore) LocalToSandbox()              { f.calls = append(f.calls, "local sandbox") }
+func (f *fakeCore) OnlineToSandbox()             { f.calls = append(f.calls, "online sandbox") }
+func (f *fakeCore) SandboxTap(sq rules.Square)   { f.calls = append(f.calls, "sandbox tap "+sq.String()) }
+func (f *fakeCore) SandboxUndo()                 { f.calls = append(f.calls, "sandbox undo") }
+func (f *fakeCore) SandboxReset()                { f.calls = append(f.calls, "sandbox reset") }
+func (f *fakeCore) CloseSandbox()                { f.calls = append(f.calls, "close sandbox") }
 
 func (f *fakeCore) OnlineTap(sq rules.Square) { f.calls = append(f.calls, "online tap "+sq.String()) }
 func (f *fakeCore) OnlineAsk(kind string)     { f.calls = append(f.calls, "ask "+kind) }
