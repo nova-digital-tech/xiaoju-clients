@@ -389,7 +389,7 @@ func TestRoomAsGuest(t *testing.T) {
 	if s := snapOf[room.Snapshot](c); s.Room != nil {
 		t.Errorf("after the host dissolved: %+v", s)
 	}
-	if got, want := notes(rec), []string{toRoom, toFriend, toRoom, toFriend}; !slices.Equal(got, want) {
+	if got, want := notes(rec), []string{toRoom, toFriend, toRoom, toFriend, note(Toast{"room-closed"})}; !slices.Equal(got, want) {
 		t.Errorf("notes %q, want %q", got, want)
 	}
 }
@@ -526,8 +526,8 @@ func TestRoomClosedAfterGameNavigates(t *testing.T) {
 	c.Sync()
 	rec.log = nil
 	pushBody(c, sc, `"type":"room-closed"`)
-	if got := notes(rec); !slices.Equal(got, []string{note(Navigate{To: PageFriend})}) {
-		t.Errorf("notes %q, want the friend page", got)
+	if got := notes(rec); !slices.Equal(got, []string{note(Navigate{To: PageFriend}), note(Toast{"room-closed"})}) {
+		t.Errorf("notes %q, want the friend page and the message", got)
 	}
 	if s := snapOf[room.Snapshot](c); s.Room != nil {
 		t.Errorf("room %+v", s)

@@ -288,12 +288,12 @@ func OnlineGame(e Env) {
 	}, func() {
 		ui.Show(func() bool { return rated() && game.Get().Result.Rated }, func() { ratingChange(e, game) })
 	}, func() {
-		// 再来一局 matches again in the same mode, from that mode's page.
+		// 再来一局 matches again in the same mode, from that mode's page; after
+		// a friend game it returns to the room, to get ready again.
 		g := game.Peek()
 		e.Core.OnlineLeave()
 		if g.Mode == "friend" {
-			// shortcut: a friend game goes back for now; M18 returns it to its room.
-			e.Router.Back()
+			e.Core.PlayAgain()
 			return
 		}
 		// The mode page waits, and its Back cancels, from now on.

@@ -42,6 +42,12 @@ type Core interface {
 	CancelMatch()
 	CreateRoom(protocol.RoomSettings)
 	JoinRoom(code string)
+	SetReady(ready bool)
+	UpdateRoom(protocol.RoomSettings)
+	StartRoom()
+	LeaveRoom()
+	CloseRoom()
+	PlayAgain()
 
 	StartLocalGame(local.Config) error
 	LocalTap(rules.Square)

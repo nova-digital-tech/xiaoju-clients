@@ -46,7 +46,8 @@ func (c *Core) UpdateRoom(s protocol.RoomSettings) {
 func (c *Core) StartRoom() { c.post(c.room.Start) }
 
 // LeaveRoom (the guest's) and CloseRoom (the host's, dissolving the room)
-// end with Navigate{PageFriend}; so does the other side dissolving the room.
+// end with Navigate{PageFriend}; so does the host dissolving the room, which
+// the guest is then told by Toast{"room-closed"}.
 func (c *Core) LeaveRoom() { c.post(c.room.Leave) }
 func (c *Core) CloseRoom() { c.post(c.room.Close) }
 
@@ -158,8 +159,10 @@ func (c *Core) lobbyPush(typ string, data []byte) {
 			c.notify(Navigate{To: PageRoom, Arg: m.Room.Code})
 		}
 	case protocol.TypeRoomClosed:
+		// Only the guest is told by a push: the host dissolved the room.
 		if c.room.Clear() {
 			c.notify(Navigate{To: PageFriend})
+			c.notify(Toast{protocol.TypeRoomClosed})
 		}
 	case protocol.TypeGameStart:
 		c.gameStarted(data)
