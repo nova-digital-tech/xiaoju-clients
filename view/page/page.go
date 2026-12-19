@@ -18,6 +18,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/mode"
 	"github.com/nova-digital-tech/xiaoju-clients/core/online"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
+	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"github.com/nova-digital-tech/xiaoju-clients/core/room"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 	"github.com/nova-digital-tech/xiaoju-clients/view/component"
@@ -76,6 +77,16 @@ type Core interface {
 	SandboxReset()
 	CloseSandbox()
 
+	ShowRecords(n int)
+	ReplayRecord(id int)
+	ReplayFirst()
+	ReplayPrev()
+	ReplayNext()
+	ReplayLast()
+	ReplayToSandbox()
+	ReplayToEditor()
+	CloseReplay()
+
 	OnlineTap(rules.Square)
 	OnlineAsk(kind string)
 	OnlineWithdrawAsk()
@@ -105,6 +116,8 @@ type Env struct {
 	Sandbox  *ui.Signal[local.SandboxSnapshot]
 	Online   *ui.Signal[online.Snapshot]
 	Chat     *ui.Signal[chat.Snapshot]
+	Record   *ui.Signal[record.Snapshot]
+	Replay   *ui.Signal[local.ReplaySnapshot]
 	Skin     *ui.Signal[*skin.Skin]
 
 	// Starting: a start of matching was asked of the core, which has not
