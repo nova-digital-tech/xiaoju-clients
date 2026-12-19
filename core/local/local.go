@@ -87,6 +87,9 @@ type Snapshot struct {
 	Thinking  bool // the engine is looking for a move
 	CanUndo   bool
 	Plies     int // the moves played so far
+	// Status is the game's, which Board.Status is not while an earlier
+	// position is shown.
+	Status rules.Status
 	// Shown is how many moves lead to the position Board shows: Plies,
 	// unless a simulated game is reviewed at an earlier one (Review).
 	Shown int
@@ -455,6 +458,7 @@ func (x *Game) publish(now int64) {
 		CanUndo:  x.canUndo(),
 		Plies:    x.g.Plies(),
 		Shown:    x.g.Plies(),
+		Status:   x.g.Status(),
 	}
 	if x.review != nil {
 		s.Board, s.Shown = x.review.b.Snapshot(), x.review.g.Plies()

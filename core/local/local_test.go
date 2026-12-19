@@ -220,8 +220,11 @@ func TestSimulatedGameReview(t *testing.T) {
 		t.Fatalf("back to the game: %+v", s)
 	}
 	h.move(mv("b0c2"))
-	if h.last().Plies != 3 {
-		t.Fatal("no move after the review")
+	// An ended game keeps its end while an earlier position is shown.
+	h.g.Resign()
+	h.g.Review(0)
+	if s := h.last(); s.Board.Status.Over || !s.Status.Over || s.Status.Reason != rules.ReasonResign {
+		t.Fatalf("the game's end lost: %+v", s.Status)
 	}
 	// A game against the computer is not reviewed.
 	e := newHarness(t, Config{Engine: [2]bool{false, true}, Level: LevelNovice}, nil)

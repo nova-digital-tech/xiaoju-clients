@@ -342,3 +342,42 @@ func TestSimulationReview(t *testing.T) {
 		t.Fatal("no move after the review")
 	}
 }
+
+// A game ended on the board keeps its result while an earlier position is
+// shown, and stepping back to its last position does not open the result
+// again.
+func TestSimulationReviewAfterEnd(t *testing.T) {
+	g := startEditor(t)
+	g.Drag(g.at(sq(4, 9)), g.at(sq(3, 9)))
+	g.sync()
+	g.Drag(g.center("红方車，还可放 2 枚"), g.at(sq(1, 8)))
+	g.sync()
+	g.Drag(g.center("红方車，还可放 1 枚"), g.at(sq(0, 0)))
+	g.sync()
+	click(t, g.Tester, "开始")
+	g.sync()
+	g.Drag(g.at(sq(0, 0)), g.at(sq(0, 9))) // mate
+	g.sync()
+	wantText(t, g.Tester, "红方胜 · 绝杀")
+	g.Key(0, ui.KeyEscape)
+	g.sync()
+	if g.HasText("模拟结束") {
+		t.Fatal("the result stays")
+	}
+	click(t, g.Tester, "上一步")
+	g.sync()
+	if g.HasText("模拟结束") || g.snap().Shown != 0 {
+		t.Fatal("the result opened on stepping back")
+	}
+	click(t, g.Tester, "棋局菜单")
+	click(t, g.Tester, "结束模拟")
+	g.sync()
+	wantText(t, g.Tester, "红方胜 · 绝杀")
+	g.Key(0, ui.KeyEscape)
+	g.sync()
+	click(t, g.Tester, "下一步")
+	g.sync()
+	if g.HasText("模拟结束") || g.snap().Shown != 1 {
+		t.Fatalf("the result opened again on stepping forward: %q", g.Texts())
+	}
+}

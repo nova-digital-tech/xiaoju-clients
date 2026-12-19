@@ -196,7 +196,8 @@ func simulated(e Env, reedit, home func()) {
 			game.Set(g)
 		}
 	}, nil)
-	over := func() bool { return game.Get().Board.Status.Over }
+	// The game's end, which stays while an earlier position is shown.
+	over := func() bool { return game.Get().Status.Over }
 	menu, setting, showing := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false)
 	ui.Watch(over, func(now, _ bool) {
 		if now {
@@ -219,7 +220,7 @@ func simulated(e Env, reedit, home func()) {
 				{icon: undoIcon, label: locales.Undo, do: e.Core.LocalUndo, off: func() string {
 					if g := game.Get(); g.CanUndo {
 						return ""
-					} else if g.Board.Status.Over {
+					} else if g.Status.Over {
 						return locales.GameEnded()
 					}
 					return locales.NoMoveToUndo()
@@ -245,7 +246,7 @@ func simulated(e Env, reedit, home func()) {
 	resultFrame(e, showing, locales.SimulationEnded, whileOpen(showing, func() { showing.Set(false) }), func() {
 		ui.Text(locales.SimulationEnded).Style(component.TextStyle(theme.Title22), s.Dynamic(look))
 		ui.Show(over, func() {
-			ui.Text(func() string { return result(game.Get().Board.Status) }).Style(component.TextStyle(theme.Text14), s.TextAlign(s.Center), s.Dynamic(look))
+			ui.Text(func() string { return result(game.Get().Status) }).Style(component.TextStyle(theme.Text14), s.TextAlign(s.Center), s.Dynamic(look))
 		})
 		ui.Text(func() string {
 			return locales.SimulationSummary(game.Get().Plies, sideName(e.Editor.Get().Side))
