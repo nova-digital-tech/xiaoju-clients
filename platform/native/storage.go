@@ -19,12 +19,16 @@ import (
 type Storage struct{ dir string }
 
 // NewStorage keeps the files in "storage" under the app's data directory.
-func NewStorage() (*Storage, error) {
+func NewStorage() (*Storage, error) { return newStorage("storage") }
+
+// newStorage keeps the files in name under the app's data directory. The
+// directory and the files are the user's alone (0700, and os.CreateTemp's 0600).
+func newStorage(name string) (*Storage, error) {
 	data, err := mygo.App.Path(mygo.PathUserData)
 	if err != nil {
 		return nil, err
 	}
-	dir := filepath.Join(data, "storage")
+	dir := filepath.Join(data, name)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
@@ -70,22 +74,70 @@ func (s *Storage) Delete(key string) error {
 	return nil
 }
 
-// SecureStorage is a platform.SecureStorage in the system's credential store.
-type SecureStorage struct{}
+// secrets is the part of mygo.Secrets that SecureStorage uses.
+type secrets interface {
+	Get(key string) ([]byte, error)
+	Set(key string, value []byte) error
+	Delete(key string) error
+}
 
-func (SecureStorage) Load(key string) ([]byte, error) {
-	data, err := mygo.Secrets.Get(key)
+// SecureStorage is a platform.SecureStorage in the system's credential store.
+// Where the system has none (Linux without a Secret Service: the store fails
+// with errors.ErrUnsupported), it keeps the secrets in plain files in
+// "secrets" under the app's data directory, readable by the user only.
+type SecureStorage struct {
+	store secrets // mygo.Secrets; tests replace it
+}
+
+// NewSecureStorage uses the system's credential store.
+func NewSecureStorage() *SecureStorage { return &SecureStorage{store: mygo.Secrets} }
+
+// unsupported says the system has no credential store.
+func unsupported(err error) bool { return errors.Is(err, errors.ErrUnsupported) }
+
+// files is the fallback where the system has no credential store.
+func files() (*Storage, error) { return newStorage("secrets") }
+
+func (s *SecureStorage) Load(key string) ([]byte, error) {
+	data, err := s.store.Get(key)
+	if unsupported(err) {
+		f, err := files()
+		if err != nil {
+			return nil, err
+		}
+		return f.Load(key)
+	}
 	if errors.Is(err, mygo.ErrSecretNotFound) {
 		return nil, platform.ErrNotFound
 	}
 	return data, err
 }
 
-func (SecureStorage) Save(key string, data []byte) error { return mygo.Secrets.Set(key, data) }
+func (s *SecureStorage) Save(key string, data []byte) error {
+	err := s.store.Set(key, data)
+	if unsupported(err) {
+		f, err := files()
+		if err != nil {
+			return err
+		}
+		return f.Save(key, data)
+	}
+	return err
+}
 
-func (SecureStorage) Delete(key string) error { return mygo.Secrets.Delete(key) }
+func (s *SecureStorage) Delete(key string) error {
+	err := s.store.Delete(key)
+	if unsupported(err) {
+		f, err := files()
+		if err != nil {
+			return err
+		}
+		return f.Delete(key)
+	}
+	return err
+}
 
 var (
 	_ platform.Storage       = (*Storage)(nil)
-	_ platform.SecureStorage = SecureStorage{}
+	_ platform.SecureStorage = (*SecureStorage)(nil)
 )

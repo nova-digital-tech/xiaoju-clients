@@ -106,7 +106,7 @@ HTTP 接口里各代码对应的 HTTP 状态码见 `docs/api.md` 第 3.8 节。
 | 棋类 `game` | `xiangqi`、`jieqi` |
 | 模式 `mode` | `rated`、`free`、`friend` |
 | 一方 `side` | `red`、`black` |
-| 平台 `platform` | `android`、`ios`、`windows`、`macos` |
+| 平台 `platform` | `android`、`ios`、`windows`、`macos`、`linux` |
 | 聊天种类 `kind` | `text`、`emoji`、`quick` |
 | 请求种类 `kind` | `draw`、`takeback` |
 | 房间阶段 `phase` | `waiting`、`playing` |

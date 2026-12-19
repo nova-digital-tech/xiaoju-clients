@@ -42,7 +42,7 @@ func main() {
 		}
 		app := view.New(core.New(core.Platform{
 			Storage: storage,
-			Secure:  native.SecureStorage{},
+			Secure:  native.NewSecureStorage(),
 			Clock:   native.Clock{},
 			Socket:  native.Socket{},
 			Login:   native.Login{},

@@ -1,6 +1,6 @@
 # xiaoju-clients
 
-小J对弈的客户端。用 Go 和 MyGo 的原生界面编写，一套代码运行在 Android、iOS、Windows、macOS 上。
+小J对弈的客户端。用 Go 和 MyGo 的原生界面编写，一套代码运行在 Android、iOS、Windows、macOS、Linux 上。
 
 ## 文档
 
@@ -134,18 +134,20 @@ make test         # go test ./...
 ```bash
 make build-macos   SERVER=wss://<域名>/ws VERSION=1.0.0   # .app 和 .dmg
 make build-windows SERVER=wss://<域名>/ws                 # .exe
+make build-linux   SERVER=wss://<域名>/ws                 # x86-64 和 ARM 的 .deb、.rpm、.tar.gz
 make build-android SERVER=wss://<域名>/ws                 # .apk 和 .aab
 make build-ios     SERVER=wss://<域名>/ws                 # .ipa
-make build-all     SERVER=wss://<域名>/ws                 # 以上四个
+make build-all     SERVER=wss://<域名>/ws                 # 以上五个
 make clean                                                # 删除 build/ 和 .mygo/
 ```
 
-四个平台的包都在 Mac 上出，Windows 的包是交叉编译的，Windows 机器只用来安装和测试。各平台还需要：
+五个平台的包都在 Mac 上出，Windows 和 Linux 的包是交叉编译的，Windows、Linux 机器只用来安装和测试。各平台还需要：
 
 | 平台 | 还需要什么 |
 |---|---|
 | macOS | 给别的 Mac 用要有 Developer ID 证书；没有则是临时签名，只能本机运行 |
 | Windows | 安装包要先装 NSIS（`brew install makensis`）；没装时只出 `.exe` |
+| Linux | 不需要别的；装包的机器要有 GTK 4.14 及以上（Ubuntu 24.04、Debian 13、Fedora 40 起），包里只依赖 GTK。没有系统钥匙串（Secret Service）时，登录凭证存在应用数据目录的普通文件里 |
 | Android | 没有配置密钥库时用调试密钥签名，只能自己安装测试 |
 | iOS | 要有开发者团队的发布证书和描述文件，否则构建失败 |
 

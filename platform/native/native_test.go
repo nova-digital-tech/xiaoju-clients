@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -31,7 +32,12 @@ func TestStorage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name, st := range map[string]platform.Storage{"files": files, "secure": SecureStorage{}} {
+	stores := map[string]platform.Storage{
+		"files":          files,
+		"secure":         NewSecureStorage(),
+		"secure-nostore": &SecureStorage{store: noStore{}},
+	}
+	for name, st := range stores {
 		t.Run(name, func(t *testing.T) {
 			keys := []string{"settings/", "settings/a_1", "../../out", "records-guest"}
 			for _, k := range keys {
@@ -52,12 +58,26 @@ func TestStorage(t *testing.T) {
 					t.Fatalf("load %q: %q, %v", k, got, err)
 				}
 			}
-			if name == "files" {
-				// Every file is in the storage directory, and no temporary one is left.
-				in, _ := filepath.Glob(filepath.Join(dir, "storage", "*.dat"))
-				all, _ := os.ReadDir(filepath.Join(dir, "storage"))
-				if len(in) != len(keys) || len(all) != len(keys) {
-					t.Fatalf("files: %v", all)
+			// Every file is in its directory, and no temporary one is left.
+			sub := map[string]string{"files": "storage", "secure-nostore": "secrets"}[name]
+			in, _ := filepath.Glob(filepath.Join(dir, sub, "*.dat"))
+			all, _ := os.ReadDir(filepath.Join(dir, sub))
+			switch {
+			case sub == "":
+				// The credential store keeps the secrets: no file is written.
+				if s, err := os.ReadDir(filepath.Join(dir, "secrets")); len(s) != 0 {
+					t.Fatalf("secrets written to files: %v, %v", s, err)
+				}
+			case len(in) != len(keys) || len(all) != len(keys):
+				t.Fatalf("files: %v", all)
+			case sub == "secrets":
+				for _, f := range in {
+					if fi, err := os.Stat(f); err != nil || fi.Mode().Perm() != 0o600 {
+						t.Fatalf("%s: %v, %v", f, fi.Mode(), err)
+					}
+				}
+				if fi, err := os.Stat(filepath.Join(dir, sub)); err != nil || fi.Mode().Perm() != 0o700 {
+					t.Fatalf("secrets directory: %v, %v", fi.Mode(), err)
 				}
 			}
 			for _, k := range keys {
@@ -71,6 +91,15 @@ func TestStorage(t *testing.T) {
 		})
 	}
 }
+
+// noStore is mygo.Secrets where the system has no credential store.
+type noStore struct{}
+
+var errNoStore = fmt.Errorf("mygo: secrets: no Secret Service: %w", errors.ErrUnsupported)
+
+func (noStore) Get(string) ([]byte, error) { return nil, errNoStore }
+func (noStore) Set(string, []byte) error   { return errNoStore }
+func (noStore) Delete(string) error        { return errNoStore }
 
 // serve starts a WebSocket server that runs h on each connection.
 func serve(t *testing.T, h func(ctx context.Context, ws *websocket.Conn)) string {
@@ -232,6 +261,14 @@ func TestDevice(t *testing.T) {
 	info := &debug.BuildInfo{Deps: []*debug.Module{{Path: "x", Version: "v9"}, {Path: "github.com/nova-digital-tech/xiaoju-core", Version: "v0.1.0"}}}
 	if a, b := rulesVersion(info), rulesVersion(nil); a != "v0.1.0" || b != "unknown" {
 		t.Errorf("rules version %q, %q", a, b)
+	}
+	for goos, want := range map[string]string{"darwin": "macos", "linux": "linux", "windows": "windows", "android": "android", "ios": "ios"} {
+		if got := platformName(goos); got != want {
+			t.Errorf("platform of %s: %q, want %q", goos, got, want)
+		}
+		if api, _ := os.ReadFile("../../api/ws.md"); !bytes.Contains(api, []byte("`"+want+"`")) {
+			t.Errorf("platform %q is not one of the protocol's", want)
+		}
 	}
 	api, err := os.ReadFile("../../api/ws.md")
 	if err != nil || !bytes.Contains(api, []byte("`"+App{}.Platform()+"`")) {

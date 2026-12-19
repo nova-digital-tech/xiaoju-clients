@@ -25,9 +25,10 @@ lang     = $(if $(LOCALE),-lang $(LOCALE))
 # production builds have it written in.
 dev_env   = XIAOJU_SERVER_URL='$(1)' MYGO_LDFLAGS='-X main.serverURL=$(1)'
 build_env = $(if $(SERVER),MYGO_LDFLAGS='-X main.serverURL=$(SERVER)',$(error SERVER is required, e.g. make $@ SERVER=wss://example.com/ws))
+comma     := ,
 build     = $(build_env) $(MYGO) build -platform $(1) $(if $(VERSION),-version $(VERSION))
 
-.PHONY: dev dev-ios dev-android build build-macos build-windows build-ios build-android build-all \
+.PHONY: dev dev-ios dev-android build build-macos build-windows build-linux build-ios build-android build-all \
 	check test clean doctor devices
 
 dev: ## run on this Mac, rebuilding as the code changes
@@ -51,13 +52,16 @@ build-macos: ## .app and .dmg, for Intel and Apple silicon
 build-windows: ## .exe; add the installer by installing makensis
 	$(call build,windows/amd64)
 
+build-linux: ## .deb, .rpm and .tar.gz, for x86-64 and ARM; GTK 4.14 or later on the target
+	$(call build,linux/amd64$(comma)linux/arm64)
+
 build-ios: ## .ipa; needs the team's certificate and profile
 	$(call build,ios)
 
 build-android: ## .apk and .aab; the debug key signs unless mygo.json names a keystore
 	$(call build,android)
 
-build-all: build-macos build-windows build-ios build-android
+build-all: build-macos build-windows build-linux build-ios build-android
 
 check: ## gofmt, vet, MyGo's check of the UI code and of the catalogs
 	@test -z "$$(gofmt -l .)" || { gofmt -l .; echo "gofmt: the files above need formatting"; exit 1; }

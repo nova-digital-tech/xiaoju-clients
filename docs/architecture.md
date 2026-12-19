@@ -1,13 +1,13 @@
 # 小J对弈 · 客户端架构
 
-**适用平台**　Android、iOS、Windows、macOS  
-**修订日期**　2026-12-12
+**适用平台**　Android、iOS、Windows、macOS、Linux  
+**修订日期**　2026-12-19
 
 本文档说明客户端的技术实现。系统全貌见 `xiaoju` 仓库的 `docs/architecture.md`，与服务端的约定见该仓库的 `docs/api.md`。功能范围和交互以产品文档为准。
 
 ## 1. 技术栈
 
-客户端全部使用 Go，界面只有一套，四个平台共用。界面使用 MyGo（`github.com/egoist/mygo`）的原生界面：用 Go 的 `ui` 包编写，由 MyGo 在 GPU 上自行绘制，不使用 HTML、JavaScript 和 WebView，也不使用系统原生控件。
+客户端全部使用 Go，界面只有一套，五个平台共用。界面使用 MyGo（`github.com/egoist/mygo`）的原生界面：用 Go 的 `ui` 包编写，由 MyGo 在 GPU 上自行绘制，不使用 HTML、JavaScript 和 WebView，也不使用系统原生控件。
 
 | 平台 | 界面绘制 | 构建条件 |
 |---|---|---|
@@ -15,6 +15,7 @@
 | iOS | Metal | 须在 Mac 上用 Xcode 构建 |
 | Windows | Direct3D 11 | 不依赖 cgo，可在任意系统上构建 |
 | macOS | Metal | 同上 |
+| Linux | Vulkan，经 GTK 4 显示 | 不依赖 cgo，可在任意系统上构建；运行时要求 GTK 4.14 及以上（Ubuntu 24.04、Debian 13、Fedora 40 起），不需要 WebKitGTK |
 
 上表的绘制方式和构建条件来自 MyGo 的文档。
 
@@ -54,11 +55,13 @@
 | Android、iOS | 手机号验证码 | 服务端经短信服务商下发验证码并校验 |
 | Android、iOS | 微信 / QQ 授权 | 原生模块跳转微信或 QQ 应用授权，服务端换取用户身份 |
 | Android、iOS | 游客登录 | 客户端生成游客身份并保存在本机，服务端登记账号与会话 |
-| Windows、macOS | 手机号验证码 | 与手机端共用同一个页面和接口 |
-| Windows、macOS | 游客登录 | 与手机端相同 |
+| Windows、macOS、Linux | 手机号验证码 | 与手机端共用同一个页面和接口 |
+| Windows、macOS、Linux | 游客登录 | 与手机端相同 |
 | 微信小程序（后续版本） | 小程序身份 | `wx.login` 取得凭证，服务端换取用户身份 |
 
-桌面端（Windows、macOS）首版的窗口用固定的竖屏比例，界面与手机共用一套，不另做横屏布局。桌面端首版只有手机号验证码和游客登录（2026-12-12）；用微信、QQ 手机应用扫码登录，以及用小J对弈手机应用扫码登录，留到后续版本。
+桌面端（Windows、macOS、Linux）首版的窗口用固定的竖屏比例，界面与手机共用一套，不另做横屏布局。桌面端首版只有手机号验证码和游客登录（2026-12-12）；用微信、QQ 手机应用扫码登录，以及用小J对弈手机应用扫码登录，留到后续版本。Linux 于 2026-12-19 加入。
+
+会话令牌存放在系统的安全存储里（macOS 的钥匙串、Windows 的凭据管理器、Linux 的 Secret Service）。Linux 上没有 Secret Service 时（MyGo 的安全存储返回 `errors.ErrUnsupported`），改存在应用数据目录 `secrets/` 下的普通文件里，只有本用户可读（2026-12-19）；其他平台不变。
 
 iOS 的 Apple 登录暂缓。
 
@@ -87,7 +90,7 @@ MyGo 尚在测试期，下列各项先用一个小样例验证。验证分三档
 | 安全存储 | 会话令牌能存进系统的安全存储，重启应用后能读回，四个平台都可用 |
 | 音效 | 落子音效能播放，连续落子不卡顿、不叠音 |
 | 跳转链接 | 从微信、QQ 授权后能跳回应用并取到返回的参数（iOS 的 URL scheme 和通用链接，Android 的回调页） |
-| 打包与上架 | 能生成签名的 iOS 和 Android 安装包并通过商店的提交检查；Windows、macOS 能生成安装包 |
+| 打包与上架 | 能生成签名的 iOS 和 Android 安装包并通过商店的提交检查；Windows、macOS、Linux 能生成安装包 |
 
 ## 6. 客户端核心的结构
 
