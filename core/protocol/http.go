@@ -111,6 +111,16 @@ type Strength struct {
 	Wins           int  `json:"wins"`
 	Draws          int  `json:"draws"`
 	Losses         int  `json:"losses"`
+	// Free is the account's own record of free games (the FreeRecord schema).
+	Free FreeRecord `json:"free"`
+}
+
+// FreeRecord is a record of free games; Games is the sum of the other three.
+type FreeRecord struct {
+	Games  int `json:"games"`
+	Wins   int `json:"wins"`
+	Draws  int `json:"draws"`
+	Losses int `json:"losses"`
 }
 
 func (s Strength) Clone() Strength {

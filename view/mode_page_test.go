@@ -95,7 +95,7 @@ func TestRatingPageUnrated(t *testing.T) {
 func TestFreePage(t *testing.T) {
 	f, _, tt := openMode(t, guestMe, "xiangqi/free")
 	wantOrder(t, tt, "象棋自由场", "游客8372", "玩法", "开始匹配")
-	wantNoText(t, tt, "未定级", "历史最高")
+	wantNoText(t, tt, "未定级", "历史最高", "自由场战绩") // a guest has no record
 	click(t, tt, "玩法")
 	wantOrder(t, tt, "对局规则", "局时 8 分钟，步时不限。", "每局可请求悔棋 3 次，每次悔一步，需对方同意。", "不计测评分。")
 	wantNoText(t, tt, "计分与等级", "揭棋玩法")
@@ -109,6 +109,17 @@ func TestFreePage(t *testing.T) {
 
 	click(t, tt, "开始匹配")
 	wantCalls(t, f, "match xiangqi free")
+}
+
+// A registered account's free page shows its record of free games, or that there is none.
+func TestFreePageRecord(t *testing.T) {
+	me := *newMe
+	me.Ratings.Jieqi.Free = protocol.FreeRecord{Games: 6, Wins: 3, Draws: 1, Losses: 2}
+	me.Ratings.Jieqi.Games, me.Ratings.Jieqi.Wins = 9, 9 // rated games are not shown here
+	_, _, tt := openMode(t, &me, "jieqi/free")
+	wantOrder(t, tt, "自由场战绩", "6 局　3 胜　1 和　2 负", "玩法")
+	_, _, tt = openMode(t, newMe, "xiangqi/free")
+	wantOrder(t, tt, "自由场战绩", "尚无自由场对局", "玩法")
 }
 
 // Without the server's rules the page reads them, and 玩法 leaves the times

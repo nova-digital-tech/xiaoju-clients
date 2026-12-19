@@ -75,6 +75,8 @@
   "placement": "定級中 {done}/{total}",
   "gameRecord": "{games} 局　{wins} 勝　{draws} 和　{losses} 負",
   "noRatedGames": "尚未參加測評",
+  "freeRecord": "自由場戰績",
+  "noFreeGames": "尚無自由場對局",
   "methodPhone": "手機號",
   "methodWeChat": "微信",
   "methodQQ": "QQ",

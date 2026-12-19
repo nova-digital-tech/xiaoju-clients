@@ -82,6 +82,8 @@
   "gameRecord": "{games} 局　{wins} 胜　{draws} 和　{losses} 负",
   "@gameRecord": {"placeholders": {"games": {"type": "int"}, "wins": {"type": "int"}, "draws": {"type": "int"}, "losses": {"type": "int"}}},
   "noRatedGames": "尚未参加测评",
+  "freeRecord": "自由场战绩",
+  "noFreeGames": "尚无自由场对局",
   "methodPhone": "手机号",
   "methodWeChat": "微信",
   "methodQQ": "QQ",

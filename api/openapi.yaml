@@ -1147,7 +1147,7 @@ components:
     Rating:
       type: object
       description: 一种棋的棋力信息
-      required: [placed, placementGames, placementTotal, score, level, bestLevel, games, wins, draws, losses]
+      required: [placed, placementGames, placementTotal, score, level, bestLevel, games, wins, draws, losses, free]
       properties:
         placed:
           type: boolean
@@ -1174,6 +1174,27 @@ components:
           type: integer
           minimum: 0
           description: 局数
+        wins:
+          type: integer
+          minimum: 0
+        draws:
+          type: integer
+          minimum: 0
+        losses:
+          type: integer
+          minimum: 0
+        free:
+          $ref: '#/components/schemas/FreeRecord'
+
+    FreeRecord:
+      type: object
+      description: 本人在这种棋上的自由场战绩，只给本人看；游客全为 0
+      required: [games, wins, draws, losses]
+      properties:
+        games:
+          type: integer
+          minimum: 0
+          description: 局数，即胜、和、负之和
         wins:
           type: integer
           minimum: 0

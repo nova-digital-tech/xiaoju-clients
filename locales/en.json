@@ -75,6 +75,8 @@
   "placement": "Placement {done}/{total}",
   "gameRecord": "Games {games} · Won {wins} · Drawn {draws} · Lost {losses}",
   "noRatedGames": "No rated games yet",
+  "freeRecord": "Free play record",
+  "noFreeGames": "No free play games yet",
   "methodPhone": "Phone number",
   "methodWeChat": "WeChat",
   "methodQQ": "QQ",

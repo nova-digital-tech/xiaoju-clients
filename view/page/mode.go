@@ -73,8 +73,15 @@ func Mode(e Env, arg string) {
 				if rated {
 					rating(e, game, func() protocol.Strength { return of(e.me().Ratings) })
 				}
-				// shortcut: the free page shows no record of free games: the API's
-				// record counts rated games only; add it once the server reports one.
+				if !rated {
+					freeRecord(func() *protocol.FreeRecord {
+						if e.me().Guest {
+							return nil
+						}
+						r := of(e.me().Ratings).Free
+						return &r
+					})
+				}
 				rulesNote(game, rated, rule.Get, func() int { return of(e.me().Ratings).PlacementTotal })
 			})
 		})
@@ -145,6 +152,22 @@ func rating(e Env, game string, of func() protocol.Strength) {
 					return rankName(game, *b)
 				}
 				return ""
+			}, theme.Text14, theme.Ink)
+		})
+	})
+}
+
+// freeRecord is the account's record of free games (product doc §6, P34); a guest has none.
+func freeRecord(of func() *protocol.FreeRecord) {
+	ui.Show(func() bool { return of() != nil }, func() {
+		ui.Row().Style(s.Height(theme.RowHeight), s.Align(s.Center), s.Justify(s.SpaceBetween), s.BorderWidth(theme.RowLine, 0), s.BorderColor(theme.Line)).Children(func() {
+			text(locales.FreeRecord, theme.Text14, theme.InkMuted)
+			text(func() string {
+				r := of()
+				if r == nil || r.Games == 0 {
+					return locales.NoFreeGames()
+				}
+				return locales.GameRecord(r.Games, r.Wins, r.Draws, r.Losses)
 			}, theme.Text14, theme.Ink)
 		})
 	})

@@ -937,6 +937,30 @@ func (msgs Messages) NoRatedGames() string {
 	return Catalog.Format(msgs.locale, "noRatedGames", nil)
 }
 
+// FreeRecord says "自由场战绩"
+// in the language the app shows.
+func FreeRecord() string {
+	return i18n.Say(func(l string) string { return In(l).FreeRecord() })
+}
+
+// FreeRecord says "自由场战绩"
+// in the language of msgs.
+func (msgs Messages) FreeRecord() string {
+	return Catalog.Format(msgs.locale, "freeRecord", nil)
+}
+
+// NoFreeGames says "尚无自由场对局"
+// in the language the app shows.
+func NoFreeGames() string {
+	return i18n.Say(func(l string) string { return In(l).NoFreeGames() })
+}
+
+// NoFreeGames says "尚无自由场对局"
+// in the language of msgs.
+func (msgs Messages) NoFreeGames() string {
+	return Catalog.Format(msgs.locale, "noFreeGames", nil)
+}
+
 // MethodPhone says "手机号"
 // in the language the app shows.
 func MethodPhone() string {
