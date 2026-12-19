@@ -44,6 +44,10 @@ type Game struct {
 	// server sent one and the user was placed before and after it; records
 	// written before it existed have none.
 	RatingChange *int `json:"ratingChange,omitempty"`
+	// Guests tells which players were guests, whose names the UI writes in
+	// the current language. It stays on this device and is not sent; records
+	// written before it existed say none was.
+	Guests protocol.BySide[bool] `json:"guests"`
 	protocol.RecordInput
 }
 

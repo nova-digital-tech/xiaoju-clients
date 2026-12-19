@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 	"time"
-	"unicode/utf8"
+	"unicode/utf16"
 
 	"github.com/egoist/mygo/ui"
 
@@ -320,6 +320,8 @@ func TestSavedNameFitsTheField(t *testing.T) {
 			"Play the computer", "save record 4 Play the co… · Dec 5"},
 		{recordGame(5, protocol.SourceFriend, "red", "red", protocol.BySide[string]{Red: "小橘", Black: "Moonlight over the river"}, "h2e2"),
 			"Play a friend · Moonlight over the river", "save record 5 vs Moonligh… · Dec 5"},
+		{recordGame(6, protocol.SourceFriend, "red", "red", protocol.BySide[string]{Red: "小橘", Black: "😀😀😀😀😀😀"}, "h2e2"),
+			"Play a friend · 😀😀😀😀😀😀", "save record 6 vs 😀😀😀😀… · Dec 5"},
 	} {
 		f, _, tt := openRecords(t)
 		tt.SetLocale("en")
@@ -332,8 +334,41 @@ func TestSavedNameFitsTheField(t *testing.T) {
 		tt.Advance(time.Second)
 		click(t, tt, "Save")
 		wantCalls(t, f, c.want)
-		if n := utf8.RuneCountInString(strings.TrimPrefix(c.want, fmt.Sprintf("save record %d ", c.game.ID))); n > 20 {
-			t.Errorf("%q has %d characters", c.want, n)
+		// MyGo's MaxLength counts UTF-16 code units.
+		if n := len(utf16.Encode([]rune(strings.TrimPrefix(c.want, fmt.Sprintf("save record %d ", c.game.ID))))); n > 20 {
+			t.Errorf("%q is %d units long", c.want, n)
 		}
+	}
+}
+
+// A guest opponent's name in a local record follows the language in the
+// list, the replay and the name offered; a registered user named like a
+// guest, or a record written before the flag, keeps the name as written.
+func TestRecordGuestOpponent(t *testing.T) {
+	guest := recordGame(7, protocol.SourceFree, "red", "red", protocol.BySide[string]{Red: "小橘", Black: "游客0042"}, "h2e2")
+	guest.Guests.Black = true
+	named := recordGame(8, protocol.SourceFree, "red", "red", protocol.BySide[string]{Red: "小橘", Black: "游客0007"}, "h2e2")
+	for _, c := range []struct {
+		lang, row, header, save string
+	}{
+		{"en", "Xiangqi free play · Guest 0042", "Xiangqi free play · Guest 0042 · Dec 5 · 1 move", "save record 7 vs Guest 00… · Dec 5"},
+		{"zh-Hant", "象棋自由場 · 遊客0042", "象棋自由場 · 遊客0042 · 12月5日 · 共 1 步", "save record 7 與遊客0042 · 12月5日"},
+	} {
+		t.Run(c.lang, func(t *testing.T) {
+			f, _, tt := openRecords(t)
+			tt.SetLocale(c.lang)
+			publishRecords(f, tt, record.Snapshot{Pages: 1, Total: 2, Games: []record.Game{guest, named}})
+			wantText(t, tt, c.row)
+			wantText(t, tt, strings.SplitN(c.row, " · ", 2)[0]+" · 游客0007")
+			click(t, tt, c.row)
+			f.l.Snapshot(local.ReplaySnapshot{Active: true, Board: startBoard(), Total: 1})
+			tt.Frame()
+			wantText(t, tt, c.header)
+			f.calls = nil
+			click(t, tt, map[string]string{"en": "Save game", "zh-Hant": "錄入棋譜"}[c.lang])
+			tt.Advance(time.Second)
+			click(t, tt, map[string]string{"en": "Save", "zh-Hant": "保存"}[c.lang])
+			wantCalls(t, f, c.save)
+		})
 	}
 }

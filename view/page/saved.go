@@ -2,7 +2,7 @@ package page
 
 import (
 	"strings"
-	"unicode/utf8"
+	"unicode/utf16"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -16,7 +16,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
-// maxSavedName is the greatest length of a saved game's name, in characters,
+// maxSavedName is the greatest length of a saved game's name, in UTF-16 units (see units),
 // as the visual draft counts it; the server sets no limit.
 const maxSavedName = 20
 
@@ -112,7 +112,7 @@ func newSaveGame(e Env, def, summary func() string, save func(name string), logi
 				text(summary, theme.Text12, theme.InkMuted).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.SingleLine(true)).
 					Hidden(g.failed.Get)
 				ui.Box().Style(s.Grow(1)).Hidden(func() bool { return !g.failed.Get() })
-				text(func() string { return locales.NicknameCount(utf8.RuneCountInString(trimmed()), maxSavedName) }, theme.Text12, theme.InkMuted).Style(s.NoShrink(true))
+				text(func() string { return locales.NicknameCount(units(trimmed()), maxSavedName) }, theme.Text12, theme.InkMuted).Style(s.NoShrink(true))
 			})
 			component.PrimaryButton(component.Normal, func() string {
 				if g.failed.Get() {
@@ -173,6 +173,10 @@ func sourceTitle(source string) string {
 	return ""
 }
 
+// units is the length of s as the name field counts it (MyGo's MaxLength):
+// in UTF-16 code units, so an emoji counts two.
+func units(s string) int { return len(utf16.Encode([]rune(s))) }
+
 // savedName is the name offered for a game played against opponent, or of
 // the kind title when there is none, on the day ms. It fits the name field:
 // a name or title too long is cut, with an ellipsis, and the date kept.
@@ -183,7 +187,7 @@ func savedName(opponent, title string, ms int64) string {
 		say, who = locales.SavedNameWith, []rune(opponent)
 	}
 	name := say(string(who), date)
-	for n := len(who) - 1; n >= 0 && utf8.RuneCountInString(name) > maxSavedName; n-- {
+	for n := len(who) - 1; n >= 0 && units(name) > maxSavedName; n-- {
 		name = say(string(who[:n])+"…", date)
 	}
 	return name
@@ -337,7 +341,7 @@ func savedGame(e Env, id string) {
 					in.MaxLength(maxSavedName).ReturnKey(ui.ReturnDone).Disabled(func() bool { return e.Record.Get().Busy })
 					in.AutoFocus()
 				})
-				text(func() string { return locales.NicknameCount(utf8.RuneCountInString(trimmed()), maxSavedName) }, theme.Text12, theme.InkMuted).Style(s.NoShrink(true))
+				text(func() string { return locales.NicknameCount(units(trimmed()), maxSavedName) }, theme.Text12, theme.InkMuted).Style(s.NoShrink(true))
 			})
 		}, func() {
 			component.Header(locales.SavedGameTitle, e.Router.Back, nil)
