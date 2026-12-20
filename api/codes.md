@@ -69,7 +69,7 @@ HTTP 接口里各代码对应的 HTTP 状态码见 `docs/api.md` 第 3.8 节。
 | `resign` | 认输 | 认输方负 |
 | `quit` | 主动退出 | 退出方负 |
 | `timeout` | 超时 | 超时方负 |
-| `abandoned` | 断线满 60 秒 | 断线方负 |
+| `abandoned` | 断线满 60 秒 | 断线方负；双方同时到时为和（例如服务重启前双方都在线、重启后都没连回） |
 | `repetition` | 同一局面第 5 次出现 | 和 |
 | `no-capture-limit` | 连续 60 回合无吃子 | 和 |
 | `step-limit` | 全局满 400 步 | 和 |

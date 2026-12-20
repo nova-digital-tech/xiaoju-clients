@@ -27,9 +27,21 @@
   "smsCode": "6 位验证码",
   "getCode": "获取验证码",
   "resendIn": "{seconds} 秒后重发",
-  "@resendIn": {"placeholders": {"seconds": {"type": "int"}}},
+  "@resendIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "codeSent": "验证码已发送至 {phone}",
-  "@codeSent": {"placeholders": {"phone": {"type": "String"}}},
+  "@codeSent": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
   "codeAutoLogIn": "输入 6 位验证码后自动登录",
   "agreeRead": "我已阅读并同意",
   "termsOfService": "《用户协议》",
@@ -49,11 +61,26 @@
   "nickname": "请输入昵称",
   "nicknameLater": "可以稍后在个人资料里修改",
   "nicknameCount": "{count}/{max} 字",
-  "@nicknameCount": {"placeholders": {"count": {"type": "int"}, "max": {"type": "int"}}},
+  "@nicknameCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "enterApp": "进入小J对弈",
   "account": "账户",
   "userNumber": "编号 {id}",
-  "@userNumber": {"placeholders": {"id": {"type": "String"}}},
+  "@userNumber": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
   "guestNote": "游客数据只保存在本机；测评和棋谱需登录",
   "logInOrSignUp": "登录 / 注册",
   "logOut": "退出登录",
@@ -72,15 +99,45 @@
   "ratingNow": "当前",
   "unrated": "未定级",
   "ratingScore": "{score} 分",
-  "@ratingScore": {"placeholders": {"score": {"type": "int"}}},
+  "@ratingScore": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
   "edit": "编辑",
   "save": "保存",
   "strengthXiangqi": "象棋棋力",
   "strengthJieqi": "揭棋棋力",
   "placement": "定级中 {done}/{total}",
-  "@placement": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "@placement": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "gameRecord": "{games} 局　{wins} 胜　{draws} 和　{losses} 负",
-  "@gameRecord": {"placeholders": {"games": {"type": "int"}, "wins": {"type": "int"}, "draws": {"type": "int"}, "losses": {"type": "int"}}},
+  "@gameRecord": {
+    "placeholders": {
+      "games": {
+        "type": "int"
+      },
+      "wins": {
+        "type": "int"
+      },
+      "draws": {
+        "type": "int"
+      },
+      "losses": {
+        "type": "int"
+      }
+    }
+  },
   "noRatedGames": "尚未参加测评",
   "freeRecord": "自由场战绩",
   "noFreeGames": "尚无自由场对局",
@@ -98,7 +155,14 @@
   "hide": "隐藏",
   "boardSkin": "棋盘皮肤",
   "skinNow": "当前：{name}",
-  "@skinNow": {"placeholders": {"name": {"type": "String", "example": "山亭夜弈"}}},
+  "@skinNow": {
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "山亭夜弈"
+      }
+    }
+  },
   "skin_pavilion": "山亭夜弈",
   "skin_pavilion_note": "暮色亭台 · 木桌木盘",
   "skin_qingxi": "青溪石枰",
@@ -162,15 +226,40 @@
   "noTimeLimit": "不限时",
   "noMoveLimit": "不限",
   "minutes": "{n} 分钟",
-  "@minutes": {"placeholders": {"n": {"type": "int"}}},
+  "@minutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "secondsLimit": "{n} 秒",
-  "@secondsLimit": {"placeholders": {"n": {"type": "int"}}},
+  "@secondsLimit": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "moveClock": "步时 {time}",
-  "@moveClock": {"placeholders": {"time": {"type": "String", "example": "0:30"}}},
+  "@moveClock": {
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "0:30"
+      }
+    }
+  },
   "handicapTitle": "让子设置",
   "handicapNone": "· 未让子",
   "handicapCount": "· 已让 {n} 子",
-  "@handicapCount": {"placeholders": {"n": {"type": "int"}}},
+  "@handicapCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "handicapHint": "点选要让出的棋子",
   "clearHandicap": "清除",
   "handicapBoard": "让子棋盘",
@@ -188,7 +277,13 @@
   "updateAvailableText": "新版本 {version} 可以下载了。",
   "updateNow": "去升级",
   "updateLater": "以后再说",
-  "@updateAvailableText": {"placeholders": {"version": {"type": "String"}}},
+  "@updateAvailableText": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "review": "复盘",
   "gameMenu": "棋局菜单",
   "gameSettings": "设置",
@@ -199,7 +294,13 @@
   "sealLoss": "负",
   "sealDraw": "和",
   "capturedBy": "{side}吃子",
-  "@capturedBy": {"placeholders": {"side": {"type": "String"}}},
+  "@capturedBy": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
   "cancel": "取消",
   "resignTitle": "确认认输？",
   "resignText": "本局判负。",
@@ -276,7 +377,13 @@
   "jieqiRatedNote": "正式匹配 · 计入揭棋测评分",
   "guest": "游客",
   "guestName": "游客{number}",
-  "@guestName": {"placeholders": {"number": {"type": "String"}}},
+  "@guestName": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "bestRank": "历史最高",
   "hubPractice": "练 习",
   "freePlay": "自由场",
@@ -296,14 +403,38 @@
   "rules": "玩法",
   "rulesHide": "收起",
   "ruleSummary": "局时 {base} · 步时 {step}",
-  "@ruleSummary": {"placeholders": {"base": {"type": "String"}, "step": {"type": "String"}}},
+  "@ruleSummary": {
+    "placeholders": {
+      "base": {
+        "type": "String"
+      },
+      "step": {
+        "type": "String"
+      }
+    }
+  },
   "rulesPlay": "对局规则",
   "rulesScore": "计分与等级",
   "rulesJieqi": "揭棋玩法",
   "ruleTime": "局时 {base}，步时 {step}。",
-  "@ruleTime": {"placeholders": {"base": {"type": "String"}, "step": {"type": "String"}}},
+  "@ruleTime": {
+    "placeholders": {
+      "base": {
+        "type": "String"
+      },
+      "step": {
+        "type": "String"
+      }
+    }
+  },
   "ruleTimeNoStep": "局时 {base}，步时不限。",
-  "@ruleTimeNoStep": {"placeholders": {"base": {"type": "String"}}},
+  "@ruleTimeNoStep": {
+    "placeholders": {
+      "base": {
+        "type": "String"
+      }
+    }
+  },
   "ruleDraw": "每局可提出求和 3 次，对方同意即为和棋。",
   "ruleUndo": "每局可请求悔棋 3 次，每次悔一步，需对方同意。",
   "ruleNoUndo": "不能悔棋。",
@@ -313,7 +444,13 @@
   "ruleUnrated": "不计测评分。",
   "scoreOnly": "只有测评对局改变测评分。",
   "scorePlacement": "完成 {n} 场测评后定级；定级之前显示「未定级」和定级进度，不显示测评分。",
-  "@scorePlacement": {"placeholders": {"n": {"type": "int"}}},
+  "@scorePlacement": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "scoreHow": "测评分按双方棋力和胜负计算，不是每胜一局固定加分。",
   "scoreRank": "等级随测评分升降，历史最高等级保留。",
   "scoreSeparate": "象棋和揭棋分别计分、分别定级。",
@@ -323,9 +460,24 @@
   "jieqiCaptured": "被吃掉的暗子，身份只对吃子方公开。",
   "jieqiDraw": "只剩将、帅两子，同一局面第 5 次出现，连续 60 回合无吃子（翻子不算吃子），或全局满 400 步，都判和棋。",
   "spanSeconds": "{s} 秒",
-  "@spanSeconds": {"placeholders": {"s": {"type": "String"}}},
+  "@spanSeconds": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
   "spanMinutesSeconds": "{n} 分 {s} 秒",
-  "@spanMinutesSeconds": {"placeholders": {"n": {"type": "int"}, "s": {"type": "String"}}},
+  "@spanMinutesSeconds": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "s": {
+        "type": "String"
+      }
+    }
+  },
   "reasonQuit": "主动退出",
   "reasonAbandoned": "断线超时",
   "reasonDrawAgreed": "双方同意和棋",
@@ -334,32 +486,87 @@
   "askDraw": "求和",
   "askDrawTitle": "向对方求和？",
   "askDrawText": "对方同意后，本局为和棋。本局还可求和 {n} 次。",
-  "@askDrawText": {"placeholders": {"n": {"type": "int"}}},
+  "@askDrawText": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "askDrawConfirm": "发送求和",
   "askUndoTitle": "请求悔棋？",
   "askUndoText": "对方同意后，撤回你的上一步。本局还可请求 {n} 次。",
-  "@askUndoText": {"placeholders": {"n": {"type": "int"}}},
+  "@askUndoText": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "askUndoConfirm": "发送请求",
   "asksUsedUp": "次数已用完",
   "noUndoJieqi": "揭棋不可悔棋",
   "noUndoMode": "本模式不可悔棋",
   "reconnecting": "连接中断，正在重新连接…",
   "waitingDraw": "已向对方求和，等待回应 {n} 秒",
-  "@waitingDraw": {"placeholders": {"n": {"type": "int"}}},
+  "@waitingDraw": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "waitingUndo": "已请求悔棋，等待回应 {n} 秒",
-  "@waitingUndo": {"placeholders": {"n": {"type": "int"}}},
+  "@waitingUndo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "incomingDraw": "对方请求和棋，{n} 秒内回应",
-  "@incomingDraw": {"placeholders": {"n": {"type": "int"}}},
+  "@incomingDraw": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "incomingUndo": "对方请求悔棋，{n} 秒内回应",
-  "@incomingUndo": {"placeholders": {"n": {"type": "int"}}},
+  "@incomingUndo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "opponentOffline": "对方已断线，{n} 秒内未连回判负",
-  "@opponentOffline": {"placeholders": {"n": {"type": "int"}}},
+  "@opponentOffline": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "withdraw": "撤回",
   "refuse": "拒绝",
   "accept": "同意",
   "ratingTitle": "测评分",
   "ratingChange": "{before} → {after} 分（{delta}）",
-  "@ratingChange": {"placeholders": {"before": {"type": "int"}, "after": {"type": "int"}, "delta": {"type": "String", "example": "+16"}}},
+  "@ratingChange": {
+    "placeholders": {
+      "before": {
+        "type": "int"
+      },
+      "after": {
+        "type": "int"
+      },
+      "delta": {
+        "type": "String",
+        "example": "+16"
+      }
+    }
+  },
   "newRank": "新等级",
   "offlineTitle": "连接中断",
   "offlineText": "网络恢复后可继续本局。60 秒内未连回，本局判负。",
@@ -368,16 +575,42 @@
   "pendingUndoTitle": "等待对方同意悔棋",
   "pendingText": "对方 15 秒内未回应，视为拒绝。",
   "askWaited": "已等待 {n} 秒",
-  "@askWaited": {"placeholders": {"n": {"type": "int"}}},
+  "@askWaited": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "backToGame": "回到棋局",
   "askedDrawTitle": "{name} 请求和棋",
-  "@askedDrawTitle": {"placeholders": {"name": {"type": "String", "example": "松风"}}},
+  "@askedDrawTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "松风"
+      }
+    }
+  },
   "askedUndoTitle": "{name} 请求悔棋",
-  "@askedUndoTitle": {"placeholders": {"name": {"type": "String", "example": "松风"}}},
+  "@askedUndoTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "松风"
+      }
+    }
+  },
   "askedDrawText": "同意后，本局为和棋。15 秒内未回应，视为拒绝。",
   "askedUndoText": "同意后，撤回对方的上一步。15 秒内未回应，视为拒绝。",
   "askLeft": "剩余 {n} 秒",
-  "@askLeft": {"placeholders": {"n": {"type": "int"}}},
+  "@askLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "waitReconnect": "连接恢复后才能确认",
   "createRoom": "创建房间",
   "createRoomNote": "设好棋类和局时，邀请好友",
@@ -404,9 +637,21 @@
   "roomHost": "房主",
   "roomGuest": "受邀棋手",
   "seatRed": "{role} · 执红",
-  "@seatRed": {"placeholders": {"role": {"type": "String"}}},
+  "@seatRed": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
   "seatBlack": "{role} · 执黑",
-  "@seatBlack": {"placeholders": {"role": {"type": "String"}}},
+  "@seatBlack": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
   "ready": "准备",
   "cancelReady": "取消准备",
   "readyMark": "已准备",
@@ -417,14 +662,32 @@
   "hostBlack": "房主执黑",
   "hostRandom": "随机执子",
   "moveLimitRule": "步时 {limit}",
-  "@moveLimitRule": {"placeholders": {"limit": {"type": "String"}}},
+  "@moveLimitRule": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
   "roomHandicap": "让 {n} 子",
-  "@roomHandicap": {"placeholders": {"n": {"type": "int"}}},
+  "@roomHandicap": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "roomNoHandicap": "不让子",
   "chat": "聊天",
   "chatUnread": "聊天，有未读消息",
   "chatTitle": "聊天 · {name}",
-  "@chatTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@chatTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "mute": "屏蔽",
   "unmute": "取消屏蔽",
   "muted": "已屏蔽",
@@ -439,11 +702,23 @@
   "chatInput": "聊天输入",
   "send": "发送",
   "chatCount": "{n}/50",
-  "@chatCount": {"placeholders": {"n": {"type": "int"}}},
+  "@chatCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "noMessages": "还没有消息",
   "playerCard": "棋手资料",
   "playerOf": "{name} 资料",
-  "@playerOf": {"placeholders": {"name": {"type": "String"}}},
+  "@playerOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "cardGames": "局数",
   "cardWins": "胜",
   "cardDraws": "和",
@@ -460,9 +735,24 @@
   "editorTitle": "自由摆棋",
   "simulation": "模拟棋局",
   "trayPiece": "{piece}，还可放 {count} 枚",
-  "@trayPiece": {"placeholders": {"piece": {"type": "String"}, "count": {"type": "int"}}},
+  "@trayPiece": {
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "trayPieceGone": "{piece}已用完",
-  "@trayPieceGone": {"placeholders": {"piece": {"type": "String"}}},
+  "@trayPieceGone": {
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
   "removeTap": "点这里移除",
   "removeDrop": "拖到这里移除",
   "firstSide": "先手",
@@ -480,7 +770,16 @@
   "endSimulation": "结束模拟",
   "simulationEnded": "模拟结束",
   "simulationSummary": "共 {plies} 步 · {side}先行",
-  "@simulationSummary": {"placeholders": {"plies": {"type": "int"}, "side": {"type": "String"}}},
+  "@simulationSummary": {
+    "placeholders": {
+      "plies": {
+        "type": "int"
+      },
+      "side": {
+        "type": "String"
+      }
+    }
+  },
   "backHome": "返回首页",
   "setup_fen": "局面无法识别",
   "setup_king_count": "红帅、黑将各需一个",
@@ -498,9 +797,27 @@
   "sandboxUndo": "撤回",
   "sandboxReset": "重置",
   "recordsCount": "对局记录 · {n} 场",
-  "@recordsCount": {"placeholders": {"n": {"type": "int"}}},
+  "@recordsCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "recordLine": "{time, date, ::MMMdjm} · {side} · {plies} 步",
-  "@recordLine": {"placeholders": {"time": {"type": "DateTime"}, "side": {"type": "String"}, "plies": {"type": "int"}}},
+  "@recordLine": {
+    "placeholders": {
+      "time": {
+        "type": "DateTime"
+      },
+      "side": {
+        "type": "String"
+      },
+      "plies": {
+        "type": "int"
+      }
+    }
+  },
   "playedRed": "执红",
   "playedBlack": "执黑",
   "noRecords": "暂无对局记录",
@@ -510,9 +827,30 @@
   "nextPage": "下一页 ›",
   "replayTitle": "对局回放",
   "replayInfo": "{title} · {date, date, ::MMMd} · 共 {plies} 步",
-  "@replayInfo": {"placeholders": {"title": {"type": "String"}, "date": {"type": "DateTime"}, "plies": {"type": "int"}}},
+  "@replayInfo": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "date": {
+        "type": "DateTime"
+      },
+      "plies": {
+        "type": "int"
+      }
+    }
+  },
   "replayPly": "第 {ply} / {total} 步",
-  "@replayPly": {"placeholders": {"ply": {"type": "int"}, "total": {"type": "int"}}},
+  "@replayPly": {
+    "placeholders": {
+      "ply": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "toEditor": "局面推演",
   "replayFirst": "起始",
   "replayLast": "末步",
@@ -523,13 +861,49 @@
   "saveFailed": "保存失败，请重试",
   "retry": "重试",
   "savedNameWith": "与{name} · {date, date, ::MMMd}",
-  "@savedNameWith": {"placeholders": {"name": {"type": "String"}, "date": {"type": "DateTime"}}},
+  "@savedNameWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "DateTime"
+      }
+    }
+  },
   "savedNameOf": "{title} · {date, date, ::MMMd}",
-  "@savedNameOf": {"placeholders": {"title": {"type": "String"}, "date": {"type": "DateTime"}}},
+  "@savedNameOf": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "date": {
+        "type": "DateTime"
+      }
+    }
+  },
   "savedSummary": "{title} · 共 {plies} 步",
-  "@savedSummary": {"placeholders": {"title": {"type": "String"}, "plies": {"type": "int"}}},
+  "@savedSummary": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "plies": {
+        "type": "int"
+      }
+    }
+  },
   "savedLine": "{date, date, ::MMMd} · {kind}",
-  "@savedLine": {"placeholders": {"date": {"type": "DateTime"}, "kind": {"type": "String"}}},
+  "@savedLine": {
+    "placeholders": {
+      "date": {
+        "type": "DateTime"
+      },
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
   "noSavedGames": "暂无棋谱",
   "noSavedGamesNote": "结算或回放时可录入棋谱",
   "seeRecords": "查看对局记录",
@@ -541,5 +915,6 @@
   "delete": "删除",
   "guestSavedTitle": "登录后可使用棋谱",
   "guestSavedText": "录入、查看和管理棋谱需要登录",
-  "savedLoadFailed": "棋谱没有加载出来"
+  "savedLoadFailed": "棋谱没有加载出来",
+  "dealCheckFailed": "发牌校验未通过，本局结果存疑"
 }

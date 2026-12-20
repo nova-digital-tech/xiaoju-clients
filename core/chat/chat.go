@@ -91,13 +91,10 @@ func (s Snapshot) Clone() Snapshot {
 	return s
 }
 
-// Do makes an HTTP request and calls done on the queue (conn.Conn.Do).
-type Do func(method, path string, query url.Values, in, out any, done func(error))
-
 type Config struct {
 	// Request sends a message on the long connection (conn.Conn.Request).
 	Request func(conn.Request, conn.Done)
-	Do      Do
+	Do      protocol.Do
 	// Local turns a time of the server into the device's time, both in
 	// milliseconds since the epoch.
 	Local   func(serverMs int64) int64
@@ -243,8 +240,7 @@ func (c *Chat) Report(reason, note string) {
 		in.Note = &note
 	}
 	c.cfg.Do(http.MethodPost, "/v1/reports", nil, in, nil, func(err error) {
-		// unauthorized ends the session in the core, which shows log-in.
-		if code := protocol.CodeOf(err); err != nil && code != protocol.CodeUnauthorized {
+		if code, ok := protocol.Shown(err); ok {
 			c.cfg.Toast(code)
 		}
 		if c.s.Active && c.s.GameID == id {
@@ -270,7 +266,7 @@ func (c *Chat) ShowCard(id string) {
 			return
 		}
 		if err != nil {
-			if code := protocol.CodeOf(err); code != protocol.CodeUnauthorized {
+			if code, ok := protocol.Shown(err); ok {
 				c.cfg.Toast(code)
 			}
 			c.s.Card = nil

@@ -1,7 +1,6 @@
 package core
 
 import (
-	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-clients/core/online"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/core/record"
@@ -9,14 +8,10 @@ import (
 )
 
 // The UI's calls into the online game. Each change publishes a new
-// online.Snapshot; board events arrive as BoardEvent notifications and
-// refusals as Toast notifications with the status code.
+// online.Snapshot; refusals arrive as Toast notifications with the status code.
 
 // OnlineTap handles a tap on a square of the online game's board.
 func (c *Core) OnlineTap(s rules.Square) { c.post(func() { c.online.Tap(s) }) }
-
-// OnlineFlip turns the online game's board round.
-func (c *Core) OnlineFlip() { c.post(c.online.Flip) }
 
 // OnlineAsk asks the opponent for a draw (online.AskDraw) or to take a move
 // back (online.AskTakeback).
@@ -55,15 +50,9 @@ func (c *Core) newOnline() *online.Online {
 				c.recordOnline(s)
 			}
 		},
-		Events: func(ev []board.Event) {
-			for _, e := range ev {
-				c.notify(BoardEvent{e})
-			}
-		},
-		Toast:       func(code string) { c.notify(Toast{code}) },
-		Opened:      func(id string) { c.notify(Navigate{To: PageGame, Arg: id}) },
-		Gone:        func() { c.notify(Navigate{To: PageHome}) },
-		CheckFailed: func(id string) { c.notify(DealCheckFailed{id}) },
+		Toast:  func(code string) { c.notify(Toast{code}) },
+		Opened: func(id string) { c.notify(Navigate{To: PageGame, Arg: id}) },
+		Gone:   func() { c.notify(Navigate{To: PageHome}) },
 	})
 }
 

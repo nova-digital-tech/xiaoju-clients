@@ -5928,3 +5928,15 @@ func SavedLoadFailed() string {
 func (msgs Messages) SavedLoadFailed() string {
 	return Catalog.Format(msgs.locale, "savedLoadFailed", nil)
 }
+
+// DealCheckFailed says "发牌校验未通过，本局结果存疑"
+// in the language the app shows.
+func DealCheckFailed() string {
+	return Catalog.Say("dealCheckFailed", nil)
+}
+
+// DealCheckFailed says "发牌校验未通过，本局结果存疑"
+// in the language of msgs.
+func (msgs Messages) DealCheckFailed() string {
+	return Catalog.Format(msgs.locale, "dealCheckFailed", nil)
+}

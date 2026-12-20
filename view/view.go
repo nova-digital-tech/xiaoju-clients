@@ -253,7 +253,6 @@ func (l listener) Notify(n core.Notification) {
 	case core.Toast:
 		l.a.post(func() { l.a.toast(n.Code) })
 	}
-	// DealCheckFailed belongs to the game page.
 }
 
 // leaveStart ends the start check (P01) once the core knows the account; the

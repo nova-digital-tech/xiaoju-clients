@@ -3,6 +3,7 @@ package protocol
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
 	"reflect"
 	"testing"
@@ -145,5 +146,22 @@ func TestReceivedMatchesTypes(t *testing.T) {
 	}
 	if !reflect.DeepEqual(Received, want) {
 		t.Fatalf("Received = %v, want %v", Received, want)
+	}
+}
+
+func TestShown(t *testing.T) {
+	for _, c := range []struct {
+		err  error
+		code string
+		ok   bool
+	}{
+		{nil, "", false},
+		{&Error{Code: CodeUnauthorized}, CodeUnauthorized, false},
+		{&Error{Code: "room-full"}, "room-full", true},
+		{errors.New("time-out"), CodeUnavailable, true},
+	} {
+		if code, ok := Shown(c.err); code != c.code || ok != c.ok {
+			t.Errorf("Shown(%v) = %q, %v; want %q, %v", c.err, code, ok, c.code, c.ok)
+		}
 	}
 }

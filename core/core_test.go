@@ -59,7 +59,7 @@ func run(t *testing.T) []string {
 	c.post(func() {
 		c.socket.Open("wss://test/ws", platform.SocketEvents{
 			Opened:  func() { add("opened") },
-			Message: func(d []byte) { add("msg " + string(d)); c.notify(BoardEvent{BoardMove}) },
+			Message: func(d []byte) { add("msg " + string(d)); c.notify(Toast{"msg"}) },
 			Closed:  func(code int) { add(fmt.Sprint("closed ", code)); c.notify(Toast{"unavailable"}) },
 		})
 		c.clock.AfterFunc(time.Second, func() { add("timer 1s"); c.notify(Navigate{PageGame, "g1"}) })

@@ -61,7 +61,7 @@ func TestComputerGameIsRecordedAndReplayed(t *testing.T) {
 		*g.Result.Winner != "black" || *g.Result.Reason != "resign" {
 		t.Fatalf("record %+v", g)
 	}
-	c.LocalFlip() // a later snapshot of the finished game records nothing more
+	c.LocalReview(0) // a later snapshot of the finished game records nothing more
 	c.LocalRestart()
 	c.LocalResign() // the restarted game is another game
 	if s := snapOf[record.Snapshot](c); s.Total != 2 {
@@ -96,10 +96,6 @@ func TestComputerGameIsRecordedAndReplayed(t *testing.T) {
 	c.CloseReplay()
 	if r := snapOf[local.ReplaySnapshot](c); r.Active {
 		t.Fatalf("replay after leaving %+v", r)
-	}
-	c.ReplaySavedGame()
-	if r := snapOf[local.ReplaySnapshot](c); !r.Active || r.Total != 2 {
-		t.Fatalf("replay of the detail %+v", r)
 	}
 
 	// Logged out, the records leave the snapshot; another account has none.
@@ -199,7 +195,8 @@ func TestOnlineGameIsRecordedOnce(t *testing.T) {
 	end := protocol.GameEnd{Head: protocol.Head{Type: protocol.TypeGameEnd}, GameID: pg.GameID, Reason: "draw-agreed", Seq: pg.Seq}
 	end.Digest = online.Digest(pg.GameID, pg.Seq, pg.Fen, protocol.Status{Over: true, Reason: &end.Reason})
 	push(server.Last(), end)
-	c.OnlineFlip() // a later snapshot of the finished game
+	c.Sync()
+	push(server.Last(), end) // a later snapshot of the finished game
 	s := snapOf[record.Snapshot](c)
 	if s.Total != 1 {
 		t.Fatalf("%d records", s.Total)

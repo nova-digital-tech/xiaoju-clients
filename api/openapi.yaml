@@ -814,7 +814,8 @@ paths:
                   description: 理由代码，见 api/codes.md 第 7.3 节
                 note:
                   type: [string, 'null']
-                  description: 补充说明，可空
+                  maxLength: 200
+                  description: 补充说明，可空，最多 200 个字符
       responses:
         '204':
           description: 已收到

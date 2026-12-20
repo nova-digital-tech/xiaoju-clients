@@ -154,15 +154,40 @@
   "noTimeLimit": "不限時",
   "noMoveLimit": "不限",
   "minutes": "{n} 分鐘",
-  "@minutes": {"placeholders": {"n": {"type": "int"}}},
+  "@minutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "secondsLimit": "{n} 秒",
-  "@secondsLimit": {"placeholders": {"n": {"type": "int"}}},
+  "@secondsLimit": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "moveClock": "步時 {time}",
-  "@moveClock": {"placeholders": {"time": {"type": "String", "example": "0:30"}}},
+  "@moveClock": {
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "0:30"
+      }
+    }
+  },
   "handicapTitle": "讓子設定",
   "handicapNone": "· 未讓子",
   "handicapCount": "· 已讓 {n} 子",
-  "@handicapCount": {"placeholders": {"n": {"type": "int"}}},
+  "@handicapCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "handicapHint": "點選要讓出的棋子",
   "clearHandicap": "清除",
   "handicapBoard": "讓子棋盤",
@@ -190,7 +215,13 @@
   "sealLoss": "負",
   "sealDraw": "和",
   "capturedBy": "{side}吃子",
-  "@capturedBy": {"placeholders": {"side": {"type": "String"}}},
+  "@capturedBy": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
   "cancel": "取消",
   "resignTitle": "確認認輸？",
   "resignText": "本局判負。",
@@ -318,32 +349,87 @@
   "askDraw": "求和",
   "askDrawTitle": "向對方求和？",
   "askDrawText": "對方同意後，本局為和棋。本局還可求和 {n} 次。",
-  "@askDrawText": {"placeholders": {"n": {"type": "int"}}},
+  "@askDrawText": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "askDrawConfirm": "發送求和",
   "askUndoTitle": "請求悔棋？",
   "askUndoText": "對方同意後，撤回你的上一步。本局還可請求 {n} 次。",
-  "@askUndoText": {"placeholders": {"n": {"type": "int"}}},
+  "@askUndoText": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "askUndoConfirm": "發送請求",
   "asksUsedUp": "次數已用完",
   "noUndoJieqi": "揭棋不可悔棋",
   "noUndoMode": "本模式不可悔棋",
   "reconnecting": "連線中斷，正在重新連線…",
   "waitingDraw": "已向對方求和，等待回應 {n} 秒",
-  "@waitingDraw": {"placeholders": {"n": {"type": "int"}}},
+  "@waitingDraw": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "waitingUndo": "已請求悔棋，等待回應 {n} 秒",
-  "@waitingUndo": {"placeholders": {"n": {"type": "int"}}},
+  "@waitingUndo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "incomingDraw": "對方請求和棋，{n} 秒內回應",
-  "@incomingDraw": {"placeholders": {"n": {"type": "int"}}},
+  "@incomingDraw": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "incomingUndo": "對方請求悔棋，{n} 秒內回應",
-  "@incomingUndo": {"placeholders": {"n": {"type": "int"}}},
+  "@incomingUndo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "opponentOffline": "對方已斷線，{n} 秒內未連回判負",
-  "@opponentOffline": {"placeholders": {"n": {"type": "int"}}},
+  "@opponentOffline": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "withdraw": "撤回",
   "refuse": "拒絕",
   "accept": "同意",
   "ratingTitle": "測評分",
   "ratingChange": "{before} → {after} 分（{delta}）",
-  "@ratingChange": {"placeholders": {"before": {"type": "int"}, "after": {"type": "int"}, "delta": {"type": "String", "example": "+16"}}},
+  "@ratingChange": {
+    "placeholders": {
+      "before": {
+        "type": "int"
+      },
+      "after": {
+        "type": "int"
+      },
+      "delta": {
+        "type": "String",
+        "example": "+16"
+      }
+    }
+  },
   "newRank": "新等級",
   "offlineTitle": "連線中斷",
   "offlineText": "網路恢復後可繼續本局。60 秒內未連回，本局判負。",
@@ -352,16 +438,42 @@
   "pendingUndoTitle": "等待對方同意悔棋",
   "pendingText": "對方 15 秒內未回應，視為拒絕。",
   "askWaited": "已等待 {n} 秒",
-  "@askWaited": {"placeholders": {"n": {"type": "int"}}},
+  "@askWaited": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "backToGame": "回到棋局",
   "askedDrawTitle": "{name} 請求和棋",
-  "@askedDrawTitle": {"placeholders": {"name": {"type": "String", "example": "松风"}}},
+  "@askedDrawTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "松风"
+      }
+    }
+  },
   "askedUndoTitle": "{name} 請求悔棋",
-  "@askedUndoTitle": {"placeholders": {"name": {"type": "String", "example": "松风"}}},
+  "@askedUndoTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "松风"
+      }
+    }
+  },
   "askedDrawText": "同意後，本局為和棋。15 秒內未回應，視為拒絕。",
   "askedUndoText": "同意後，撤回對方的上一步。15 秒內未回應，視為拒絕。",
   "askLeft": "剩餘 {n} 秒",
-  "@askLeft": {"placeholders": {"n": {"type": "int"}}},
+  "@askLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "waitReconnect": "連線恢復後才能確認",
   "createRoom": "創建房間",
   "createRoomNote": "設好棋類和局時，邀請好友",
@@ -388,9 +500,21 @@
   "roomHost": "房主",
   "roomGuest": "受邀棋手",
   "seatRed": "{role} · 執紅",
-  "@seatRed": {"placeholders": {"role": {"type": "String"}}},
+  "@seatRed": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
   "seatBlack": "{role} · 執黑",
-  "@seatBlack": {"placeholders": {"role": {"type": "String"}}},
+  "@seatBlack": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
   "ready": "準備",
   "cancelReady": "取消準備",
   "readyMark": "已準備",
@@ -401,14 +525,32 @@
   "hostBlack": "房主執黑",
   "hostRandom": "隨機執子",
   "moveLimitRule": "步時 {limit}",
-  "@moveLimitRule": {"placeholders": {"limit": {"type": "String"}}},
+  "@moveLimitRule": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
   "roomHandicap": "讓 {n} 子",
-  "@roomHandicap": {"placeholders": {"n": {"type": "int"}}},
+  "@roomHandicap": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "roomNoHandicap": "不讓子",
   "chat": "聊天",
   "chatUnread": "聊天，有未讀訊息",
   "chatTitle": "聊天 · {name}",
-  "@chatTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@chatTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "mute": "封鎖",
   "unmute": "取消封鎖",
   "muted": "已封鎖",
@@ -423,11 +565,23 @@
   "chatInput": "聊天輸入",
   "send": "傳送",
   "chatCount": "{n}/50",
-  "@chatCount": {"placeholders": {"n": {"type": "int"}}},
+  "@chatCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "noMessages": "還沒有訊息",
   "playerCard": "棋手資料",
   "playerOf": "{name} 資料",
-  "@playerOf": {"placeholders": {"name": {"type": "String"}}},
+  "@playerOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "cardGames": "局數",
   "cardWins": "勝",
   "cardDraws": "和",
@@ -514,5 +668,6 @@
   "delete": "刪除",
   "guestSavedTitle": "登入後可使用棋譜",
   "guestSavedText": "錄入、查看和管理棋譜需要登入",
-  "savedLoadFailed": "棋譜沒有載入出來"
+  "savedLoadFailed": "棋譜沒有載入出來",
+  "dealCheckFailed": "發牌校驗未通過，本局結果存疑"
 }

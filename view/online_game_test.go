@@ -487,4 +487,13 @@ func TestOnlineGameReview(t *testing.T) {
 	if hasLabel(tt, "复盘") {
 		t.Error("a jieqi game offers 复盘")
 	}
+	// A passed check says nothing; a failed one says so on the result.
+	j.Check = online.CheckPassed
+	publishOnline(f, tt, j)
+	if tt.HasText("发牌校验未通过，本局结果存疑") {
+		t.Error("the check failure shown after a passed check")
+	}
+	j.Check = online.CheckFailed
+	publishOnline(f, tt, j)
+	wantText(t, tt, "发牌校验未通过，本局结果存疑")
 }

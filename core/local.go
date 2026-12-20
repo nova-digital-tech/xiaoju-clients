@@ -3,14 +3,12 @@ package core
 import (
 	"math/rand/v2"
 
-	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 )
 
 // The UI's calls into the local game: games against the computer and
-// simulated games. Each change publishes a new local.Snapshot; board events
-// arrive as BoardEvent notifications.
+// simulated games. Each change publishes a new local.Snapshot.
 
 // StartLocalGame opens a local game with cfg, closing the one open before.
 // It returns the errors of local.New for a bad cfg, and then opens nothing.
@@ -50,11 +48,6 @@ func (c *Core) newLocal(cfg local.Config) (*local.Game, error) {
 				recorded = false
 			}
 		},
-		Events: func(ev []board.Event) {
-			for _, e := range ev {
-				c.notify(BoardEvent{e})
-			}
-		},
 	})
 	return g, err
 }
@@ -70,9 +63,6 @@ func (c *Core) openLocal(g *local.Game) {
 
 // LocalTap handles a tap on a square of the local game's board.
 func (c *Core) LocalTap(s rules.Square) { c.onLocal(func(g *local.Game) { g.Tap(s) }) }
-
-// LocalFlip turns the local game's board round.
-func (c *Core) LocalFlip() { c.onLocal((*local.Game).Flip) }
 
 // LocalUndo takes back the user's last move (and the engine's reply).
 func (c *Core) LocalUndo() { c.onLocal((*local.Game).Undo) }

@@ -66,7 +66,6 @@ type Deps struct {
 	Post    func(func()) bool // runs f on the queue
 	Engine  Engine            // nil means engine.Search
 	Publish func(Snapshot)
-	Events  func([]board.Event) // board events, for sound and animation
 }
 
 // Snapshot is the local game the UI draws.
@@ -282,14 +281,11 @@ func (x *Game) Review(n int) {
 		r.Last()
 		x.review = r
 	}
-	ev := x.review.Jump(n)
+	x.review.Jump(n)
 	if n >= x.g.Plies() {
 		x.review = nil
 	}
 	x.publish(x.now())
-	if len(ev) > 0 {
-		x.d.Events(ev)
-	}
 }
 
 // Sandbox opens a sandbox on the position shown, turned as the game's board.
@@ -385,9 +381,6 @@ func (x *Game) settle(ev []board.Event, now int64) {
 	}
 	x.think()
 	x.publish(now)
-	if len(ev) > 0 {
-		x.d.Events(ev)
-	}
 }
 
 // replyTime is the least time the computer takes over a move: a fast search

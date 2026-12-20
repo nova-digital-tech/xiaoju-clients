@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-clients/engine"
 	"github.com/nova-digital-tech/xiaoju-clients/platform/mock"
 	"github.com/nova-digital-tech/xiaoju-core/clock"
@@ -17,12 +16,11 @@ import (
 // harness plays the core's queue: the test goroutine runs what the engine
 // posts, and the fake clock fires timers on it too.
 type harness struct {
-	t      *testing.T
-	clk    *mock.Clock
-	posts  chan func()
-	snaps  []Snapshot
-	events [][]board.Event
-	g      *Game
+	t     *testing.T
+	clk   *mock.Clock
+	posts chan func()
+	snaps []Snapshot
+	g     *Game
 }
 
 func newHarness(t *testing.T, cfg Config, eng Engine) *harness {
@@ -33,7 +31,6 @@ func newHarness(t *testing.T, cfg Config, eng Engine) *harness {
 		Post:    func(f func()) bool { h.posts <- f; return true },
 		Engine:  eng,
 		Publish: func(s Snapshot) { h.snaps = append(h.snaps, s.Clone()) },
-		Events:  func(ev []board.Event) { h.events = append(h.events, ev) },
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -112,9 +109,6 @@ func TestGameAgainstEngineReachesResult(t *testing.T) {
 	s := h.last()
 	if !s.Board.Status.Over || s.Thinking || s.Board.CanMove {
 		t.Fatalf("game did not end: %+v", s.Board.Status)
-	}
-	if ev := h.events[len(h.events)-1]; ev[len(ev)-1] != board.EventEnd {
-		t.Errorf("last events %v, want the end", ev)
 	}
 }
 

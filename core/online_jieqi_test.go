@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/board"
+	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/online"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/platform/mock"
@@ -143,7 +144,8 @@ func TestOnlineJieqiFullGamePassesCheck(t *testing.T) {
 	if count(rec, Toast{"takeback-disabled"}) != 1 || len(sentTypes(sc)) != 0 {
 		t.Fatalf("takeback: notes=%q sent=%v", notes(rec), sentTypes(sc))
 	}
-	if err := c.OpenSandbox(js.pg.StartFen); err == nil {
+	c.OnlineToSandbox()
+	if s := snapOf[local.SandboxSnapshot](c); s.Active {
 		t.Fatal("sandbox opened on a jieqi position")
 	}
 
@@ -172,7 +174,7 @@ func TestOnlineJieqiFullGamePassesCheck(t *testing.T) {
 	}
 
 	s := onlineSnap(c)
-	if !s.Over || s.Check != online.CheckPassed || count(rec, DealCheckFailed{"g_j"}) != 0 {
+	if !s.Over || s.Check != online.CheckPassed {
 		t.Fatalf("end: over=%v check=%v notes=%q", s.Over, s.Check, notes(rec))
 	}
 	if want := js.status(); s.Result.Reason != *want.Reason || len(s.Moves) != js.full.Plies() {
@@ -249,16 +251,16 @@ func TestOnlineJieqiWrongDealRaisesCheckFailed(t *testing.T) {
 	c.OnlineResign()
 	c.Sync()
 	s := onlineSnap(c)
-	if !s.Over || s.Check != online.CheckFailed || count(rec, DealCheckFailed{"g_j"}) != 1 {
+	if !s.Over || s.Check != online.CheckFailed {
 		t.Fatalf("end: over=%v check=%v notes=%q", s.Over, s.Check, notes(rec))
 	}
-	// The same finished game shown again does not raise it again.
+	// The same finished game shown again keeps the result of the check.
 	pg := js.pg
 	pg.Status, pg.Seq, pg.Fen = protocol.Status{Over: true, Winner: s2p("black"), Reason: s2p("resign")}, 1, js.full.View(jieqi.RedViewer).FEN()
 	push(server.Last(), protocol.GameMsg{Head: protocol.Head{Type: protocol.TypeGame}, Game: pg})
 	c.Sync()
-	if count(rec, DealCheckFailed{"g_j"}) != 1 {
-		t.Fatalf("raised again: %q", notes(rec))
+	if s := onlineSnap(c); s.Check != online.CheckFailed {
+		t.Fatalf("check after the game shown again: %v", s.Check)
 	}
 }
 

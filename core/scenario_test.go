@@ -191,7 +191,7 @@ func TestScenarioGuestMatchGameRecord(t *testing.T) {
 	playRed(t, c, 0, len(mateLine))
 	g := onlineSnap(c)
 	want := online.Result{Winner: rules.Red, Reason: "checkmate"}
-	if !g.Over || g.Result != want || len(g.Moves) != len(mateLine) || count(rec, BoardEvent{BoardEnd}) != 1 {
+	if !g.Over || g.Result != want || len(g.Moves) != len(mateLine) {
 		t.Fatalf("settlement: over=%v result=%+v moves=%d", g.Over, g.Result, len(g.Moves))
 	}
 	if !slices.Equal(played, mateLine) {
@@ -295,7 +295,7 @@ func settle(t *testing.T, c *Core, done func() bool) {
 }
 
 func TestScenarioComputerGameReplayIntoSandbox(t *testing.T) {
-	c, rec, e, _ := scenarioCore(t, testSession(false))
+	c, _, e, _ := scenarioCore(t, testSession(false))
 	c.engine = scriptedEngine // read by StartLocalGame on this goroutine
 	c.LoginSms("13800000000", "123456")
 	c.Sync()
@@ -317,9 +317,6 @@ func TestScenarioComputerGameReplayIntoSandbox(t *testing.T) {
 	if g := snapOf[local.Snapshot](c); !g.Board.Status.Over || g.Board.Status.Winner != rules.Red || g.Board.Status.Reason != rules.ReasonCheckmate {
 		t.Fatalf("local game: %+v", g.Board.Status)
 	}
-	if count(rec, BoardEvent{BoardEnd}) != 1 {
-		t.Fatalf("notes %q", notes(rec))
-	}
 
 	// The game is in the records; its replay opens a sandbox at the
 	// position shown.
@@ -329,7 +326,8 @@ func TestScenarioComputerGameReplayIntoSandbox(t *testing.T) {
 	}
 	c.CloseLocalGame()
 	c.ReplayRecord(r.Games[0].ID)
-	c.ReplayJump(2)
+	c.ReplayNext()
+	c.ReplayNext()
 	c.Sync()
 	rp := snapOf[local.ReplaySnapshot](c)
 	if !rp.Active || rp.Ply != 2 || rp.Total != len(mateLine) {
@@ -417,7 +415,7 @@ func TestScenarioJieqiGameWithCheck(t *testing.T) {
 	}
 
 	g := onlineSnap(c)
-	if !g.Over || g.Check != online.CheckPassed || count(rec, DealCheckFailed{"g_j"}) != 0 || len(g.Moves) != js.full.Plies() {
+	if !g.Over || g.Check != online.CheckPassed || len(g.Moves) != js.full.Plies() {
 		t.Fatalf("end: over=%v check=%v moves=%d notes=%q", g.Over, g.Check, len(g.Moves), notes(rec))
 	}
 	// Jieqi is not kept in the local records.

@@ -7,6 +7,7 @@ package protocol
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"slices"
 )
 
@@ -123,6 +124,20 @@ func CodeOf(err error) string {
 	}
 	return CodeUnavailable
 }
+
+// Shown is the status code to show for the result of a request, and false when
+// nothing is shown: no error, or unauthorized, which ends the session and shows
+// log-in instead.
+func Shown(err error) (string, bool) {
+	if err == nil {
+		return "", false
+	}
+	code := CodeOf(err)
+	return code, code != CodeUnauthorized
+}
+
+// Do makes an HTTP request and calls done on the core's queue (conn.Conn.Do).
+type Do func(method, path string, query url.Values, in, out any, done func(error))
 
 // BySide holds one value for each side.
 type BySide[T any] struct {

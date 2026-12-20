@@ -190,7 +190,7 @@ func TestOnlineMoveShownBeforeReply(t *testing.T) {
 	after := serverGame(t, "red", "h2e2")
 	s := onlineSnap(c)
 	checkPosition(t, s, after.Fen)
-	if !s.Sending || s.Board.CanMove || len(s.Moves) != 1 || count(rec, BoardEvent{BoardMove}) != 1 {
+	if !s.Sending || s.Board.CanMove || len(s.Moves) != 1 {
 		t.Fatalf("sending=%v canMove=%v moves=%v notes=%q", s.Sending, s.Board.CanMove, s.Moves, notes(rec))
 	}
 	sent := server.Last().Sent()
@@ -205,7 +205,7 @@ func TestOnlineMoveShownBeforeReply(t *testing.T) {
 	s = onlineSnap(c)
 	checkPosition(t, s, after.Fen)
 	checkClock(t, s, after.Clock)
-	if s.Sending || count(rec, BoardEvent{BoardMove}) != 1 || !slices.Equal(sentTypes(server.Last()), []string{"move"}) {
+	if s.Sending || !slices.Equal(sentTypes(server.Last()), []string{"move"}) {
 		t.Fatalf("after the reply: sending=%v notes=%q sent=%v", s.Sending, notes(rec), sentTypes(server.Last()))
 	}
 
@@ -215,7 +215,7 @@ func TestOnlineMoveShownBeforeReply(t *testing.T) {
 	c.Sync()
 	s = onlineSnap(c)
 	checkPosition(t, s, after.Fen)
-	if !s.Board.CanMove || count(rec, BoardEvent{BoardMove}) != 2 || len(sentTypes(server.Last())) != 1 {
+	if !s.Board.CanMove || len(sentTypes(server.Last())) != 1 {
 		t.Fatalf("after the opponent's move: canMove=%v notes=%q sent=%v", s.Board.CanMove, notes(rec), sentTypes(server.Last()))
 	}
 }
@@ -411,7 +411,7 @@ func TestOnlineRequestsPresenceAndSettlement(t *testing.T) {
 	s = onlineSnap(c)
 	wantResult := online.Result{Winner: rules.Black, Reason: "resign", Rated: true,
 		Rating: online.Rating{Placed: true, PlacedBefore: true, Done: 5, Total: 5, ScoreBefore: 1180, ScoreAfter: 1166, LevelBefore: 7, LevelAfter: 7}}
-	if !s.Over || s.Result != wantResult || s.Board.CanMove || s.Clock.Running || count(rec, BoardEvent{BoardEnd}) != 1 {
+	if !s.Over || s.Result != wantResult || s.Board.CanMove || s.Clock.Running {
 		t.Fatalf("settlement: over=%v result=%+v canMove=%v notes=%q", s.Over, s.Result, s.Board.CanMove, notes(rec))
 	}
 	tap(c, "h2", "e2")

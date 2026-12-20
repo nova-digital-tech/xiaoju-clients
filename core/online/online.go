@@ -56,16 +56,13 @@ type Deps struct {
 	// milliseconds since the epoch.
 	Local   func(serverMs int64) int64
 	Publish func(Snapshot)
-	Events  func([]board.Event) // board events, for sound and animation
-	Toast   func(code string)   // a status code to show (api/codes.md)
+	Toast   func(code string) // a status code to show (api/codes.md)
 	// Opened is called for a game the UI is not showing yet: a game that
 	// started, or an unfinished one found after connecting.
 	Opened func(gameID string)
 	// Gone is called when the game being played no longer exists on the
 	// server after a reconnect.
 	Gone func()
-	// CheckFailed is called once when a jieqi game's end-of-game check fails.
-	CheckFailed func(gameID string)
 }
 
 // Player is a player's public information. Level is 0 for a guest or an
@@ -462,7 +459,6 @@ func (x *Online) verify(st *game, d *protocol.Deal) {
 	if d == nil || d.Start == nil || d.Salt == nil || d.Commitment != st.commit ||
 		st.v.Verify(*d.Start, *d.Salt, st.commit) != nil {
 		st.check = CheckFailed
-		x.d.CheckFailed(st.info.GameID)
 	}
 }
 
@@ -513,19 +509,9 @@ func (st *game) replay(moves []rules.Move) error {
 	return nil
 }
 
-// update follows every change of g: it returns the board events and notes
-// whether the end of the game is among them.
-func (st *game) update() []board.Event {
-	ev := st.b.Update()
-	st.ended = st.ended || slices.Contains(ev, board.EventEnd)
-	return ev
-}
-
-func (x *Online) show(ev []board.Event) {
-	x.publish()
-	if len(ev) > 0 {
-		x.d.Events(ev)
-	}
+// update follows every change of g and notes whether the game ended.
+func (st *game) update() {
+	st.ended = st.ended || slices.Contains(st.b.Update(), board.EventEnd)
 }
 
 // Tap handles a tap on a square. A move it completes is played and shown at
@@ -547,7 +533,8 @@ func (x *Online) Tap(s rules.Square) {
 		return
 	}
 	st.sent = true
-	x.show(st.update())
+	st.update()
+	x.publish()
 	req := &protocol.MoveRequest{Head: protocol.Head{Type: protocol.TypeMove}, Seq: st.seq(), Move: m.String()}
 	x.d.Request(req, func(data []byte, err error) {
 		if x.cur != st {
@@ -684,12 +671,12 @@ func (x *Online) onMove(st *game, m protocol.Move) {
 		return
 	}
 	st.clock = m.Clock
-	ev := st.update()
+	st.update()
 	if !st.agrees(m.Seq, m.Fen, m.Digest) {
 		x.resync(st)
 	}
 	x.settle(st)
-	x.show(ev)
+	x.publish()
 }
 
 func (x *Online) onTakeback(st *game, m protocol.Takeback) {
@@ -713,16 +700,13 @@ func (x *Online) onEnd(st *game, m protocol.GameEnd) {
 	st.status, st.end = protocol.Status{Over: true, Winner: m.Winner, Reason: &m.Reason}, &m
 	st.rating, st.pending, st.clock.Active = m.Rating, nil, nil
 	st.b.Clear()
-	var ev []board.Event
-	if !st.ended {
-		st.ended, ev = true, []board.Event{board.EventEnd}
-	}
+	st.ended = true
 	// A move still being sent is settled by its reply or its refusal.
 	if !st.syncing && !st.sent && !st.agrees(m.Seq, st.p.FEN(), m.Digest) {
 		x.resync(st)
 	}
 	x.settle(st)
-	x.show(ev)
+	x.publish()
 }
 
 // resync fetches the server's position as ws.md 5.4 says: the steps after
@@ -754,14 +738,14 @@ func (x *Online) resync(st *game) {
 			return
 		}
 		st.clock = m.Clock
-		ev := st.update()
+		st.update()
 		if !st.agrees(m.Seq, m.Fen, m.Digest) {
 			x.getGame(st)
 			return
 		}
 		st.syncing = false
 		x.settle(st)
-		x.show(ev)
+		x.publish()
 	})
 }
 

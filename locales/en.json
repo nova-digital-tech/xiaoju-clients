@@ -154,15 +154,40 @@
   "noTimeLimit": "None",
   "noMoveLimit": "None",
   "minutes": "{n} min",
-  "@minutes": {"placeholders": {"n": {"type": "int"}}},
+  "@minutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "secondsLimit": "{n} s",
-  "@secondsLimit": {"placeholders": {"n": {"type": "int"}}},
+  "@secondsLimit": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "moveClock": "move {time}",
-  "@moveClock": {"placeholders": {"time": {"type": "String", "example": "0:30"}}},
+  "@moveClock": {
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "0:30"
+      }
+    }
+  },
   "handicapTitle": "Handicap",
   "handicapNone": "· none",
   "handicapCount": "· {n} given",
-  "@handicapCount": {"placeholders": {"n": {"type": "int"}}},
+  "@handicapCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "handicapHint": "Tap the pieces the computer gives up",
   "clearHandicap": "Clear",
   "handicapBoard": "Handicap board",
@@ -190,7 +215,13 @@
   "sealLoss": "Loss",
   "sealDraw": "Draw",
   "capturedBy": "Taken by {side}",
-  "@capturedBy": {"placeholders": {"side": {"type": "String"}}},
+  "@capturedBy": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
   "cancel": "Cancel",
   "resignTitle": "Resign?",
   "resignText": "You lose this game.",
@@ -318,32 +349,87 @@
   "askDraw": "Draw",
   "askDrawTitle": "Offer a draw?",
   "askDrawText": "If your opponent agrees, the game is drawn. Draw offers left: {n}.",
-  "@askDrawText": {"placeholders": {"n": {"type": "int"}}},
+  "@askDrawText": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "askDrawConfirm": "Offer draw",
   "askUndoTitle": "Ask to take back?",
   "askUndoText": "If your opponent agrees, your last move is taken back. Requests left: {n}.",
-  "@askUndoText": {"placeholders": {"n": {"type": "int"}}},
+  "@askUndoText": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "askUndoConfirm": "Send request",
   "asksUsedUp": "None left",
   "noUndoJieqi": "Not in jieqi",
   "noUndoMode": "Not in this mode",
   "reconnecting": "Connection lost. Reconnecting…",
   "waitingDraw": "Draw offered, waiting for a reply: {n} s",
-  "@waitingDraw": {"placeholders": {"n": {"type": "int"}}},
+  "@waitingDraw": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "waitingUndo": "Takeback asked, waiting for a reply: {n} s",
-  "@waitingUndo": {"placeholders": {"n": {"type": "int"}}},
+  "@waitingUndo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "incomingDraw": "Your opponent offers a draw: {n} s to reply",
-  "@incomingDraw": {"placeholders": {"n": {"type": "int"}}},
+  "@incomingDraw": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "incomingUndo": "Your opponent asks to take back: {n} s to reply",
-  "@incomingUndo": {"placeholders": {"n": {"type": "int"}}},
+  "@incomingUndo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "opponentOffline": "Your opponent is offline and loses in {n} s",
-  "@opponentOffline": {"placeholders": {"n": {"type": "int"}}},
+  "@opponentOffline": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "withdraw": "Withdraw",
   "refuse": "Refuse",
   "accept": "Accept",
   "ratingTitle": "Rating",
   "ratingChange": "{before} → {after} ({delta})",
-  "@ratingChange": {"placeholders": {"before": {"type": "int"}, "after": {"type": "int"}, "delta": {"type": "String", "example": "+16"}}},
+  "@ratingChange": {
+    "placeholders": {
+      "before": {
+        "type": "int"
+      },
+      "after": {
+        "type": "int"
+      },
+      "delta": {
+        "type": "String",
+        "example": "+16"
+      }
+    }
+  },
   "newRank": "New rank",
   "offlineTitle": "Connection lost",
   "offlineText": "The game goes on once the network is back. Not back within 60 seconds, you lose this game.",
@@ -352,16 +438,42 @@
   "pendingUndoTitle": "Waiting for your opponent to agree",
   "pendingText": "No reply within 15 seconds counts as a refusal.",
   "askWaited": "Waited {n} s",
-  "@askWaited": {"placeholders": {"n": {"type": "int"}}},
+  "@askWaited": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "backToGame": "Back to the game",
   "askedDrawTitle": "{name} offers a draw",
-  "@askedDrawTitle": {"placeholders": {"name": {"type": "String", "example": "松风"}}},
+  "@askedDrawTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "松风"
+      }
+    }
+  },
   "askedUndoTitle": "{name} asks to take back",
-  "@askedUndoTitle": {"placeholders": {"name": {"type": "String", "example": "松风"}}},
+  "@askedUndoTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "松风"
+      }
+    }
+  },
   "askedDrawText": "If you agree, the game is drawn. No reply within 15 seconds counts as a refusal.",
   "askedUndoText": "If you agree, your opponent's last move is taken back. No reply within 15 seconds counts as a refusal.",
   "askLeft": "{n} s left",
-  "@askLeft": {"placeholders": {"n": {"type": "int"}}},
+  "@askLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "waitReconnect": "You can confirm once the connection is back",
   "createRoom": "Create a room",
   "createRoomNote": "Set the game and time, then invite a friend",
@@ -388,9 +500,21 @@
   "roomHost": "Host",
   "roomGuest": "Guest",
   "seatRed": "{role} · Red",
-  "@seatRed": {"placeholders": {"role": {"type": "String"}}},
+  "@seatRed": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
   "seatBlack": "{role} · Black",
-  "@seatBlack": {"placeholders": {"role": {"type": "String"}}},
+  "@seatBlack": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
   "ready": "Ready",
   "cancelReady": "Not ready",
   "readyMark": "Ready",
@@ -401,14 +525,32 @@
   "hostBlack": "Host plays Black",
   "hostRandom": "Random sides",
   "moveLimitRule": "Move {limit}",
-  "@moveLimitRule": {"placeholders": {"limit": {"type": "String"}}},
+  "@moveLimitRule": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
   "roomHandicap": "{n} given",
-  "@roomHandicap": {"placeholders": {"n": {"type": "int"}}},
+  "@roomHandicap": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "roomNoHandicap": "No handicap",
   "chat": "Chat",
   "chatUnread": "Chat, unread messages",
   "chatTitle": "Chat · {name}",
-  "@chatTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@chatTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "mute": "Mute",
   "unmute": "Unmute",
   "muted": "Muted",
@@ -423,11 +565,23 @@
   "chatInput": "Chat input",
   "send": "Send",
   "chatCount": "{n}/50",
-  "@chatCount": {"placeholders": {"n": {"type": "int"}}},
+  "@chatCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "noMessages": "No messages yet",
   "playerCard": "Player",
   "playerOf": "{name}'s profile",
-  "@playerOf": {"placeholders": {"name": {"type": "String"}}},
+  "@playerOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "cardGames": "Games",
   "cardWins": "Wins",
   "cardDraws": "Draws",
@@ -514,5 +668,6 @@
   "delete": "Delete",
   "guestSavedTitle": "Log in to save games",
   "guestSavedText": "Saving, viewing and managing games needs an account",
-  "savedLoadFailed": "Could not load your saved games"
+  "savedLoadFailed": "Could not load your saved games",
+  "dealCheckFailed": "Deal check failed: this result is in doubt"
 }

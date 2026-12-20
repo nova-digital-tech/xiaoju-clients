@@ -58,15 +58,6 @@ func (c *Core) OpenSavedGame(id string) {
 	})
 }
 
-// ReplaySavedGame opens a replay of the saved game in Detail.
-func (c *Core) ReplaySavedGame() {
-	c.post(func() {
-		if r, ok := c.records.Detail(); ok {
-			c.replayRecord(r.StartFEN, r.Moves)
-		}
-	})
-}
-
 func (c *Core) RenameSavedGame(id, name string) { c.post(func() { c.records.Rename(id, name) }) }
 func (c *Core) DeleteSavedGame(id string)       { c.post(func() { c.records.Delete(id) }) }
 

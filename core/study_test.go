@@ -1,7 +1,6 @@
 package core
 
 import (
-	"slices"
 	"testing"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
@@ -83,7 +82,8 @@ func TestReplayAndSandboxThroughCore(t *testing.T) {
 	if err := c.OpenReplay(rules.StartFEN, moves); err != nil {
 		t.Fatal(err)
 	}
-	c.ReplayJump(2)
+	c.ReplayNext()
+	c.ReplayNext()
 	c.Sync()
 	if !l.replay.Active || l.replay.Ply != 2 || l.replay.Total != 3 {
 		t.Fatalf("replay %+v", l.replay)
@@ -91,7 +91,7 @@ func TestReplayAndSandboxThroughCore(t *testing.T) {
 	l.notes = nil
 	c.ReplayNext()
 	c.Sync()
-	if l.replay.Ply != 3 || !slices.Equal(l.notes, []Notification{BoardEvent{BoardCapture}}) {
+	if l.replay.Ply != 3 || len(l.notes) != 0 {
 		t.Fatalf("next: ply %d, notes %v", l.replay.Ply, l.notes)
 	}
 	shown := l.replay.Board.Squares
@@ -219,7 +219,7 @@ func TestLocalGameToSandbox(t *testing.T) {
 		c.LocalTap(m.From)
 		c.LocalTap(m.To)
 	}
-	c.LocalFlip()
+	c.post(func() { c.local.Flip() }) // as a game where the user plays black
 	c.LocalReview(1)
 	c.Sync()
 	if l.sandbox.Active {

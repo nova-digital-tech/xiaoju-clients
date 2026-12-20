@@ -330,6 +330,11 @@ func OnlineGame(e Env) {
 		return result(rules.Status{Over: true, Drawn: r.Drawn, Winner: r.Winner, Reason: rules.Reason(r.Reason)})
 	}, func() {
 		ui.Show(func() bool { return rated() && game.Get().Result.Rated }, func() { ratingChange(e, game) })
+		// The jieqi end-of-game check failed: the deal published is not the one played (api.md 2.2).
+		ui.Show(func() bool { return game.Get().Check == online.CheckFailed }, func() {
+			text(locales.DealCheckFailed, theme.Text12, theme.Ink).
+				Style(s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Overlay.Text) }), s.PaddingTop(theme.Space8))
+		})
 	}, func() {
 		// Only xiangqi games are kept, once the server sent the whole game.
 		ui.Show(func() bool { return game.Get().Game == online.GameXiangqi }, func() {

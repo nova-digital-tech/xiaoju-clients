@@ -15,6 +15,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/match"
 	"github.com/nova-digital-tech/xiaoju-clients/core/mode"
 	"github.com/nova-digital-tech/xiaoju-clients/core/online"
+	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"github.com/nova-digital-tech/xiaoju-clients/core/room"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
@@ -73,7 +74,7 @@ type Core struct {
 	savedReplay string          // the saved game whose replay opens once it arrives (OpenSavedGame)
 	chat        *chat.Chat
 	// httpDo makes HTTP requests; tests replace it with a fake server.
-	httpDo account.Do
+	httpDo protocol.Do
 
 	// The local game, the editor, the sandbox and replay; nil when closed.
 	local   *local.Game
@@ -90,7 +91,7 @@ type Core struct {
 func New(p Platform) *Core { return newCore(p, nil) }
 
 // newCore is New with HTTP requests made by httpDo; nil means the real ones.
-func newCore(p Platform, httpDo account.Do) *Core {
+func newCore(p Platform, httpDo protocol.Do) *Core {
 	c := &Core{
 		wake:       make(chan struct{}, 1),
 		quit:       make(chan struct{}),

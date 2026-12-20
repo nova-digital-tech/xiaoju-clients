@@ -109,12 +109,9 @@ func (s Snapshot) Clone() Snapshot {
 	return s
 }
 
-// Do makes an HTTP request (conn.Conn.Do) and calls done on the queue.
-type Do func(method, path string, query url.Values, in, out any, done func(error))
-
 type Config struct {
 	Storage platform.Storage
-	Do      Do
+	Do      protocol.Do
 	Publish func(Snapshot)
 	// Toast reports a failure by its status code. A guest who uses the saved
 	// games gets registered-only, which the UI shows as the log-in prompt.
@@ -453,15 +450,8 @@ func (m *Records) do(method, path string, query url.Values, in, out any, ok func
 			defer m.fetch(nil)
 		}
 		m.publish()
-		var pe *protocol.Error
-		switch {
-		case err == nil, errors.As(err, &pe) && pe.Code == protocol.CodeUnauthorized:
-		case errors.As(err, &pe):
-			m.toastCode(pe.Code)
-		default:
-			// No status code covers a request that never got an answer; the
-			// server being out of reach is shown as unavailable.
-			m.toastCode(protocol.CodeUnavailable)
+		if code, ok := protocol.Shown(err); ok {
+			m.toastCode(code)
 		}
 	})
 }

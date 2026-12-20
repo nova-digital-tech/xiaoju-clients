@@ -32,12 +32,18 @@ func TestStorage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stores := map[string]platform.Storage{
-		"files":          files,
-		"secure":         NewSecureStorage(),
-		"secure-nostore": newSecureStorage(noStore{}),
+	// In this order: "secure" checks that no secrets directory exists, which
+	// "secure-nostore" makes.
+	stores := []struct {
+		name string
+		st   platform.Storage
+	}{
+		{"files", files},
+		{"secure", NewSecureStorage()},
+		{"secure-nostore", newSecureStorage(noStore{})},
 	}
-	for name, st := range stores {
+	for _, s := range stores {
+		name, st := s.name, s.st
 		t.Run(name, func(t *testing.T) {
 			keys := []string{"settings/", "settings/a_1", "../../out", "records-guest"}
 			for _, k := range keys {

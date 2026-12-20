@@ -56,9 +56,6 @@ func (s Snapshot) Clone() Snapshot {
 	return s
 }
 
-// Do makes an HTTP request (conn.Conn.Do) and calls done on the queue.
-type Do func(method, path string, query url.Values, in, out any, done func(error))
-
 // Events are the module's callbacks to the core; any may be nil.
 type Events struct {
 	// SignedIn follows a log-in (restored false) or the session found at
@@ -74,7 +71,7 @@ type Config struct {
 	Secure  platform.SecureStorage
 	Login   platform.Login // callbacks on the queue
 	Clock   platform.Clock
-	Do      Do
+	Do      protocol.Do
 	Publish func(Snapshot)
 	Events  Events
 }
@@ -373,15 +370,8 @@ func (a *Account) guestID() (string, error) {
 }
 
 func (a *Account) toast(err error) {
-	var pe *protocol.Error
-	switch {
-	case errors.As(err, &pe) && pe.Code == protocol.CodeUnauthorized:
-	case errors.As(err, &pe):
-		a.toastCode(pe.Code)
-	default:
-		// No status code covers a request that never got an answer (network,
-		// time-out); the server being out of reach is shown as unavailable.
-		a.toastCode(protocol.CodeUnavailable)
+	if code, ok := protocol.Shown(err); ok {
+		a.toastCode(code)
 	}
 }
 

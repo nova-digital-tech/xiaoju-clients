@@ -34,7 +34,7 @@ func TestLocalGameThroughCore(t *testing.T) {
 	if !s.Active || !s.Board.HasLast || s.Board.LastMove != m || !s.CanUndo {
 		t.Fatalf("snapshot %+v", s.Board)
 	}
-	if len(notes) != 1 || notes[0] != (BoardEvent{BoardMove}) {
+	if len(notes) != 0 {
 		t.Fatalf("notifications %v", notes)
 	}
 	c.CloseLocalGame()

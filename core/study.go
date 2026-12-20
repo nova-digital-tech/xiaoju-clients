@@ -9,8 +9,7 @@ import (
 // The UI's calls into the editor, the sandbox and replay. Each change
 // publishes the tool's new snapshot (local.EditorSnapshot,
 // local.SandboxSnapshot, local.ReplaySnapshot); closing a tool publishes its
-// zero snapshot. Calls to a tool that is not open are ignored. Board events of
-// the sandbox and replay arrive as BoardEvent notifications.
+// zero snapshot. Calls to a tool that is not open are ignored.
 
 // OpenEditor opens the editor, replacing one already open: on fen, or with
 // only the two kings when fen is empty. It returns the error of
@@ -73,17 +72,6 @@ func (c *Core) EditorStart() {
 // CloseEditor closes the editor.
 func (c *Core) CloseEditor() { c.post(func() { c.setEditor(nil) }) }
 
-// OpenSandbox opens a sandbox on the position fen, replacing one already
-// open. It returns the error of rules.ParseFEN, and then opens nothing.
-func (c *Core) OpenSandbox(fen string) error {
-	s, err := local.NewSandbox(fen)
-	if err != nil {
-		return err
-	}
-	c.post(func() { c.setSandbox(s) })
-	return nil
-}
-
 // LocalToSandbox opens a sandbox on the position the local game shows.
 func (c *Core) LocalToSandbox() {
 	c.post(func() {
@@ -128,11 +116,6 @@ func (c *Core) SandboxReset() {
 	c.onSandbox(func(sb *local.Sandbox) []board.Event { _ = sb.Reset(); return nil })
 }
 
-// SandboxFlip turns the sandbox's board round.
-func (c *Core) SandboxFlip() {
-	c.onSandbox(func(sb *local.Sandbox) []board.Event { sb.Flip(); return nil })
-}
-
 // CloseSandbox closes the sandbox and discards its trial moves.
 func (c *Core) CloseSandbox() { c.post(func() { c.setSandbox(nil) }) }
 
@@ -153,16 +136,6 @@ func (c *Core) ReplayFirst() { c.onReplay((*local.Replay).First) }
 func (c *Core) ReplayPrev()  { c.onReplay((*local.Replay).Prev) }
 func (c *Core) ReplayNext()  { c.onReplay((*local.Replay).Next) }
 func (c *Core) ReplayLast()  { c.onReplay((*local.Replay).Last) }
-
-// ReplayJump shows the position after the first n moves.
-func (c *Core) ReplayJump(n int) {
-	c.onReplay(func(r *local.Replay) []board.Event { return r.Jump(n) })
-}
-
-// ReplayFlip turns the replay's board round.
-func (c *Core) ReplayFlip() {
-	c.onReplay(func(r *local.Replay) []board.Event { r.Flip(); return nil })
-}
 
 // ReplayToSandbox opens a sandbox on the position the replay shows.
 func (c *Core) ReplayToSandbox() {
@@ -228,9 +201,8 @@ func (c *Core) setSandbox(s *local.Sandbox) {
 func (c *Core) onSandbox(f func(*local.Sandbox) []board.Event) {
 	c.post(func() {
 		if c.sandbox != nil {
-			ev := f(c.sandbox)
+			f(c.sandbox)
 			publish(c, c.sandbox.Snapshot())
-			c.boardEvents(ev)
 		}
 	})
 }
@@ -247,15 +219,8 @@ func (c *Core) setReplay(r *local.Replay) {
 func (c *Core) onReplay(f func(*local.Replay) []board.Event) {
 	c.post(func() {
 		if c.replay != nil {
-			ev := f(c.replay)
+			f(c.replay)
 			publish(c, c.replay.Snapshot())
-			c.boardEvents(ev)
 		}
 	})
-}
-
-func (c *Core) boardEvents(ev []board.Event) {
-	for _, e := range ev {
-		c.notify(BoardEvent{e})
-	}
 }
