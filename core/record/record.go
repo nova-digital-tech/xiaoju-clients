@@ -71,6 +71,9 @@ type Snapshot struct {
 	Total int
 	// Online is the local record of each online game kept, by game id, on every page.
 	Online map[string]int
+	// Local is the local record of the game against the computer that ended
+	// last; 0 when it was not kept.
+	Local int
 
 	// Saved is the part of the saved-game list fetched so far, newest first;
 	// More says the server has further pages.
@@ -132,6 +135,7 @@ type Records struct {
 	next    int
 	games   []Game // newest first
 	page    int
+	local   int // Snapshot.Local
 	// readErr is why the file could not be read, other than its absence. Until a
 	// read works nothing is written, which would replace the records not read.
 	readErr error
@@ -234,6 +238,10 @@ func (m *Records) Add(g Game) error {
 	if m.account == "" {
 		return nil
 	}
+	if g.GameID == "" && m.local != 0 {
+		m.local = 0 // the game before it is not the one that ended last
+		m.publish()
+	}
 	if m.readErr != nil {
 		if m.read(); m.readErr != nil {
 			return m.readErr
@@ -265,6 +273,9 @@ func (m *Records) Add(g Game) error {
 	games := append([]Game{g}, m.games...)
 	if err := m.write(m.next+1, games[:min(len(games), Limit)]); err != nil {
 		return err
+	}
+	if g.GameID == "" {
+		m.local = g.ID
 	}
 	m.publish()
 	return nil
@@ -474,6 +485,7 @@ func (m *Records) publish() {
 	}
 	m.cfg.Publish(Snapshot{
 		Online:     online,
+		Local:      m.local,
 		Games:      m.games[from:min(from+PageSize, len(m.games))],
 		Page:       m.page,
 		Pages:      pages,

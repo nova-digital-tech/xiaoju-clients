@@ -117,6 +117,34 @@ func TestTwentyFirstGameDropsTheOldest(t *testing.T) {
 	}
 }
 
+// The result of a game against the computer opens its replay by Local: the
+// record of the game that ended last, and none when that game was not kept.
+func TestLocalIsTheGameThatEndedLast(t *testing.T) {
+	e := newEnv()
+	e.m.Load("u_1", false)
+	for n := 1; n <= 2; n++ {
+		if err := e.m.Add(game(n)); err != nil {
+			t.Fatal(err)
+		}
+		if g, ok := e.m.Find(e.snap.Local); !ok || g.PlayedAt != int64(n) {
+			t.Fatalf("after game %d Local is record %d: %+v", n, e.snap.Local, g)
+		}
+	}
+	online := game(3)
+	online.GameID, online.Source = "g1", protocol.SourceFree
+	if err := e.m.Add(online); err != nil {
+		t.Fatal(err)
+	}
+	if g, _ := e.m.Find(e.snap.Local); g.PlayedAt != 2 {
+		t.Errorf("an online game changed Local to %+v", g)
+	}
+	bad := game(4)
+	bad.StartFEN = "x"
+	if err := e.m.Add(bad); err == nil || e.snap.Local != 0 {
+		t.Errorf("a game not kept: err %v, Local %d", err, e.snap.Local)
+	}
+}
+
 func TestOnlyXiangqiGamesPlayedAgainstSomeoneAreKept(t *testing.T) {
 	e := newEnv()
 	e.m.Load("u_1", false)
