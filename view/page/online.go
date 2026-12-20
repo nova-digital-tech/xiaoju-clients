@@ -153,9 +153,6 @@ func OnlineGame(e Env) {
 		e.Core.OnlineLeave()
 		e.Router.Back()
 	}
-	ui.Shortcut(0, ui.KeyBack, leave)
-	ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, leave)
-	ui.Shortcut(ui.Alt, ui.KeyLeft, leave)
 	rated := func() bool { return game.Get().Mode == "rated" }
 	ifRated := func(rated, plain func() string) func() string {
 		return func() string {
@@ -215,14 +212,14 @@ func OnlineGame(e Env) {
 		return g.Mode != "rated"
 	}
 	setting := ui.NewSignal(false)
-	showing, menu := ui.NewSignal(false), ui.NewSignal(false)
+	res, menu := newEnding(), ui.NewSignal(false)
 	opponent := func() string { g := game.Peek(); p := g.Players[g.You.Opponent()]; return shownName(p.Name, p.Guest) }
 	save := newSaveGame(e, func() string { return savedName(opponent(), sourceTitle(game.Peek().Mode), c.Now().UnixMilli()) }, func() string {
 		g := game.Get()
 		return locales.SavedSummary(sourceTitle(g.Mode), len(g.Moves))
 	}, e.Core.SaveOnlineGame, func() { e.Open(core.PageLogin, "") })
 	ui.Watch(over, func(now, _ bool) {
-		showing.Set(now)
+		res.over(now)
 		if now {
 			save.reset() // a new game ended
 			menu.Set(false)
@@ -303,7 +300,31 @@ func OnlineGame(e Env) {
 		status(e, game, now, func() { mayLeave() })
 	}
 	// Jieqi has no sandbox (product doc §11.2).
-	tools := func() { ui.Show(func() bool { return game.Get().Game != online.GameJieqi }, sandboxKey) }
+	back := res.orBack(leave)
+	ui.Shortcut(0, ui.KeyBack, back)
+	ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, back)
+	ui.Shortcut(ui.Alt, ui.KeyLeft, back)
+	// 复盘 (product doc 12.2) opens the replay of the local record the finished
+	// game became, over this page: Back there returns to the result, and a
+	// friend game's room is not left. The game just kept is the newest
+	// record: on the first page, which the replay reads.
+	kept := func() int { return e.Record.Get().Online[game.Get().GameID] }
+	canReview := func() bool { return game.Get().Final && kept() != 0 }
+	review := func() {
+		if id := kept(); id != 0 {
+			e.Core.ShowRecords(0)
+			e.Core.ReplayRecord(id)
+			e.Open(core.PageRecords, strconv.Itoa(id))
+		}
+	}
+	tools := func() {
+		ui.Show(func() bool { return game.Get().Game != online.GameJieqi }, func() {
+			ui.Row().Style(s.Gap(theme.ToolKeyGap)).Children(func() {
+				res.reviewKey(e, canReview, review)
+				sandboxKey()
+			})
+		})
+	}
 	scene(e)
 	ui.Show(wide, func() {
 		threeColumns(e, columns{title: title, setting: func() { setting.Set(true) },
@@ -319,7 +340,7 @@ func OnlineGame(e Env) {
 				return locales.TheirTurn() + " · " + locales.RoundNumber(len(g.Moves)/2+1)
 			},
 			bottom: func() {
-				actionRow(e, items)
+				ui.Show(res.peeking.Get, res.key, func() { actionRow(e, items) })
 				plateOf(you, false)
 			},
 			board: theBoard, above: func() { captured(them) }, below: func() { toolRow(func() { captured(you) }, tools) },
@@ -340,13 +361,13 @@ func OnlineGame(e Env) {
 
 			ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4)).Children(func() {
 				gameMenu(e, menu, items, 3)
-				ui.Box().Style(s.Grow(1))
+				endingKey(res, false)
 				talk.key()
 			})
 		})
 	})
 	boardSettings(e, setting)
-	resultCard(e, showing, func() int {
+	resultCard(e, res, func() int {
 		r := game.Get().Result
 		switch {
 		case r.Drawn:
@@ -368,17 +389,7 @@ func OnlineGame(e Env) {
 	}, func() {
 		// Only xiangqi games are kept, once the server sent the whole game.
 		ui.Show(func() bool { return game.Get().Game == online.GameXiangqi }, func() {
-			save.button(component.Normal).Style(s.Width(s.Fill)).Disabled(func() bool { return save.done.Get() || !game.Get().Final })
-			// 复盘 (product doc 12.2) opens the replay of the local record the finished game became.
-			// The game just kept is the newest record: on the first page, which the replay reads.
-			kept := func() int { return e.Record.Get().Online[game.Get().GameID] }
-			component.SecondaryButton(component.Normal, locales.Review, func() {
-				if id := kept(); id != 0 {
-					e.Core.ShowRecords(0)
-					e.Core.ReplayRecord(id)
-					e.Open(core.PageRecords, strconv.Itoa(id))
-				}
-			}).Style(s.Width(s.Fill)).Disabled(func() bool { return !game.Get().Final || kept() == 0 })
+			saveAndReview(save, func() bool { return save.done.Get() || !game.Get().Final }, func() bool { return !canReview() }, review)
 		})
 	}, func() {
 		// 再来一局 matches again in the same mode, from that mode's page; after

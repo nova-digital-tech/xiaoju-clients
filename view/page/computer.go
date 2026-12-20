@@ -2,6 +2,7 @@ package page
 
 import (
 	"fmt"
+	"strconv"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -285,10 +286,6 @@ func ComputerGame(e Env) {
 		e.Core.CloseLocalGame()
 		e.Router.Back()
 	}
-	// The system's Back, the swipe on a phone and the router's own keys.
-	ui.Shortcut(0, ui.KeyBack, leave)
-	ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, leave)
-	ui.Shortcut(ui.Alt, ui.KeyLeft, leave)
 	ask := func(open *ui.Signal[bool], title, text, confirm func() string, danger bool, then func()) {
 		component.ConfirmDialog(open, component.Confirm{Title: title, Text: text, Cancel: locales.Cancel, Confirm: confirm, Danger: danger, OnConfirm: then})
 	}
@@ -298,19 +295,44 @@ func ComputerGame(e Env) {
 	setting := ui.NewSignal(false)
 	// The result shows over the final board, until a new game or the user
 	// leaves.
-	showing, menu := ui.NewSignal(false), ui.NewSignal(false)
+	res, menu := newEnding(), ui.NewSignal(false)
 	save := newSaveGame(e, func() string { return savedName("", locales.ComputerGame(), c.Now().UnixMilli()) }, func() string {
 		return locales.SavedSummary(locales.ComputerGame(), game.Get().Plies)
 	}, e.Core.SaveLocalGame, func() { e.Open(core.PageLogin, "") })
 	ui.Watch(over, func(now, _ bool) {
-		showing.Set(now)
+		res.over(now)
 		if now {
-			save.reset()    // a new game ended
-			menu.Set(false) // the game may end on time with the menu open
+			save.reset()       // a new game ended
+			menu.Set(false)    // the game may end on time with the menu open
+			leaving.Set(false) // or with a question about ending it
+			resigning.Set(false)
+			restarting.Set(false)
 		}
 	})
 
+	// The system's Back, the swipe on a phone and the router's own keys.
+	back := res.orBack(leave)
+	ui.Shortcut(0, ui.KeyBack, back)
+	ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, back)
+	ui.Shortcut(ui.Alt, ui.KeyLeft, back)
+
 	sandboxKey := sandbox(e, e.Core.LocalToSandbox, over, nil)
+	// 复盘 opens the replay of the local record the finished game became, over
+	// this page: Back there returns to the result.
+	kept := func() bool { return e.Record.Get().Local != 0 }
+	review := func() {
+		if id := e.Record.Peek().Local; id != 0 {
+			e.Core.ShowRecords(0)
+			e.Core.ReplayRecord(id)
+			e.Open(core.PageRecords, strconv.Itoa(id))
+		}
+	}
+	tools := func() {
+		ui.Row().Style(s.Gap(theme.ToolKeyGap)).Children(func() {
+			res.reviewKey(e, kept, review)
+			sandboxKey()
+		})
+	}
 
 	layout := band()
 	turn := func(side func() rules.Color) func() bool {
@@ -388,10 +410,10 @@ func ComputerGame(e Env) {
 				return locales.TheirTurn() + " · " + locales.RoundNumber(g.Plies/2+1)
 			},
 			bottom: func() {
-				actionRow(e, items)
+				ui.Show(res.peeking.Get, res.key, func() { actionRow(e, items) })
 				mine()
 			},
-			board: theBoard, above: func() { captured(computer) }, below: func() { toolRow(func() { captured(user) }, sandboxKey) }})
+			board: theBoard, above: func() { captured(computer) }, below: func() { toolRow(func() { captured(user) }, tools) }})
 	}, func() {
 		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
 			modeLabel(e, locales.ComputerGame)
@@ -401,12 +423,15 @@ func ComputerGame(e Env) {
 			})
 			captured(computer)
 			ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(theBoard)
-			toolRow(func() { captured(user) }, sandboxKey)
-			ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4)).Children(func() { gameMenu(e, menu, items, 3) })
+			toolRow(func() { captured(user) }, tools)
+			ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4), s.Align(s.Center)).Children(func() {
+				gameMenu(e, menu, items, 3)
+				endingKey(res, true)
+			})
 		})
 	})
 	boardSettings(e, setting)
-	resultCard(e, showing, func() int {
+	resultCard(e, res, func() int {
 		st := game.Get().Board.Status
 		switch {
 		case st.Drawn:
@@ -416,7 +441,7 @@ func ComputerGame(e Env) {
 		}
 		return lost
 	}, func() string { return result(game.Get().Board.Status) }, nil, func() {
-		save.button(component.Normal).Style(s.Width(s.Fill))
+		saveAndReview(save, save.done.Get, func() bool { return !kept() }, review)
 	}, e.Core.LocalRestart, leave)
 }
 

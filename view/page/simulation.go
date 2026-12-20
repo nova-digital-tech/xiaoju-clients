@@ -268,7 +268,7 @@ func simulated(e Env, reedit, home func()) {
 	})
 	boardSettings(e, setting)
 	look := func() s.Attr { return s.TextColor(e.Skin.Get().Overlay.Text) }
-	resultFrame(e, showing, locales.SimulationEnded, whileOpen(showing, func() { showing.Set(false) }), func() {
+	resultFrame(e, showing, locales.SimulationEnded, whileOpen(showing, func() { showing.Set(false) }), func() { showing.Set(false) }, func() {
 		ui.Text(locales.SimulationEnded).Style(component.TextStyle(theme.Title22), s.Dynamic(look))
 		ui.Show(over, func() {
 			ui.Text(func() string { return result(game.Get().Status) }).Style(component.TextStyle(theme.Text14), s.TextAlign(s.Center), s.Dynamic(look))

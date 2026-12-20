@@ -1,7 +1,9 @@
 package view
 
 import (
+	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -106,15 +108,35 @@ func TestGameMenu(t *testing.T) {
 		t.Errorf("calls %q, want an undo", f.calls)
 	}
 
-	// Once the game is over, the result covers the menu; 返回 leaves.
+	// Once the game is over, the result covers the menu; 退出 leaves.
 	g.CanUndo = false
 	g.Board.Status = rules.Status{Over: true, Winner: rules.Black, Reason: rules.ReasonResign}
 	a.Local.Set(g)
 	tt.Frame()
 	tt.Advance(time.Second)
+	// 复盘 waits for the game's local record, and opens its replay over the
+	// game, from the card and from the board's tools once the card is away.
+	_ = tt.Click("复盘")
+	if slices.ContainsFunc(f.calls, func(c string) bool { return strings.HasPrefix(c, "replay") }) {
+		t.Fatalf("复盘 without a record: %q", f.calls)
+	}
+	publishRecords(f, tt, record.Snapshot{Pages: 1, Total: 1, Local: 5})
+	click(t, tt, "看棋盘")
+	tt.Advance(time.Second)
+	click(t, tt, "复盘")
+	if !slices.Contains(f.calls, "replay 5") || slices.Contains(f.calls, "close") {
+		t.Fatalf("calls %q", f.calls)
+	}
+	wantPath(t, a, "/records/5")
+	a.Router.Back()
+	tt.Advance(time.Second)
+	if hasLabel(tt, "回到结算") {
+		click(t, tt, "回到结算")
+		tt.Advance(time.Second)
+	}
 	click(t, tt, "退出")
 	if !slices.Contains(f.calls, "close") {
-		t.Errorf("返回 did not close the game: %q", f.calls)
+		t.Errorf("退出 did not close the game: %q", f.calls)
 	}
 	for _, u := range tt.Untracked() {
 		t.Errorf("read without tracking: %v", u)

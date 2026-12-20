@@ -285,6 +285,8 @@
     }
   },
   "review": "复盘",
+  "lookAtBoard": "看棋盘",
+  "backToResult": "回到结算",
   "gameMenu": "棋局菜单",
   "gameSettings": "设置",
   "boardSettings": "棋盘设置",

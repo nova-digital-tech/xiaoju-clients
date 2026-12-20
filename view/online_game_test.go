@@ -497,3 +497,79 @@ func TestOnlineGameReview(t *testing.T) {
 	publishOnline(f, tt, j)
 	wantText(t, tt, "发牌校验未通过，本局结果存疑")
 }
+
+// 看棋盘 puts the result card away to show the final board; 回到结算 and the
+// system's Back bring it back. Meanwhile a xiangqi game has 复盘 among the
+// board's tools, left of 沙盘 (product doc 11.1); the replay opens over the
+// game, which is not left.
+func TestResultPutAway(t *testing.T) {
+	g := onlineGame()
+	f, a, tt := openOnline(t, g)
+	g.Over, g.Final = true, true
+	g.Result = online.Result{Drawn: true, Reason: "draw-agreed"}
+	publishOnline(f, tt, g)
+	publishRecords(f, tt, record.Snapshot{Pages: 1, Total: 1, Online: map[string]int{"g1": 7}})
+	if hasLabel(tt, "回到结算") {
+		t.Fatal("回到结算 is there with the card shown")
+	}
+	click(t, tt, "看棋盘")
+	tt.Advance(time.Second)
+	if hasLabel(tt, "再来一局") || !hasLabel(tt, "回到结算") {
+		t.Fatalf("after 看棋盘: %q", tt.Texts())
+	}
+	board, _ := tt.Find("棋盘")
+	review, _ := tt.Find("复盘")
+	sandbox, _ := tt.Find("沙盘")
+	if review.Y < board.Y+board.H || review.X+review.W > sandbox.X {
+		t.Errorf("board %v, 复盘 %v, 沙盘 %v", board, review, sandbox)
+	}
+	tt.Key(0, ui.KeyBack) // brings the card back, and leaves nothing
+	tt.Advance(time.Second)
+	if !hasLabel(tt, "再来一局") || hasLabel(tt, "回到结算") || slices.Contains(f.calls, "online leave") {
+		t.Fatalf("after Back: %q, calls %q", tt.Texts(), f.calls)
+	}
+	click(t, tt, "看棋盘")
+	tt.Advance(time.Second)
+	click(t, tt, "回到结算")
+	tt.Advance(time.Second)
+	wantText(t, tt, "再来一局")
+
+	// The replay opens over the game: Back there returns to its result.
+	click(t, tt, "看棋盘")
+	tt.Advance(time.Second)
+	click(t, tt, "复盘")
+	wantPath(t, a, "/records/7")
+	if slices.Contains(f.calls, "online leave") {
+		t.Fatalf("复盘 left the game: %q", f.calls)
+	}
+	a.Router.Back()
+	tt.Advance(time.Second)
+	wantPath(t, a, "/game/g1")
+	if !hasLabel(tt, "再来一局") && !hasLabel(tt, "回到结算") {
+		t.Errorf("back from the replay: %q", tt.Texts())
+	}
+
+	// A wide window has 回到结算 in place of its action keys.
+	f, _, tt = openOnline(t, g)
+	publishOnline(f, tt, g)
+	tt.Resize(1280, 800)
+	tt.Frame()
+	click(t, tt, "看棋盘")
+	tt.Advance(time.Second)
+	if !hasLabel(tt, "回到结算") || hasLabel(tt, "认输") {
+		t.Errorf("wide, after 看棋盘: %q", tt.Texts())
+	}
+
+	// A jieqi game has no replay.
+	j := onlineGame()
+	j.GameID, j.Game = "g2", online.GameJieqi
+	f, _, tt = openOnline(t, j)
+	j.Over, j.Final = true, true
+	j.Result = online.Result{Drawn: true, Reason: "draw-agreed"}
+	publishOnline(f, tt, j)
+	click(t, tt, "看棋盘")
+	tt.Advance(time.Second)
+	if hasLabel(tt, "复盘") || !hasLabel(tt, "回到结算") {
+		t.Errorf("jieqi, after 看棋盘: %q", tt.Texts())
+	}
+}

@@ -20,6 +20,7 @@ var (
 	restartIcon = icon("M4 11a7 7 0 1 0 2.2-5.1M4 3v4.5h4.5")
 	resignIcon  = icon("M5 20V3M5 4h11l-2.5 4 2.5 4H5")
 	closeIcon   = icon("M5 5l12 12M17 5L5 17")
+	reviewIcon  = icon("M4 11a7 7 0 1 0 2.2-5.1M4 3v4.5h4.5M11 7.5V11l2.5 1.8")
 )
 
 // menuItem is a line of the game menu.
@@ -192,10 +193,11 @@ var sealText = [...]func() string{won: locales.SealWin, lost: locales.SealLoss, 
 // what to do next: 再来一局, then what more makes when not nil (录入棋谱), then
 // 退出, the word of the game menu. Escape, which is also Android's Back, goes
 // back.
-func resultCard(e Env, open *ui.Signal[bool], outcome func() int, result func() string, detail, more func(), again, back func()) {
+func resultCard(e Env, res *ending, outcome func() int, result func() string, detail, more func(), again, back func()) {
+	open := res.showing
 	again, back = whileOpen(open, again), whileOpen(open, back)
 	o := func() skin.Overlay { return e.Skin.Get().Overlay }
-	resultFrame(e, open, result, back, func() {
+	resultFrame(e, open, result, back, res.peek, func() {
 		// The large seal of seal.html: an uneven square, leaning a little.
 		seal := ui.Row().Label(func() string { return sealText[outcome()]() }).Style(s.MinWidth(theme.ResultSeal), s.Height(theme.ResultSeal), s.PaddingX(theme.Space8), s.Align(s.Center), s.Justify(s.Center),
 			s.Rotate(theme.ResultSealTilt))
@@ -228,8 +230,8 @@ func whileOpen(open *ui.Signal[bool], then func()) func() {
 
 // resultFrame is the card of a result over the final board while open,
 // labelled label, with body inside. Escape, which is also Android's Back,
-// calls back.
-func resultFrame(e Env, open *ui.Signal[bool], label func() string, back func(), body func()) {
+// calls back. peek, when not nil, is what 看棋盘 at the card's top right does.
+func resultFrame(e Env, open *ui.Signal[bool], label func() string, back, peek func(), body func()) {
 	o := func() skin.Overlay { return e.Skin.Get().Overlay }
 	ui.DialogBase(open, func(_, panel ui.Element) {
 		// The panel covers the window, so that the board takes no press, and
@@ -241,7 +243,78 @@ func resultFrame(e Env, open *ui.Signal[bool], label func() string, back func(),
 			s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)))
 		ui.Column().Style(s.Width(theme.ResultCard), s.MaxWidth(s.Fill), s.Padding(theme.Space24, theme.Space20, theme.Space16), s.Align(s.Center), s.Gap(theme.Space12),
 			s.Radius(theme.RadiusMd), s.BorderWidth(1), s.Shadow(theme.ShadowDialog),
-			s.Dynamic(func() s.Attr { return s.Of(s.Background(o().Face), s.BorderColor(o().Edge)) })).Children(body)
+			s.Dynamic(func() s.Attr { return s.Of(s.Background(o().Face), s.BorderColor(o().Edge)) })).Children(func() {
+			body()
+			if peek == nil {
+				return
+			}
+			component.Pressable(whileOpen(open, peek)).Label(locales.LookAtBoard).Style(s.Position(s.Absolute), s.Top(theme.Space4), s.Right(theme.Space4),
+				s.Height(theme.ToolHeight), s.PaddingX(theme.Space12), s.Justify(s.Center)).Children(func() {
+				ui.Text(locales.LookAtBoard).Style(component.Sink, component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.Dynamic(func() s.Attr { return s.TextColor(o().Text) }))
+			})
+		})
+	})
+}
+
+// ending is a game page's result card: shown once the game is over, or put
+// away to look at the final board (看棋盘) until 回到结算 brings it back.
+type ending struct{ showing, peeking *ui.Signal[bool] }
+
+func newEnding() *ending { return &ending{ui.NewSignal(false), ui.NewSignal(false)} }
+
+// over follows the game: the card shows when it ends and goes with it.
+func (r *ending) over(now bool) {
+	r.peeking.Set(false)
+	r.showing.Set(now)
+}
+
+func (r *ending) peek() {
+	r.showing.Set(false)
+	r.peeking.Set(true)
+}
+
+func (r *ending) back() { r.over(true) }
+
+// orBack is what the system's Back does on the page: it brings the card back
+// when it is put away, and leaves otherwise.
+func (r *ending) orBack(leave func()) func() {
+	return func() {
+		if r.peeking.Peek() {
+			r.back()
+			return
+		}
+		leave()
+	}
+}
+
+// key is 回到结算, there while the card is put away.
+func (r *ending) key() {
+	ui.Show(r.peeking.Get, func() { component.PrimaryButton(component.Small, locales.BackToResult, r.back) })
+}
+
+// endingKey puts 回到结算 in the middle of a portrait page's bottom row,
+// after its menu key; alone says no key follows at the row's right end.
+func endingKey(r *ending, alone bool) {
+	row := ui.Row().Style(s.Grow(1), s.Basis(0), s.Justify(s.Center))
+	if alone {
+		row.Style(s.PaddingRight(theme.ToolHeight))
+	}
+	row.Children(r.key)
+}
+
+// reviewKey is 复盘 among the board's tools, left of 沙盘, there while the
+// card is put away and can says the game has a replay (product doc 11.1).
+func (r *ending) reviewKey(e Env, can func() bool, review func()) {
+	ui.Show(func() bool { return r.peeking.Get() && can() }, func() {
+		boardTool(e, reviewIcon, locales.Review, func() bool { return false }, review)
+	})
+}
+
+// saveAndReview is the row of 录入棋谱 and 复盘 on a xiangqi result card.
+func saveAndReview(save *saveGame, saveOff, reviewOff func() bool, review func()) {
+	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space8)).Children(func() {
+		save.button(component.Small).Style(s.Grow(1), s.Basis(0)).Disabled(saveOff)
+		component.SecondaryButton(component.Small, locales.Review, review).Style(s.Grow(1), s.Basis(0)).Disabled(reviewOff)
 	})
 }
 

@@ -2161,6 +2161,30 @@ func (msgs Messages) Review() string {
 	return Catalog.Format(msgs.locale, "review", nil)
 }
 
+// LookAtBoard says "看棋盘"
+// in the language the app shows.
+func LookAtBoard() string {
+	return Catalog.Say("lookAtBoard", nil)
+}
+
+// LookAtBoard says "看棋盘"
+// in the language of msgs.
+func (msgs Messages) LookAtBoard() string {
+	return Catalog.Format(msgs.locale, "lookAtBoard", nil)
+}
+
+// BackToResult says "回到结算"
+// in the language the app shows.
+func BackToResult() string {
+	return Catalog.Say("backToResult", nil)
+}
+
+// BackToResult says "回到结算"
+// in the language of msgs.
+func (msgs Messages) BackToResult() string {
+	return Catalog.Format(msgs.locale, "backToResult", nil)
+}
+
 // GameMenu says "棋局菜单"
 // in the language the app shows.
 func GameMenu() string {

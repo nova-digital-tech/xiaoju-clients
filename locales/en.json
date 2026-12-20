@@ -206,6 +206,8 @@
   "updateNow": "Update",
   "updateLater": "Later",
   "review": "Review",
+  "lookAtBoard": "View board",
+  "backToResult": "Back to result",
   "gameMenu": "Game menu",
   "gameSettings": "Settings",
   "boardSettings": "Board settings",
