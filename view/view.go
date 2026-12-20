@@ -135,7 +135,12 @@ func New(c Core) *App {
 				a.buzz()
 			}
 		},
-		Buzz:  a.buzz,
+		Refused: func() {
+			if a.Settings.Peek().MoveSound {
+				moveSounds.refuse()
+			}
+			a.buzz()
+		},
 		Phone: func() bool { return a.desk == nil },
 		Lifted: func(c board.Call) {
 			if s := a.Settings.Peek(); s.MoveSound && s.PieceVoice {

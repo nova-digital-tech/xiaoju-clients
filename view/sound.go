@@ -15,9 +15,10 @@ var moveSounds sounds = lazyKnocker{}
 
 // sounds is what the listener asks of the move sound.
 type sounds interface {
-	move()  // a moved piece landed
-	count() // a second of the user's last ten went
-	clear() // the switch went off: forget the moves not sounded yet
+	move()   // a moved piece landed
+	count()  // a second of the user's last ten went
+	refuse() // the piece picked was told to go where it cannot
+	clear()  // the switch went off: forget the moves not sounded yet
 }
 
 // lazyKnocker makes the sound and its knocker when first used.
@@ -42,12 +43,21 @@ var theKnocker = sync.OnceValue(func() *knocker {
 	}
 })
 
-func (lazyKnocker) move()  { theKnocker().move() }
-func (lazyKnocker) count() { theCount().NewPlayer().Play() }
-func (lazyKnocker) clear() { theKnocker().clear() }
+func (lazyKnocker) move()   { theKnocker().move() }
+func (lazyKnocker) count()  { theCount().NewPlayer().Play() }
+func (lazyKnocker) refuse() { theRefusal().NewPlayer().Play() }
+func (lazyKnocker) clear()  { theKnocker().clear() }
 
 var theCount = sync.OnceValue(func() *audio.Sound {
 	s, err := audio.DecodeSound(assets.Countdown)
+	if err != nil {
+		panic(err) // embedded, so a broken build; the tests catch it
+	}
+	return s
+})
+
+var theRefusal = sync.OnceValue(func() *audio.Sound {
+	s, err := audio.DecodeSound(assets.Refused)
 	if err != nil {
 		panic(err) // embedded, so a broken build; the tests catch it
 	}

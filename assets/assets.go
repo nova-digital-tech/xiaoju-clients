@@ -22,6 +22,10 @@
 // sounds/countdown.wav is the tick of a user's last ten seconds: a wooden fish
 // (木鱼), synthesized, 0.16 s, 44.1 kHz mono (design: ui/assets/sounds/countdown-muyu.wav).
 //
+// sounds/move-refused.ogg is heard when the piece picked is told to go where
+// it cannot: a short dull knock, synthesized, 0.12 s, 44.1 kHz mono (design:
+// ui/assets/sounds/move-refused.ogg).
+//
 // voice/ holds the calls of moves (棋子语音), one line per piece, motion and,
 // where Black's piece has a name of its own, colour; check.ogg says 将军.
 // Each line is brought to a mean of -20 dB, 将军 to -17 dB. check and the six
@@ -66,6 +70,8 @@ var (
 	Knock []byte // the move sound, a WAV file
 	//go:embed sounds/countdown.wav
 	Countdown []byte // the tick of the last seconds, a WAV file
+	//go:embed sounds/move-refused.ogg
+	Refused []byte // a move refused, an Ogg Vorbis file
 	//go:embed voice
 	Voices embed.FS // the calls of moves, Ogg Vorbis (or WAV) files named as view.voiceFile says
 	// The official marks of WeChat and QQ, shown as they are (visual spec 3.6).

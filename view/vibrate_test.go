@@ -7,8 +7,8 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 )
 
-// A phone vibrates in three places while the switch is on: a picked piece
-// that cannot move, the seal of a check coming down, and each of the last
+// A phone vibrates in three places while the switch is on: the piece picked
+// told to go where it cannot, the seal of a check coming down, and each of the last
 // three seconds. The switch is in the settings of a phone only.
 func TestVibrate(t *testing.T) {
 	n := 0
@@ -19,7 +19,7 @@ func TestVibrate(t *testing.T) {
 	t.Cleanup(func() { vibrate, moveSounds = old, oldS })
 	f, a, tt := start(t)
 	all := func() {
-		a.env.Buzz()
+		a.env.Refused()
 		a.env.Landed(true)
 		a.env.Countdown(3)
 		a.env.Landed(false) // no seal

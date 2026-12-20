@@ -213,7 +213,7 @@ func Replay(e Env, id int) {
 			}, theme.Text14, theme.InkMuted).Style(s.SingleLine(true), s.PaddingX(theme.Space4))
 			ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
 				ui.Show(func() bool { return e.Replay.Get().Active }, func() {
-					component.Board(rp, e.Skin.Get, func() bool { return e.Settings.Get().Coordinates }, nil, e.Lifted, e.Landed, e.Buzz)
+					component.Board(rp, e.Skin.Get, func() bool { return e.Settings.Get().Coordinates }, nil, e.Lifted, e.Landed, e.Refused)
 				})
 			})
 			toolRow(func() {

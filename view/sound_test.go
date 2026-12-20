@@ -14,9 +14,10 @@ import (
 // fakeSounds records what the listener asks of the move sound.
 type fakeSounds struct{ calls []string }
 
-func (f *fakeSounds) move()  { f.calls = append(f.calls, "move") }
-func (f *fakeSounds) clear() { f.calls = append(f.calls, "clear") }
-func (f *fakeSounds) count() { f.calls = append(f.calls, "count") }
+func (f *fakeSounds) move()   { f.calls = append(f.calls, "move") }
+func (f *fakeSounds) clear()  { f.calls = append(f.calls, "clear") }
+func (f *fakeSounds) count()  { f.calls = append(f.calls, "count") }
+func (f *fakeSounds) refuse() { f.calls = append(f.calls, "refuse") }
 
 // A piece landing plays the move sound while the switch is on, also right
 // after it changes; turning it off forgets the moves not sounded yet.
@@ -233,5 +234,31 @@ func TestKnockClear(t *testing.T) {
 func TestCountdownSound(t *testing.T) {
 	if d := theCount().Duration(); d < 100*time.Millisecond || d > 300*time.Millisecond {
 		t.Errorf("the tick lasts %v", d)
+	}
+}
+
+// The sound of a refused move decodes, is short, and follows the move sound's
+// switch.
+func TestRefusedSound(t *testing.T) {
+	if d := theRefusal().Duration(); d < 50*time.Millisecond || d > 300*time.Millisecond {
+		t.Errorf("the sound lasts %v", d)
+	}
+	fs := &fakeSounds{}
+	old := moveSounds
+	moveSounds = fs
+	t.Cleanup(func() { moveSounds = old })
+	f, a, tt := start(t)
+	publishSettings(f, tt, settings.Snapshot{MoveSound: false})
+	a.env.Refused()
+	publishSettings(f, tt, settings.Snapshot{MoveSound: true})
+	a.env.Refused()
+	n := 0
+	for _, c := range fs.calls {
+		if c == "refuse" {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Errorf("sounded %d times, want once, with the switch on: %v", n, fs.calls)
 	}
 }

@@ -180,9 +180,10 @@ type Env struct {
 	// for a move, with how many are left: it ticks while the move sound is on,
 	// and in the last three a phone vibrates.
 	Countdown func(left int)
-	// Buzz makes a phone vibrate once, lightly, while the switch 振动 is on:
-	// for a picked piece that cannot move.
-	Buzz func()
+	// Refused is called when the piece picked is told to go where it cannot:
+	// it sounds while the move sound is on, and a phone vibrates once, lightly,
+	// while the switch 振动 is on.
+	Refused func()
 	// Phone says whether the app runs on a phone, which can vibrate.
 	Phone func() bool
 }
