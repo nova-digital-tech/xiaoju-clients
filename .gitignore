@@ -1,3 +1,4 @@
 # The builds (mygo.json "out") and MyGo's development builds.
 build/
 .mygo/
+.DS_Store

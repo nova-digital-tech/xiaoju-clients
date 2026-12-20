@@ -116,8 +116,8 @@ func New(c Core) *App {
 		Landed: func(check bool) {
 			if s := a.Settings.Peek(); s.MoveSound {
 				moveSounds.move()
-				if check && s.PieceVoice {
-					moveVoices.check()
+				if s.PieceVoice {
+					moveVoices.land(check)
 				}
 			}
 		},

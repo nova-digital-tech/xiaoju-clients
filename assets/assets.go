@@ -21,9 +21,11 @@
 //
 // voice/ holds the calls of moves (棋子语音), one line per piece, motion and,
 // where Black's piece has a name of its own, colour; check.wav says 将军.
-// shortcut: made with macOS's Tingting voice (say -v Tingting -r 190, 16 kHz,
-// low-passed twice at 3.2 kHz, silence cut, peak 50%), whose licence does not allow shipping it; replace
-// with recorded lines, under the same names, before a release.
+// Each line is brought to a mean of -20 dB, 将军 to -17 dB. check.wav and
+// king-across-black.wav were said from 江军 and 平匠, so that the voice reads
+// jiāng jūn and píng jiàng.
+// shortcut: the B2 calls use macOS's Mandarin Reed voice for development; replace
+// them with licensed recordings under the same names before release.
 //
 // The fonts are subsets made by scripts/font_subset.go from the originals:
 // 宋体 is Noto Serif SC, 楷体 is LXGW WenKai. Its licence keeps that name from

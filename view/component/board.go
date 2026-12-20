@@ -131,9 +131,9 @@ var (
 	// held after a drag. 530 ms in all, down at 400.
 	userPace = pace{0, 280 * time.Millisecond, 120 * time.Millisecond, 130 * time.Millisecond}
 	// otherPace is for a move the user did not make, the computer's or the
-	// opponent's: slower, to be followed by eye. 880 ms in all, down at 720.
+	// opponent's: slower, to be followed by eye. 760 ms in all, down at 600.
 	// The timings are a real hand on a real board, made quicker.
-	otherPace = pace{160 * time.Millisecond, 420 * time.Millisecond, 140 * time.Millisecond, 160 * time.Millisecond}
+	otherPace = pace{130 * time.Millisecond, 340 * time.Millisecond, 130 * time.Millisecond, 160 * time.Millisecond}
 )
 
 // show takes new board data and starts the animation of a move.

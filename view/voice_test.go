@@ -1,6 +1,7 @@
 package view
 
 import (
+	"fmt"
 	"io/fs"
 	"slices"
 	"testing"
@@ -139,72 +140,85 @@ var (
 	horseCap = board.Call{Kind: rules.Knight, Color: rules.Black, Motion: board.Capture}
 )
 
-// Moves at a game's pace are each called; in a burst only the first is.
+// move lifts c and lands it after d, giving check or not.
+func (vt *voiceTest) move(c board.Call, d time.Duration, check bool) {
+	vt.v.lift(c)
+	vt.wait(d)
+	vt.v.land(check)
+}
+
+// Moves at a game's pace are each called, after their knock; in a burst only
+// the first is.
 func TestVoiceCallsAtGamePace(t *testing.T) {
 	vt := newVoiceTest(t)
-	vt.v.lift(rookOut)
+	vt.move(rookOut, 600*time.Millisecond, false)
+	vt.want() // the knock is heard alone first
+	vt.wait(afterLanding)
+	vt.want("voice/rook-out.wav")
 	vt.wait(time.Second)
-	vt.v.lift(pawnBlk)
+	vt.move(pawnBlk, 400*time.Millisecond, false)
+	vt.wait(afterLanding)
 	vt.want("voice/rook-out.wav", "voice/pawn-advance-black.wav")
 	vt.wait(time.Second)
 	for range 5 { // a burst
-		vt.v.lift(horseCap)
-		vt.wait(200 * time.Millisecond)
+		vt.move(horseCap, 100*time.Millisecond, false)
+		vt.wait(100 * time.Millisecond)
 	}
 	vt.want("voice/rook-out.wav", "voice/pawn-advance-black.wav", "voice/knight-capture.wav")
 	vt.wait(quietPause)
-	vt.v.lift(rookOut) // the burst is over
+	vt.move(rookOut, 600*time.Millisecond, false) // the burst is over
+	vt.wait(afterLanding)
 	vt.want("voice/rook-out.wav", "voice/pawn-advance-black.wav", "voice/knight-capture.wav", "voice/rook-out.wav")
 }
 
-// A call does not cut the one before: a quiet move while a line plays is not
-// called.
+// A call does not cut the one before: a move landing while a line plays is
+// not called.
 func TestVoiceDoesNotCut(t *testing.T) {
 	vt := newVoiceTest(t)
-	vt.v.lift(rookOut)
-	vt.said[0].durations = 2 * time.Second
+	vt.move(rookOut, 600*time.Millisecond, false)
+	vt.wait(afterLanding)
+	vt.said[0].durations = 3 * time.Second
 	vt.wait(time.Second)
-	vt.v.lift(pawnBlk)
+	vt.move(pawnBlk, 600*time.Millisecond, false)
+	vt.wait(time.Second)
 	vt.want("voice/rook-out.wav")
 }
 
-// 将军 comes after the knock, or after the call if it is still going; not
-// for a move that was not called, and not once another move went up.
+// A move that gives check has one line, 将军, not its call as well; a move
+// with nothing to call says nothing, and a line waiting is dropped once the
+// next move goes up.
 func TestVoiceCheck(t *testing.T) {
 	vt := newVoiceTest(t)
-	vt.v.lift(horseCap)
-	vt.wait(400 * time.Millisecond) // the piece lands while the call plays
-	vt.v.check()
-	vt.wait(50 * time.Millisecond)
-	vt.want("voice/knight-capture.wav")
-	vt.wait(50 * time.Millisecond) // the call has ended
-	vt.want("voice/knight-capture.wav", "voice/check.wav")
+	vt.move(horseCap, 600*time.Millisecond, true)
+	vt.wait(time.Second)
+	vt.want("voice/check.wav")
 
 	vt.wait(time.Second)
-	vt.v.lift(board.Call{}) // a jump in a replay: nothing to call
-	vt.v.check()
+	vt.move(board.Call{}, 600*time.Millisecond, true) // a jump in a replay: nothing to call
 	vt.wait(time.Second)
-	vt.want("voice/knight-capture.wav", "voice/check.wav")
+	vt.want("voice/check.wav")
 
 	vt.wait(time.Second)
-	vt.v.lift(rookOut)
-	vt.wait(lineLength)
-	vt.v.check()
-	vt.v.lift(pawnBlk) // the next move went up before 将军
+	vt.move(rookOut, 600*time.Millisecond, false)
+	vt.v.lift(pawnBlk) // the next move went up before the line
 	vt.wait(time.Second)
-	vt.want("voice/knight-capture.wav", "voice/check.wav", "voice/rook-out.wav")
+	vt.want("voice/check.wav")
 }
 
-// Turning the voice off stops the line and the 将军 waiting.
+// Turning the voice off stops the line and drops the one waiting.
 func TestVoiceClear(t *testing.T) {
 	vt := newVoiceTest(t)
-	vt.v.lift(rookOut)
-	vt.wait(lineLength)
-	vt.v.check()
+	vt.move(rookOut, 600*time.Millisecond, false)
+	vt.wait(afterLanding)
+	vt.wait(time.Second)
+	vt.move(pawnBlk, 600*time.Millisecond, false)
 	vt.v.clear()
 	vt.wait(time.Second)
 	vt.want("voice/rook-out.wav")
-	if !vt.said[0].stopped {
+	vt.move(rookOut, 600*time.Millisecond, false)
+	vt.wait(100 * time.Millisecond)
+	vt.v.clear()
+	if !vt.said[len(vt.said)-1].stopped {
 		t.Error("the line was not stopped")
 	}
 }
@@ -213,7 +227,7 @@ func TestVoiceClear(t *testing.T) {
 type fakeVoices struct{ calls []string }
 
 func (f *fakeVoices) lift(c board.Call) { f.calls = append(f.calls, "lift "+voiceFile(c)) }
-func (f *fakeVoices) check()            { f.calls = append(f.calls, "check") }
+func (f *fakeVoices) land(check bool)   { f.calls = append(f.calls, fmt.Sprint("land ", check)) }
 func (f *fakeVoices) clear()            { f.calls = append(f.calls, "clear") }
 
 // The voice is heard only with both the move sound and the piece voice on.
@@ -233,7 +247,7 @@ func TestPieceVoiceSwitch(t *testing.T) {
 	publishSettings(f, tt, settings.Snapshot{MoveSound: true, PieceVoice: true})
 	a.env.Lifted(rookOut)
 	a.env.Landed(true)
-	want("lift voice/rook-out.wav", "check")
+	want("lift voice/rook-out.wav", "land true")
 	publishSettings(f, tt, settings.Snapshot{MoveSound: true, PieceVoice: false})
 	a.env.Lifted(rookOut)
 	a.env.Landed(true)

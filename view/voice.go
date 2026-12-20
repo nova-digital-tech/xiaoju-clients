@@ -17,8 +17,8 @@ var moveVoices voices = lazyVoicer{}
 
 // voices is what the listener asks of the piece voice.
 type voices interface {
-	lift(board.Call) // a moved piece goes up: call the move
-	check()          // a piece came down giving check: say 将军
+	lift(board.Call) // a moved piece goes up: note what its move is called
+	land(check bool) // it came down, giving check or not: say one line
 	clear()          // the switch went off: stop, and say nothing waiting
 }
 
@@ -49,7 +49,7 @@ var theVoicer = sync.OnceValue(func() *voicer {
 })
 
 func (lazyVoicer) lift(c board.Call) { theVoicer().lift(c) }
-func (lazyVoicer) check()            { theVoicer().check() }
+func (lazyVoicer) land(check bool)   { theVoicer().land(check) }
 func (lazyVoicer) clear()            { theVoicer().clear() }
 
 // line is what a voicer needs of a playing *audio.Player.
@@ -62,11 +62,12 @@ type line interface {
 
 // Only a move that comes quietPause or more after the one before is called:
 // in a burst of moves (replay played fast, moves caught up after a lost
-// connection) only the knocks are heard. The knock's hit is checkAfter long,
-// and 将军 follows it or the call before, whichever ends later.
+// connection) only the knocks are heard. A move has one line, said
+// afterLanding after its knock so the knock is heard clear: 将军 when it gives
+// check, its own call otherwise.
 const (
-	quietPause = 700 * time.Millisecond
-	checkAfter = 100 * time.Millisecond
+	quietPause   = 700 * time.Millisecond
+	afterLanding = 60 * time.Millisecond
 )
 
 // voicer plays the calls of moves, one at a time. Safe for concurrent use.
@@ -77,9 +78,9 @@ type voicer struct {
 
 	mu       sync.Mutex
 	last     time.Time // when the last move went up
+	call     string    // the line of the move in the air, "" when it is not called
 	speaking line      // the line played last
-	called   bool      // the last move was called
-	gen      int       // counts moves and clears, so a late 将军 knows it is stale
+	gen      int       // counts moves and clears, so a late line knows it is stale
 }
 
 func (v *voicer) lift(c board.Call) {
@@ -87,34 +88,30 @@ func (v *voicer) lift(c board.Call) {
 	defer v.mu.Unlock()
 	now := v.now()
 	quiet := v.last.IsZero() || now.Sub(v.last) >= quietPause
-	v.last, v.called = now, false
+	v.last, v.call = now, ""
 	v.gen++
-	if !quiet || v.speaking != nil && v.speaking.Playing() {
-		return
-	}
-	if f := voiceFile(c); f != "" {
-		if l := v.play(f); l != nil {
-			v.speaking, v.called = l, true
-		}
+	if quiet {
+		v.call = voiceFile(c)
 	}
 }
 
-func (v *voicer) check() {
+func (v *voicer) land(check bool) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	if !v.called {
-		return // a move of a burst, or one the voice did not call
+	file := v.call
+	v.call = ""
+	if file == "" || v.speaking != nil && v.speaking.Playing() {
+		return // a move of a burst, one with nothing to call, or a line still going
 	}
-	wait := checkAfter
-	if s := v.speaking; s != nil && s.Playing() {
-		wait = max(wait, s.Duration()-s.Position())
+	if check {
+		file = "voice/check.wav"
 	}
 	gen := v.gen
-	v.after(wait, func() {
+	v.after(afterLanding, func() {
 		v.mu.Lock()
 		defer v.mu.Unlock()
 		if v.gen == gen {
-			if l := v.play("voice/check.wav"); l != nil {
+			if l := v.play(file); l != nil {
 				v.speaking = l
 			}
 		}
@@ -125,7 +122,7 @@ func (v *voicer) clear() {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	v.gen++
-	v.called = false
+	v.call = ""
 	if v.speaking != nil {
 		v.speaking.Stop()
 	}
