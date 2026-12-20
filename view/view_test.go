@@ -335,17 +335,16 @@ func TestCodes(t *testing.T) {
 	}
 }
 
-// A page is laid out 360 wide whatever the window's width.
-func TestScale(t *testing.T) {
+// The window is never zoomed: a page is as wide as the window, in DIP.
+func TestNoZoom(t *testing.T) {
 	var c *ui.Context
 	a := New(&fakeCore{})
-	tt := ui.NewTester(func() { c = ui.Current(); a.View() }, 400, 820)
+	tt := ui.NewTester(func() { c = ui.Current(); a.View() }, 430, 900)
 	defer tt.Close()
-	for _, width := range []float32{400, 320, 393, 360, 1024} {
-		tt.Resize(width, 820)
+	for _, width := range []float32{320, 360, 430, 1280} {
+		tt.Resize(width, 800)
 		tt.Frame()
-		got, zoom := c.Size().Peek(), c.Zoom()
-		if got.Width < 359.5 || got.Width > 360.5 || zoom < width/360-0.01 || zoom > width/360+0.01 {
+		if got, zoom := c.Size().Peek(), c.Zoom(); got.Width != width || zoom != 1 {
 			t.Errorf("window %v wide: page %v wide, zoom %v", width, got.Width, zoom)
 		}
 	}

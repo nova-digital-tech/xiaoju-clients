@@ -157,7 +157,6 @@ func signal[T any](a *App) *ui.Signal[T] {
 func (a *App) View() {
 	c := ui.Current()
 	a.attach(c)
-	scale(c)
 	// One look, light, whatever the system's appearance. Phones show the
 	// theme's background behind their bars, outside the pages.
 	look := *ui.LightTheme()
@@ -179,22 +178,6 @@ func (a *App) View() {
 // MayClose says whether the window may close now; the page shown may ask the
 // user first. Call it on the main thread.
 func (a *App) MayClose() bool { return a.beforeClose == nil || a.beforeClose() }
-
-// baseWidth is the window width the pages are designed for.
-const baseWidth = 360
-
-// scale zooms the whole window so that pages are always laid out baseWidth
-// wide. It is the only place that computes the scaling.
-func scale(c *ui.Context) {
-	size := c.Size()
-	ui.Effect(func() {
-		// Size is in zoomed units. Within a thousandth it is right already;
-		// setting it again for a rounding error would run this effect forever.
-		if w := size.Get().Width; w > 0 && (w < baseWidth*0.999 || w > baseWidth*1.001) {
-			c.SetZoom(ui.Untrack(c.Zoom) * w / baseWidth)
-		}
-	})
-}
 
 // attach gives the app its window and hands it what the core sent so far.
 func (a *App) attach(c *ui.Context) {
