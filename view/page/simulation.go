@@ -224,7 +224,7 @@ func simulated(e Env, reedit, home func()) {
 	theBoard := func() {
 		ui.Show(func() bool { return game.Get().Active }, func() {
 			component.Board(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
-				func() bool { return e.Settings.Get().Coordinates }, e.Core.LocalTap, e.Lifted, e.Landed)
+				func() bool { return e.Settings.Get().Coordinates }, e.Core.LocalTap, e.Lifted, e.Landed, e.Buzz)
 		})
 	}
 	items := []menuItem{

@@ -148,6 +148,7 @@
   "notBound": "未绑定",
   "moveSound": "落子音效",
   "pieceVoice": "棋子语音",
+  "vibrate": "振动",
   "coordinates": "棋盘坐标",
   "switchOn": "开启",
   "switchOff": "关闭",

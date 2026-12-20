@@ -14,6 +14,9 @@ func (c *Core) SetMoveSound(on bool) { c.post(func() { _ = c.settings.SetMoveSou
 // SetPieceVoice turns the voice that calls each move on or off.
 func (c *Core) SetPieceVoice(on bool) { c.post(func() { _ = c.settings.SetPieceVoice(on) }) }
 
+// SetVibrate turns a phone's vibration at the board's hints on or off.
+func (c *Core) SetVibrate(on bool) { c.post(func() { _ = c.settings.SetVibrate(on) }) }
+
 // SetCoordinates shows or hides the board coordinates.
 func (c *Core) SetCoordinates(on bool) { c.post(func() { _ = c.settings.SetCoordinates(on) }) }
 

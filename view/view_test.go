@@ -44,6 +44,7 @@ func (f *fakeCore) Logout() { f.calls = append(f.calls, "logout") }
 func (f *fakeCore) SetSkin(id string)      { f.calls = append(f.calls, "skin "+id) }
 func (f *fakeCore) SetMoveSound(on bool)   { f.calls = append(f.calls, fmt.Sprint("sound ", on)) }
 func (f *fakeCore) SetPieceVoice(on bool)  { f.calls = append(f.calls, fmt.Sprint("voice ", on)) }
+func (f *fakeCore) SetVibrate(on bool)     { f.calls = append(f.calls, fmt.Sprint("vibrate ", on)) }
 func (f *fakeCore) SetCoordinates(on bool) { f.calls = append(f.calls, fmt.Sprint("coordinates ", on)) }
 
 func (f *fakeCore) LoadModes() { f.calls = append(f.calls, "modes") }

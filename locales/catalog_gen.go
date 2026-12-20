@@ -1045,6 +1045,18 @@ func (msgs Messages) PieceVoice() string {
 	return Catalog.Format(msgs.locale, "pieceVoice", nil)
 }
 
+// Vibrate says "振动"
+// in the language the app shows.
+func Vibrate() string {
+	return Catalog.Say("vibrate", nil)
+}
+
+// Vibrate says "振动"
+// in the language of msgs.
+func (msgs Messages) Vibrate() string {
+	return Catalog.Format(msgs.locale, "vibrate", nil)
+}
+
 // Coordinates says "棋盘坐标"
 // in the language the app shows.
 func Coordinates() string {

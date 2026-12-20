@@ -23,17 +23,18 @@ import (
 // core board gets, as the core does it.
 type boardTest struct {
 	*ui.Tester
-	t     *testing.T
-	w, h  float32
-	core  *board.Board
-	play  func(rules.Move)
-	snap  *ui.Signal[board.Snapshot]
-	skin  *ui.Signal[*skin.Skin]
-	taps  []rules.Square
-	late  []func() // what the core publishes, when hold is set
-	hold  bool
-	land  int          // how many moves came down
-	lifts []board.Call // the calls of the moves that went up
+	t      *testing.T
+	w, h   float32
+	core   *board.Board
+	play   func(rules.Move)
+	snap   *ui.Signal[board.Snapshot]
+	skin   *ui.Signal[*skin.Skin]
+	taps   []rules.Square
+	late   []func() // what the core publishes, when hold is set
+	hold   bool
+	land   int          // how many moves came down
+	shakes int          // how many picked pieces could not move
+	lifts  []board.Call // the calls of the moves that went up
 }
 
 func startBoard(t *testing.T, w, h float32, core *board.Board, play func(rules.Move)) *boardTest {
@@ -48,7 +49,7 @@ func startBoard(t *testing.T, w, h float32, core *board.Board, play func(rules.M
 				return
 			}
 			b.publish()
-		}, func(c board.Call) { b.lifts = append(b.lifts, c) }, func(bool) { b.land++ })
+		}, func(c board.Call) { b.lifts = append(b.lifts, c) }, func(bool) { b.land++ }, func() { b.shakes++ })
 	}, w, h)
 	t.Cleanup(b.Close)
 	b.SetLocale("zh-Hans")
@@ -467,8 +468,8 @@ func TestBoardShake(t *testing.T) {
 		t.Fatalf("the advisor: selected %v, targets %v", sn.Selected, sn.Targets)
 	}
 	b.Frame()
-	if !b.FrameRequested() {
-		t.Fatal("the piece that cannot move does not shake")
+	if !b.FrameRequested() || b.shakes != 1 {
+		t.Fatalf("the piece that cannot move does not shake (told %d times)", b.shakes)
 	}
 	b.Advance(shakeTime / 12) // the first swing's furthest
 	if b.piece(b.at("d9")) {
@@ -483,7 +484,7 @@ func TestBoardShake(t *testing.T) {
 		t.Fatal("the king has no move")
 	}
 	b.Frame()
-	if b.FrameRequested() {
+	if b.FrameRequested() || b.shakes != 1 {
 		t.Error("a piece that can move shakes")
 	}
 }

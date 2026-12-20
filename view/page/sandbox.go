@@ -129,7 +129,7 @@ func sandboxPanel(e Env, open *ui.Signal[bool]) {
 		})
 		ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
 			ui.Show(func() bool { return e.Sandbox.Get().Active }, func() {
-				component.Board(sb, e.Skin.Get, func() bool { return e.Settings.Get().Coordinates }, e.Core.SandboxTap, e.Lifted, e.Landed)
+				component.Board(sb, e.Skin.Get, func() bool { return e.Settings.Get().Coordinates }, e.Core.SandboxTap, e.Lifted, e.Landed, e.Buzz)
 			})
 		})
 		ui.Row().Style(s.Gap(theme.Space20), s.PaddingX(theme.Space20), s.NoShrink(true)).Children(func() {

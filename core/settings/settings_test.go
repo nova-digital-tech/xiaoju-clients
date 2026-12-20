@@ -14,7 +14,7 @@ func newTest(st *mock.Storage) (*Settings, *[]Snapshot) {
 }
 
 func want(skin string, sound, voice, coords bool) Snapshot {
-	return Snapshot{Catalogue, DefaultSkin, skin, sound, voice, coords}
+	return Snapshot{Catalogue, DefaultSkin, skin, sound, voice, coords, true}
 }
 
 func TestDefaults(t *testing.T) {
@@ -126,5 +126,21 @@ func TestFailedSaveChangesNothingAndCanBeRetried(t *testing.T) {
 	m2.Load("u1")
 	if !reflect.DeepEqual(*got2, []Snapshot{want(SkinQingxi, true, true, true)}) {
 		t.Fatalf("rebuilt %+v", *got2)
+	}
+}
+
+// The vibration is on until the user turns it off, and stays as chosen.
+func TestVibrate(t *testing.T) {
+	st := mock.NewStorage()
+	m, got := newTest(st)
+	m.Load("u1")
+	if !(*got)[len(*got)-1].Vibrate {
+		t.Fatal("the vibration is off at first")
+	}
+	m.SetVibrate(false)
+	m2, got2 := newTest(st)
+	m2.Load("u1")
+	if (*got)[len(*got)-1].Vibrate || (*got2)[len(*got2)-1].Vibrate {
+		t.Error("the vibration turned off is not kept")
 	}
 }

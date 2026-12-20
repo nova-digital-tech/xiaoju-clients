@@ -298,7 +298,7 @@ func OnlineGame(e Env) {
 	theBoard := func() {
 		ui.Show(func() bool { return game.Get().Active }, func() {
 			component.Board(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
-				func() bool { return e.Settings.Get().Coordinates }, e.Core.OnlineTap, e.Lifted, e.Landed)
+				func() bool { return e.Settings.Get().Coordinates }, e.Core.OnlineTap, e.Lifted, e.Landed, e.Buzz)
 			component.BoardGlow(urgent)
 		})
 		status(e, game, now, func() { mayLeave() })

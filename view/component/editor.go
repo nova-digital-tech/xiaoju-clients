@@ -69,7 +69,7 @@ func EditorBoard(data func() Setup, look func() *skin.Skin, coordinates func() b
 	}, nil)
 	return ui.Column().Style(s.Size(s.Fill, s.Fill)).Children(func() {
 		v.board = ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
-			Board(v.boardData, look, coordinates, nil, nil, nil)
+			Board(v.boardData, look, coordinates, nil, nil, nil, nil)
 		})
 		ui.Box().Style(s.Height(2*theme.TrayRow), s.NoShrink(true)).Children(func() {
 			ui.Column().Style(s.Position(s.Absolute), s.Insets(0)).Hidden(v.removing).Children(func() {

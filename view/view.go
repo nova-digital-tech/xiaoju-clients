@@ -117,6 +117,9 @@ func New(c Core) *App {
 		},
 		Go: func(to core.Page, arg string) { a.navigate(core.Navigate{To: to, Arg: arg}) },
 		Landed: func(check bool) {
+			if check {
+				a.buzz() // the seal of a check or a checkmate comes down with the piece
+			}
 			if s := a.Settings.Peek(); s.MoveSound {
 				moveSounds.move()
 				if s.PieceVoice {
@@ -124,11 +127,16 @@ func New(c Core) *App {
 				}
 			}
 		},
-		Countdown: func(int) {
+		Countdown: func(left int) {
 			if a.Settings.Peek().MoveSound {
 				moveSounds.count()
 			}
+			if left <= 3 {
+				a.buzz()
+			}
 		},
+		Buzz:  a.buzz,
+		Phone: func() bool { return a.desk == nil },
 		Lifted: func(c board.Call) {
 			if s := a.Settings.Peek(); s.MoveSound && s.PieceVoice {
 				moveVoices.lift(c)
@@ -182,6 +190,17 @@ func (a *App) View() {
 		ui.Shortcut(ui.Alt, ui.KeyRight, func() {})
 	})
 	page.Update(c, a.Version.Get)
+}
+
+// vibrate makes a phone vibrate once, lightly; desktops have nothing to
+// vibrate, and MyGo does nothing there. Tests replace it.
+var vibrate = func() { mygo.Haptics.Light() }
+
+// buzz vibrates while the user's switch 振动 is on.
+func (a *App) buzz() {
+	if a.Settings.Peek().Vibrate {
+		vibrate()
+	}
 }
 
 // MayClose says whether the window may close now. On a page with a board it

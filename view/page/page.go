@@ -41,6 +41,7 @@ type Core interface {
 	SetMoveSound(on bool)
 	SetPieceVoice(on bool)
 	SetCoordinates(on bool)
+	SetVibrate(on bool)
 
 	LoadModes()
 	StartMatch(game, mode string)
@@ -176,8 +177,14 @@ type Env struct {
 	// what the move is called, said once the piece lands.
 	Lifted func(board.Call)
 	// Countdown is called once for each of the last ten seconds the user has
-	// for a move, with how many are left: it ticks while the move sound is on.
+	// for a move, with how many are left: it ticks while the move sound is on,
+	// and in the last three a phone vibrates.
 	Countdown func(left int)
+	// Buzz makes a phone vibrate once, lightly, while the switch 振动 is on:
+	// for a picked piece that cannot move.
+	Buzz func()
+	// Phone says whether the app runs on a phone, which can vibrate.
+	Phone func() bool
 }
 
 // me is the account signed in, the zero Me when there is none.

@@ -356,7 +356,7 @@ func savedGame(e Env, id string) {
 		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space16, theme.Space16), s.Gap(theme.Space8)).Children(func() {
 			ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
 				ui.Show(func() bool { return e.Replay.Get().Active }, func() {
-					component.Board(rp, e.Skin.Get, func() bool { return e.Settings.Get().Coordinates }, nil, e.Lifted, e.Landed)
+					component.Board(rp, e.Skin.Get, func() bool { return e.Settings.Get().Coordinates }, nil, e.Lifted, e.Landed, e.Buzz)
 				})
 			})
 			toolRow(func() {
