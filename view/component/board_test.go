@@ -23,18 +23,18 @@ import (
 // core board gets, as the core does it.
 type boardTest struct {
 	*ui.Tester
-	t      *testing.T
-	w, h   float32
-	core   *board.Board
-	play   func(rules.Move)
-	snap   *ui.Signal[board.Snapshot]
-	skin   *ui.Signal[*skin.Skin]
-	taps   []rules.Square
-	late   []func() // what the core publishes, when hold is set
-	hold   bool
-	land   int          // how many moves came down
-	shakes int          // how many picked pieces could not move
-	lifts  []board.Call // the calls of the moves that went up
+	t        *testing.T
+	w, h     float32
+	core     *board.Board
+	play     func(rules.Move)
+	snap     *ui.Signal[board.Snapshot]
+	skin     *ui.Signal[*skin.Skin]
+	taps     []rules.Square
+	late     []func() // what the core publishes, when hold is set
+	hold     bool
+	land     int          // how many moves came down
+	refusals int          // how many times the piece picked was refused
+	lifts    []board.Call // the calls of the moves that went up
 }
 
 func startBoard(t *testing.T, w, h float32, core *board.Board, play func(rules.Move)) *boardTest {
@@ -49,7 +49,7 @@ func startBoard(t *testing.T, w, h float32, core *board.Board, play func(rules.M
 				return
 			}
 			b.publish()
-		}, func(c board.Call) { b.lifts = append(b.lifts, c) }, func(bool) { b.land++ }, func() { b.shakes++ })
+		}, func(c board.Call) { b.lifts = append(b.lifts, c) }, func(bool) { b.land++ }, func() { b.refusals++ })
 	}, w, h)
 	t.Cleanup(b.Close)
 	b.SetLocale("zh-Hans")
@@ -389,6 +389,15 @@ func TestBoardDropWaits(t *testing.T) {
 			t.Errorf("%s: the piece stays after the core decided", c.name)
 		}
 		b.Advance(userPace.total())
+		if c.lands == "h2" { // refused: it is still picked, and held above its square
+			if b.snap.Peek().Selected != square(t, "h2") || b.refusals != 1 {
+				t.Errorf("%s: selected %v, refused %d times", c.name, b.snap.Peek().Selected, b.refusals)
+			}
+			b.ClickAt(b.at("h2"))
+			b.late[2]()
+			b.Frame()
+			b.Frame()
+		}
 		if !b.piece(b.at(c.lands)) || b.FrameRequested() {
 			t.Errorf("%s: the piece is not on %s", c.name, c.lands)
 		}
@@ -457,35 +466,56 @@ func TestBoardStampCheck(t *testing.T) {
 	}
 }
 
-// A piece picked that has no move goes from side to side for a moment; one
-// that can move does not.
-func TestBoardShake(t *testing.T) {
+// The piece picked, told to go where it cannot, stays picked and goes from
+// side to side for a moment. When the reason is the user's own king, a line of
+// text lies on the river for a while; picking a piece alone shows nothing.
+func TestBoardRefusal(t *testing.T) {
 	// The advisor is pinned: the cannon on the back rank shoots over the
 	// elephant and would hit the king.
 	b := startXiangqi(t, 322, 381, "C1bak4/9/9/9/9/9/9/9/9/5K3 b - - 0 1")
+	e4, e5 := b.at("e4"), b.at("e5")
+	river := func() color.RGBA { return b.Image().RGBAAt(int(e4.X)+30, int((e4.Y+e5.Y)/2)) }
+	bare := river()
 	b.ClickAt(b.at("d9"))
-	if sn := b.snap.Peek(); sn.Selected != square(t, "d9") || len(sn.Targets) != 0 {
-		t.Fatalf("the advisor: selected %v, targets %v", sn.Selected, sn.Targets)
+	b.Frame()
+	b.Frame()
+	if b.FrameRequested() || b.refusals != 0 || river() != bare {
+		t.Fatalf("picking a piece alone is a refusal (told %d times)", b.refusals)
+	}
+	b.ClickAt(b.at("e8"))
+	if sn := b.snap.Peek(); sn.Selected != square(t, "d9") || !sn.KingBound {
+		t.Fatalf("the advisor: selected %v, for the king %v", sn.Selected, sn.KingBound)
 	}
 	b.Frame()
-	if !b.FrameRequested() || b.shakes != 1 {
-		t.Fatalf("the piece that cannot move does not shake (told %d times)", b.shakes)
+	if !b.FrameRequested() || b.refusals != 1 {
+		t.Fatalf("the piece refused does not shake (told %d times)", b.refusals)
 	}
 	b.Advance(shakeTime / 12) // the first swing's furthest
 	if b.piece(b.at("d9")) {
 		t.Error("the piece is not moved aside")
 	}
+	if river() == bare {
+		t.Error("no text on the river")
+	}
+	b.Advance(refusalStay + refusalFade)
+	b.Frame()
+	if b.FrameRequested() || river() != bare {
+		t.Error("the text does not go")
+	}
+
+	b.ClickAt(b.at("e9")) // the king can step down, and is not in check
+	b.ClickAt(b.at("a5"))
+	b.Frame()
+	if sn := b.snap.Peek(); sn.Selected != square(t, "e9") || sn.KingBound || b.refusals != 2 {
+		t.Fatalf("the king: selected %v, for the king %v, told %d times", sn.Selected, sn.KingBound, b.refusals)
+	}
+	b.Advance(shakeTime / 12)
+	if river() != bare {
+		t.Error("text for a move that is only against the rules")
+	}
 	b.Advance(shakeTime)
 	if b.FrameRequested() {
 		t.Error("the shake does not end")
-	}
-	b.ClickAt(b.at("e9")) // the king can step down
-	if len(b.snap.Peek().Targets) == 0 {
-		t.Fatal("the king has no move")
-	}
-	b.Frame()
-	if b.FrameRequested() || b.shakes != 1 {
-		t.Error("a piece that can move shakes")
 	}
 }
 

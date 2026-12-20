@@ -38,10 +38,10 @@ var pieceNames = [2][]rune{[]rune("帥仕相馬車炮兵"), []rune("將士象馬
 // unless it is selected already, and then the tap where it is let go. Both
 // come at the end: a drag let go off the board is no tap at all.
 //
-// onLift, onLand and onShake, each of which may be nil, hear of a moved piece
-// going up and coming down, and of a picked piece that cannot move.
-func Board(data func() board.Snapshot, look func() *skin.Skin, coordinates func() bool, onTap func(rules.Square), onLift func(board.Call), onLand func(check bool), onShake func()) ui.Element {
-	b := &boardView{onTap: onTap, onLift: onLift, onLand: onLand, onShake: onShake}
+// onLift, onLand and onRefuse, each of which may be nil, hear of a moved piece
+// going up and coming down, and of a picked piece told to go where it cannot.
+func Board(data func() board.Snapshot, look func() *skin.Skin, coordinates func() bool, onTap func(rules.Square), onLift func(board.Call), onLand func(check bool), onRefuse func()) ui.Element {
+	b := &boardView{onTap: onTap, onLift: onLift, onLand: onLand, onRefuse: onRefuse}
 	fill := s.Of(s.Position(s.Absolute), s.Insets(0))
 	// The board lies in an element of its own, which a drag does not repaint.
 	return ui.Box().Style(s.Size(s.Fill, s.Fill)).Children(func() {
@@ -79,16 +79,17 @@ type boardView struct {
 	onTap       func(rules.Square)
 	onLift      func(board.Call) // a moved piece goes up, with what a voice says of it; may be nil
 	onLand      func(check bool) // a moved piece came down on its square, giving check or not; may be nil
-	onShake     func()           // a piece picked cannot move, and shakes; may be nil
+	onRefuse    func()           // the piece picked was told to go where it cannot; may be nil
 	men         ui.Element
 	snap        board.Snapshot
 	skin        *skin.Skin
 	coordinates bool
 
-	press  *press
-	flight *flight
-	stamp  *stamp
-	shake  *shake
+	press   *press
+	flight  *flight
+	stamp   *stamp
+	refusal *refusal
+	shown   bool // the first board data came
 
 	names     map[string]*ui.TextLayout // shaped once for nameScale
 	nameScale float32
@@ -147,14 +148,15 @@ func (b *boardView) show(n board.Snapshot) {
 		b.press = nil // the piece is no longer the user's to move
 	}
 	if n.Selected != old.Selected {
-		b.shake = nil
-		if n.Selected.Valid() && !n.Squares[n.Selected].Empty() && len(n.Targets) == 0 {
-			b.shake = &shake{} // picked, with nowhere to go
-			if b.onShake != nil {
-				b.onShake()
-			}
+		b.refusal = nil
+	}
+	if b.shown && n.Refused > old.Refused && n.Selected.Valid() {
+		b.refusal = &refusal{king: n.KingBound}
+		if b.onRefuse != nil {
+			b.onRefuse()
 		}
 	}
+	b.shown = true
 	switch {
 	case moved(old, n):
 		m := n.LastMove
@@ -184,29 +186,69 @@ func (b *boardView) show(n board.Snapshot) {
 	}
 }
 
-// shake is the piece picked that cannot move, going from side to side once
-// picked: it tells the user so, without a word.
-type shake struct{ start time.Time }
+// refusal is what the board shows when the piece picked was told to go where
+// it cannot: the piece goes from side to side once, and when the reason is the
+// user's own king, a line of text lies on the river for a while.
+type refusal struct {
+	start time.Time
+	king  bool
+}
 
-// shakeTime is how long it goes on, there and back three times, less each time.
-const shakeTime = 320 * time.Millisecond
+const (
+	// shakeTime is how long the piece goes on, there and back three times,
+	// less each time.
+	shakeTime = 320 * time.Millisecond
+	// refusalStay and refusalFade are how long the text stays, and then fades.
+	refusalStay = 1500 * time.Millisecond
+	refusalFade = 250 * time.Millisecond
+)
 
 // sway is how far aside, in the draft's units, the piece picked is in this
 // frame.
 func (b *boardView) sway(p *ui.Painter) float32 {
-	if b.shake == nil {
+	if b.refusal == nil {
 		return 0
 	}
-	if b.shake.start.IsZero() {
-		b.shake.start = p.Now()
+	if b.refusal.start.IsZero() {
+		b.refusal.start = p.Now()
 	}
-	t := float64(p.Now().Sub(b.shake.start)) / float64(shakeTime)
+	t := float64(p.Now().Sub(b.refusal.start)) / float64(shakeTime)
 	if t >= 1 || p.ReduceMotion() {
-		b.shake = nil
 		return 0
 	}
 	p.AnimationFrame()
 	return theme.PieceShake * float32(math.Sin(6*math.Pi*t)*(1-t))
+}
+
+// drawRefusal draws the text of a refusal for the king, in the look of a
+// toast that the board shows through. It is painted, so taps go through it.
+func (b *boardView) drawRefusal(p *ui.Painter, g grid) {
+	f := b.refusal
+	if f == nil || !f.king || f.start.IsZero() {
+		return
+	}
+	left := refusalStay + refusalFade - p.Now().Sub(f.start)
+	if left <= 0 {
+		b.refusal = nil
+		return
+	}
+	alpha := float32(1)
+	if left <= refusalFade { // at the very start of the fade too: a repaint after no time would not move the clock
+		alpha = float32(left) / float32(refusalFade)
+		p.AnimationFrame()
+	} else {
+		p.RepaintAfter(left - refusalFade)
+	}
+	k := g.k
+	l := b.names["refusal"]
+	if l == nil {
+		l = ui.ShapeText(locales.PieceCannotMove(), s.Of(TextStyle(theme.Text14), s.FontSize(theme.Text14.Size*k), s.LetterSpacing(k)), 0)
+		b.names["refusal"] = l
+	}
+	x, y := g.point(4, 4.5)
+	w, h := max(theme.RefusalWidth*k, l.Width+2*theme.Space16*k), theme.RefusalHeight*k
+	p.Fill(ui.Rect{X: x - w/2, Y: y - h/2, W: w, H: h}, theme.Toast.Alpha(theme.RefusalOpacity*alpha), theme.RadiusSm*k)
+	p.Text(l, x-l.Width/2, y-l.Height/2, theme.Paper.Alpha(alpha))
 }
 
 // goHome ends the wait of a held piece, whose move was refused.
@@ -487,12 +529,15 @@ func (b *boardView) drawMen(p *ui.Painter, r ui.Rect) {
 		b.flight, fly = nil, nil
 	}
 	selected := snap.Selected.Valid() && !snap.Squares[snap.Selected].Empty()
-	var raise, lift float32 // of a piece up, and of the piece selected; a flat one only gets its ring
+	// A piece moving is raise up. The piece selected is held higher and a
+	// little larger, over its shadow on the board. A flat one only gets its ring.
+	var raise, lift float32
+	grow := float32(1)
 	if len(b.skin.Red.Rim.Stops) > 0 {
 		raise = theme.PieceLift * k
-	}
-	if selected {
-		lift = raise
+		if selected {
+			lift, grow = theme.PieceHold*k, theme.PieceHoldScale
+		}
 	}
 	sway := b.sway(p) * k
 	for i, c := range snap.Squares {
@@ -505,7 +550,8 @@ func (b *boardView) drawMen(p *ui.Painter, r ui.Rect) {
 		}
 		x, y := at(sq)
 		if selected && sq == snap.Selected {
-			b.drawPiece(p, k, x+sway, y-lift, lift, c)
+			p.Shadow(disc(x, y, theme.PieceRadius*k), theme.PieceRadius*k, theme.PieceHoldShadowX*k, theme.PieceHoldShadowY*k, lift, 0, b.skin.Red.Shadow.Color)
+			p.Transform(ui.Scaling(grow, grow).Around(x+sway, y-lift), func() { b.drawPiece(p, k, x+sway, y-lift, 0, c) })
 		} else {
 			b.drawPiece(p, k, x, y, 0, c)
 		}
@@ -523,12 +569,14 @@ func (b *boardView) drawMen(p *ui.Painter, r ui.Rect) {
 	}
 	if selected {
 		x, y := at(snap.Selected)
+		kr := k
 		if drag == nil && (fly == nil || fly.to != snap.Selected) {
 			y -= lift
+			kr *= grow
 		}
 		x += sway
-		ring(p, x, y, theme.MarkSelectRadius*k, theme.MarkSelectWidth*k, marks.Selected)
-		ring(p, x, y, theme.MarkSelect2Radius*k, theme.MarkSelect2Width*k, marks.Selected.Alpha(0.5))
+		ring(p, x, y, theme.MarkSelectRadius*kr, theme.MarkSelectWidth*kr, marks.Selected)
+		ring(p, x, y, theme.MarkSelect2Radius*kr, theme.MarkSelect2Width*kr, marks.Selected.Alpha(0.5))
 		for _, sq := range snap.Targets {
 			x, y := at(sq)
 			if snap.Squares[sq].Empty() {
@@ -563,6 +611,7 @@ func (b *boardView) drawMen(p *ui.Painter, r ui.Rect) {
 		b.drawPiece(p, k, x, y, theme.PieceLift*k, snap.Squares[drag.square])
 	}
 	b.drawStamp(p, g)
+	b.drawRefusal(p, g)
 }
 
 // advance moves the flight to where it is in this frame, and reports whether

@@ -85,6 +85,7 @@
   "moveSound": "落子音效",
   "pieceVoice": "棋子語音",
   "vibrate": "振動",
+  "pieceCannotMove": "棋子不能移動",
   "coordinates": "棋盤座標",
   "switchOn": "開啟",
   "switchOff": "關閉",

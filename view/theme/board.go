@@ -75,7 +75,19 @@ const (
 	GlowBlur   = 26
 	GlowSpread = 4
 
-	PieceShake = 4 // how far aside a piece picked that cannot move goes
+	PieceShake = 4 // how far aside the piece picked goes when told to go where it cannot
+
+	// The piece selected: held up, a little larger, over a shadow that stays
+	// on the board.
+	PieceHold        = 6
+	PieceHoldScale   = 1.06
+	PieceHoldShadowX = 3
+	PieceHoldShadowY = 5
+
+	// The text of a move refused for the king, on the river.
+	RefusalWidth   = 132
+	RefusalHeight  = 36
+	RefusalOpacity = 0.65 // of the toast's ground, itself 0.92: 0.6 in all
 
 	// The seals pressed on the board (將軍, 絕殺): how high, and where their
 	// middles are in columns and rows of the view, which a turned board keeps.

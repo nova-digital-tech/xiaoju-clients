@@ -1057,6 +1057,18 @@ func (msgs Messages) Vibrate() string {
 	return Catalog.Format(msgs.locale, "vibrate", nil)
 }
 
+// PieceCannotMove says "棋子不能移动"
+// in the language the app shows.
+func PieceCannotMove() string {
+	return Catalog.Say("pieceCannotMove", nil)
+}
+
+// PieceCannotMove says "棋子不能移动"
+// in the language of msgs.
+func (msgs Messages) PieceCannotMove() string {
+	return Catalog.Format(msgs.locale, "pieceCannotMove", nil)
+}
+
 // Coordinates says "棋盘坐标"
 // in the language the app shows.
 func Coordinates() string {

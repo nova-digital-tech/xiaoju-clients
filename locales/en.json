@@ -85,6 +85,7 @@
   "moveSound": "Move sound",
   "pieceVoice": "Piece voice",
   "vibrate": "Vibration",
+  "pieceCannotMove": "This piece can't move",
   "coordinates": "Board coordinates",
   "switchOn": "On",
   "switchOff": "Off",
