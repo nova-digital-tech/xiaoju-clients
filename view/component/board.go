@@ -177,8 +177,8 @@ func (b *boardView) show(n board.Snapshot) {
 		b.flight, b.stamp = nil, nil // an undo, a new game, a jump: its seal goes with the position
 	case b.flight != nil && b.flight.held:
 		// The core selects the piece first; an online move may then be with
-		// the server. Anything else is the end of it.
-		if n.Selected != b.flight.to && !n.Sending {
+		// the server. Anything else, a refusal among them, is the end of it.
+		if (n.Selected != b.flight.to || n.Refused != old.Refused) && !n.Sending {
 			b.flight.goHome()
 		}
 	}

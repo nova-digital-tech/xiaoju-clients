@@ -35,9 +35,14 @@ type Snapshot struct {
 	InCheck  bool           // the side to move is in check
 	Selected rules.Square   // NoSquare when nothing is selected
 	Targets  []rules.Square // where the selected piece can go
-	Captured []Cell         // pieces taken so far, in order; a piece was taken by the opponent of its colour
-	Turn     rules.Color
-	CanMove  bool // the user may move now: it is a side the user plays, and the game is not over
+	// Refused counts the taps that asked the selected piece to go where it
+	// cannot; the piece stays selected. KingBound is true when the last of
+	// them was refused for the user's own king.
+	Refused   int
+	KingBound bool
+	Captured  []Cell // pieces taken so far, in order; a piece was taken by the opponent of its colour
+	Turn      rules.Color
+	CanMove   bool // the user may move now: it is a side the user plays, and the game is not over
 	// Sending: the user's move is with the server, and may not be on the
 	// board yet. Only an online game sets it, and not once it has ended or
 	// the connection is lost.
@@ -87,6 +92,8 @@ type Board struct {
 	mine    [2]bool // the sides the user plays
 	sel     rules.Square
 	targets []rules.Square
+	refused int
+	bound   bool
 	flipped bool
 
 	// What Update last saw, to tell what changed.
@@ -166,9 +173,10 @@ func (b *Board) cell(s rules.Square) Cell {
 
 // Tap handles a tap on square s. With a piece selected and s one of its
 // targets, it clears the selection and returns the move for the caller to
-// play. A tap on one of the user's pieces selects it, a second tap on it
-// clears the selection, and any other tap clears it too. When the user may
-// not move, nothing is selected.
+// play. A tap on one of the user's pieces selects it, and a second tap on
+// it, or one off the board, clears the selection. Any other tap with a piece
+// selected is refused: the piece stays selected and Snapshot.Refused goes up.
+// When the user may not move, nothing is selected.
 func (b *Board) Tap(s rules.Square) (m rules.Move, ok bool) {
 	if !b.canMove() {
 		b.Clear()
@@ -180,6 +188,15 @@ func (b *Board) Tap(s rules.Square) (m rules.Move, ok bool) {
 		return m, true
 	}
 	c := b.cell(s)
+	if b.sel != NoSquare && s != b.sel && s.Valid() && (c.Empty() || c.Piece.Color != b.g.SideToMove()) {
+		// shortcut: the rule package does not say why a move is illegal, so
+		// "for the king" is taken to be a check not answered or a piece with
+		// no move at all; a pinned piece that can still slide gets no word.
+		// Upgrade when xiaoju-core reports the reason.
+		b.refused++
+		b.bound = b.g.InCheck() || len(b.targets) == 0
+		return rules.Move{}, false
+	}
 	if s == b.sel || !s.Valid() || c.Empty() || c.Piece.Color != b.g.SideToMove() {
 		b.Clear()
 		return rules.Move{}, false
@@ -232,6 +249,7 @@ func (b *Board) Snapshot() Snapshot {
 		InCheck:  b.g.InCheck(),
 		Selected: b.sel,
 		Targets:  slices.Clone(b.targets),
+		Refused:  b.refused, KingBound: b.bound,
 		Captured: slices.Clone(b.taken),
 		Turn:     b.g.SideToMove(),
 		CanMove:  b.canMove(),

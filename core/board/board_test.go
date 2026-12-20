@@ -157,17 +157,16 @@ func TestTaps(t *testing.T) {
 	if b.Snapshot().Selected != sq(t, "b2") {
 		t.Fatal("selection did not move")
 	}
-	// Selected, then an empty square it cannot reach: cleared.
-	if _, ok := b.Tap(sq(t, "a5")); ok || b.Snapshot().Selected != NoSquare {
-		t.Fatal("unreachable empty square did not clear")
-	}
-	// Selected, then an opponent's piece it cannot take: cleared.
+	// Selected, then an empty square it cannot reach: refused, still selected.
 	b.Tap(sq(t, "h2"))
-	if _, ok := b.Tap(sq(t, "a9")); ok || b.Snapshot().Selected != NoSquare {
-		t.Fatal("untakeable opponent's piece did not clear")
+	if _, ok := b.Tap(sq(t, "a5")); ok || b.Snapshot().Selected != sq(t, "h2") || b.Snapshot().Refused != 1 || b.Snapshot().KingBound {
+		t.Fatalf("unreachable empty square: %+v", b.Snapshot())
+	}
+	// Selected, then an opponent's piece it cannot take: refused too.
+	if _, ok := b.Tap(sq(t, "a9")); ok || b.Snapshot().Selected != sq(t, "h2") || b.Snapshot().Refused != 2 {
+		t.Fatal("untakeable opponent's piece was not refused")
 	}
 	// Selected, then an opponent's piece it can take: the capture.
-	b.Tap(sq(t, "h2"))
 	if m, ok := b.Tap(sq(t, "h9")); !ok || m != mv(t, "h2h9") || b.Snapshot().Selected != NoSquare {
 		t.Fatalf("capture = %v %v", m, ok)
 	}
@@ -176,9 +175,24 @@ func TestTaps(t *testing.T) {
 	if m, ok := b.Tap(sq(t, "e2")); !ok || m != mv(t, "h2e2") {
 		t.Fatalf("move = %v %v", m, ok)
 	}
-	// Off the board.
-	if _, ok := b.Tap(NoSquare); ok {
-		t.Fatal("off the board returned a move")
+	// Off the board: cleared, and nothing refused.
+	b.Tap(sq(t, "b2"))
+	if _, ok := b.Tap(NoSquare); ok || b.Snapshot().Selected != NoSquare || b.Snapshot().Refused != 2 {
+		t.Fatal("off the board did not just clear")
+	}
+}
+
+func TestTapRefusedForTheKing(t *testing.T) {
+	// Black is in check from the rook, and the elephant cannot answer it.
+	g, err := rules.NewGame("2b1k4/9/9/9/9/9/9/9/4R4/3K5 b - - 0 1", rules.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := NewXiangqi(g.FEN(), g, true, true)
+	b.Tap(sq(t, "c9"))
+	b.Tap(sq(t, "a7"))
+	if s := b.Snapshot(); s.Selected != sq(t, "c9") || s.Refused != 1 || !s.KingBound {
+		t.Fatalf("elephant in check: %v %d %v", s.Selected, s.Refused, s.KingBound)
 	}
 }
 
