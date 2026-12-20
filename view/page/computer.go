@@ -376,7 +376,7 @@ func ComputerGame(e Env) {
 	scene(e)
 	ui.Show(func() bool { return layout() == bandWide }, func() {
 		threeColumns(e, columns{title: locales.ComputerGame, setting: func() { setting.Set(true) },
-			top: func() { theirs(); captured(computer) },
+			top: theirs,
 			status: func() string {
 				g := game.Get()
 				switch {
@@ -388,12 +388,10 @@ func ComputerGame(e Env) {
 				return locales.TheirTurn() + " · " + locales.RoundNumber(g.Plies/2+1)
 			},
 			bottom: func() {
-				ui.Row().Style(s.Justify(s.End), s.NoShrink(true)).Children(sandboxKey)
 				actionRow(e, items)
-				captured(user)
 				mine()
 			},
-			board: theBoard})
+			board: theBoard, above: func() { captured(computer) }, below: func() { toolRow(func() { captured(user) }, sandboxKey) }})
 	}, func() {
 		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
 			modeLabel(e, locales.ComputerGame)

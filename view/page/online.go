@@ -307,7 +307,7 @@ func OnlineGame(e Env) {
 	scene(e)
 	ui.Show(wide, func() {
 		threeColumns(e, columns{title: title, setting: func() { setting.Set(true) },
-			top: func() { plateOf(them, false); captured(them) },
+			top: func() { plateOf(them, false) },
 			status: func() string {
 				g := game.Get()
 				switch {
@@ -319,12 +319,11 @@ func OnlineGame(e Env) {
 				return locales.TheirTurn() + " · " + locales.RoundNumber(len(g.Moves)/2+1)
 			},
 			bottom: func() {
-				ui.Row().Style(s.Justify(s.End), s.NoShrink(true)).Children(tools)
 				actionRow(e, items)
-				captured(you)
 				plateOf(you, false)
 			},
-			board: theBoard, right: talk.panel})
+			board: theBoard, above: func() { captured(them) }, below: func() { toolRow(func() { captured(you) }, tools) },
+			right: talk.panel})
 	}, func() {
 		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
 			modeLabel(e, title)

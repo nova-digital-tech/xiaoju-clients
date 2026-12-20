@@ -663,6 +663,9 @@ func (b *boardView) drawBlank(p *ui.Painter, k, x, y float32, look *skin.Piece, 
 	return inner
 }
 
+// BoardAspect is the board's width for its height, as Board draws it.
+const BoardAspect = float32(boardWidth) / boardHeight
+
 // Captured draws in a row, in look, the pieces of cells, which one side has
 // taken; label names the row, whose own label lists them.
 func Captured(label func() string, cells func() []board.Cell, look func() *skin.Skin) ui.Element {

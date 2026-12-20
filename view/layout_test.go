@@ -33,8 +33,19 @@ func TestGameLayoutBySize(t *testing.T) {
 	}
 	board, _ := tt.Find("棋盘")
 	left, _ := tt.Find("认输")
-	if board.H < 700 || left.X+left.W > board.X {
+	if board.H < 600 || left.X+left.W > board.X {
 		t.Errorf("board %v, 认输 %v", board, left)
+	}
+	// The board's tools and the captured pieces go with the board, not with
+	// the keys of the left column.
+	tool, _ := tt.Find("沙盘")
+	if tool.Y < board.Y+board.H || tool.X < board.X || tool.X+tool.W > board.X+board.W+1 {
+		t.Errorf("board %v, 沙盘 %v", board, tool)
+	}
+	for _, label := range []string{"黑方吃子", "红方吃子"} {
+		if taken, ok := tt.Find(label); !ok || taken.X < board.X || (taken.Y > board.Y && taken.Y < board.Y+board.H) {
+			t.Errorf("board %v, %s %v (found %v)", board, label, taken, ok)
+		}
 	}
 
 	// Too narrow for three columns: portrait, the plates no wider than PlateMax.

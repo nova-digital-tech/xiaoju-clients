@@ -60,14 +60,18 @@ func plateBox(band func() int, plate func()) {
 
 // columns are the three columns of a wide window: the game's label with the
 // settings key, then top, the status and bottom in the left one; the board in
-// the middle, as high as the window; right in the last, which stays empty
-// when right is nil, so that the board keeps the middle.
+// the middle, as high as the window, with above over it and below under it
+// (the captured pieces and the board's tools); right in the last, which
+// stays empty when right is nil, so that the board keeps the middle.
+// The left column is a panel of the skin.
 type columns struct {
 	title       func() string
 	setting     func()
 	top, bottom func()
 	status      func() string // "" for none
 	board       func()
+	above       func() // nil for none
+	below       func()
 	right       func()
 }
 
@@ -79,7 +83,10 @@ func threeColumns(e Env, c columns) {
 		return s.Width(min(theme.SideMax, max(theme.SideColumn, (v.Width-boardAspect*v.Height)/2-theme.Space16)))
 	}
 	ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space16), s.Gap(theme.Space16), s.Justify(s.Center), s.Align(s.Stretch)).Children(func() {
-		ui.Column().Style(s.NoShrink(true), s.Gap(theme.Space8), s.Dynamic(side)).Children(func() {
+		ui.Column().Style(s.NoShrink(true), s.Gap(theme.Space8), s.Padding(theme.Space12), s.Radius(theme.RadiusMd), s.BorderWidth(1), s.Dynamic(side), s.Dynamic(func() s.Attr {
+			m := e.Skin.Get().Menu
+			return s.Of(s.Background(m.Tray), s.BorderColor(m.TrayEdge))
+		})).Children(func() {
 			ui.Row().Style(s.Align(s.Center), s.NoShrink(true)).Children(func() {
 				ui.Box().Style(s.Grow(1), s.Basis(0))
 				modeLabel(e, c.title)
@@ -98,9 +105,26 @@ func threeColumns(e Env, c columns) {
 			})
 			c.bottom()
 		})
-		ui.Box().Style(s.Grow(1), s.MinWidth(0), s.Dynamic(func() s.Attr {
-			return s.MaxWidth(boardAspect * size.Get().Height)
-		})).Children(c.board)
+		// As wide as the board comes out at the height the rows around it
+		// leave, so that those rows end where the board does.
+		rows := float32(2 * theme.Space16)
+		if c.above != nil {
+			rows += theme.CapturedPiece + theme.Space8
+		}
+		if c.below != nil {
+			rows += theme.ToolKey + theme.Space8
+		}
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space8), s.Dynamic(func() s.Attr {
+			return s.MaxWidth(component.BoardAspect * (size.Get().Height - rows))
+		})).Children(func() {
+			if c.above != nil {
+				c.above()
+			}
+			ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(c.board)
+			if c.below != nil {
+				c.below()
+			}
+		})
 		ui.Column().Style(s.NoShrink(true), s.Dynamic(side)).Children(func() {
 			if c.right != nil {
 				c.right()

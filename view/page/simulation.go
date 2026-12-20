@@ -251,11 +251,10 @@ func simulated(e Env, reedit, home func()) {
 	ui.Show(func() bool { return layout() == bandWide }, func() {
 		threeColumns(e, columns{title: locales.Simulation, setting: func() { setting.Set(true) }, top: func() {},
 			bottom: func() {
-				ui.Row().Style(s.Justify(s.End), s.NoShrink(true)).Children(sandboxKey)
 				ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space8)).Children(steps)
 				actionRow(e, items)
 			},
-			board: theBoard})
+			board: theBoard, below: func() { toolRow(func() {}, sandboxKey) }})
 	}, func() {
 		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
 			modeLabel(e, locales.Simulation)
