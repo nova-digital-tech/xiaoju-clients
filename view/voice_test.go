@@ -3,11 +3,12 @@ package view
 import (
 	"fmt"
 	"io/fs"
+	"os"
 	"slices"
 	"testing"
+	"testing/fstest"
 	"time"
 
-	"github.com/egoist/mygo/audio"
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 
 	"github.com/nova-digital-tech/xiaoju-clients/assets"
@@ -27,7 +28,7 @@ func TestVoiceLines(t *testing.T) {
 		rules.Advisor: {board.Advance, board.Retreat, board.Capture},
 		rules.King:    {board.Advance, board.Retreat, board.Across},
 	}
-	used := []string{"voice/check.wav", voiceFile(board.Call{Motion: board.Capture})}
+	used := []string{"voice/check", voiceFile(board.Call{Motion: board.Capture})}
 	for k, ms := range motions {
 		for _, m := range ms {
 			for _, c := range []rules.Color{rules.Red, rules.Black} {
@@ -35,23 +36,18 @@ func TestVoiceLines(t *testing.T) {
 			}
 		}
 	}
-	files, err := fs.Glob(assets.Voices, "voice/*.wav")
+	lines, err := voiceLines(assets.Voices)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, f := range used {
-		if !slices.Contains(files, f) {
+		if lines[f] == nil {
 			t.Errorf("no line %s", f)
 		}
 	}
-	for _, f := range files {
+	for f, s := range lines {
 		if !slices.Contains(used, f) {
 			t.Errorf("line %s is never said", f)
-		}
-		b, _ := fs.ReadFile(assets.Voices, f)
-		s, err := audio.DecodeSound(b)
-		if err != nil {
-			t.Fatalf("%s: %v", f, err)
 		}
 		if d := s.Duration(); d < 200*time.Millisecond || d > time.Second {
 			t.Errorf("%s lasts %v", f, d)
@@ -59,6 +55,40 @@ func TestVoiceLines(t *testing.T) {
 	}
 	if voiceFile(board.Call{}) != "" {
 		t.Error("the zero call has a line")
+	}
+}
+
+// A line may be a WAV or an Ogg Vorbis file: rook-out encoded as a recording
+// will be (testdata/rook-out.ogg, mono, 24 kHz, oggenc -b 48) decodes to the
+// length of the line in assets, next to a WAV; one name with both files, or
+// another extension, is refused.
+func TestVoiceLineFormats(t *testing.T) {
+	ogg, err := os.ReadFile("testdata/rook-out.ogg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	line, err := fs.ReadFile(assets.Voices, "voice/rook-out.ogg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wav := assets.Knock
+	lines, err := voiceLines(fstest.MapFS{"voice/rook-out.ogg": {Data: ogg}, "voice/check.ogg": {Data: line}, "voice/knock.wav": {Data: wav}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if lines["voice/rook-out"] == nil || lines["voice/check"] == nil || lines["voice/knock"] == nil || len(lines) != 3 {
+		t.Fatalf("lines %v", lines)
+	}
+	if d, w := lines["voice/rook-out"].Duration(), lines["voice/check"].Duration(); d < w-20*time.Millisecond || d > w+20*time.Millisecond {
+		t.Errorf("the 24 kHz line lasts %v, the one in assets %v", d, w)
+	}
+	for name, fsys := range map[string]fstest.MapFS{
+		"both":  {"voice/rook-out.ogg": {Data: ogg}, "voice/rook-out.wav": {Data: wav}},
+		"other": {"voice/rook-out.mp3": {Data: wav}},
+	} {
+		if _, err := voiceLines(fsys); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
 	}
 }
 
@@ -154,21 +184,21 @@ func TestVoiceCallsAtGamePace(t *testing.T) {
 	vt.move(rookOut, 600*time.Millisecond, false)
 	vt.want() // the knock is heard alone first
 	vt.wait(afterLanding)
-	vt.want("voice/rook-out.wav")
+	vt.want("voice/rook-out")
 	vt.wait(time.Second)
 	vt.move(pawnBlk, 400*time.Millisecond, false)
 	vt.wait(afterLanding)
-	vt.want("voice/rook-out.wav", "voice/pawn-advance-black.wav")
+	vt.want("voice/rook-out", "voice/pawn-advance-black")
 	vt.wait(time.Second)
 	for range 5 { // a burst
 		vt.move(horseCap, 100*time.Millisecond, false)
 		vt.wait(100 * time.Millisecond)
 	}
-	vt.want("voice/rook-out.wav", "voice/pawn-advance-black.wav", "voice/knight-capture.wav")
+	vt.want("voice/rook-out", "voice/pawn-advance-black", "voice/knight-capture")
 	vt.wait(quietPause)
 	vt.move(rookOut, 600*time.Millisecond, false) // the burst is over
 	vt.wait(afterLanding)
-	vt.want("voice/rook-out.wav", "voice/pawn-advance-black.wav", "voice/knight-capture.wav", "voice/rook-out.wav")
+	vt.want("voice/rook-out", "voice/pawn-advance-black", "voice/knight-capture", "voice/rook-out")
 }
 
 // A call does not cut the one before: a move landing while a line plays is
@@ -181,7 +211,7 @@ func TestVoiceDoesNotCut(t *testing.T) {
 	vt.wait(time.Second)
 	vt.move(pawnBlk, 600*time.Millisecond, false)
 	vt.wait(time.Second)
-	vt.want("voice/rook-out.wav")
+	vt.want("voice/rook-out")
 }
 
 // A move that gives check has one line, 将军, not its call as well; a move
@@ -191,18 +221,18 @@ func TestVoiceCheck(t *testing.T) {
 	vt := newVoiceTest(t)
 	vt.move(horseCap, 600*time.Millisecond, true)
 	vt.wait(time.Second)
-	vt.want("voice/check.wav")
+	vt.want("voice/check")
 
 	vt.wait(time.Second)
 	vt.move(board.Call{}, 600*time.Millisecond, true) // a jump in a replay: nothing to call
 	vt.wait(time.Second)
-	vt.want("voice/check.wav")
+	vt.want("voice/check")
 
 	vt.wait(time.Second)
 	vt.move(rookOut, 600*time.Millisecond, false)
 	vt.v.lift(pawnBlk) // the next move went up before the line
 	vt.wait(time.Second)
-	vt.want("voice/check.wav")
+	vt.want("voice/check")
 }
 
 // Turning the voice off stops the line and drops the one waiting.
@@ -214,7 +244,7 @@ func TestVoiceClear(t *testing.T) {
 	vt.move(pawnBlk, 600*time.Millisecond, false)
 	vt.v.clear()
 	vt.wait(time.Second)
-	vt.want("voice/rook-out.wav")
+	vt.want("voice/rook-out")
 	vt.move(rookOut, 600*time.Millisecond, false)
 	vt.wait(100 * time.Millisecond)
 	vt.v.clear()
@@ -247,7 +277,7 @@ func TestPieceVoiceSwitch(t *testing.T) {
 	publishSettings(f, tt, settings.Snapshot{MoveSound: true, PieceVoice: true})
 	a.env.Lifted(rookOut)
 	a.env.Landed(true)
-	want("lift voice/rook-out.wav", "land true")
+	want("lift voice/rook-out", "land true")
 	publishSettings(f, tt, settings.Snapshot{MoveSound: true, PieceVoice: false})
 	a.env.Lifted(rookOut)
 	a.env.Landed(true)

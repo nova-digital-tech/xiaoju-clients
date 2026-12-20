@@ -1,11 +1,15 @@
 package view
 
 import (
+	"fmt"
 	"io/fs"
+	"path"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/egoist/mygo/audio"
+	_ "github.com/egoist/mygo/audio/vorbis" // a line may be Ogg Vorbis
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 
 	"github.com/nova-digital-tech/xiaoju-clients/assets"
@@ -25,15 +29,9 @@ type voices interface {
 type lazyVoicer struct{}
 
 var theVoicer = sync.OnceValue(func() *voicer {
-	lines := map[string]*audio.Sound{}
-	files, _ := fs.Glob(assets.Voices, "voice/*.wav")
-	for _, f := range files {
-		b, _ := fs.ReadFile(assets.Voices, f)
-		s, err := audio.DecodeSound(b)
-		if err != nil {
-			panic(err) // embedded, so a broken build; the tests catch it
-		}
-		lines[f] = s
+	lines, err := voiceLines(assets.Voices)
+	if err != nil {
+		panic(err) // embedded, so a broken build; the tests catch it
 	}
 	return &voicer{
 		play: func(file string) line {
@@ -51,6 +49,36 @@ var theVoicer = sync.OnceValue(func() *voicer {
 func (lazyVoicer) lift(c board.Call) { theVoicer().lift(c) }
 func (lazyVoicer) land(check bool)   { theVoicer().land(check) }
 func (lazyVoicer) clear()            { theVoicer().clear() }
+
+// voiceLines decodes the lines in voice/ of fsys, keyed by their file name
+// without the extension: each is a WAV or an Ogg Vorbis file, so a recording
+// replaces a line by its name alone.
+func voiceLines(fsys fs.FS) (map[string]*audio.Sound, error) {
+	files, err := fs.Glob(fsys, "voice/*")
+	if err != nil {
+		return nil, err
+	}
+	lines := map[string]*audio.Sound{}
+	for _, f := range files {
+		name := strings.TrimSuffix(f, path.Ext(f))
+		if ext := path.Ext(f); ext != ".wav" && ext != ".ogg" {
+			return nil, fmt.Errorf("%s: not a .wav or .ogg file", f)
+		}
+		if lines[name] != nil {
+			return nil, fmt.Errorf("%s: two files for one line", name)
+		}
+		b, err := fs.ReadFile(fsys, f)
+		if err != nil {
+			return nil, err
+		}
+		s, err := audio.DecodeSound(b)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", f, err)
+		}
+		lines[name] = s
+	}
+	return lines, nil
+}
 
 // line is what a voicer needs of a playing *audio.Player.
 type line interface {
@@ -104,7 +132,7 @@ func (v *voicer) land(check bool) {
 		return // a move of a burst, one with nothing to call, or a line still going
 	}
 	if check {
-		file = "voice/check.wav"
+		file = "voice/check"
 	}
 	gen := v.gen
 	v.after(afterLanding, func() {
@@ -132,12 +160,13 @@ var kindNames = [...]string{rules.King: "king", rules.Advisor: "advisor", rules.
 
 var motionNames = [...]string{board.Advance: "advance", board.Retreat: "retreat", board.Across: "across", board.Out: "out", board.Center: "center", board.Capture: "capture"}
 
-// voiceFile is the line of call c in assets.Voices, "" for none. Black's
+// voiceFile is the line of call c in assets.Voices, its file name without the
+// extension (.wav or .ogg), "" for none. Black's
 // pawn, bishop, advisor and king have names of their own (卒, 象, 士, 将);
 // taking a dark piece is 吃子.
 func voiceFile(c board.Call) string {
 	if c.Motion == board.Capture && c.Kind == rules.NoKind {
-		return "voice/capture.wav"
+		return "voice/capture"
 	}
 	if c.Motion == board.NoMotion || c.Kind == rules.NoKind {
 		return ""
@@ -149,5 +178,5 @@ func voiceFile(c board.Call) string {
 			name += "-black"
 		}
 	}
-	return "voice/" + name + ".wav"
+	return "voice/" + name
 }

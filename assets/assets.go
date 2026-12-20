@@ -20,12 +20,17 @@
 // from 40 ms that takes the room's echo away, peak at 80%, then 24 kHz mono.
 //
 // voice/ holds the calls of moves (棋子语音), one line per piece, motion and,
-// where Black's piece has a name of its own, colour; check.wav says 将军.
-// Each line is brought to a mean of -20 dB, 将军 to -17 dB. check.wav and
-// the six king-*.wav lines are joined from characters said alone (江 + 军,
+// where Black's piece has a name of its own, colour; check.ogg says 将军.
+// Each line is brought to a mean of -20 dB, 将军 to -17 dB. check and the six
+// king-* lines are joined from characters said alone (江 + 军,
 // 平 / 上 / 下 + 匠 or 帅, 25 or 20 ms apart; 帅 said slowly): said together,
 // the voice dropped the -ng of jiāng and flattened the falling tones of jiàng
 // and shuài.
+// The lines are Ogg Vorbis, mono at 48 kbit/s (oggenc -b 48; these, made at
+// 16 kHz, stay at 16 kHz); a WAV would also do, never both for one name. A
+// recording replaces a line by its name: keep the 48 kHz WAV master in the
+// workspace's materials/, encode it with oggenc --resample 24000 -b 48 (mono)
+// and put the .ogg here; view's tests check every line.
 // shortcut: the B2 calls use macOS's Mandarin Reed voice for development; replace
 // them with licensed recordings under the same names before release.
 //
@@ -56,8 +61,8 @@ var (
 	Wordmark []byte
 	//go:embed sounds/knock.wav
 	Knock []byte // the move sound, a WAV file
-	//go:embed voice/*.wav
-	Voices embed.FS // the calls of moves, WAV files named as view.voiceFile says
+	//go:embed voice
+	Voices embed.FS // the calls of moves, Ogg Vorbis (or WAV) files named as view.voiceFile says
 	// The official marks of WeChat and QQ, shown as they are (visual spec 3.6).
 	//go:embed wechat-symbol-pc.png
 	WeChatSymbol []byte
