@@ -134,12 +134,13 @@ func threeColumns(e Env, c columns) {
 }
 
 // actionRow shows a game menu's items as keys in a row, for a wide window:
-// all but the settings, which have their key at the top, and those gone.
+// all but the settings, which have their key at the top, leaving, which
+// closing the window or the result's 返回 does there, and those gone.
 func actionRow(e Env, items []menuItem) {
 	look := func() skin.ToolMenu { return e.Skin.Get().Menu }
 	ui.Row().Style(s.NoShrink(true), s.Gap(theme.ToolKeyGap), s.PaddingTop(theme.ToolNoteRise)).Children(func() {
 		for _, it := range items {
-			if it.icon == gearIcon {
+			if it.icon == gearIcon || it.icon == logOutIcon {
 				continue
 			}
 			key := func() {

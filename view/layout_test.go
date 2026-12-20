@@ -23,13 +23,13 @@ func TestGameLayoutBySize(t *testing.T) {
 	}
 	tt.Resize(1280, 800)
 	tt.Frame()
-	for _, label := range []string{"求和", "认输", "退出", "设置", "快捷语"} {
+	for _, label := range []string{"求和", "认输", "设置", "快捷语"} {
 		if !has(label) {
 			t.Errorf("no %q in a wide window; it shows %q", label, tt.Texts())
 		}
 	}
-	if has("棋局菜单") || has("悔棋") {
-		t.Errorf("a wide window shows the menu key or a takeback: %q", tt.Texts())
+	if has("棋局菜单") || has("悔棋") || has("退出") {
+		t.Errorf("a wide window shows the menu key, a takeback or the leave key: %q", tt.Texts())
 	}
 	board, _ := tt.Find("棋盘")
 	left, _ := tt.Find("认输")
