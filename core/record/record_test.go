@@ -499,3 +499,42 @@ func TestRatingChangeAddedToKeptGame(t *testing.T) {
 		t.Fatal("the rating change was not written")
 	}
 }
+
+// flakyLoad fails Load while fail is set, as a file held by another program.
+type flakyLoad struct {
+	*mock.Storage
+	fail bool
+}
+
+func (s *flakyLoad) Load(key string) ([]byte, error) {
+	if s.fail {
+		return nil, errors.New("sharing violation")
+	}
+	return s.Storage.Load(key)
+}
+
+// A failed read of the records file writes nothing over it: the next game is
+// kept once the file can be read again, with the records it held.
+func TestFailedReadKeepsRecords(t *testing.T) {
+	e := newEnv()
+	e.m.Load("u_1", false)
+	for i := range 3 {
+		if err := e.m.Add(game(i)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	st := &flakyLoad{Storage: e.storage, fail: true}
+	m := New(Config{Storage: st, Publish: func(Snapshot) {}})
+	m.Load("u_1", false)
+	if err := m.Add(game(3)); err == nil {
+		t.Fatal("a game was kept while the file could not be read")
+	}
+	st.fail = false
+	if err := m.Add(game(3)); err != nil {
+		t.Fatal(err)
+	}
+	m.Load("u_1", false)
+	if len(m.games) != 4 {
+		t.Fatalf("%d records, want the 3 before and the new one", len(m.games))
+	}
+}

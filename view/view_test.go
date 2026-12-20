@@ -128,6 +128,7 @@ func (f *fakeCore) OnlineAnswer(accept bool) {
 }
 func (f *fakeCore) OnlineResign() { f.calls = append(f.calls, "online resign") }
 func (f *fakeCore) OnlineLeave()  { f.calls = append(f.calls, "online leave") }
+func (f *fakeCore) Reconnect()    { f.calls = append(f.calls, "reconnect") }
 
 func (f *fakeCore) SendChat(kind, content string) {
 	f.calls = append(f.calls, "chat "+kind+" "+content)

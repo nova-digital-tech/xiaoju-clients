@@ -80,7 +80,7 @@ func (s *Storage) Delete(key string) error {
 // secrets is the part of mygo.Secrets that SecureStorage uses.
 type secrets interface {
 	Get(key string) ([]byte, error)
-	Set(key string, value []byte) error
+	Set(key string, value []byte, opts ...mygo.SecretOptions) error
 	Delete(key string) error
 }
 

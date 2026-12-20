@@ -29,7 +29,13 @@ func (c *Core) connect(url string, token func() string) {
 // in again for 4003, otherwise a toast with the close code (codes.md §4) or
 // the status code.
 func (c *Core) connStopped(s conn.Stop) {
-	c.online.Offline()
+	// A stopped connection never comes back, so a game in progress cannot go on
+	// here: drop it and go home, as when the server no longer has it.
+	playing := c.onlineLast.Active && !c.onlineLast.Over
+	c.online.Close()
+	if playing && s.CloseCode != protocol.CloseUnauthorized {
+		c.notify(Navigate{To: PageHome})
+	}
 	switch s.CloseCode {
 	case protocol.CloseUnauthorized:
 		c.sessionInvalid()

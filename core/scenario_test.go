@@ -71,6 +71,14 @@ func scenarioCore(t *testing.T, session string) (*Core, *recorder, *accountEnv, 
 	for _, route := range []string{"POST /v1/auth/guest", "POST /v1/auth/sms/login"} {
 		e.http.set(route, session)
 	}
+	// The account read again after a game is the one logged in.
+	var sess struct {
+		Me json.RawMessage `json:"account"`
+	}
+	if err := json.Unmarshal([]byte(session), &sess); err != nil || len(sess.Me) == 0 {
+		t.Fatalf("session %s: %v", session, err)
+	}
+	e.http.set("GET /v1/me", string(sess.Me))
 	c, rec := e.start(t)
 	return c, rec, e, s
 }

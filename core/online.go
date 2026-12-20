@@ -43,6 +43,10 @@ func (c *Core) newOnline() *online.Online {
 		},
 		Publish: func(s online.Snapshot) {
 			publish(c, s)
+			// The game changed the rank, score and records the pages show: read them again.
+			if s.Over && !c.onlineLast.Over {
+				c.account.Refresh()
+			}
 			c.onlineLast = s
 			if !s.Active {
 				c.chat.Close() // the chat lasts as long as its game is shown

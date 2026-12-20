@@ -105,6 +105,7 @@ type Core interface {
 	OnlineAnswer(accept bool)
 	OnlineResign()
 	OnlineLeave()
+	Reconnect()
 
 	SendChat(kind, content string)
 	MuteChat(on bool)

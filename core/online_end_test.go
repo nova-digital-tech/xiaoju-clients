@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -297,5 +299,59 @@ func TestOnlineRecordKeepsGuests(t *testing.T) {
 	}
 	if b, _ := json.Marshal(again.Games[0].RecordInput); strings.Contains(string(b), "guest") {
 		t.Errorf("record payload carries the guest flag: %s", b)
+	}
+}
+
+// The end of an online game reads the account again, once, so the pages show
+// the new rank, score and records.
+func TestOnlineEndRefreshesAccount(t *testing.T) {
+	c, clock, server := newTestCore(t)
+	gs := &gameServer{clock: clock, resume: "none"}
+	server.OnSend = gs.send
+	var mu sync.Mutex
+	reads := 0
+	f := &fakeHTTP{replies: map[string]any{"POST /v1/auth/guest": testSession(false), "GET /v1/me": testMe}}
+	c.post(func() {
+		c.httpDo = func(method, path string, q url.Values, in, out any, done func(error)) {
+			if method+" "+path == "GET /v1/me" {
+				mu.Lock()
+				reads++
+				mu.Unlock()
+			}
+			f.do(method, path, q, in, out, done)
+		}
+	})
+	c.LoginGuest() // Refresh reads the account of a signed-in user only
+	c.Sync()
+	c.post(func() { c.connect("wss://test/ws", func() string { return "tok" }) })
+	c.Sync()
+	sc := server.Last()
+	push(sc, protocol.GameMsg{Head: protocol.Head{Type: protocol.TypeGameStart}, Game: serverGame(t, "red")})
+	c.Sync()
+	mu.Lock()
+	reads = 0
+	mu.Unlock()
+	_, end := ended(serverGame(t, "red"))
+	push(sc, end)
+	c.Sync()
+	push(sc, end) // sent again
+	c.Sync()
+	mu.Lock()
+	defer mu.Unlock()
+	if !onlineSnap(c).Over || reads != 1 {
+		t.Fatalf("over=%v, /v1/me read %d times, want 1", onlineSnap(c).Over, reads)
+	}
+}
+
+// A game in progress when the server stops the connection (4002: logged in
+// elsewhere) is dropped and the user sent home: no reconnect will bring it back.
+func TestOnlineGameDroppedWhenStopped(t *testing.T) {
+	c, _, server, rec := onlineCore(t, serverGame(t, "red"))
+	rec.log = nil
+	server.Last().CloseWith(protocol.CloseReplaced)
+	c.Sync()
+	home := fmt.Sprintf("note %#v", Navigate{To: PageHome})
+	if onlineSnap(c).Active || !slices.Contains(rec.log, home) {
+		t.Fatalf("active=%v notes=%q, want the game dropped and %s", onlineSnap(c).Active, rec.log, home)
 	}
 }

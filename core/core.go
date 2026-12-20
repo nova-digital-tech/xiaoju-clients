@@ -181,6 +181,16 @@ func (c *Core) SetForeground(fg bool) {
 	})
 }
 
+// Reconnect tries the connection again at once, for the user's 重新连接,
+// instead of waiting for the next retry.
+func (c *Core) Reconnect() {
+	c.post(func() {
+		if c.conn != nil {
+			c.conn.Check()
+		}
+	})
+}
+
 // post queues f; it reports false once the core is closed.
 func (c *Core) post(f func()) bool {
 	c.mu.Lock()

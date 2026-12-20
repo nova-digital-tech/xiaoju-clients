@@ -352,8 +352,14 @@ func (a *Account) save() {
 
 // guestID returns this device's guest identity, creating it the first time.
 func (a *Account) guestID() (string, error) {
-	if data, err := a.cfg.Secure.Load(KeyGuest); err == nil && len(data) > 0 {
+	data, err := a.cfg.Secure.Load(KeyGuest)
+	if err == nil && len(data) > 0 {
 		return string(data), nil
+	}
+	// A read that failed for another reason may work next time: a new id would
+	// replace the guest's account for good.
+	if err != nil && !errors.Is(err, platform.ErrNotFound) {
+		return "", err
 	}
 	b := make([]byte, 16)
 	if _, err := rand.Read(b); err != nil {

@@ -97,9 +97,9 @@ type noStore struct{}
 
 var errNoStore = fmt.Errorf("mygo: secrets: no Secret Service: %w", errors.ErrUnsupported)
 
-func (noStore) Get(string) ([]byte, error) { return nil, errNoStore }
-func (noStore) Set(string, []byte) error   { return errNoStore }
-func (noStore) Delete(string) error        { return errNoStore }
+func (noStore) Get(string) ([]byte, error)                      { return nil, errNoStore }
+func (noStore) Set(string, []byte, ...mygo.SecretOptions) error { return errNoStore }
+func (noStore) Delete(string) error                             { return errNoStore }
 
 // serve starts a WebSocket server that runs h on each connection.
 func serve(t *testing.T, h func(ctx context.Context, ws *websocket.Conn)) string {
@@ -293,7 +293,7 @@ func (s *switchStore) Get(key string) ([]byte, error) {
 	return nil, mygo.ErrSecretNotFound
 }
 
-func (s *switchStore) Set(key string, value []byte) error {
+func (s *switchStore) Set(key string, value []byte, _ ...mygo.SecretOptions) error {
 	if s.off {
 		return errNoStore
 	}

@@ -44,7 +44,7 @@
 | `bad-code` | 联机 | 表情或快捷语的代码不存在 |
 | `bad-request` | HTTP | 请求格式不对、缺字段、带未知字段 |
 | `not-found` | HTTP | 资源不存在或不属于自己 |
-| `rate-limited` | HTTP | 请求过于频繁 |
+| `rate-limited` | 联机、HTTP | 请求过于频繁 |
 | `sms-too-fast` | HTTP | 验证码发送过于频繁 |
 | `invalid-code` | HTTP | 验证码错误或已过期 |
 | `login-failed` | HTTP | 一键登录、微信或 QQ 的凭证无效 |

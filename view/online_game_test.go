@@ -86,6 +86,13 @@ func TestOnlineGamePlayers(t *testing.T) {
 	wantText(t, tt, "9:55")
 	wantText(t, tt, "步时 0:55")
 	wantText(t, tt, "10:00")
+	// A publish with the same clock, its deadline moved by a new time offset, does
+	// not start the main time again from the server's value.
+	g.Clock.Deadline += 3
+	publishOnline(f, tt, g)
+	if n := slices.Index(tt.Texts(), "10:00"); n < 0 || slices.Contains(tt.Texts()[n+1:], "10:00") {
+		t.Errorf("the user's main time went back to 10:00: %q", tt.Texts())
+	}
 	// A placed player's rank by its name, an unplaced one 未定级.
 	g.Players[rules.Black] = online.Player{ID: "u2", Name: "松风", Level: 1}
 	publishOnline(f, tt, g)
@@ -269,7 +276,7 @@ func TestOnlineGameTheirRequest(t *testing.T) {
 	}
 }
 
-// A lost connection opens 连接中断: 重新连接 only closes it, 退出 asks whether to
+// A lost connection opens 连接中断: 重新连接 closes it and tries at once, 退出 asks whether to
 // leave, and Escape leaves nothing. The clocks stand at the moment it was
 // lost and take the server's once it is restored.
 func TestOnlineGameReconnect(t *testing.T) {
@@ -294,9 +301,10 @@ func TestOnlineGameReconnect(t *testing.T) {
 	wantText(t, tt, "9:40")
 	click(t, tt, "连接中断，正在重新连接…")
 	click(t, tt, "重新连接")
-	if tt.HasText("网络恢复后可继续本局。60 秒内未连回，本局判负。") || len(f.calls) > 0 {
+	if tt.HasText("网络恢复后可继续本局。60 秒内未连回，本局判负。") || !slices.Equal(f.calls, []string{"reconnect"}) {
 		t.Fatalf("重新连接: %q %q", f.calls, tt.Texts())
 	}
+	f.calls = nil
 	// 退出 asks; its confirmation waits for the connection, which a quit needs.
 	click(t, tt, "连接中断，正在重新连接…")
 	click(t, tt, "退出")

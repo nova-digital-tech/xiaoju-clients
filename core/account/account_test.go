@@ -384,3 +384,39 @@ func TestMethodsOffered(t *testing.T) {
 		t.Errorf("WeChat %v, QQ %v; want WeChat alone", f.last.WeChat, f.last.QQ)
 	}
 }
+
+// failingSecure fails Load while fail is set, as a keychain that cannot be read.
+type failingSecure struct {
+	platform.SecureStorage
+	fail bool
+}
+
+func (s *failingSecure) Load(key string) ([]byte, error) {
+	if s.fail {
+		return nil, errors.New("keychain locked")
+	}
+	return s.SecureStorage.Load(key)
+}
+
+// A guest identity that cannot be read for a moment is not replaced: the next
+// guest log-in uses the same one.
+func TestGuestIdentityReadFails(t *testing.T) {
+	secure := mock.NewSecureStorage()
+	f := newFixture(secure)
+	f.srv.replies["POST /v1/auth/guest"] = session("tok", false)
+	f.a.Start()
+	f.a.LoginGuest()
+	f.a.Logout()
+	before, _ := secure.Load(KeyGuest)
+	flaky := &failingSecure{SecureStorage: secure, fail: true}
+	f.a.cfg.Secure = flaky
+	f.a.LoginGuest()
+	if after, _ := secure.Load(KeyGuest); string(after) != string(before) || len(f.srv.calls) != 2 { // the log-in and the log-out
+		t.Fatalf("identity %q, was %q; calls %q", after, before, f.srv.calls)
+	}
+	flaky.fail = false
+	f.a.LoginGuest()
+	if len(f.srv.calls) != 3 || f.srv.calls[0] != f.srv.calls[2] {
+		t.Fatalf("guest identity changed: %q", f.srv.calls)
+	}
+}

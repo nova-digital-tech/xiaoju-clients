@@ -179,3 +179,19 @@ func TestReplacedConnectionStaysClosed(t *testing.T) {
 		t.Fatalf("open=%d conns=%d state=%v", n, len(server.Conns()), connState(c))
 	}
 }
+
+// Reconnect (重新连接) opens a connection at once instead of waiting for the
+// next retry.
+func TestReconnectNow(t *testing.T) {
+	c, _, server, _, _ := connectedCore(t)
+	server.Last().Drop()
+	c.Sync()
+	if connState(c) == conn.Ready {
+		t.Fatal("still ready after the drop")
+	}
+	c.Reconnect()
+	c.Sync()
+	if len(server.Conns()) != 2 || connState(c) != conn.Ready {
+		t.Fatalf("conns=%d state=%v, want a new connection at once", len(server.Conns()), connState(c))
+	}
+}

@@ -135,6 +135,9 @@ type Records struct {
 	next    int
 	games   []Game // newest first
 	page    int
+	// readErr is why the file could not be read, other than its absence. Until a
+	// read works nothing is written, which would replace the records not read.
+	readErr error
 
 	saved      []protocol.RecordSummary
 	cursor     *string
@@ -167,7 +170,7 @@ func (m *Records) Load(account string, guest bool) {
 	if account != "" {
 		m.read()
 	}
-	if fromGuest && len(old) > 0 {
+	if fromGuest && len(old) > 0 && m.readErr == nil {
 		games := slices.Clone(m.games)
 		for i, g := range old {
 			g.ID = m.next + i
@@ -189,9 +192,15 @@ func (m *Records) key() string {
 	return "records/" + m.account
 }
 
-// read loads the account's file. Whatever cannot be read counts as no records.
+// read loads the account's file. A missing or unreadable (corrupt) file
+// counts as no records; a failed read is kept in readErr.
 func (m *Records) read() {
 	data, err := m.cfg.Storage.Load(m.key())
+	m.readErr = nil
+	if err != nil && !errors.Is(err, platform.ErrNotFound) {
+		m.readErr = err
+		return
+	}
 	var f file
 	if err != nil || json.Unmarshal(data, &f) != nil {
 		return
@@ -227,6 +236,11 @@ func (m *Records) write(next int, games []Game) error {
 func (m *Records) Add(g Game) error {
 	if m.account == "" {
 		return nil
+	}
+	if m.readErr != nil {
+		if m.read(); m.readErr != nil {
+			return m.readErr
+		}
 	}
 	if i := slices.IndexFunc(m.games, func(o Game) bool { return g.GameID != "" && o.GameID == g.GameID }); i >= 0 {
 		if m.games[i].RatingChange != nil || g.RatingChange == nil {

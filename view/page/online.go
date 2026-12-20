@@ -44,7 +44,9 @@ func OnlineGame(e Env) {
 			return
 		}
 		prev := game.Peek()
-		if g.Clock != prev.Clock {
+		// Deadline is recomputed with the server time offset at each publish, so it moves
+		// by a few ms without a new clock from the server: compare what the server sent.
+		if a, b := g.Clock, prev.Clock; a.Ms != b.Ms || a.Byoyomi != b.Byoyomi || a.Running != b.Running || a.Active != b.Active {
 			got = c.Now().UnixMilli()
 		}
 		if g.Reconnecting && !prev.Reconnecting {
@@ -415,7 +417,7 @@ func status(e Env, game *ui.Signal[online.Snapshot], now func() int64, quit func
 		}
 	}
 	component.ConfirmDialog(offline, component.Confirm{Title: locales.OfflineTitle, Text: locales.OfflineText,
-		Cancel: locales.Leave, Confirm: locales.Reconnect, Dismiss: true, OnCancel: quit})
+		Cancel: locales.Leave, Confirm: locales.Reconnect, Dismiss: true, OnCancel: quit, OnConfirm: e.Core.Reconnect})
 	component.ConfirmDialog(waiting, component.Confirm{Title: pick(locales.PendingUndoTitle, locales.PendingDrawTitle), Text: locales.PendingText,
 		Note:   func() string { return locales.AskWaited(max(0, askWindow-secs(game.Get().Pending.ExpiresAt))) },
 		Cancel: locales.Withdraw, Confirm: locales.BackToGame, Dismiss: true, OnCancel: e.Core.OnlineWithdrawAsk})
