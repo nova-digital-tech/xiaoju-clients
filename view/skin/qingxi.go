@@ -54,7 +54,6 @@ func qingxi() *Skin {
 			Target:     colors.Azure,
 			TargetEdge: white,
 			Check:      red,
-			CheckLabel: Label{Face: flat(red), Text: white},
 		},
 		Side: Side{Face: paper.Alpha(0.93), Edge: ink, Text: ink, Sub: theme.QingxiInkMuted},
 		Chat: Chat{Text: ink, Sub: theme.QingxiInkMuted, Line: colors.Azure.Alpha(0.3),

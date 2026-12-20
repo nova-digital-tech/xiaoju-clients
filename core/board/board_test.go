@@ -254,6 +254,13 @@ func TestUpdateEvents(t *testing.T) {
 	if s := b.Snapshot(); !s.Status.Over || s.Status.Reason != rules.ReasonCheckmate || s.CanMove {
 		t.Fatalf("mate snapshot %+v", s.Status)
 	}
+	if b.Snapshot().Lost {
+		t.Error("a user who plays both sides lost")
+	}
+	_, b = xiangqi(t, "3k5/1R7/9/9/9/9/9/9/9/R3K4 w - - 0 1", false, true, "a0a9")
+	if !b.Snapshot().Lost {
+		t.Error("the user checkmated did not lose")
+	}
 }
 
 func TestHandicapCapturesOnlyWhatWasTaken(t *testing.T) {

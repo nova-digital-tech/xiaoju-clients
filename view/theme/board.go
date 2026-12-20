@@ -50,31 +50,35 @@ const (
 	PieceDot       = 0.2 // of the radius, in the middle of a dark piece without a rim
 	PieceLift      = 4   // when selected or moving
 
-	MarkFromRadius     = 5 // where the last move started
-	MarkFromWidth      = 1.4
-	MarkLastReach      = 18 // the corners around where it ended
-	MarkLastLength     = 5
-	MarkLastWidth      = 2
-	MarkSelectRadius   = 17.5
-	MarkSelectWidth    = 2.4
-	MarkSelect2Radius  = 20
-	MarkSelect2Width   = 1
-	MarkTargetRadius   = 5.2
-	MarkTargetEdge     = 1.4
-	MarkCaptureRadius  = 18
-	MarkCaptureWidth   = 1.8
-	MarkCaptureDash    = 4
-	MarkCaptureGap     = 2
-	MarkCheckRadius    = 18.5
-	MarkCheckWidth     = 2.4
-	MarkCheck2Radius   = 21.5
-	MarkCheck2Width    = 1
-	MarkCheck2Dash     = 3  // and the gaps
-	MarkCheckLabelX    = 8  // right of the king's middle
-	MarkCheckLabelRise = 34 // from the king's middle up to the label's top
-	MarkCheckLabelH    = 20
-	MarkCheckLabelPad  = 7
-	MarkCheckLabelText = 12
+	MarkFromRadius    = 5 // where the last move started
+	MarkFromWidth     = 1.4
+	MarkLastReach     = 18 // the corners around where it ended
+	MarkLastLength    = 5
+	MarkLastWidth     = 2
+	MarkSelectRadius  = 17.5
+	MarkSelectWidth   = 2.4
+	MarkSelect2Radius = 20
+	MarkSelect2Width  = 1
+	MarkTargetRadius  = 5.2
+	MarkTargetEdge    = 1.4
+	MarkCaptureRadius = 18
+	MarkCaptureWidth  = 1.8
+	MarkCaptureDash   = 4
+	MarkCaptureGap    = 2
+	MarkCheckRadius   = 18.5
+	MarkCheckWidth    = 2.4
+	MarkCheck2Radius  = 21.5
+	MarkCheck2Width   = 1
+	MarkCheck2Dash    = 3 // and the gaps
+
+	// The seals pressed on the board (將軍, 絕殺): how high, and where their
+	// middles are in columns and rows of the view, which a turned board keeps.
+	StampCheckHeight = 3 * BoardPitch
+	StampCheckCol    = 7
+	StampCheckRow    = 1.5
+	StampMateHeight  = 3.4 * BoardPitch
+	StampMateCol     = 6.9
+	StampMateRow     = 7.2
 
 	// 让 on a piece marked as given in a handicap: a veil over the piece and
 	// a badge at its upper right.

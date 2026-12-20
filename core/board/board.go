@@ -43,6 +43,9 @@ type Snapshot struct {
 	// the connection is lost.
 	Sending bool
 	Status  rules.Status
+	// Lost: the game is over and a side the user plays lost it to one the
+	// user does not play.
+	Lost    bool
 	Flipped bool // Black is at the bottom
 }
 
@@ -236,6 +239,9 @@ func (b *Board) Snapshot() Snapshot {
 		Flipped:  b.flipped,
 		Squares:  b.board(),
 		Call:     b.call,
+	}
+	if st := s.Status; st.Over && !st.Drawn {
+		s.Lost = b.mine[st.Winner.Opponent()] && !b.mine[st.Winner]
 	}
 	if ms := b.g.Moves(); len(ms) > 0 {
 		s.LastMove, s.HasLast = ms[len(ms)-1], true

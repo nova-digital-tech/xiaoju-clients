@@ -1,6 +1,7 @@
 package component
 
 import (
+	"fmt"
 	"image/color"
 	"slices"
 	"testing"
@@ -426,37 +427,69 @@ func TestBoardDropWaits(t *testing.T) {
 	}
 }
 
-// The label of a check on the top row is inside an element just high enough.
-func TestBoardCheckLabel(t *testing.T) {
-	for _, flipped := range []bool{false, true} {
-		for _, locale := range []string{"zh-Hans", "en"} {
-			fen, king := "4k4/9/9/9/9/9/9/9/4R4/3K5 b - - 0 1", "e9"
-			if flipped {
-				fen, king = "3k5/4r4/9/9/9/9/9/9/9/4K4 w - - 0 1", "e0"
+// A move that gives check presses the seal 將軍 at the upper right of the
+// board as it lands; it stays a while and goes, and taps go through it.
+func TestBoardStampCheck(t *testing.T) {
+	b := startXiangqi(t, 2*boardWidth, 2*boardHeight, "4k4/9/9/9/9/9/9/9/3R5/3K5 w - - 0 1")
+	const k = 2
+	g := fit(ui.Rect{W: b.w, H: b.h})
+	x, y := g.point(theme.StampCheckCol, theme.StampCheckRow)
+	ink := ui.Point{X: x - 0.15*theme.StampCheckHeight*k, Y: y} // in the body, left of the characters
+	plain := b.Image().RGBAAt(int(ink.X), int(ink.Y))
+	b.move(rules.Move{From: square(t, "d1"), To: square(t, "e1")})
+	b.Frame()
+	b.Advance(userPace.total() / 3)
+	if b.Image().RGBAAt(int(ink.X), int(ink.Y)) != plain {
+		t.Fatal("the seal is there before the piece lands")
+	}
+	b.Advance(userPace.total() + stampPress + stampSettle)
+	wantColour(t, b.Tester, "the seal", ink.X, ink.Y, theme.SealRed)
+	b.taps = nil
+	b.ClickAt(b.at("h8")) // under the seal
+	b.wantTaps("a tap on the seal", "h8")
+	b.Advance(StampCheckStay + stampFade + 50*time.Millisecond)
+	if b.Image().RGBAAt(int(ink.X), int(ink.Y)) != plain {
+		t.Error("the seal stays")
+	}
+	if b.FrameRequested() {
+		t.Error("the seal's animation does not end")
+	}
+}
+
+// Checkmate presses 絕殺 at the lower right: red for the side that gave it,
+// the colour of a loss for a user checkmated. Another position takes it away.
+func TestBoardStampMate(t *testing.T) {
+	const fen, k = "3k5/1R7/9/9/9/9/9/9/9/R3K4 w - - 0 1", 2
+	for _, lost := range []bool{false, true} {
+		g, err := rules.NewGame(fen, rules.Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		b := startBoard(t, 2*boardWidth, 2*boardHeight, board.NewXiangqi(fen, g, !lost, true), func(m rules.Move) {
+			if err := g.Play(m); err != nil {
+				t.Fatal(err)
 			}
-			b := startXiangqi(t, 2*boardWidth, 2*boardHeight, fen)
-			b.SetLocale(locale)
-			if flipped {
-				b.core.Flip()
-				b.publish()
-			}
-			b.Frame()
-			const k = 2
-			at := b.at(king)
-			top := at.Y - theme.MarkCheckLabelRise*k
-			if top < -0.01 {
-				t.Fatalf("flipped %v: the label starts at %v", flipped, top)
-			}
-			// Its face along the middle of its upper and lower edge, and at its left end.
-			label := skin.Of(settings.SkinPavilion).Marks.CheckLabel.Face.From
-			left := at.X + theme.MarkCheckLabelX*k
-			for _, p := range []ui.Point{
-				{X: left + 18*k, Y: top + 2},
-				{X: left + 18*k, Y: top + theme.MarkCheckLabelH*k - 3},
-				{X: left + 3, Y: top + theme.MarkCheckLabelH*k/2},
-			} {
-				wantColour(t, b.Tester, "the label ("+locale+")", p.X, p.Y, label)
-			}
+		})
+		x, y := fit(ui.Rect{W: b.w, H: b.h}).point(theme.StampMateCol, theme.StampMateRow)
+		ink := ui.Point{X: x - 0.2*theme.StampMateHeight*k, Y: y}
+		plain := b.Image().RGBAAt(int(ink.X), int(ink.Y))
+		b.move(rules.Move{From: square(t, "a0"), To: square(t, "a9")})
+		b.Frame()
+		b.Advance(otherPace.total() + stampPress + stampSettle)
+		want := theme.SealRed
+		if lost {
+			want = skin.Of(settings.SkinPavilion).Seals[1]
+		}
+		wantColour(t, b.Tester, fmt.Sprintf("the seal (lost %v)", lost), ink.X, ink.Y, want)
+
+		if err := g.Undo(); err != nil {
+			t.Fatal(err)
+		}
+		b.core.Update()
+		b.publish()
+		b.Frame()
+		if b.Image().RGBAAt(int(ink.X), int(ink.Y)) != plain {
+			t.Error("the seal stays after an undo")
 		}
 	}
 }

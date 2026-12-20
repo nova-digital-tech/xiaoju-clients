@@ -136,7 +136,6 @@ type Marks struct {
 	Target     s.Color // the dot of a point it can go to
 	TargetEdge s.Color
 	Check      s.Color // the rings around a king in check
-	CheckLabel Label   // 将军
 }
 
 // Plate is a player's name plate.

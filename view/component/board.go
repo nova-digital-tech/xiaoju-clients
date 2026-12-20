@@ -16,13 +16,9 @@ import (
 )
 
 const (
-	// boardOver is the room above the board for the part of the label of a
-	// check on the top row that sticks out.
-	boardOver = theme.MarkCheckLabelRise - theme.BoardTop
-
 	boardWidth  = (rules.Files-1)*theme.BoardPitch + 2*theme.BoardSides
 	slabHeight  = (rules.Ranks-1)*theme.BoardPitch + theme.BoardTop + theme.BoardBottom
-	boardHeight = boardOver + slabHeight + theme.BoardThickness + theme.BoardShadowDrop
+	boardHeight = slabHeight + theme.BoardThickness + theme.BoardShadowDrop
 
 	// dragSlop is how far, in DIPs, a press moves before it drags.
 	dragSlop = 5
@@ -87,6 +83,7 @@ type boardView struct {
 
 	press  *press
 	flight *flight
+	stamp  *stamp
 
 	names     map[string]*ui.TextLayout // shaped once for nameScale
 	nameScale float32
@@ -163,7 +160,7 @@ func (b *boardView) show(n board.Snapshot) {
 		}
 	case n.Squares != old.Squares || n.Flipped != old.Flipped:
 		b.land()
-		b.flight = nil
+		b.flight, b.stamp = nil, nil // an undo, a new game, a jump: its seal goes with the position
 	case b.flight != nil && b.flight.held:
 		// The core selects the piece first; an online move may then be with
 		// the server. Anything else is the end of it.
@@ -255,7 +252,7 @@ type grid struct{ k, x, y float32 }
 
 func fit(r ui.Rect) grid {
 	k := min(r.W/boardWidth, r.H/boardHeight)
-	return grid{k, r.X + (r.W-boardWidth*k)/2 + theme.BoardSides*k, r.Y + (r.H-boardHeight*k)/2 + (boardOver+theme.BoardTop)*k}
+	return grid{k, r.X + (r.W-boardWidth*k)/2 + theme.BoardSides*k, r.Y + (r.H-boardHeight*k)/2 + theme.BoardTop*k}
 }
 
 // point is where a column and a row cross.
@@ -524,6 +521,7 @@ func (b *boardView) drawMen(p *ui.Painter, r ui.Rect) {
 		x, y := g.point(drag.x, drag.y)
 		b.drawPiece(p, k, x, y, theme.PieceLift*k, snap.Squares[drag.square])
 	}
+	b.drawStamp(p, g)
 }
 
 // advance moves the flight to where it is in this frame, and reports whether
@@ -575,6 +573,12 @@ func (b *boardView) advance(p *ui.Painter) bool {
 func (b *boardView) land() {
 	if f := b.flight; f != nil && f.move {
 		f.move = false
+		switch st := b.snap.Status; {
+		case st.Over && st.Reason == rules.ReasonCheckmate:
+			b.stamp = &stamp{mate: true, lost: b.snap.Lost}
+		case f.check:
+			b.stamp = &stamp{}
+		}
 		if b.onLand != nil {
 			b.onLand(f.check)
 		}
@@ -585,10 +589,6 @@ func (b *boardView) drawCheck(p *ui.Painter, k, x, y float32) {
 	marks := b.skin.Marks
 	ring(p, x, y, theme.MarkCheckRadius*k, theme.MarkCheckWidth*k, marks.Check)
 	dashedRing(p, x, y, theme.MarkCheck2Radius*k, theme.MarkCheck2Width*k, theme.MarkCheck2Dash*k, theme.MarkCheck2Dash*k, marks.Check)
-	l := b.name(locales.InCheck(), theme.MarkCheckLabelText*k)
-	tag := ui.Rect{X: x + theme.MarkCheckLabelX*k, Y: y - theme.MarkCheckLabelRise*k, W: l.Width + 2*theme.MarkCheckLabelPad*k, H: theme.MarkCheckLabelH * k}
-	p.FillGradient(tag, marks.CheckLabel.Face, tag.H/2)
-	p.Text(l, tag.X+(tag.W-l.Width)/2, tag.Y+(tag.H-l.Height)/2, marks.CheckLabel.Text)
 }
 
 // name shapes text for the pieces once for each scale; one text always has

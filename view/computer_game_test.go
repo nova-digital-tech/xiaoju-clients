@@ -81,14 +81,13 @@ func (g *computerGame) at(sq rules.Square) ui.Point {
 	}
 	// As wide as the room, with the first line at the board's side.
 	const sides = 2 * theme.BoardSides
-	const over = theme.MarkCheckLabelRise - theme.BoardTop
 	const width = 8*theme.BoardPitch + sides
-	const height = over + 9*theme.BoardPitch + theme.BoardTop + theme.BoardBottom + theme.BoardThickness + theme.BoardShadowDrop
+	const height = 9*theme.BoardPitch + theme.BoardTop + theme.BoardBottom + theme.BoardThickness + theme.BoardShadowDrop
 	k := min(box.W/width, box.H/height)
 	col, row := board.ToView(sq, false)
 	return ui.Point{
 		X: box.X + (box.W-width*k)/2 + (theme.BoardSides+float32(col)*theme.BoardPitch)*k,
-		Y: box.Y + (box.H-height*k)/2 + (over+theme.BoardTop+float32(row)*theme.BoardPitch)*k,
+		Y: box.Y + (box.H-height*k)/2 + (theme.BoardTop+float32(row)*theme.BoardPitch)*k,
 	}
 }
 

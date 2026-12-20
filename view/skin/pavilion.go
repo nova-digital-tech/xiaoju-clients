@@ -82,7 +82,6 @@ func pavilion() *Skin {
 			Target:     theme.Ink,
 			TargetEdge: colors.GameMarkDotEdge,
 			Check:      colors.GameMarkCheck,
-			CheckLabel: Label{Face: flat(theme.SealRed), Text: colors.GameMarkCheckText},
 		},
 		Plate: Plate{
 			Face: lacquer, Edge: theme.PlaqueGold,
