@@ -84,6 +84,7 @@ type boardView struct {
 	press  *press
 	flight *flight
 	stamp  *stamp
+	shake  *shake
 
 	names     map[string]*ui.TextLayout // shaped once for nameScale
 	nameScale float32
@@ -141,6 +142,12 @@ func (b *boardView) show(n board.Snapshot) {
 		(!b.canDrag(b.press.square) || n.Flipped != old.Flipped || n.Squares[b.press.square] != old.Squares[b.press.square]) {
 		b.press = nil // the piece is no longer the user's to move
 	}
+	if n.Selected != old.Selected {
+		b.shake = nil
+		if n.Selected.Valid() && !n.Squares[n.Selected].Empty() && len(n.Targets) == 0 {
+			b.shake = &shake{} // picked, with nowhere to go
+		}
+	}
 	switch {
 	case moved(old, n):
 		m := n.LastMove
@@ -168,6 +175,31 @@ func (b *boardView) show(n board.Snapshot) {
 			b.flight.goHome()
 		}
 	}
+}
+
+// shake is the piece picked that cannot move, going from side to side once
+// picked: it tells the user so, without a word.
+type shake struct{ start time.Time }
+
+// shakeTime is how long it goes on, there and back three times, less each time.
+const shakeTime = 320 * time.Millisecond
+
+// sway is how far aside, in the draft's units, the piece picked is in this
+// frame.
+func (b *boardView) sway(p *ui.Painter) float32 {
+	if b.shake == nil {
+		return 0
+	}
+	if b.shake.start.IsZero() {
+		b.shake.start = p.Now()
+	}
+	t := float64(p.Now().Sub(b.shake.start)) / float64(shakeTime)
+	if t >= 1 || p.ReduceMotion() {
+		b.shake = nil
+		return 0
+	}
+	p.AnimationFrame()
+	return theme.PieceShake * float32(math.Sin(6*math.Pi*t)*(1-t))
 }
 
 // goHome ends the wait of a held piece, whose move was refused.
@@ -455,6 +487,7 @@ func (b *boardView) drawMen(p *ui.Painter, r ui.Rect) {
 	if selected {
 		lift = raise
 	}
+	sway := b.sway(p) * k
 	for i, c := range snap.Squares {
 		sq := rules.Square(i)
 		if fly != nil && sq == fly.to {
@@ -465,7 +498,7 @@ func (b *boardView) drawMen(p *ui.Painter, r ui.Rect) {
 		}
 		x, y := at(sq)
 		if selected && sq == snap.Selected {
-			b.drawPiece(p, k, x, y-lift, lift, c)
+			b.drawPiece(p, k, x+sway, y-lift, lift, c)
 		} else {
 			b.drawPiece(p, k, x, y, 0, c)
 		}
@@ -486,6 +519,7 @@ func (b *boardView) drawMen(p *ui.Painter, r ui.Rect) {
 		if drag == nil && (fly == nil || fly.to != snap.Selected) {
 			y -= lift
 		}
+		x += sway
 		ring(p, x, y, theme.MarkSelectRadius*k, theme.MarkSelectWidth*k, marks.Selected)
 		ring(p, x, y, theme.MarkSelect2Radius*k, theme.MarkSelect2Width*k, marks.Selected.Alpha(0.5))
 		for _, sq := range snap.Targets {

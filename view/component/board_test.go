@@ -456,6 +456,38 @@ func TestBoardStampCheck(t *testing.T) {
 	}
 }
 
+// A piece picked that has no move goes from side to side for a moment; one
+// that can move does not.
+func TestBoardShake(t *testing.T) {
+	// The advisor is pinned: the cannon on the back rank shoots over the
+	// elephant and would hit the king.
+	b := startXiangqi(t, 322, 381, "C1bak4/9/9/9/9/9/9/9/9/5K3 b - - 0 1")
+	b.ClickAt(b.at("d9"))
+	if sn := b.snap.Peek(); sn.Selected != square(t, "d9") || len(sn.Targets) != 0 {
+		t.Fatalf("the advisor: selected %v, targets %v", sn.Selected, sn.Targets)
+	}
+	b.Frame()
+	if !b.FrameRequested() {
+		t.Fatal("the piece that cannot move does not shake")
+	}
+	b.Advance(shakeTime / 12) // the first swing's furthest
+	if b.piece(b.at("d9")) {
+		t.Error("the piece is not moved aside")
+	}
+	b.Advance(shakeTime)
+	if b.FrameRequested() {
+		t.Error("the shake does not end")
+	}
+	b.ClickAt(b.at("e9")) // the king can step down
+	if len(b.snap.Peek().Targets) == 0 {
+		t.Fatal("the king has no move")
+	}
+	b.Frame()
+	if b.FrameRequested() {
+		t.Error("a piece that can move shakes")
+	}
+}
+
 // Checkmate presses 絕殺 at the lower right: red for the side that gave it,
 // the colour of a loss for a user checkmated. Another position takes it away.
 func TestBoardStampMate(t *testing.T) {

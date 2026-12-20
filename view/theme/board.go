@@ -71,6 +71,8 @@ const (
 	MarkCheck2Width   = 1
 	MarkCheck2Dash    = 3 // and the gaps
 
+	PieceShake = 4 // how far aside a piece picked that cannot move goes
+
 	// The seals pressed on the board (將軍, 絕殺): how high, and where their
 	// middles are in columns and rows of the view, which a turned board keeps.
 	StampCheckHeight = 3 * BoardPitch
