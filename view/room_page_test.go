@@ -191,14 +191,14 @@ func friendOver(t *testing.T, s room.Snapshot) (*fakeCore, *App, *ui.Tester) {
 func TestRoomLeaveAfterGame(t *testing.T) {
 	g := roomGuest
 	f, a, tt := friendOver(t, room.Snapshot{Room: aRoom(&g)})
-	click(t, tt, "返回")
+	click(t, tt, "退出")
 	wantCalls(t, f, "online leave", "leave room")
 	send(f, tt, room.Snapshot{})
 	notify(f, tt, core.Navigate{To: core.PageFriend})
 	wantPath(t, a, "/friend")
 
 	f, a, tt = friendOver(t, room.Snapshot{Room: aRoom(&g), Host: true})
-	click(t, tt, "返回")
+	click(t, tt, "退出")
 	wantText(t, tt, "解散这个房间？")
 	click(t, tt, "取消")
 	wantCalls(t, f)
@@ -215,7 +215,7 @@ func TestRoomLeaveAfterGame(t *testing.T) {
 	// The room already gone, 返回 goes to the friend page.
 	f, a, tt = friendOver(t, room.Snapshot{Room: aRoom(&g)})
 	send(f, tt, room.Snapshot{})
-	click(t, tt, "返回")
+	click(t, tt, "退出")
 	wantCalls(t, f, "online leave")
 	wantPath(t, a, "/friend")
 }

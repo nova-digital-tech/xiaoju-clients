@@ -265,7 +265,7 @@ func TestReplayToEditorExits(t *testing.T) {
 	click(t, g.Tester, "棋局菜单")
 	click(t, g.Tester, "结束模拟")
 	g.sync()
-	click(t, g.Tester, "返回首页")
+	click(t, g.Tester, "退出")
 	g.sync()
 	wantPath(t, g.a, "/home")
 	if g.a.Replay.Peek().Active {

@@ -112,7 +112,7 @@ func TestGameMenu(t *testing.T) {
 	a.Local.Set(g)
 	tt.Frame()
 	tt.Advance(time.Second)
-	click(t, tt, "返回")
+	click(t, tt, "退出")
 	if !slices.Contains(f.calls, "close") {
 		t.Errorf("返回 did not close the game: %q", f.calls)
 	}

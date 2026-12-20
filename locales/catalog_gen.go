@@ -5293,18 +5293,6 @@ func (msgs Messages) SimulationSummary(plies int, side string) string {
 	return Catalog.Format(msgs.locale, "simulationSummary", map[string]any{"plies": plies, "side": side})
 }
 
-// BackHome says "返回首页"
-// in the language the app shows.
-func BackHome() string {
-	return Catalog.Say("backHome", nil)
-}
-
-// BackHome says "返回首页"
-// in the language of msgs.
-func (msgs Messages) BackHome() string {
-	return Catalog.Format(msgs.locale, "backHome", nil)
-}
-
 // SetupFen says "局面无法识别"
 // in the language the app shows.
 func SetupFen() string {

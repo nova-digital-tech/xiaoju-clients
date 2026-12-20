@@ -148,7 +148,7 @@ func TestComputerGameToTheEnd(t *testing.T) {
 			}
 			wantText(t, g.Tester, seal)
 			// Nothing is at stake any more: the page closes without asking.
-			click(t, g.Tester, "返回")
+			click(t, g.Tester, "退出")
 			wantPath(t, g.a, "/xiangqi")
 		})
 	}
@@ -259,7 +259,7 @@ func TestComputerGameWindowClose(t *testing.T) {
 	click(t, g.Tester, "确认退出")
 	g.sync()
 	wantPath(t, g.a, "/game/computer") // on the result, until the user goes
-	click(t, g.Tester, "返回")
+	click(t, g.Tester, "退出")
 	wantPath(t, g.a, "/xiangqi")
 	if !g.a.MayClose() {
 		t.Error("the window asks on the xiangqi page")
@@ -317,7 +317,7 @@ func TestComputerGameLeave(t *testing.T) {
 				t.Fatal("the question did not end with the game going on")
 			}
 			// Each of the result's actions, once after a confirmed leave.
-			for _, action := range []string{"再来一局", "返回"} {
+			for _, action := range []string{"再来一局", "退出"} {
 				back(g)
 				g.sync()
 				g.confirmLeave()
@@ -325,7 +325,7 @@ func TestComputerGameLeave(t *testing.T) {
 					g.sync()
 				}
 				wantPath(t, g.a, "/game/computer")
-				for _, text := range []string{"负", "黑方胜 · 认输", "再来一局", "返回"} {
+				for _, text := range []string{"负", "黑方胜 · 认输", "再来一局", "退出"} {
 					wantText(t, g.Tester, text)
 				}
 				click(t, g.Tester, action)

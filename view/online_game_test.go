@@ -362,7 +362,7 @@ func TestOnlineGameLeave(t *testing.T) {
 	g.Result = online.Result{Winner: rules.Black, Reason: "quit"}
 	publishOnline(f, tt, g)
 	wantText(t, tt, "黑方胜 · 主动退出")
-	click(t, tt, "返回")
+	click(t, tt, "退出")
 	if !slices.Equal(f.calls, []string{"online leave", "online leave"}) {
 		t.Fatalf("calls %q", f.calls)
 	}

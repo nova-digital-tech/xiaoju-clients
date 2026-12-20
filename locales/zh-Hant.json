@@ -616,7 +616,6 @@
   "endSimulation": "結束模擬",
   "simulationEnded": "模擬結束",
   "simulationSummary": "共 {plies} 步 · {side}先行",
-  "backHome": "返回首頁",
   "setup_fen": "局面無法識別",
   "setup_king_count": "紅帥、黑將各需一個",
   "setup_king_place": "請調整將帥至各自九宮",

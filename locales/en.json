@@ -616,7 +616,6 @@
   "endSimulation": "End",
   "simulationEnded": "Simulation over",
   "simulationSummary": "{plies, plural, one {# move} other {# moves}} · {side} first",
-  "backHome": "Home",
   "setup_fen": "The position cannot be read",
   "setup_king_count": "Each side needs one general",
   "setup_king_place": "Move the generals into their palaces",

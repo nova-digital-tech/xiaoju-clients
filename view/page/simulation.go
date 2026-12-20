@@ -278,6 +278,6 @@ func simulated(e Env, reedit, home func()) {
 		}).Style(component.TextStyle(theme.Text14), s.TextAlign(s.Center), s.Dynamic(look))
 		component.PrimaryButton(component.Normal, save.label, whileOpen(showing, save.press)).Style(s.Width(s.Fill), s.MarginTop(theme.Space8)).Disabled(save.done.Get)
 		component.SecondaryButton(component.Normal, locales.Reedit, whileOpen(showing, reedit)).Style(s.Width(s.Fill))
-		resultLink(e, locales.BackHome, whileOpen(showing, home))
+		resultLink(e, locales.Leave, whileOpen(showing, home))
 	})
 }
