@@ -299,8 +299,9 @@ func ComputerGame(e Env) {
 	save := newSaveGame(e, func() string { return savedName("", locales.ComputerGame(), c.Now().UnixMilli()) }, func() string {
 		return locales.SavedSummary(locales.ComputerGame(), game.Get().Plies)
 	}, e.Core.SaveLocalGame, func() { e.Open(core.PageLogin, "") })
+	showResult := afterSeal(res.over)
 	ui.Watch(over, func(now, _ bool) {
-		res.over(now)
+		showResult(now, game.Peek().Board.Status)
 		if now {
 			save.reset()       // a new game ended
 			menu.Set(false)    // the game may end on time with the menu open

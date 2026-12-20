@@ -7,6 +7,8 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/nova-digital-tech/xiaoju-core/rules"
+
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
 	"github.com/nova-digital-tech/xiaoju-clients/view/component"
 	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
@@ -254,6 +256,31 @@ func resultFrame(e Env, open *ui.Signal[bool], label func() string, back, peek f
 			})
 		})
 	})
+}
+
+// mateWait is how long a result waits after a checkmate: the move comes down
+// (the slower pace's 600 ms) and the seal 絕殺 has its time on the board.
+const mateWait = 600*time.Millisecond + component.StampMateTime
+
+// afterSeal returns what a page calls as its game ends or starts again, to
+// show or hide its result: at once, but after a checkmate only when the seal
+// has had its time.
+func afterSeal(show func(bool)) func(now bool, st rules.Status) {
+	c := ui.Current()
+	stop := func() {}
+	ui.OnCleanup(func() { stop() })
+	playing := false // the page has shown the game going on: a game found over has no seal to wait for
+	return func(now bool, st rules.Status) {
+		stop()
+		stop = func() {}
+		if now && playing && st.Over && st.Reason == rules.ReasonCheckmate {
+			playing = false
+			stop = c.After(mateWait, func() { show(true) })
+			return
+		}
+		playing = !now
+		show(now)
+	}
 }
 
 // ending is a game page's result card: shown once the game is over, or put

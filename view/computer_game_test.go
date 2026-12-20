@@ -133,6 +133,7 @@ func TestComputerGameToTheEnd(t *testing.T) {
 			}
 			st := g.snap().Board.Status
 			t.Logf("%d plies, %+v", len(moves), st)
+			g.Advance(3 * time.Second) // after a checkmate the result waits for the seal
 			end := map[bool]string{true: "红方胜 · ", false: "黑方胜 · "}[st.Winner == rules.Red]
 			if st.Drawn {
 				end = "和棋 · "

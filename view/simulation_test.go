@@ -358,6 +358,7 @@ func TestSimulationReviewAfterEnd(t *testing.T) {
 	g.sync()
 	g.Drag(g.at(sq(0, 0)), g.at(sq(0, 9))) // mate
 	g.sync()
+	g.Advance(3 * time.Second) // the result waits for the seal
 	wantText(t, g.Tester, "红方胜 · 绝杀")
 	g.Key(0, ui.KeyEscape)
 	g.sync()

@@ -207,11 +207,16 @@ func simulated(e Env, reedit, home func()) {
 	}, e.Core.SaveLocalGame, func() { e.Open(core.PageLogin, "") })
 	// A move played makes another game to keep.
 	ui.Watch(func() int { return game.Get().Plies }, func(int, int) { save.reset() })
+	showResult := afterSeal(func(now bool) {
+		if now {
+			showing.Set(true)
+		}
+	})
 	ui.Watch(over, func(now, _ bool) {
 		if now {
 			menu.Set(false)
-			showing.Set(true)
 		}
+		showResult(now, game.Peek().Status)
 	})
 
 	sandboxKey := sandbox(e, e.Core.LocalToSandbox, over, nil)

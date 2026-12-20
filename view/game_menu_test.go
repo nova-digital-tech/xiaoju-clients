@@ -181,6 +181,13 @@ func TestResultCard(t *testing.T) {
 			a.Local.Set(g)
 			tt.Frame()
 			tt.Advance(time.Second)
+			if c.status.Reason == rules.ReasonCheckmate {
+				// The seal 絕殺 has its time on the board first.
+				if tt.HasText(c.text) {
+					t.Error("the result is there before the seal of the checkmate has gone")
+				}
+				tt.Advance(2 * time.Second)
+			}
 			wantText(t, tt, c.seal)
 			wantText(t, tt, c.text)
 			// The board stays below it, and takes no tap.

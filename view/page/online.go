@@ -218,8 +218,9 @@ func OnlineGame(e Env) {
 		g := game.Get()
 		return locales.SavedSummary(sourceTitle(g.Mode), len(g.Moves))
 	}, e.Core.SaveOnlineGame, func() { e.Open(core.PageLogin, "") })
+	showResult := afterSeal(res.over)
 	ui.Watch(over, func(now, _ bool) {
-		res.over(now)
+		showResult(now, game.Peek().Board.Status)
 		if now {
 			save.reset() // a new game ended
 			menu.Set(false)
