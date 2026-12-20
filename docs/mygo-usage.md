@@ -235,5 +235,5 @@ tt.SetLocale("zh-Hans")
 - `tt.FingerDown` 等发出的事件 `ev.Pointer` 不是 `ui.PointerTouch`（真机上是），按手指区分的画法在测试里走不到。
 - 界面不整体缩放：页面按窗口的实际宽度（DIP）排，卡片和列表行随宽度拉伸，放不下的页面滚动；页面里不要自己算缩放。
 - 带棋盘的页面按窗口大小换排法：`band()` 给出窄、中、横屏三栏；页面把名牌、吃子、棋盘、菜单项各写成一个函数，竖版和 `threeColumns` 共用（见 `view/page/online.go`）。`Row` 的子元素默认不拉满高度，要整高的栏加 `s.Align(s.Stretch)`。`Column` 里的元素不要写 `s.Basis(0)`：那是高度，会把固定高度压成 0。
-- 窗口打开后 MyGo 不能再关掉「可全屏」，macOS 上不可拉伸的窗口仍能点绿色按钮进全屏。`main.go` 在 `OnEnterFullScreen` 里隔一秒再 `SetFullScreen(false)`；在事件里直接调用不生效。
+- macOS 上 `DisableMaximize` 在开窗时不生效（之后设置的可全屏又把绿色按钮打开了），开窗后要再调一次 `SetMaximizable(false)`，按钮才是灰的。窗口打开后 MyGo 不能再关掉「可全屏」，菜单或快捷键仍可能进全屏：`main.go` 在 `OnEnterFullScreen` 里隔一秒再 `SetFullScreen(false)`；在事件里直接调用不生效。
 - 按下输入框下面的按钮会让输入框失去焦点，键盘收起、页面下滑，这一下就落空了。对同一页或同一弹层里输入框的文字起作用的按钮（加入、发送、登录、保存等）加 `.KeepFocus()`；关闭、返回、取消这类按钮不加，键盘随它们收起。

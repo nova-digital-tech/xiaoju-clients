@@ -82,10 +82,15 @@ type deskWindow struct {
 	free bool // the user may resize and full-screen it
 }
 
-// MyGo cannot take full screen from a window once it is open, and macOS
-// offers it on the fixed window too: that window leaves it again at once.
+// The fixed window's green button is off. MyGo cannot take full screen from
+// a window once it is open, so the menu or the keyboard can still ask for
+// it: the fixed window then leaves it again.
 func newDeskWindow(w *mygo.Window) *deskWindow {
 	d := &deskWindow{w: w}
+	// On macOS DisableMaximize does not hold at creation: the window is made
+	// able to go full screen after it, which enables the green button again.
+	w.SetMaximizable(false)
+	w.OnReadyToShow(func() { w.SetMaximizable(false) })
 	w.OnEnterFullScreen(func() {
 		if !d.free {
 			// Not from inside the event: macOS drops a change asked for
