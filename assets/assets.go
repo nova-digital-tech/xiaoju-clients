@@ -22,8 +22,9 @@
 // voice/ holds the calls of moves (棋子语音), one line per piece, motion and,
 // where Black's piece has a name of its own, colour; check.wav says 将军.
 // Each line is brought to a mean of -20 dB, 将军 to -17 dB. check.wav and
-// king-across-black.wav were said from 江军 and 平匠, so that the voice reads
-// jiāng jūn and píng jiàng.
+// the three king-*-black.wav lines are joined from characters said alone (江 + 军,
+// 平 / 上 / 下 + 匠, 25 or 20 ms apart): said together, the voice dropped the -ng
+// of jiāng and flattened the falling tone of jiàng.
 // shortcut: the B2 calls use macOS's Mandarin Reed voice for development; replace
 // them with licensed recordings under the same names before release.
 //
