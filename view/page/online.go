@@ -233,86 +233,117 @@ func OnlineGame(e Env) {
 	})
 
 	sandboxKey := sandbox(e, e.Core.OnlineToSandbox, over, nil)
-	talk := newGameChat(e, game)
-	scene(e)
-	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
-		modeLabel(e, func() string { g := game.Get(); return modeTitle(g.Game, g.Mode)() })
-
-		ui.Row().Style(s.Gap(theme.Space8)).Children(func() {
-			for _, side := range []func() rules.Color{them, you} {
-				player := func() online.Player { return game.Get().Players[side()] }
-				ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
-					plate(e, turn(side), func() *string { a := player().Avatar; return &a }, func() string { return shownName(player().Name, player().Guest) }, note(side),
-						func() (string, string) { return clock(side()) }, func() { talk.card(side()) })
-					talk.bubble(side)
-				})
-			}
-		})
-
-		captured := func(by func() rules.Color) {
-			ui.Row().Style(s.PaddingX(theme.Space8), s.NoShrink(true)).Children(func() {
-				component.Captured(func() string { return locales.CapturedBy(sideName(by())) }, func() []board.Cell {
-					var taken []board.Cell
-					for _, c := range game.Get().Board.Captured {
-						if c.Piece.Color != by() {
-							taken = append(taken, c)
-						}
-					}
-					return taken
-				}, e.Skin.Get)
-			})
+	layout := band()
+	wide := func() bool { return layout() == bandWide }
+	talk := newGameChat(e, game, wide)
+	title := func() string { g := game.Get(); return modeTitle(g.Game, g.Mode)() }
+	// A side's plate; in the portrait layouts its newest message hangs below.
+	plateOf := func(side func() rules.Color, bubble bool) {
+		player := func() online.Player { return game.Get().Players[side()] }
+		plate(e, turn(side), func() *string { a := player().Avatar; return &a }, func() string { return shownName(player().Name, player().Guest) }, note(side),
+			func() (string, string) { return clock(side()) }, func() { talk.card(side()) })
+		if bubble {
+			talk.bubble(side)
 		}
-		captured(them)
-		ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
-			ui.Show(func() bool { return game.Get().Active }, func() {
-				component.Board(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
-					func() bool { return e.Settings.Get().Coordinates }, e.Core.OnlineTap, e.Lifted, e.Landed)
-			})
-			status(e, game, now, func() { mayLeave() })
+	}
+	ended := func() string {
+		if over() {
+			return locales.GameEnded()
+		}
+		return ""
+	}
+	// An ask is grey once the game ended or its three are used.
+	askOff := func(kind string) func() string {
+		return func() string {
+			if over() {
+				return locales.GameEnded()
+			}
+			if left(kind) <= 0 {
+				return locales.AsksUsedUp()
+			}
+			return ""
+		}
+	}
+	noUndo := func() bool { return game.Get().Game == online.GameJieqi || !takeback() }
+	items := []menuItem{
+		{icon: drawIcon, label: locales.AskDraw, off: askOff(online.AskDraw), do: func() { asking.Set(online.AskDraw) }},
+		{icon: undoIcon, label: locales.Undo, gone: noUndo, off: func() string {
+			switch {
+			case over():
+				return locales.GameEnded()
+			case game.Get().Game == online.GameJieqi:
+				return locales.NoUndoJieqi()
+			case !takeback():
+				return locales.NoUndoMode()
+			}
+			return askOff(online.AskTakeback)()
+		}, do: func() { asking.Set(online.AskTakeback) }},
+		{icon: gearIcon, label: locales.GameSettings, do: func() { setting.Set(true) }},
+		{icon: resignIcon, label: locales.Resign, danger: true, off: ended, do: func() { resigning.Set(true) }},
+		{icon: logOutIcon, label: locales.Leave, danger: true, do: leave},
+	}
+	captured := func(by func() rules.Color) {
+		ui.Row().Style(s.PaddingX(theme.Space8), s.NoShrink(true)).Children(func() {
+			component.Captured(func() string { return locales.CapturedBy(sideName(by())) }, func() []board.Cell {
+				var taken []board.Cell
+				for _, c := range game.Get().Board.Captured {
+					if c.Piece.Color != by() {
+						taken = append(taken, c)
+					}
+				}
+				return taken
+			}, e.Skin.Get)
 		})
-		// Jieqi has no sandbox (product doc §11.2).
-		toolRow(func() { captured(you) }, func() {
-			ui.Show(func() bool { return game.Get().Game != online.GameJieqi }, sandboxKey)
+	}
+	theBoard := func() {
+		ui.Show(func() bool { return game.Get().Active }, func() {
+			component.Board(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
+				func() bool { return e.Settings.Get().Coordinates }, e.Core.OnlineTap, e.Lifted, e.Landed)
 		})
-
-		ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4)).Children(func() {
-			ended := func() string {
-				if over() {
+		status(e, game, now, func() { mayLeave() })
+	}
+	// Jieqi has no sandbox (product doc §11.2).
+	tools := func() { ui.Show(func() bool { return game.Get().Game != online.GameJieqi }, sandboxKey) }
+	scene(e)
+	ui.Show(wide, func() {
+		threeColumns(e, columns{title: title, setting: func() { setting.Set(true) },
+			top: func() { plateOf(them, false); captured(them) },
+			status: func() string {
+				g := game.Get()
+				switch {
+				case g.Over:
 					return locales.GameEnded()
+				case g.Board.Turn == g.You:
+					return locales.YourTurn() + " · " + locales.RoundNumber(len(g.Moves)/2+1)
 				}
-				return ""
-			}
-			// An ask is grey once the game ended or its three are used.
-			askOff := func(kind string) func() string {
-				return func() string {
-					if over() {
-						return locales.GameEnded()
-					}
-					if left(kind) <= 0 {
-						return locales.AsksUsedUp()
-					}
-					return ""
+				return locales.TheirTurn() + " · " + locales.RoundNumber(len(g.Moves)/2+1)
+			},
+			bottom: func() {
+				ui.Row().Style(s.Justify(s.End), s.NoShrink(true)).Children(tools)
+				actionRow(e, items)
+				captured(you)
+				plateOf(you, false)
+			},
+			board: theBoard, right: talk.panel})
+	}, func() {
+		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
+			modeLabel(e, title)
+
+			plateRow(layout, func() {
+				for _, side := range []func() rules.Color{them, you} {
+					plateBox(layout, func() { plateOf(side, true) })
 				}
-			}
-			gameMenu(e, menu, []menuItem{
-				{icon: drawIcon, label: locales.AskDraw, off: askOff(online.AskDraw), do: func() { asking.Set(online.AskDraw) }},
-				{icon: undoIcon, label: locales.Undo, off: func() string {
-					switch {
-					case over():
-						return locales.GameEnded()
-					case game.Get().Game == online.GameJieqi:
-						return locales.NoUndoJieqi()
-					case !takeback():
-						return locales.NoUndoMode()
-					}
-					return askOff(online.AskTakeback)()
-				}, do: func() { asking.Set(online.AskTakeback) }},
-				{icon: gearIcon, label: locales.GameSettings, do: func() { setting.Set(true) }},
-				{icon: resignIcon, label: locales.Resign, danger: true, off: ended, do: func() { resigning.Set(true) }},
-				{icon: logOutIcon, label: locales.Leave, danger: true, do: leave},
-			}, 3)
-			ui.Box().Style(s.Grow(1))
-			talk.key()
+			})
+
+			captured(them)
+			ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(theBoard)
+			toolRow(func() { captured(you) }, tools)
+
+			ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4)).Children(func() {
+				gameMenu(e, menu, items, 3)
+				ui.Box().Style(s.Grow(1))
+				talk.key()
+			})
 		})
 	})
 	boardSettings(e, setting)

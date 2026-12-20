@@ -5940,3 +5940,39 @@ func DealCheckFailed() string {
 func (msgs Messages) DealCheckFailed() string {
 	return Catalog.Format(msgs.locale, "dealCheckFailed", nil)
 }
+
+// YourTurn says "轮到你走"
+// in the language the app shows.
+func YourTurn() string {
+	return Catalog.Say("yourTurn", nil)
+}
+
+// YourTurn says "轮到你走"
+// in the language of msgs.
+func (msgs Messages) YourTurn() string {
+	return Catalog.Format(msgs.locale, "yourTurn", nil)
+}
+
+// TheirTurn says "对方走棋"
+// in the language the app shows.
+func TheirTurn() string {
+	return Catalog.Say("theirTurn", nil)
+}
+
+// TheirTurn says "对方走棋"
+// in the language of msgs.
+func (msgs Messages) TheirTurn() string {
+	return Catalog.Format(msgs.locale, "theirTurn", nil)
+}
+
+// RoundNumber says "第 {n} 回合"
+// in the language the app shows.
+func RoundNumber(n int) string {
+	return Catalog.Say("roundNumber", map[string]any{"n": n})
+}
+
+// RoundNumber says "第 {n} 回合"
+// in the language of msgs.
+func (msgs Messages) RoundNumber(n int) string {
+	return Catalog.Format(msgs.locale, "roundNumber", map[string]any{"n": n})
+}

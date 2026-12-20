@@ -23,7 +23,7 @@ func Sheet(open *ui.Signal[bool], title func() string, body func()) {
 	fade := ui.Animate(&ui.Transition{Opacity: true, Pose: true, Animation: ui.Animation{Duration: 240 * time.Millisecond}})
 	ui.DialogBase(open, func(backdrop, panel ui.Element) {
 		backdrop.Style(s.Justify(s.End), s.Align(s.Stretch), s.Background(theme.Scrim), fade, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)))
-		panel.Label(title).Style(s.Width(s.Fill), s.PaddingX(theme.Space20), s.Radius(theme.RadiusMd, theme.RadiusMd, 0, 0),
+		panel.Label(title).Style(s.Width(s.Fill), s.MaxWidth(theme.SheetMax), s.AlignSelf(s.Center), s.PaddingX(theme.Space20), s.Radius(theme.RadiusMd, theme.RadiusMd, 0, 0),
 			s.Background(theme.Paper), s.Shadow(theme.ShadowSheet), fade, s.Enter(s.Y(120)), s.Exit(s.Y(120)),
 			s.Dynamic(func() s.Attr { return s.PaddingBottom(theme.Space24 + safe.Get().Bottom) }))
 		ui.Box().Style(s.Size(s.Px(36), s.Px(4)), s.AlignSelf(s.Center), s.MarginTop(theme.Space8),

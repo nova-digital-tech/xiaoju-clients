@@ -669,5 +669,8 @@
   "guestSavedTitle": "Log in to save games",
   "guestSavedText": "Saving, viewing and managing games needs an account",
   "savedLoadFailed": "Could not load your saved games",
-  "dealCheckFailed": "Deal check failed: this result is in doubt"
+  "dealCheckFailed": "Deal check failed: this result is in doubt",
+  "yourTurn": "Your move",
+  "theirTurn": "Opponent's move",
+  "roundNumber": "Move {n}"
 }

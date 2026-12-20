@@ -60,14 +60,21 @@ func said(m chat.Message) string {
 // card of a side.
 type gameChat struct {
 	key    func()
+	panel  func() // the chat in place, for the right column of a wide window
 	bubble func(side func() rules.Color)
 	card   func(side rules.Color)
 }
 
-func newGameChat(e Env, game *ui.Signal[online.Snapshot]) gameChat {
+func newGameChat(e Env, game *ui.Signal[online.Snapshot], wide func() bool) gameChat {
 	c := ui.Current()
 	open, reporting := ui.NewSignal(false), ui.NewSignal(false)
-	ui.Watch(open.Get, func(now, _ bool) { e.Core.SetChatOpen(now) })
+	// In a wide window the chat is in sight all the time, and the sheet is not used.
+	ui.Watch(func() bool { return open.Get() || wide() }, func(now, _ bool) { e.Core.SetChatOpen(now) })
+	ui.Watch(wide, func(now, _ bool) {
+		if now {
+			open.Set(false)
+		}
+	})
 	ui.OnCleanup(func() { e.Core.SetChatOpen(false) })
 	cs := func() chat.Snapshot { return e.Chat.Get() }
 	opponent := func() online.Player { g := game.Get(); return g.Players[g.You.Opponent()] }
@@ -144,6 +151,13 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot]) gameChat {
 	playerCard(e, game, muteText(locales.MuteMessages), reportText, mute, report)
 
 	g := gameChat{}
+	g.panel = func() {
+		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space12, theme.Space16, theme.Space16), s.Radius(theme.RadiusMd),
+			s.Background(theme.Paper), s.BorderWidth(1), s.BorderColor(theme.LineCard)).Children(func() {
+			text(func() string { return locales.ChatTitle(shownName(opponent().Name, opponent().Guest)) }, theme.Title18, theme.Ink).Style(s.SingleLine(true))
+			chatBody(e, nil, muteText(locales.Mute), reportText, mute, report)
+		})
+	}
 	g.key = func() {
 		ui.Box().Style(s.NoShrink(true)).Children(func() {
 			label := func() string {
@@ -202,10 +216,14 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot]) gameChat {
 // text with its count. A quick phrase sent closes the sheet, as the draft
 // does; a text keeps it open, so that a text the filter refuses shows there,
 // apart from the messages, with why it was not sent.
+// A nil open is the chat in place: nothing closes, and the messages take the
+// room there is.
 func chatBody(e Env, open *ui.Signal[bool], muteText, reportText func() string, mute, report func()) {
 	cs := func() chat.Snapshot { return e.Chat.Get() }
 	sendQuick := func(code string) {
-		if open.Peek() {
+		if open == nil {
+			e.Core.SendChat(chat.KindQuick, code)
+		} else if open.Peek() {
 			open.Set(false)
 			e.Core.SendChat(chat.KindQuick, code)
 		}
@@ -218,7 +236,11 @@ func chatBody(e Env, open *ui.Signal[bool], muteText, reportText func() string, 
 			e.Core.SendChat(chat.KindText, t)
 		}
 	}
-	ui.Column().Style(s.Gap(theme.Space12), s.PaddingTop(theme.Space8)).Children(func() {
+	body, room := s.Of(), s.Height(theme.ChatList)
+	if open == nil {
+		body, room = s.Of(s.Grow(1), s.MinHeight(0)), s.Of(s.Grow(1), s.Basis(0), s.MinHeight(0))
+	}
+	ui.Column().Style(s.Gap(theme.Space12), s.PaddingTop(theme.Space8), body).Children(func() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
 			text(locales.Muted, theme.Text12, theme.InkMuted).Hidden(func() bool { return !cs().Muted }).Style(s.Grow(1))
 			ui.Box().Style(s.Grow(1)).Hidden(func() bool { return cs().Muted })
@@ -250,7 +272,7 @@ func chatBody(e Env, open *ui.Signal[bool], muteText, reportText func() string, 
 		}
 		list := ui.NewScrollState()
 		ui.Watch(func() int { return len(cs().Messages) + len(cs().Refused) }, func(int, int) { list.ScrollTo(0, math.MaxFloat32) })
-		ui.ScrollView().TrackScroll(list).Style(s.Height(theme.ChatList)).Children(func() {
+		ui.ScrollView().TrackScroll(list).Style(room).Children(func() {
 			ui.Column().Style(s.Gap(theme.Space8)).Children(func() {
 				ui.Show(func() bool { return len(cs().Messages)+len(cs().Refused) == 0 }, func() {
 					text(locales.NoMessages, theme.Text12, theme.InkMuted).Style(s.AlignSelf(s.Center), s.PaddingTop(theme.Space24))

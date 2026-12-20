@@ -916,5 +916,15 @@
   "guestSavedTitle": "登录后可使用棋谱",
   "guestSavedText": "录入、查看和管理棋谱需要登录",
   "savedLoadFailed": "棋谱没有加载出来",
-  "dealCheckFailed": "发牌校验未通过，本局结果存疑"
+  "dealCheckFailed": "发牌校验未通过，本局结果存疑",
+  "yourTurn": "轮到你走",
+  "theirTurn": "对方走棋",
+  "roundNumber": "第 {n} 回合",
+  "@roundNumber": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

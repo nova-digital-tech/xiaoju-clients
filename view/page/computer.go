@@ -312,72 +312,99 @@ func ComputerGame(e Env) {
 
 	sandboxKey := sandbox(e, e.Core.LocalToSandbox, over, nil)
 
-	scene(e)
-	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
-		modeLabel(e, locales.ComputerGame)
-
-		ui.Row().Style(s.Gap(theme.Space8)).Children(func() {
-			turn := func(side func() rules.Color) func() bool {
-				return func() bool { b := game.Get().Board; return !b.Status.Over && b.Turn == side() }
-			}
-			bot := component.AvatarComputer
-			plate(e, turn(computer), func() *string { return &bot }, locales.Computer, func() string {
-				return sideName(computer()) + " · " + levelName(game.Get().Level)
-			}, func() (string, string) { return clock(computer()) }, nil)
-			plate(e, turn(user), func() *string { return e.me().Avatar }, func() string { return shownName(e.me().Name, e.me().Guest) }, func() string { return sideName(user()) }, func() (string, string) { return clock(user()) }, nil)
-		})
-
-		// Each side's captures by its plate: those of the computer above the
-		// board, the user's below it.
-		captured := func(by func() rules.Color) {
-			ui.Row().Style(s.PaddingX(theme.Space8), s.NoShrink(true)).Children(func() {
-				component.Captured(func() string { return locales.CapturedBy(sideName(by())) }, func() []board.Cell {
-					var taken []board.Cell
-					for _, c := range game.Get().Board.Captured {
-						if c.Piece.Color != by() {
-							taken = append(taken, c)
-						}
+	layout := band()
+	turn := func(side func() rules.Color) func() bool {
+		return func() bool { b := game.Get().Board; return !b.Status.Over && b.Turn == side() }
+	}
+	bot := component.AvatarComputer
+	theirs := func() {
+		plate(e, turn(computer), func() *string { return &bot }, locales.Computer, func() string {
+			return sideName(computer()) + " · " + levelName(game.Get().Level)
+		}, func() (string, string) { return clock(computer()) }, nil)
+	}
+	mine := func() {
+		plate(e, turn(user), func() *string { return e.me().Avatar }, func() string { return shownName(e.me().Name, e.me().Guest) }, func() string { return sideName(user()) }, func() (string, string) { return clock(user()) }, nil)
+	}
+	// Each side's captures by its plate: those of the computer above the
+	// board, the user's below it.
+	captured := func(by func() rules.Color) {
+		ui.Row().Style(s.PaddingX(theme.Space8), s.NoShrink(true)).Children(func() {
+			component.Captured(func() string { return locales.CapturedBy(sideName(by())) }, func() []board.Cell {
+				var taken []board.Cell
+				for _, c := range game.Get().Board.Captured {
+					if c.Piece.Color != by() {
+						taken = append(taken, c)
 					}
-					return taken
-				}, e.Skin.Get)
-			})
-		}
-		captured(computer)
-		ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
-			ui.Show(func() bool { return game.Get().Active }, func() {
-				component.Board(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
-					func() bool { return e.Settings.Get().Coordinates }, e.Core.LocalTap, e.Lifted, e.Landed)
-			})
-		})
-		toolRow(func() { captured(user) }, sandboxKey)
-
-		ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4)).Children(func() {
-			ended := func() string {
-				if over() {
-					return locales.GameEnded()
 				}
+				return taken
+			}, e.Skin.Get)
+		})
+	}
+	theBoard := func() {
+		ui.Show(func() bool { return game.Get().Active }, func() {
+			component.Board(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
+				func() bool { return e.Settings.Get().Coordinates }, e.Core.LocalTap, e.Lifted, e.Landed)
+		})
+	}
+	ended := func() string {
+		if over() {
+			return locales.GameEnded()
+		}
+		return ""
+	}
+	items := []menuItem{
+		{icon: undoIcon, label: locales.Undo, do: e.Core.LocalUndo, off: func() string {
+			if g := game.Get(); g.CanUndo {
 				return ""
+			} else if g.Board.Status.Over {
+				return locales.GameEnded()
 			}
-			gameMenu(e, menu, []menuItem{
-				{icon: undoIcon, label: locales.Undo, do: e.Core.LocalUndo, off: func() string {
-					if g := game.Get(); g.CanUndo {
-						return ""
-					} else if g.Board.Status.Over {
-						return locales.GameEnded()
-					}
-					return locales.NoMoveToUndo()
-				}},
-				{icon: restartIcon, label: locales.Restart, do: func() {
-					if game.Peek().Board.Status.Over {
-						e.Core.LocalRestart()
-					} else {
-						restarting.Set(true)
-					}
-				}},
-				{icon: gearIcon, label: locales.GameSettings, do: func() { setting.Set(true) }},
-				{icon: resignIcon, label: locales.Resign, danger: true, off: ended, do: func() { resigning.Set(true) }},
-				{icon: logOutIcon, label: locales.Leave, danger: true, do: leave},
-			}, 3)
+			return locales.NoMoveToUndo()
+		}},
+		{icon: restartIcon, label: locales.Restart, do: func() {
+			if game.Peek().Board.Status.Over {
+				e.Core.LocalRestart()
+			} else {
+				restarting.Set(true)
+			}
+		}},
+		{icon: gearIcon, label: locales.GameSettings, do: func() { setting.Set(true) }},
+		{icon: resignIcon, label: locales.Resign, danger: true, off: ended, do: func() { resigning.Set(true) }},
+		{icon: logOutIcon, label: locales.Leave, danger: true, do: leave},
+	}
+
+	scene(e)
+	ui.Show(func() bool { return layout() == bandWide }, func() {
+		threeColumns(e, columns{title: locales.ComputerGame, setting: func() { setting.Set(true) },
+			top: func() { theirs(); captured(computer) },
+			status: func() string {
+				g := game.Get()
+				switch {
+				case g.Board.Status.Over:
+					return locales.GameEnded()
+				case g.Board.Turn == user():
+					return locales.YourTurn() + " · " + locales.RoundNumber(g.Plies/2+1)
+				}
+				return locales.TheirTurn() + " · " + locales.RoundNumber(g.Plies/2+1)
+			},
+			bottom: func() {
+				ui.Row().Style(s.Justify(s.End), s.NoShrink(true)).Children(sandboxKey)
+				actionRow(e, items)
+				captured(user)
+				mine()
+			},
+			board: theBoard})
+	}, func() {
+		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
+			modeLabel(e, locales.ComputerGame)
+			plateRow(layout, func() {
+				plateBox(layout, theirs)
+				plateBox(layout, mine)
+			})
+			captured(computer)
+			ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(theBoard)
+			toolRow(func() { captured(user) }, sandboxKey)
+			ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4)).Children(func() { gameMenu(e, menu, items, 3) })
 		})
 	})
 	boardSettings(e, setting)
@@ -479,7 +506,7 @@ func plate(e Env, turn func() bool, avatar func() *string, name, note func() str
 			return name() + " " + locales.ToMove()
 		}
 		return name()
-	}).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Height(theme.PlateHeight), s.Padding(0, theme.Space8, 0, theme.Space4), s.Align(s.Center), s.Gap(theme.Space8))
+	}).Style(s.NoShrink(true), s.Height(theme.PlateHeight), s.Padding(0, theme.Space8, 0, theme.Space4), s.Align(s.Center), s.Gap(theme.Space8))
 	paint(box, look, func(p *ui.Painter, r ui.Rect, k skin.Plate) {
 		if k.Glow.A > 0 {
 			p.Shadow(r, theme.RadiusMd, 0, 0, theme.Space8, 0, k.Glow)

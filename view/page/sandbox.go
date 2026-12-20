@@ -116,7 +116,7 @@ func sandboxPanel(e Env, open *ui.Signal[bool]) {
 	ui.DialogBase(open, func(backdrop, panel ui.Element) {
 		shut := func() { open.Set(false) }
 		backdrop.Style(s.Align(s.Center), s.Justify(s.Center), s.PaddingX(theme.Space8), s.Background(theme.Scrim), fade, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)))
-		panel.Label(locales.Sandbox).Style(s.Width(s.Fill), s.Height(theme.SandboxHeight), s.Padding(0, theme.Space12, theme.Space16), s.Gap(theme.Space8),
+		panel.Label(locales.Sandbox).Style(s.Width(s.Fill), s.MaxWidth(theme.SandboxMax), s.Height(theme.SandboxHeight), s.Padding(0, theme.Space12, theme.Space16), s.Gap(theme.Space8),
 			s.Radius(theme.RadiusMd), s.BorderWidth(1), s.Shadow(theme.ShadowDialog), fade, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
 			s.Dynamic(func() s.Attr { o := e.Skin.Get().Overlay; return s.Of(s.Background(o.Face), s.BorderColor(o.Edge)) }))
 		ui.Row().Style(s.Height(theme.ToolKey), s.Align(s.Center), s.NoShrink(true)).Children(func() {

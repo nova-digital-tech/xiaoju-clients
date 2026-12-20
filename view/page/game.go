@@ -31,6 +31,9 @@ type menuItem struct {
 	// always usable. An item that cannot be used is grey, its reason beside it.
 	off func() string
 	do  func()
+	// gone is whether the game never has the item (a takeback in a rated
+	// game): the menu shows it grey, a wide window's row of keys leaves it out.
+	gone func() bool
 }
 
 // gameMenu is the menu key at the lower left of a game and the column of tool
@@ -110,7 +113,7 @@ func drawKey(p *ui.Painter, r ui.Rect, k skin.Button) {
 
 // toolKey is a key of the menu: its icon above its label. A key that cannot
 // be used is grey, with its reason on a tag at its top right.
-func toolKey(look func() skin.ToolMenu, it menuItem, onClick func()) {
+func toolKey(look func() skin.ToolMenu, it menuItem, onClick func()) ui.Element {
 	off := func() bool { return it.off != nil && it.off() != "" }
 	k := func() skin.Button {
 		if off() {
@@ -128,7 +131,7 @@ func toolKey(look func() skin.ToolMenu, it menuItem, onClick func()) {
 	if it.off != nil {
 		key.Disabled(off)
 	}
-	key.Children(func() {
+	return key.Children(func() {
 		face := ui.Column().Style(component.Sink, s.Size(s.Fill, s.Fill), s.PaddingX(theme.ToolTrayPadding), s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space4))
 		paint(face, k, drawKey)
 		face.Children(func() {

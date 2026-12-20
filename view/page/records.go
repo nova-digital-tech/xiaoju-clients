@@ -206,7 +206,7 @@ func Replay(e Env, id int) {
 	}, func(name string) { e.Core.SaveRecord(id, name) }, func() { e.LogIn(core.PageRecords) })
 	ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
 		component.Header(locales.ReplayTitle, e.Router.Back, nil)
-		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(0, theme.Space16, theme.Space16), s.Gap(theme.Space8)).Children(func() {
+		ui.Column().Style(narrowColumn(), s.Grow(1), s.MinHeight(0), s.Padding(0, theme.Space16, theme.Space16), s.Gap(theme.Space8)).Children(func() {
 			text(func() string {
 				g := game.Get()
 				return locales.ReplayInfo(recordTitle(g), playedAt(g.PlayedAt), len(g.Moves))

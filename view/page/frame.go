@@ -1,0 +1,137 @@
+package page
+
+import (
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/nova-digital-tech/xiaoju-clients/locales"
+	"github.com/nova-digital-tech/xiaoju-clients/view/component"
+	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
+	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
+)
+
+// How a page with a board is laid out for the window's size (product doc
+// §19): the phone's portrait layout, the same spread wider, or three columns.
+const (
+	bandNarrow = iota
+	bandMedium
+	bandWide
+)
+
+// boardAspect is about the board's width for its height, with its table.
+const boardAspect = 0.9
+
+func bandOf(w, h float32) int {
+	switch {
+	case w >= theme.WideWidth && w >= boardAspect*h+2*theme.SideColumn:
+		return bandWide
+	case w >= theme.MediumWidth:
+		return bandMedium
+	}
+	return bandNarrow
+}
+
+// band follows the window's size.
+func band() func() int {
+	size := ui.Current().Size()
+	return ui.NewMemo(func() int { v := size.Get(); return bandOf(v.Width, v.Height) }).Get
+}
+
+// plateRow holds the two plates of a game: half the row each, and from
+// bandMedium on at most theme.PlateMax wide, at the row's two ends.
+func plateRow(band func() int, plates func()) {
+	ui.Row().Style(s.Gap(theme.Space8), s.NoShrink(true), s.Dynamic(func() s.Attr {
+		if band() == bandNarrow {
+			return s.Of()
+		}
+		return s.Justify(s.SpaceBetween)
+	})).Children(plates)
+}
+
+// plateBox is a plate's place in plateRow; more is what hangs below it.
+func plateBox(band func() int, plate func()) {
+	ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Dynamic(func() s.Attr {
+		if band() == bandNarrow {
+			return s.Of()
+		}
+		return s.MaxWidth(theme.PlateMax)
+	})).Children(plate)
+}
+
+// columns are the three columns of a wide window: the game's label with the
+// settings key, then top, the status and bottom in the left one; the board in
+// the middle, as high as the window; right in the last, which stays empty
+// when right is nil, so that the board keeps the middle.
+type columns struct {
+	title       func() string
+	setting     func()
+	top, bottom func()
+	status      func() string // "" for none
+	board       func()
+	right       func()
+}
+
+func threeColumns(e Env, c columns) {
+	size := ui.Current().Size()
+	// Each side column takes what the board at full height leaves.
+	side := func() s.Attr {
+		v := size.Get()
+		return s.Width(min(theme.SideMax, max(theme.SideColumn, (v.Width-boardAspect*v.Height)/2-theme.Space16)))
+	}
+	ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space16), s.Gap(theme.Space16), s.Justify(s.Center), s.Align(s.Stretch)).Children(func() {
+		ui.Column().Style(s.NoShrink(true), s.Gap(theme.Space8), s.Dynamic(side)).Children(func() {
+			ui.Row().Style(s.Align(s.Center), s.NoShrink(true)).Children(func() {
+				ui.Box().Style(s.Grow(1), s.Basis(0))
+				modeLabel(e, c.title)
+				ui.Row().Style(s.Grow(1), s.Basis(0), s.Justify(s.End)).Children(func() {
+					if c.setting != nil {
+						menuKey(func() skin.Button { return e.Skin.Get().Key }, gearIcon, locales.GameSettings, c.setting)
+					}
+				})
+			})
+			c.top()
+			ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Justify(s.Center), s.Align(s.Center)).Children(func() {
+				if c.status != nil {
+					ui.Text(c.status).Style(component.TextStyle(theme.Text14), s.TextAlign(s.Center),
+						s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Scene.Mode.Text) }))
+				}
+			})
+			c.bottom()
+		})
+		ui.Box().Style(s.Grow(1), s.MinWidth(0), s.Dynamic(func() s.Attr {
+			return s.MaxWidth(boardAspect * size.Get().Height)
+		})).Children(c.board)
+		ui.Column().Style(s.NoShrink(true), s.Dynamic(side)).Children(func() {
+			if c.right != nil {
+				c.right()
+			}
+		})
+	})
+}
+
+// actionRow shows a game menu's items as keys in a row, for a wide window:
+// all but the settings, which have their key at the top, and those gone.
+func actionRow(e Env, items []menuItem) {
+	look := func() skin.ToolMenu { return e.Skin.Get().Menu }
+	ui.Row().Style(s.NoShrink(true), s.Gap(theme.ToolKeyGap), s.PaddingTop(theme.ToolNoteRise)).Children(func() {
+		for _, it := range items {
+			if it.icon == gearIcon {
+				continue
+			}
+			key := func() {
+				ui.Box().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() { toolKey(look, it, it.do).Style(s.Width(s.Fill)) })
+			}
+			if it.gone == nil {
+				key()
+				continue
+			}
+			ui.Show(func() bool { return !it.gone() }, key)
+		}
+	})
+}
+
+// narrowColumn keeps a page without the scene (its board, then its controls)
+// from spreading over a wide window: at most theme.BoardColumn, in the middle.
+func narrowColumn() s.Attr {
+	return s.Of(s.Width(s.Fill), s.MaxWidth(theme.BoardColumn), s.AlignSelf(s.Center))
+}

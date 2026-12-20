@@ -127,7 +127,7 @@ func editor(e Env, start, leave func()) {
 	}
 	ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
 		component.Header(locales.EditorTitle, leave, nil)
-		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(0, theme.Space16, theme.Space16), s.Gap(theme.Space8)).Children(func() {
+		ui.Column().Style(narrowColumn(), s.Grow(1), s.MinHeight(0), s.Padding(0, theme.Space16, theme.Space16), s.Gap(theme.Space8)).Children(func() {
 			ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
 				ui.Show(func() bool { return e.Editor.Get().Active }, func() {
 					component.EditorBoard(func() component.Setup { return setup(e.Editor.Get()) }, e.Skin.Get, func() bool { return e.Settings.Get().Coordinates },
@@ -214,40 +214,57 @@ func simulated(e Env, reedit, home func()) {
 
 	sandboxKey := sandbox(e, e.Core.LocalToSandbox, over, nil)
 
-	scene(e)
-	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
-		modeLabel(e, locales.Simulation)
-		ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
-			ui.Show(func() bool { return game.Get().Active }, func() {
-				component.Board(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
-					func() bool { return e.Settings.Get().Coordinates }, e.Core.LocalTap, e.Lifted, e.Landed)
-			})
+	theBoard := func() {
+		ui.Show(func() bool { return game.Get().Active }, func() {
+			component.Board(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
+				func() bool { return e.Settings.Get().Coordinates }, e.Core.LocalTap, e.Lifted, e.Landed)
 		})
-		toolRow(func() {}, sandboxKey)
-		ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
-			gameMenu(e, menu, []menuItem{
-				{icon: undoIcon, label: locales.Undo, do: e.Core.LocalUndo, off: func() string {
-					if g := game.Get(); g.CanUndo {
-						return ""
-					} else if g.Status.Over {
-						return locales.GameEnded()
-					}
-					return locales.NoMoveToUndo()
-				}},
-				{icon: editIcon, label: locales.Reedit, do: reedit},
-				{icon: endIcon, label: locales.EndSimulation, do: func() { showing.Set(true) }},
-				{icon: gearIcon, label: locales.GameSettings, do: func() { setting.Set(true) }},
-			}, 4)
-			// Move review (product doc §8.3): every move played stays, and
-			// moves are played again once the last is shown.
-			step := func(label func() string, to func(g local.Snapshot) int, off func(g local.Snapshot) bool) {
-				component.SecondaryButton(component.Small, label, func() { e.Core.LocalReview(to(game.Peek())) }).
-					Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Disabled(func() bool { return off(game.Get()) })
+	}
+	items := []menuItem{
+		{icon: undoIcon, label: locales.Undo, do: e.Core.LocalUndo, off: func() string {
+			if g := game.Get(); g.CanUndo {
+				return ""
+			} else if g.Status.Over {
+				return locales.GameEnded()
 			}
-			atStart := func(g local.Snapshot) bool { return g.Shown == 0 }
-			step(locales.ReviewFirst, func(local.Snapshot) int { return 0 }, atStart)
-			step(locales.ReviewPrev, func(g local.Snapshot) int { return g.Shown - 1 }, atStart)
-			step(locales.ReviewNext, func(g local.Snapshot) int { return g.Shown + 1 }, func(g local.Snapshot) bool { return g.Shown >= g.Plies })
+			return locales.NoMoveToUndo()
+		}},
+		{icon: editIcon, label: locales.Reedit, do: reedit},
+		{icon: endIcon, label: locales.EndSimulation, do: func() { showing.Set(true) }},
+		{icon: gearIcon, label: locales.GameSettings, do: func() { setting.Set(true) }},
+	}
+	// Move review (product doc §8.3): every move played stays, and moves are
+	// played again once the last is shown.
+	steps := func() {
+		step := func(label func() string, to func(g local.Snapshot) int, off func(g local.Snapshot) bool) {
+			component.SecondaryButton(component.Small, label, func() { e.Core.LocalReview(to(game.Peek())) }).
+				Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Disabled(func() bool { return off(game.Get()) })
+		}
+		atStart := func(g local.Snapshot) bool { return g.Shown == 0 }
+		step(locales.ReviewFirst, func(local.Snapshot) int { return 0 }, atStart)
+		step(locales.ReviewPrev, func(g local.Snapshot) int { return g.Shown - 1 }, atStart)
+		step(locales.ReviewNext, func(g local.Snapshot) int { return g.Shown + 1 }, func(g local.Snapshot) bool { return g.Shown >= g.Plies })
+	}
+
+	layout := band()
+	scene(e)
+	ui.Show(func() bool { return layout() == bandWide }, func() {
+		threeColumns(e, columns{title: locales.Simulation, setting: func() { setting.Set(true) }, top: func() {},
+			bottom: func() {
+				ui.Row().Style(s.Justify(s.End), s.NoShrink(true)).Children(sandboxKey)
+				ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space8)).Children(steps)
+				actionRow(e, items)
+			},
+			board: theBoard})
+	}, func() {
+		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
+			modeLabel(e, locales.Simulation)
+			ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(theBoard)
+			toolRow(func() {}, sandboxKey)
+			ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
+				gameMenu(e, menu, items, 4)
+				steps()
+			})
 		})
 	})
 	boardSettings(e, setting)

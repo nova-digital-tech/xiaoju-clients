@@ -57,6 +57,21 @@ const (
 	SegmentedInset  = 2
 )
 
+// How a page with a board is laid out for the window's size (product doc §19,
+// the visual draft's 桌面窗口与横屏三栏): from MediumWidth on the portrait
+// layout spreads; a window that holds the board at full height between two
+// columns SideColumn wide has three columns.
+const (
+	MediumWidth = 600
+	WideWidth   = 840
+	SideColumn  = 260
+	SideMax     = 340 // a side column grows up to this
+	PlateMax    = 210 // a plate's width from MediumWidth on
+	BoardColumn = 720 // the most a page without the scene gives its board and controls
+	SandboxMax  = 480
+	SheetMax    = 480 // a sheet's width in a wide window
+)
+
 // The chat (P35) and the player card, from the visual draft.
 const (
 	ChatBubbleHeight = 26 // a message at its sender's plate

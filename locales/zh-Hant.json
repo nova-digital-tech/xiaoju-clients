@@ -669,5 +669,8 @@
   "guestSavedTitle": "登入後可使用棋譜",
   "guestSavedText": "錄入、查看和管理棋譜需要登入",
   "savedLoadFailed": "棋譜沒有載入出來",
-  "dealCheckFailed": "發牌校驗未通過，本局結果存疑"
+  "dealCheckFailed": "發牌校驗未通過，本局結果存疑",
+  "yourTurn": "輪到你走",
+  "theirTurn": "對方走棋",
+  "roundNumber": "第 {n} 回合"
 }
