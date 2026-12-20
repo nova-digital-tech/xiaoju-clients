@@ -25,6 +25,7 @@ type Skin struct {
 
 	Scene Scene
 	Table Table
+	Side  Side
 	Board Board
 
 	Red, Black Piece
@@ -64,6 +65,12 @@ type Scene struct {
 	Picture *ui.Bitmap // drawn over Back, when the skin has one
 	Back    ui.LinearGradient
 	Mode    Label // the name of the mode, at the top
+}
+
+// Side is the panel of a wide window's side column, over the scene.
+type Side struct {
+	Face, Edge s.Color
+	Text, Sub  s.Color // the game's status, and the line under it
 }
 
 // Table is the table the board lies on.

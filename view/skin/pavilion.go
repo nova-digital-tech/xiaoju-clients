@@ -44,6 +44,7 @@ func pavilion() *Skin {
 			Picture: scenePavilion,
 			Mode:    Label{Face: lacquer, Edge: theme.PlaqueGold, Text: theme.PlaqueText},
 		},
+		Side: Side{Face: theme.GameShantingTableSide.Alpha(0.86), Edge: theme.PlaqueGold, Text: theme.PlaqueText, Sub: colors.GamePlateSub},
 		Table: Table{
 			Top: down(theme.GameShantingTableTopEdge, theme.GameShantingTableTopMid, theme.GameShantingTableTopEdge),
 			Light: ui.RadialGradient{Center: ui.Point{X: 0.5, Y: 0.42}, Stops: []ui.GradientStop{

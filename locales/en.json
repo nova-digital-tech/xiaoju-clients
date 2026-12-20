@@ -673,5 +673,8 @@
   "dealCheckFailed": "Deal check failed: this result is in doubt",
   "yourTurn": "Your move",
   "theirTurn": "Opponent's move",
-  "roundNumber": "Move {n}"
+  "roundNumber": "Move {n}",
+  "drawsLeft": "{n} draw offers left",
+  "takebacksLeft": "{n} takebacks left",
+  "takebacksUnlimited": "Unlimited takebacks"
 }

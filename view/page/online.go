@@ -335,12 +335,24 @@ func OnlineGame(e Env) {
 				case g.Over:
 					return locales.GameEnded()
 				case g.Board.Turn == g.You:
-					return locales.YourTurn() + " · " + locales.RoundNumber(len(g.Moves)/2+1)
+					return locales.YourTurn()
 				}
-				return locales.TheirTurn() + " · " + locales.RoundNumber(len(g.Moves)/2+1)
+				return locales.TheirTurn()
+			},
+			note: func() string {
+				g := game.Get()
+				if g.Over {
+					return ""
+				}
+				left := g.AsksLeft[g.You]
+				line := locales.RoundNumber(len(g.Moves)/2+1) + " · " + locales.DrawsLeft(left.Draw)
+				if !noUndo() {
+					line += " · " + locales.TakebacksLeft(left.Takeback)
+				}
+				return line
 			},
 			bottom: func() {
-				ui.Show(res.peeking.Get, res.key, func() { actionRow(e, items) })
+				ui.Show(res.peeking.Get, res.key, func() { actionRow(items) })
 				plateOf(you, false)
 			},
 			board: theBoard, above: func() { captured(them) }, below: func() { toolRow(func() { captured(you) }, tools) },

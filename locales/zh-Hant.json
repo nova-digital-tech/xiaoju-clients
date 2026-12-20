@@ -673,5 +673,8 @@
   "dealCheckFailed": "發牌校驗未通過，本局結果存疑",
   "yourTurn": "輪到你走",
   "theirTurn": "對方走棋",
-  "roundNumber": "第 {n} 回合"
+  "roundNumber": "第 {n} 回合",
+  "drawsLeft": "求和剩 {n} 次",
+  "takebacksLeft": "悔棋剩 {n} 次",
+  "takebacksUnlimited": "悔棋不限"
 }

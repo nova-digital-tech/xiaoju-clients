@@ -921,7 +921,24 @@
   "yourTurn": "轮到你走",
   "theirTurn": "对方走棋",
   "roundNumber": "第 {n} 回合",
+  "drawsLeft": "求和剩 {n} 次",
+  "takebacksLeft": "悔棋剩 {n} 次",
+  "takebacksUnlimited": "悔棋不限",
   "@roundNumber": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@drawsLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@takebacksLeft": {
     "placeholders": {
       "n": {
         "type": "int"

@@ -5988,3 +5988,39 @@ func RoundNumber(n int) string {
 func (msgs Messages) RoundNumber(n int) string {
 	return Catalog.Format(msgs.locale, "roundNumber", map[string]any{"n": n})
 }
+
+// DrawsLeft says "求和剩 {n} 次"
+// in the language the app shows.
+func DrawsLeft(n int) string {
+	return Catalog.Say("drawsLeft", map[string]any{"n": n})
+}
+
+// DrawsLeft says "求和剩 {n} 次"
+// in the language of msgs.
+func (msgs Messages) DrawsLeft(n int) string {
+	return Catalog.Format(msgs.locale, "drawsLeft", map[string]any{"n": n})
+}
+
+// TakebacksLeft says "悔棋剩 {n} 次"
+// in the language the app shows.
+func TakebacksLeft(n int) string {
+	return Catalog.Say("takebacksLeft", map[string]any{"n": n})
+}
+
+// TakebacksLeft says "悔棋剩 {n} 次"
+// in the language of msgs.
+func (msgs Messages) TakebacksLeft(n int) string {
+	return Catalog.Format(msgs.locale, "takebacksLeft", map[string]any{"n": n})
+}
+
+// TakebacksUnlimited says "悔棋不限"
+// in the language the app shows.
+func TakebacksUnlimited() string {
+	return Catalog.Say("takebacksUnlimited", nil)
+}
+
+// TakebacksUnlimited says "悔棋不限"
+// in the language of msgs.
+func (msgs Messages) TakebacksUnlimited() string {
+	return Catalog.Format(msgs.locale, "takebacksUnlimited", nil)
+}

@@ -252,7 +252,7 @@ func simulated(e Env, reedit, home func()) {
 		threeColumns(e, columns{title: locales.Simulation, setting: func() { setting.Set(true) }, top: func() {},
 			bottom: func() {
 				ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space8)).Children(steps)
-				actionRow(e, items)
+				actionRow(items)
 			},
 			board: theBoard, below: func() { toolRow(func() {}, sandboxKey) }})
 	}, func() {

@@ -56,6 +56,7 @@ func qingxi() *Skin {
 			Check:      red,
 			CheckLabel: Label{Face: flat(red), Text: white},
 		},
+		Side:  Side{Face: paper.Alpha(0.93), Edge: ink, Text: ink, Sub: theme.QingxiInkMuted},
 		Plate: plate, PlateTurn: turn,
 		Mine: bubble, Theirs: bubble,
 		Tool: outlined, ToolOn: filled, ToolRing: true,

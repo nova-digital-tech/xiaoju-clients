@@ -68,7 +68,8 @@ type columns struct {
 	title       func() string
 	setting     func()
 	top, bottom func()
-	status      func() string // "" for none
+	status      func() string // nil for none
+	note        func() string // the smaller line under status, nil for none
 	board       func()
 	above       func() // nil for none
 	below       func()
@@ -84,8 +85,8 @@ func threeColumns(e Env, c columns) {
 	}
 	ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space16), s.Gap(theme.Space16), s.Justify(s.Center), s.Align(s.Stretch)).Children(func() {
 		ui.Column().Style(s.NoShrink(true), s.Gap(theme.Space8), s.Padding(theme.Space12), s.Radius(theme.RadiusMd), s.BorderWidth(1), s.Dynamic(side), s.Dynamic(func() s.Attr {
-			m := e.Skin.Get().Menu
-			return s.Of(s.Background(m.Tray), s.BorderColor(m.TrayEdge))
+			k := e.Skin.Get().Side
+			return s.Of(s.Background(k.Face), s.BorderColor(k.Edge))
 		})).Children(func() {
 			ui.Row().Style(s.Align(s.Center), s.NoShrink(true)).Children(func() {
 				ui.Box().Style(s.Grow(1), s.Basis(0))
@@ -97,26 +98,41 @@ func threeColumns(e Env, c columns) {
 				})
 			})
 			c.top()
-			ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Justify(s.Center), s.Align(s.Center)).Children(func() {
+			ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Justify(s.Center), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
 				if c.status != nil {
-					ui.Text(c.status).Style(component.TextStyle(theme.Text14), s.TextAlign(s.Center),
-						s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Scene.Mode.Text) }))
+					ui.Text(c.status).Style(component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.TextAlign(s.Center),
+						s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Side.Text) }))
+				}
+				if c.note != nil {
+					ui.Text(c.note).Style(component.TextStyle(theme.Text12), s.TextAlign(s.Center),
+						s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Side.Sub) }))
 				}
 			})
 			c.bottom()
 		})
 		// As wide as the board comes out at the height the rows around it
 		// leave, so that those rows end where the board does.
-		rows := float32(2 * theme.Space16)
+		// The board, with the rows around it, lies on the skin's table.
+		const pad = theme.Space12
+		rows := float32(2*theme.Space16 + 2*pad)
 		if c.above != nil {
 			rows += theme.CapturedPiece + theme.Space8
 		}
 		if c.below != nil {
 			rows += theme.ToolKey + theme.Space8
 		}
-		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space8), s.Dynamic(func() s.Attr {
-			return s.MaxWidth(component.BoardAspect * (size.Get().Height - rows))
-		})).Children(func() {
+		table := ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space8), s.Padding(pad), s.Dynamic(func() s.Attr {
+			return s.MaxWidth(component.BoardAspect*(size.Get().Height-rows) + 2*pad)
+		}))
+		paint(table, func() skin.Table { return e.Skin.Get().Table }, func(p *ui.Painter, r ui.Rect, t skin.Table) {
+			if len(t.Top.Stops) == 0 {
+				return // a skin without a table: the board lies on the scene
+			}
+			p.FillGradient(r, t.Top, theme.RadiusMd)
+			p.Border(r, t.Edge, 1, theme.RadiusMd)
+			p.Border(grow(r, -theme.Space4), t.Inlay, 1, theme.RadiusMd-theme.Space4)
+		})
+		table.Children(func() {
 			if c.above != nil {
 				c.above()
 			}
@@ -133,18 +149,25 @@ func threeColumns(e Env, c columns) {
 	})
 }
 
-// actionRow shows a game menu's items as keys in a row, for a wide window:
-// all but the settings, which have their key at the top, leaving, which
-// closing the window or the result's 返回 does there, and those gone.
-func actionRow(e Env, items []menuItem) {
-	look := func() skin.ToolMenu { return e.Skin.Get().Menu }
-	ui.Row().Style(s.NoShrink(true), s.Gap(theme.ToolKeyGap), s.PaddingTop(theme.ToolNoteRise)).Children(func() {
+// actionRow shows a game menu's items as buttons in a row, for a wide
+// window: all but the settings, which have their key at the top, leaving,
+// which closing the window or the result's 退出 does there, and those gone.
+// The ones that end the game are in the danger colour.
+func actionRow(items []menuItem) {
+	ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space8)).Children(func() {
 		for _, it := range items {
 			if it.icon == gearIcon || it.icon == logOutIcon {
 				continue
 			}
 			key := func() {
-				ui.Box().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() { toolKey(look, it, it.do).Style(s.Width(s.Fill)) })
+				make := component.PrimaryButton[func() string]
+				if it.danger {
+					make = component.DangerButton[func() string]
+				}
+				b := make(component.Normal, it.label, it.do).Style(s.Grow(1), s.Basis(s.Auto))
+				if it.off != nil {
+					b.Disabled(func() bool { return it.off() != "" })
+				}
 			}
 			if it.gone == nil {
 				key()

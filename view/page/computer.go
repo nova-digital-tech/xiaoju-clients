@@ -405,12 +405,18 @@ func ComputerGame(e Env) {
 				case g.Board.Status.Over:
 					return locales.GameEnded()
 				case g.Board.Turn == user():
-					return locales.YourTurn() + " · " + locales.RoundNumber(g.Plies/2+1)
+					return locales.YourTurn()
 				}
-				return locales.TheirTurn() + " · " + locales.RoundNumber(g.Plies/2+1)
+				return locales.TheirTurn()
+			},
+			note: func() string {
+				if g := game.Get(); !g.Board.Status.Over {
+					return locales.RoundNumber(g.Plies/2+1) + " · " + locales.TakebacksUnlimited()
+				}
+				return ""
 			},
 			bottom: func() {
-				ui.Show(res.peeking.Get, res.key, func() { actionRow(e, items) })
+				ui.Show(res.peeking.Get, res.key, func() { actionRow(items) })
 				mine()
 			},
 			board: theBoard, above: func() { captured(computer) }, below: func() { toolRow(func() { captured(user) }, tools) }})

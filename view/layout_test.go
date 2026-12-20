@@ -1,6 +1,8 @@
 package view
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/chat"
@@ -35,6 +37,14 @@ func TestGameLayoutBySize(t *testing.T) {
 	left, _ := tt.Find("认输")
 	if board.H < 600 || left.X+left.W > board.X {
 		t.Errorf("board %v, 认输 %v", board, left)
+	}
+	// The left column says whose turn it is, and under it the round and the
+	// requests left; a free game has takebacks, a rated one none.
+	wantText(t, tt, "轮到你走")
+	if !slices.ContainsFunc(tt.Texts(), func(s string) bool {
+		return strings.HasPrefix(s, "第 1 回合 · 求和剩 ") && !strings.Contains(s, "悔棋")
+	}) {
+		t.Errorf("no line of the round and the draw offers left: %q", tt.Texts())
 	}
 	// The board's tools and the captured pieces go with the board, not with
 	// the keys of the left column.
