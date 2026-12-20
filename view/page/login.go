@@ -77,6 +77,7 @@ func Phone(e Env) {
 	agree := consent(e)
 	phone, code := ui.NewSignal(""), ui.NewSignal("")
 	sentTo := ui.NewSignal("")
+	typed := "" // the number as last typed
 
 	// The seconds until another code may be asked for, counted down each second.
 	tick := ui.NewSignal(0)
@@ -91,7 +92,8 @@ func Phone(e Env) {
 	})
 
 	phoneOK := func() bool { return validPhone.MatchString(phone.Get()) }
-	ready := func() bool { return phoneOK() && validCode.MatchString(code.Get()) }
+	// A code the server refused is not sent again as it is.
+	ready := func() bool { return phoneOK() && validCode.MatchString(code.Get()) && !e.WrongCode.Get() }
 	logIn := func() {
 		if ready() {
 			agree(func() { e.Core.LoginSms(phone.Peek(), code.Peek()) })
@@ -106,7 +108,15 @@ func Phone(e Env) {
 			ui.Box().Style(s.MarginTop(theme.Space12)).Children(func() {
 				const prefix = 64 // the room of +86 and the line after it
 				in := component.TextInput(phone, locales.PhoneNumber, nil, nil)
-				in.Keyboard(ui.KeyboardPhone).Autofill(ui.AutofillPhone).OnChange(func() { phone.Set(digits(phone.Peek(), phoneLen)) })
+				in.Keyboard(ui.KeyboardPhone).Autofill(ui.AutofillPhone).OnChange(func() {
+					was := typed
+					typed = digits(phone.Peek(), phoneLen)
+					phone.Set(typed)
+					if typed != was { // a code belongs to the number it was typed for
+						code.Set("")
+						e.WrongCode.Set(false)
+					}
+				})
 				in.Style(s.PaddingLeft(prefix-1), s.Focused(s.PaddingLeft(prefix-2)))
 				ui.Row().AccessHidden(true).Style(s.Position(s.Absolute), s.Left(theme.Space12), s.Top(0), s.Height(44), s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
 					text("+86", theme.Text14, theme.Ink).Style(s.FontWeight(s.Semibold))

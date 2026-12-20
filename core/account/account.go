@@ -267,6 +267,7 @@ func (a *Account) login(path string, in any) {
 		if a.state == SignedIn {
 			a.gen++ // the guest session ends here
 		}
+		a.codeUsed(in)
 		a.token, a.me, a.state = s.Token, s.Account, SignedIn
 		a.save()
 		a.publish() // first, as Start does: the page the event opens shows the account
@@ -281,9 +282,19 @@ func (a *Account) changeMe(method, path string, in any) {
 	}
 	var me protocol.Me
 	a.call(method, path, in, &me, func() {
+		a.codeUsed(in)
 		a.me = me
 		a.save()
 	})
+}
+
+// codeUsed ends the wait for another SMS code once the server took the code
+// of the request in: a used code frees the interval there, and a log-in right
+// after a log-out needs a new one.
+func (a *Account) codeUsed(in any) {
+	if _, ok := in.(protocol.SmsCodeRequest); ok {
+		a.sms = time.Time{}
+	}
 }
 
 // authorize asks the provider for a credential, then calls next with it.

@@ -127,10 +127,23 @@ func TestPhone(t *testing.T) {
 	f.l.Notify(core.Toast{Code: "invalid-code"})
 	tt.Frame()
 	wantText(t, tt, "验证码错误或已过期")
+	tt.Click("登录") // the refused code is not sent again as it is
+	wantCalls(t, f, "send 13800001234 login", "sms 13800001234 123450")
 	tt.Key(0, ui.KeyBackspace)
 	if tt.HasText("验证码错误或已过期") {
 		t.Error("the error is still shown after an edit")
 	}
+	// Another number takes no code typed for this one.
+	box, _ := tt.AccessNamed("6 位验证码")
+	if box.Value != "12345" {
+		t.Fatalf("the code box holds %q", box.Value)
+	}
+	typeIn(t, tt, "请输入手机号", "")
+	tt.Key(0, ui.KeyBackspace)
+	if box, _ := tt.AccessNamed("6 位验证码"); box.Value != "" {
+		t.Errorf("after the number changed the code box holds %q", box.Value)
+	}
+	tt.Type("4")
 	for code, text := range map[string]string{
 		"rate-limited": "操作太频繁", "sms-too-fast": "验证码发送太频繁", "provider-unavailable": "登录或短信服务暂时不可用",
 		"bad-request": "操作没有成功", "unavailable": "暂时连不上服务器", "client-too-old": "当前版本过旧", "internal": "出了点问题",

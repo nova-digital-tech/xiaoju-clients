@@ -272,6 +272,23 @@ func TestProfileAndBindings(t *testing.T) {
 	}
 }
 
+// A log-in uses the code up: the wait for another ends, so that logging in
+// again right after logging out can ask for one.
+func TestLoginEndsSmsWait(t *testing.T) {
+	f := newFixture(mock.NewSecureStorage())
+	f.a.Start()
+	f.srv.replies["POST /v1/auth/sms/send"] = `{"retryAfterMs":60000}`
+	f.srv.replies["POST /v1/auth/sms/login"] = session("tok", true)
+	f.a.SendSmsCode("13800000000", protocol.PurposeLogin)
+	if f.last.SmsResendAt.IsZero() {
+		t.Fatal("no wait after a code was sent")
+	}
+	f.a.LoginSms("13800000000", "123456")
+	if f.last.State != SignedIn || !f.last.SmsResendAt.IsZero() {
+		t.Fatalf("state %v, resend at %v", f.last.State, f.last.SmsResendAt)
+	}
+}
+
 func TestBindPhone(t *testing.T) {
 	f := signedIn(t)
 	f.srv.replies["POST /v1/auth/sms/send"] = `{"retryAfterMs":60000}`
@@ -281,6 +298,9 @@ func TestBindPhone(t *testing.T) {
 		t.Fatalf("resend at %v", f.last.SmsResendAt)
 	}
 	f.a.BindPhone("13900000000", "654321")
+	if !f.last.SmsResendAt.IsZero() { // the code is used: another may be asked for at once
+		t.Fatalf("after the code was used, resend at %v", f.last.SmsResendAt)
+	}
 	f.a.BindPhoneOneTap()
 	want := []string{
 		`POST /v1/auth/sms/send {"phone":"13900000000","purpose":"bind"}`,
