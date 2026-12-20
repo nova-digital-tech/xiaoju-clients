@@ -124,6 +124,11 @@ func New(c Core) *App {
 				}
 			}
 		},
+		Countdown: func(int) {
+			if a.Settings.Peek().MoveSound {
+				moveSounds.count()
+			}
+		},
 		Lifted: func(c board.Call) {
 			if s := a.Settings.Peek(); s.MoveSound && s.PieceVoice {
 				moveVoices.lift(c)

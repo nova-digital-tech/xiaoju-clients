@@ -236,10 +236,10 @@ func ComputerGame(e Env) {
 	ui.OnCleanup(func() { stopTick() })
 	// clock is the main time left of a side and, with a move limit, the time
 	// left for its move; empty in a game without a limit (product doc §11.1).
-	clock := func(side rules.Color) (main, step string) {
+	clock := func(side rules.Color) (main, step string, low int) {
 		g := game.Get()
 		if !g.Timed {
-			return "", ""
+			return "", "", 0
 		}
 		v, mainMs := g.Clock, g.Clock.Ms[side]
 		stepMs := min(g.MoveLimit, mainMs) // a waiting side has its whole move
@@ -249,12 +249,15 @@ func ComputerGame(e Env) {
 			mainMs -= spent
 			if v.HasDeadline {
 				stepMs = v.Deadline - g.At - spent // when the side loses on time
+				low = lastSeconds(stepMs)
+			} else {
+				low = lastSeconds(mainMs)
 			}
 		}
 		if g.MoveLimit > 0 {
 			step = locales.MoveClock(clockString(stepMs))
 		}
-		return clockString(mainMs), step
+		return clockString(mainMs), step, low
 	}
 	over := func() bool { return game.Get().Board.Status.Over }
 	computer := func() rules.Color {
@@ -264,6 +267,7 @@ func ComputerGame(e Env) {
 		return rules.Black
 	}
 	user := func() rules.Color { return computer().Opponent() }
+	urgent := countdown(e, func() (string, string, int) { return clock(user()) })
 
 	leaving, resigning, restarting := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false)
 	// mayLeave asks when the game is under way. The window may ask over another
@@ -343,10 +347,10 @@ func ComputerGame(e Env) {
 	theirs := func() {
 		plate(e, turn(computer), func() *string { return &bot }, locales.Computer, func() string {
 			return sideName(computer()) + " · " + levelName(game.Get().Level)
-		}, func() (string, string) { return clock(computer()) }, nil)
+		}, func() (string, string, int) { return clock(computer()) }, nil)
 	}
 	mine := func() {
-		plate(e, turn(user), func() *string { return e.me().Avatar }, func() string { return shownName(e.me().Name, e.me().Guest) }, func() string { return sideName(user()) }, func() (string, string) { return clock(user()) }, nil)
+		plate(e, turn(user), func() *string { return e.me().Avatar }, func() string { return shownName(e.me().Name, e.me().Guest) }, func() string { return sideName(user()) }, func() (string, string, int) { return clock(user()) }, nil)
 	}
 	// Each side's captures by its plate: those of the computer above the
 	// board, the user's below it.
@@ -367,6 +371,7 @@ func ComputerGame(e Env) {
 		ui.Show(func() bool { return game.Get().Active }, func() {
 			component.Board(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
 				func() bool { return e.Settings.Get().Coordinates }, e.Core.LocalTap, e.Lifted, e.Landed)
+			component.BoardGlow(urgent)
 		})
 	}
 	ended := func() string {
@@ -520,11 +525,34 @@ func scene(e Env) {
 	})
 }
 
+// lastSeconds is how many whole seconds of ms are left, counted up, while a
+// player is in the last ten; 0 before, and once the time is out.
+func lastSeconds(ms int64) int {
+	if ms <= 0 || ms > 10_000 {
+		return 0
+	}
+	return int((ms + 999) / 1000)
+}
+
+// countdown returns how many of the user's last ten seconds are left, 0
+// outside them, and makes each of them heard.
+func countdown(e Env, clock func() (main, step string, low int)) func() int {
+	urgent := func() int { _, _, low := clock(); return low }
+	ui.Watch(urgent, func(now, _ int) {
+		if now > 0 {
+			e.Countdown(now)
+		}
+	})
+	return urgent
+}
+
 // plate is a player's name plate, lit while turn says it is the player's.
 //
 // clock gives the main time and the move time shown at its right, "" for
-// none; they keep their room, and the name and note give way.
-func plate(e Env, turn func() bool, avatar func() *string, name, note func() string, clock func() (main, step string), onAvatar func()) {
+// none; they keep their room, and the name and note give way. low, above
+// zero, is how many of the player's last ten seconds are left: the times are
+// red then.
+func plate(e Env, turn func() bool, avatar func() *string, name, note func() string, clock func() (main, step string, low int), onAvatar func()) {
 	look := func() skin.Plate {
 		if turn() {
 			return e.Skin.Get().PlateTurn
@@ -562,10 +590,19 @@ func plate(e Env, turn func() bool, avatar func() *string, name, note func() str
 			ui.Text(name).Style(component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Name) }))
 			ui.Text(note).Style(component.TextStyle(theme.Text10), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Rank) }))
 		})
-		ui.Show(func() bool { main, _ := clock(); return main != "" }, func() {
+		// ink is a time's colour: the plate's own, red in the last seconds.
+		ink := func(own func() s.Color) s.Attr {
+			return s.Dynamic(func() s.Attr {
+				if _, _, low := clock(); low > 0 {
+					return s.TextColor(e.Skin.Get().Marks.Check)
+				}
+				return s.TextColor(own())
+			})
+		}
+		ui.Show(func() bool { main, _, _ := clock(); return main != "" }, func() {
 			ui.Column().Style(s.NoShrink(true), s.Align(s.End)).Children(func() {
-				ui.Text(func() string { main, _ := clock(); return main }).Style(component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.NoWrap(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Name) }))
-				ui.Text(func() string { _, step := clock(); return step }).Style(component.TextStyle(theme.Text10), s.NoWrap(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Rank) }))
+				ui.Text(func() string { main, _, _ := clock(); return main }).Style(component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.NoWrap(true), ink(func() s.Color { return look().Name }))
+				ui.Text(func() string { _, step, _ := clock(); return step }).Style(component.TextStyle(theme.Text10), s.NoWrap(true), ink(func() s.Color { return look().Rank }))
 			})
 		})
 		// A skin whose plates do not light up marks the turn with a stamp.

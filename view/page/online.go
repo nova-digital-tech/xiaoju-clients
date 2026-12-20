@@ -69,7 +69,7 @@ func OnlineGame(e Env) {
 	you := func() rules.Color { return game.Get().You }
 	them := func() rules.Color { return you().Opponent() }
 	over := func() bool { return game.Get().Over }
-	clock := func(side rules.Color) (main, step string) {
+	clock := func(side rules.Color) (main, step string, low int) {
 		g := game.Get()
 		v, limit := g.Clock, g.Control.MoveLimitMs
 		mainMs := v.Ms[side]
@@ -82,13 +82,15 @@ func OnlineGame(e Env) {
 				t = cutAt
 			}
 			mainMs -= t - got
-			stepMs = v.Deadline - t
+			stepMs = v.Deadline - t // when the side loses on time
+			low = lastSeconds(stepMs)
 		}
 		if limit > 0 || v.Byoyomi[side] {
 			step = locales.MoveClock(clockString(stepMs))
 		}
-		return clockString(mainMs), step
+		return clockString(mainMs), step, low
 	}
+	urgent := countdown(e, func() (string, string, int) { return clock(you()) })
 	turn := func(side func() rules.Color) func() bool {
 		return func() bool { g := game.Get(); return !g.Over && g.Board.Turn == side() }
 	}
@@ -239,7 +241,7 @@ func OnlineGame(e Env) {
 	plateOf := func(side func() rules.Color, bubble bool) {
 		player := func() online.Player { return game.Get().Players[side()] }
 		plate(e, turn(side), func() *string { a := player().Avatar; return &a }, func() string { return shownName(player().Name, player().Guest) }, note(side),
-			func() (string, string) { return clock(side()) }, func() { talk.card(side()) })
+			func() (string, string, int) { return clock(side()) }, func() { talk.card(side()) })
 		if bubble {
 			talk.bubble(side)
 		}
@@ -297,6 +299,7 @@ func OnlineGame(e Env) {
 		ui.Show(func() bool { return game.Get().Active }, func() {
 			component.Board(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
 				func() bool { return e.Settings.Get().Coordinates }, e.Core.OnlineTap, e.Lifted, e.Landed)
+			component.BoardGlow(urgent)
 		})
 		status(e, game, now, func() { mayLeave() })
 	}

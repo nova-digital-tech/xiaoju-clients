@@ -71,6 +71,10 @@ const (
 	MarkCheck2Width   = 1
 	MarkCheck2Dash    = 3 // and the gaps
 
+	// The red light inside the board's edge in the user's last seconds.
+	GlowBlur   = 26
+	GlowSpread = 4
+
 	PieceShake = 4 // how far aside a piece picked that cannot move goes
 
 	// The seals pressed on the board (將軍, 絕殺): how high, and where their

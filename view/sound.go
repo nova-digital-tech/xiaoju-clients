@@ -16,6 +16,7 @@ var moveSounds sounds = lazyKnocker{}
 // sounds is what the listener asks of the move sound.
 type sounds interface {
 	move()  // a moved piece landed
+	count() // a second of the user's last ten went
 	clear() // the switch went off: forget the moves not sounded yet
 }
 
@@ -42,7 +43,16 @@ var theKnocker = sync.OnceValue(func() *knocker {
 })
 
 func (lazyKnocker) move()  { theKnocker().move() }
+func (lazyKnocker) count() { theCount().NewPlayer().Play() }
 func (lazyKnocker) clear() { theKnocker().clear() }
+
+var theCount = sync.OnceValue(func() *audio.Sound {
+	s, err := audio.DecodeSound(assets.Countdown)
+	if err != nil {
+		panic(err) // embedded, so a broken build; the tests catch it
+	}
+	return s
+})
 
 // knockSpeeds vary the one recorded knock a little in pitch, and the volume
 // varies by up to 1.5 dB, so that moves do not all sound the same.

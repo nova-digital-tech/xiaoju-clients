@@ -16,6 +16,7 @@ type fakeSounds struct{ calls []string }
 
 func (f *fakeSounds) move()  { f.calls = append(f.calls, "move") }
 func (f *fakeSounds) clear() { f.calls = append(f.calls, "clear") }
+func (f *fakeSounds) count() { f.calls = append(f.calls, "count") }
 
 // A piece landing plays the move sound while the switch is on, also right
 // after it changes; turning it off forgets the moves not sounded yet.
@@ -226,4 +227,11 @@ func TestKnockClear(t *testing.T) {
 	kt.want(1, 0)
 	kt.wait(gap, true)
 	kt.want(1, 0)
+}
+
+// The countdown's tick decodes and is short.
+func TestCountdownSound(t *testing.T) {
+	if d := theCount().Duration(); d < 100*time.Millisecond || d > 300*time.Millisecond {
+		t.Errorf("the tick lasts %v", d)
+	}
 }

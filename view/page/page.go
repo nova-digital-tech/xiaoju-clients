@@ -175,6 +175,9 @@ type Env struct {
 	// Lifted is called as a moved piece goes up: it tells the piece voice
 	// what the move is called, said once the piece lands.
 	Lifted func(board.Call)
+	// Countdown is called once for each of the last ten seconds the user has
+	// for a move, with how many are left: it ticks while the move sound is on.
+	Countdown func(left int)
 }
 
 // me is the account signed in, the zero Me when there is none.
