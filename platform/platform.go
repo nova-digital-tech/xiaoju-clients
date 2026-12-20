@@ -1,6 +1,7 @@
 // Package platform defines the six interfaces through which the client core
 // reaches the device: plain storage, secure storage, time and timers, the long
-// connection, log-in, and app information. Real implementations live in
+// connection, log-in, and app information; and the desktop window, which the
+// UI sizes. Real implementations live in
 // platform/native, fakes for tests in platform/mock.
 //
 // Callbacks passed to these interfaces may run on any goroutine; the core
@@ -99,4 +100,22 @@ type App interface {
 	Platform() string
 	// RulesVersion is the version of the rule package built in.
 	RulesVersion() string
+}
+
+// Window is the app's window on a desktop, which the UI sizes for the page
+// shown (product doc §19). A phone has none. Sizes are in DIPs.
+type Window interface {
+	// WorkArea is the room the window's display has for windows.
+	WorkArea() (width, height int)
+	// ContentSize is the size of the page area.
+	ContentSize() (width, height int)
+	SetContentSize(width, height int)
+	// SetResizable says whether the user may resize, maximize and full-screen
+	// the window.
+	SetResizable(on bool)
+	// Zoomed reports whether the window is maximized or in full screen.
+	Zoomed() bool
+	// Unzoom leaves full screen and the maximized state and then calls then,
+	// at once when the window is in neither.
+	Unzoom(then func())
 }

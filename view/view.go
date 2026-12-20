@@ -64,6 +64,8 @@ type App struct {
 
 	beforeClose func() bool // of the page shown, nil when it lets the window close
 
+	desk *desk // the desktop window, nil on a phone
+
 	// resume is the page a log-in returns to, over the home page the core
 	// sends the UI to; "" for none.
 	resume string
@@ -164,6 +166,7 @@ func (a *App) View() {
 	c.SetTheme(&look)
 	component.Toasts()
 	ui.Watch(a.Router.Path, a.leftReplay)
+	ui.Watch(func() bool { return boardPath(a.Router.Path()) }, func(now, _ bool) { a.desk.show(now) })
 	ui.Column().Style(s.Grow(1)).Children(func() {
 		a.Router.View(a.page)
 		// The app has no "forward": without these, a page the user or the core

@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"runtime"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -50,15 +51,18 @@ func main() {
 			App:     native.App{},
 			URL:     url,
 		}))
-		// shortcut: the sample's portrait window; its final size is judged on devices.
+		// The fixed portrait window of the pages without a board (product doc
+		// §19); view sizes it for the page shown.
+		width, height := view.FixedWindow(mygo.Screen.PrimaryDisplay().WorkArea.Height)
 		window := mygo.NewWindow(mygo.WindowOptions{
-			Title: "小J对弈", Width: 400, Height: 820, MinWidth: 320, MinHeight: 560,
-			// GTK has no aspect lock that maximizing or a Wayland compositor
-			// keeps, so on Linux the window keeps its portrait size and cannot
-			// be maximized.
-			DisableResize: runtime.GOOS == "linux",
-			Content:       ui.View(app.View),
+			Title: "小J对弈", Width: width, Height: height, UseContentSize: true,
+			MinWidth: view.WindowMinWidth, MinHeight: view.WindowMinHeight,
+			DisableResize: true, DisableMaximize: true,
+			Content: ui.View(app.View),
 		})
+		if desktop() {
+			app.SetWindow(newDeskWindow(window), storage)
+		}
 		window.OnClose(func(e *mygo.CloseEvent) {
 			if !app.MayClose() {
 				e.PreventDefault()
@@ -68,4 +72,63 @@ func main() {
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
 	}
+}
+
+func desktop() bool { return runtime.GOOS != "android" && runtime.GOOS != "ios" }
+
+// deskWindow is the window as view sizes it (platform.Window).
+type deskWindow struct {
+	w    *mygo.Window
+	free bool // the user may resize and full-screen it
+}
+
+// MyGo cannot take full screen from a window once it is open, and macOS
+// offers it on the fixed window too: that window leaves it again at once.
+func newDeskWindow(w *mygo.Window) *deskWindow {
+	d := &deskWindow{w: w}
+	w.OnEnterFullScreen(func() {
+		if !d.free {
+			// Not from inside the event: macOS drops a change asked for
+			// while the window is still on its way in.
+			time.AfterFunc(time.Second, func() { w.SetFullScreen(false) })
+		}
+	})
+	return d
+}
+
+func (d *deskWindow) WorkArea() (int, int) {
+	b := d.w.Bounds()
+	a := mygo.Screen.DisplayNearestPoint(mygo.Point{X: b.X + b.Width/2, Y: b.Y + b.Height/2}).WorkArea
+	return a.Width, a.Height
+}
+func (d *deskWindow) ContentSize() (int, int) { return d.w.ContentSize() }
+
+// SetContentSize keeps the window in the middle of its display: grown from
+// its corner, a wide window would leave the screen.
+func (d *deskWindow) SetContentSize(width, height int) {
+	d.w.SetContentSize(width, height)
+	d.w.Center()
+}
+func (d *deskWindow) SetResizable(on bool) {
+	d.free = on
+	d.w.SetResizable(on)
+	d.w.SetMaximizable(on)
+}
+func (d *deskWindow) Zoomed() bool { return d.w.IsFullScreen() || d.w.IsMaximized() }
+
+// Unzoom waits for full screen to be left, which macOS animates, before then.
+func (d *deskWindow) Unzoom(then func()) {
+	if d.w.IsMaximized() {
+		d.w.Unmaximize()
+	}
+	if !d.w.IsFullScreen() {
+		then()
+		return
+	}
+	var off func()
+	off = d.w.OnLeaveFullScreen(func() {
+		off()
+		then()
+	})
+	d.w.SetFullScreen(false)
 }

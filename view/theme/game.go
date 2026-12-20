@@ -62,6 +62,7 @@ const (
 // layout spreads; a window that holds the board at full height between two
 // columns SideColumn wide has three columns.
 const (
+	MinWidth    = 360 // the narrowest window the pages are laid out for
 	MediumWidth = 600
 	WideWidth   = 840
 	SideColumn  = 260
