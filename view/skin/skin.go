@@ -26,6 +26,7 @@ type Skin struct {
 	Scene Scene
 	Table Table
 	Side  Side
+	Chat  Chat
 	Board Board
 
 	Red, Black Piece
@@ -71,6 +72,15 @@ type Scene struct {
 type Side struct {
 	Face, Edge s.Color
 	Text, Sub  s.Color // the game's status, and the line under it
+}
+
+// Chat is the chat in a wide window's right column, on the Side panel.
+type Chat struct {
+	Text, Sub          s.Color // the title and the messages' ink; the smaller notes
+	Line               s.Color // the rule above the quick phrases
+	Theirs             s.Color // the opponent's bubble; its ink is Text
+	Mine, MineText     s.Color // the user's bubble
+	Phrase, PhraseEdge s.Color // a quick phrase; its ink is Text
 }
 
 // Table is the table the board lies on.

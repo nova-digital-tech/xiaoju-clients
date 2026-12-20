@@ -146,16 +146,19 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot], wide func() bool) game
 	}
 
 	component.Sheet(open, func() string { return locales.ChatTitle(shownName(opponent().Name, opponent().Guest)) }, func() {
-		chatBody(e, open, muteText(locales.Mute), reportText, mute, report)
+		chatBody(e, open, sheetChat, muteText(locales.Mute), reportText, mute, report)
 	})
 	playerCard(e, game, muteText(locales.MuteMessages), reportText, mute, report)
 
 	g := gameChat{}
 	g.panel = func() {
-		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space12, theme.Space16, theme.Space16), s.Radius(theme.RadiusMd),
-			s.Background(theme.Paper), s.BorderWidth(1), s.BorderColor(theme.LineCard)).Children(func() {
-			text(func() string { return locales.ChatTitle(shownName(opponent().Name, opponent().Guest)) }, theme.Title18, theme.Ink).Style(s.SingleLine(true))
-			chatBody(e, nil, muteText(locales.Mute), reportText, mute, report)
+		// The same panel as the left column's, in the skin's colours.
+		look := func() skin.Chat { return e.Skin.Get().Chat }
+		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space12, theme.Space16, theme.Space16), s.Radius(theme.RadiusMd), s.BorderWidth(1),
+			s.Dynamic(func() s.Attr { k := e.Skin.Get().Side; return s.Of(s.Background(k.Face), s.BorderColor(k.Edge)) })).Children(func() {
+			text(func() string { return locales.ChatTitle(shownName(opponent().Name, opponent().Guest)) }, theme.Title18, theme.Ink).
+				Style(s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Text) }))
+			chatBody(e, nil, look, muteText(locales.Mute), reportText, mute, report)
 		})
 	}
 	g.key = func() {
@@ -211,14 +214,24 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot], wide func() bool) game
 	return g
 }
 
+// sheetChat is the chat's colours on the paper sheet.
+func sheetChat() skin.Chat {
+	return skin.Chat{Text: theme.Ink, Sub: theme.InkMuted, Line: theme.LineCard, Theirs: theme.SurfaceSoft,
+		Mine: theme.Ink, MineText: theme.Paper, Phrase: theme.SurfaceSoft, PhraseEdge: theme.Line}
+}
+
 // chatBody is what the chat sheet holds: blocking and, in a matched game,
 // reporting; the messages; the quick phrases; and in a friend game a line of
 // text with its count. A quick phrase sent closes the sheet, as the draft
 // does; a text keeps it open, so that a text the filter refuses shows there,
 // apart from the messages, with why it was not sent.
 // A nil open is the chat in place: nothing closes, and the messages take the
-// room there is.
-func chatBody(e Env, open *ui.Signal[bool], muteText, reportText func() string, mute, report func()) {
+// room there is. look gives the colours: the sheet's, or a skin's panel's.
+func chatBody(e Env, open *ui.Signal[bool], look func() skin.Chat, muteText, reportText func() string, mute, report func()) {
+	ink := func(c func(skin.Chat) s.Color) s.Attr {
+		return s.Dynamic(func() s.Attr { return s.TextColor(c(look())) })
+	}
+	main, sub := ink(func(k skin.Chat) s.Color { return k.Text }), ink(func(k skin.Chat) s.Color { return k.Sub })
 	cs := func() chat.Snapshot { return e.Chat.Get() }
 	sendQuick := func(code string) {
 		if open == nil {
@@ -242,7 +255,7 @@ func chatBody(e Env, open *ui.Signal[bool], muteText, reportText func() string, 
 	}
 	ui.Column().Style(s.Gap(theme.Space12), s.PaddingTop(theme.Space8), body).Children(func() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
-			text(locales.Muted, theme.Text12, theme.InkMuted).Hidden(func() bool { return !cs().Muted }).Style(s.Grow(1))
+			text(locales.Muted, theme.Text12, theme.InkMuted).Hidden(func() bool { return !cs().Muted }).Style(s.Grow(1), sub)
 			ui.Box().Style(s.Grow(1)).Hidden(func() bool { return cs().Muted })
 			ui.Show(func() bool { return cs().CanReport }, func() {
 				component.SecondaryButton(component.Small, reportText, report).Disabled(func() bool { v := cs(); return v.Reporting || v.Reported })
@@ -275,33 +288,34 @@ func chatBody(e Env, open *ui.Signal[bool], muteText, reportText func() string, 
 		ui.ScrollView().TrackScroll(list).Style(room).Children(func() {
 			ui.Column().Style(s.Gap(theme.Space8)).Children(func() {
 				ui.Show(func() bool { return len(cs().Messages)+len(cs().Refused) == 0 }, func() {
-					text(locales.NoMessages, theme.Text12, theme.InkMuted).Style(s.AlignSelf(s.Center), s.PaddingTop(theme.Space24))
+					text(locales.NoMessages, theme.Text12, theme.InkMuted).Style(s.AlignSelf(s.Center), s.PaddingTop(theme.Space24), sub)
 				})
 				ui.For(items, func(it item) string { return it.key }, func(it item) {
 					if it.refused != nil {
 						refused(*it.refused)
 						return
 					}
-					message(it.m)
+					message(it.m, look)
 				})
 			})
 		})
 
-		ui.Box().Style(s.Height(1), s.Background(theme.LineCard))
-		text(locales.QuickPhrases, theme.Text12, theme.InkMuted).Hidden(func() bool { return cs().Text })
+		ui.Box().Style(s.Height(1), s.Dynamic(func() s.Attr { return s.Background(look().Line) }))
+		text(locales.QuickPhrases, theme.Text12, theme.InkMuted).Hidden(func() bool { return cs().Text }).Style(sub)
 		ui.Row().Style(s.Wrap(true), s.Gap(theme.Space8)).Children(func() {
 			for _, code := range quickCodes {
 				label := func() string { return codeName("quick_", code) }
 				component.Pressable(func() { sendQuick(code) }).Label(label).Children(func() {
 					ui.Row().Style(component.Sink, s.Height(theme.ChatMessage+2), s.PaddingX(theme.Space12), s.Align(s.Center),
-						s.Radius(theme.RadiusFull), s.BorderWidth(1), s.BorderColor(theme.Line), s.Background(theme.SurfaceSoft)).Children(func() {
-						text(label, theme.Text14, theme.Ink).AccessHidden(true)
+						s.Radius(theme.RadiusFull), s.BorderWidth(1),
+						s.Dynamic(func() s.Attr { k := look(); return s.Of(s.BorderColor(k.PhraseEdge), s.Background(k.Phrase)) })).Children(func() {
+						text(label, theme.Text14, theme.Ink).AccessHidden(true).Style(main)
 					})
 				})
 			}
 		})
 		ui.Show(func() bool { return !cs().Text }, func() {
-			text(locales.QuickOnly, theme.Text12, theme.InkMuted).Style(s.AlignSelf(s.Center))
+			text(locales.QuickOnly, theme.Text12, theme.InkMuted).Style(s.AlignSelf(s.Center), sub)
 		})
 		ui.Show(func() bool { return cs().Text }, func() {
 			ui.Row().Style(s.Align(s.Start), s.Gap(theme.Space8)).Children(func() {
@@ -325,15 +339,22 @@ func chatBody(e Env, open *ui.Signal[bool], muteText, reportText func() string, 
 
 // message is one message in the chat: the opponent's on the left, light; the
 // user's on the right, dark.
-func message(m chat.Message) {
-	bg, ink, side := theme.SurfaceSoft, theme.Ink, s.Justify(s.Start)
+func message(m chat.Message, look func() skin.Chat) {
+	side := s.Justify(s.Start)
 	if m.Mine {
-		bg, ink, side = theme.Ink, theme.Paper, s.Justify(s.End)
+		side = s.Justify(s.End)
+	}
+	colors := func() (bg, ink s.Color) {
+		if k := look(); m.Mine {
+			return k.Mine, k.MineText
+		} else {
+			return k.Theirs, k.Text
+		}
 	}
 	ui.Row().Style(s.Width(s.Fill), side).Children(func() {
 		ui.Row().Style(s.MinHeight(theme.ChatMessage), s.MaxWidth(s.Percent(80)), s.Padding(theme.Space4, theme.Space12), s.Align(s.Center),
-			s.Radius(theme.ChatMessage/2), s.Background(bg)).Children(func() {
-			text(func() string { return said(m) }, theme.Text14, ink)
+			s.Radius(theme.ChatMessage/2), s.Dynamic(func() s.Attr { bg, _ := colors(); return s.Background(bg) })).Children(func() {
+			text(func() string { return said(m) }, theme.Text14, theme.Ink).Style(s.Dynamic(func() s.Attr { _, ink := colors(); return s.TextColor(ink) }))
 		})
 	})
 }
