@@ -136,6 +136,9 @@ ui.Box().Style(…).Draw(func(p *ui.Painter, r ui.Rect) {
 - `r` 是元素自己的矩形。`p.Disabled()`、`p.Pressed()` 可以读元素的状态。颜色的透明度：`theme.Gold.Alpha(0.5)`。
 - 直线和折线用 `p.Line`、`p.StrokePolyline`，不要用 `p.StrokePath`。每个 `StrokePath`、`FillPath` 都要占一块遮罩，数量多、每帧都变时遮罩不够用，会退回到 CPU 上画。棋盘的格线、落子标记这类线条都用折线；要断开的线在点之间放一个 NaN 点。曲线和虚线才用路径。
 
+- 画面里要缩放或旋转一块内容：`p.Transform(ui.Rotation(度).Then(ui.Scaling(k, k)).Around(x, y), func() { … })`，中心点不动（棋盘上的印章这样盖下去，见 `view/component/stamp.go`）。MyGo 没有噪声和模糊滤镜，视觉稿里靠滤镜做的毛边和晕，只能用形状和透明度近似。
+- 只在一段时间里出现的东西（印章、晃动）：状态里记开始时间，`Draw` 里按 `p.Now()` 算到哪一步，结束时把状态清掉；停着不动的那一段用 `p.RepaintAfter(剩余时间)`，不要每帧重画。
+
 ## 8. 字体、棋盘和拖动
 
 这一节的写法来自技术验证样例（工作区的 `spike/mygo-verify/main.go`），已在三个平台上验证过。样例只是验证用的，照它的写法，不要照搬它的结构，也不要照它写死颜色。
