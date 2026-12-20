@@ -137,7 +137,7 @@ ui.Box().Style(…).Draw(func(p *ui.Painter, r ui.Rect) {
 - 直线和折线用 `p.Line`、`p.StrokePolyline`，不要用 `p.StrokePath`。每个 `StrokePath`、`FillPath` 都要占一块遮罩，数量多、每帧都变时遮罩不够用，会退回到 CPU 上画。棋盘的格线、落子标记这类线条都用折线；要断开的线在点之间放一个 NaN 点。曲线和虚线才用路径。
 
 - 画面里要缩放或旋转一块内容：`p.Transform(ui.Rotation(度).Then(ui.Scaling(k, k)).Around(x, y), func() { … })`，中心点不动（棋盘上的印章这样盖下去，见 `view/component/stamp.go`）。MyGo 没有噪声和模糊滤镜，视觉稿里靠滤镜做的毛边和晕，只能用形状和透明度近似。
-- 只在一段时间里出现的东西（印章、晃动）：状态里记开始时间，`Draw` 里按 `p.Now()` 算到哪一步，结束时把状态清掉；停着不动的那一段用 `p.RepaintAfter(剩余时间)`，不要每帧重画。
+- 只在一段时间里出现的东西（印章、晃动、棋盘上的文字）：状态里记开始时间，`Draw` 里按 `p.Now()` 算到哪一步，结束时把状态清掉；停着不动的那一段用 `p.RepaintAfter(剩余时间)`，不要每帧重画；剩余时间为 0 时不要调它（时钟不会前进，会一直重画），改用 `p.AnimationFrame()`。
 
 ## 8. 字体、棋盘和拖动
 
