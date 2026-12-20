@@ -63,6 +63,7 @@ type App struct {
 	env page.Env // what the pages get
 
 	beforeClose func() bool // of the page shown, nil when it lets the window close
+	closePath   string      // that page's: it may still be there, going, after the route left it
 
 	desk *desk // the desktop window, nil on a phone
 
@@ -103,7 +104,7 @@ func New(c Core) *App {
 		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Room: a.Room, Local: a.Local, Editor: a.Editor, Sandbox: a.Sandbox, Online: a.Online, Chat: a.Chat, Record: a.Record, Replay: a.Replay, Skin: a.Skin,
 		Starting: ui.NewSignal(false), Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false), JoinFailed: ui.NewSignal(""),
 		Language: language.chosen, SetLanguage: language.set,
-		BeforeClose: func(ask func() bool) { a.beforeClose = ask },
+		BeforeClose: func(ask func() bool) { a.beforeClose, a.closePath = ask, ui.Untrack(a.Router.Path) },
 		Open: func(to core.Page, arg string) {
 			if to == core.PageLogin && arg == "" {
 				a.resume = "" // a log-in of its own, after which home is the place
@@ -178,9 +179,19 @@ func (a *App) View() {
 	page.Update(c, a.Version.Get)
 }
 
-// MayClose says whether the window may close now; the page shown may ask the
-// user first. Call it on the main thread.
-func (a *App) MayClose() bool { return a.beforeClose == nil || a.beforeClose() }
+// MayClose says whether the window may close now. On a page with a board it
+// does not: the close button leaves that page, which may ask the user first,
+// and the window goes back to the page before. Call it on the main thread.
+func (a *App) MayClose() bool {
+	switch {
+	case a.beforeClose != nil && a.closePath == a.Router.Path():
+		return a.beforeClose()
+	case boardPath(a.Router.Path()):
+		a.Router.Back()
+		return false
+	}
+	return true
+}
 
 // attach gives the app its window and hands it what the core sent so far.
 func (a *App) attach(c *ui.Context) {

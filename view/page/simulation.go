@@ -97,6 +97,8 @@ func Simulation(e Env) {
 			leave()
 		}
 	}
+	e.BeforeClose(func() bool { back(); return false })
+	ui.OnCleanup(func() { e.BeforeClose(nil) })
 	// The system's Back, the swipe on a phone and the router's own keys.
 	ui.Shortcut(0, ui.KeyBack, back)
 	ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, back)

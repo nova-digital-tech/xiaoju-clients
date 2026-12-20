@@ -118,8 +118,6 @@ func OnlineGame(e Env) {
 		leaving.Set(true)
 		return false
 	}
-	e.BeforeClose(mayLeave)
-	ui.OnCleanup(func() { e.BeforeClose(nil) })
 	// dissolving asks the host, leaving a finished friend game, to dissolve
 	// the room.
 	dissolving := ui.NewSignal(false)
@@ -153,6 +151,8 @@ func OnlineGame(e Env) {
 		e.Core.OnlineLeave()
 		e.Router.Back()
 	}
+	e.BeforeClose(func() bool { leave(); return false })
+	ui.OnCleanup(func() { e.BeforeClose(nil) })
 	rated := func() bool { return game.Get().Mode == "rated" }
 	ifRated := func(rated, plain func() string) func() string {
 		return func() string {

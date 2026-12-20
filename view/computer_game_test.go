@@ -223,8 +223,10 @@ func TestComputerGameUndoRestartResign(t *testing.T) {
 	}
 }
 
-// The window closes at once when nothing is at stake, and otherwise asks,
-// instead of whatever the page was asking.
+// The window's close button leaves a game instead of closing the window: it
+// asks while the game is under way, instead of whatever the page was
+// asking, and goes back at once when nothing is at stake. On a page
+// without a board it closes the window.
 func TestComputerGameWindowClose(t *testing.T) {
 	g := startComputerGame(t, "入门")
 	g.move(parseMove(t, "h2e2"), false)
@@ -247,9 +249,6 @@ func TestComputerGameWindowClose(t *testing.T) {
 	g.confirmLeave()
 	wantPath(t, g.a, "/game/computer")
 	wantText(t, g.Tester, "黑方胜 · 认输")
-	if !g.a.MayClose() {
-		t.Error("the window asks after the game")
-	}
 	click(t, g.Tester, "再来一局")
 	g.sync()
 	if g.a.MayClose() {
@@ -259,7 +258,12 @@ func TestComputerGameWindowClose(t *testing.T) {
 	click(t, g.Tester, "确认退出")
 	g.sync()
 	wantPath(t, g.a, "/game/computer") // on the result, until the user goes
-	click(t, g.Tester, "退出")
+	// Nothing is at stake any more: closing leaves the game without asking,
+	// and the window stays, on the page before.
+	if g.a.MayClose() {
+		t.Error("the window closes on a finished game")
+	}
+	g.sync()
 	wantPath(t, g.a, "/xiangqi")
 	if !g.a.MayClose() {
 		t.Error("the window asks on the xiangqi page")

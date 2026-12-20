@@ -153,8 +153,11 @@ type Env struct {
 	Language    func() string
 	SetLanguage func(tag string)
 
-	// BeforeClose sets what is asked when the window is to close; false keeps
-	// it open. nil, which a page sets as it goes, lets it close.
+	// BeforeClose sets what the window's close button does on the page; false
+	// keeps the window open. A page with a board leaves instead, asking first
+	// when a game is under way: the window is the game's, and closing it goes
+	// back to the page before. nil, which a page sets as it goes, is the
+	// default: to go back from a page with a board, and to close elsewhere.
 	BeforeClose func(func() bool)
 
 	// Open puts a page over this one; Go shows one as the core's own

@@ -277,8 +277,6 @@ func ComputerGame(e Env) {
 		leaving.Set(true)
 		return false
 	}
-	e.BeforeClose(mayLeave)
-	ui.OnCleanup(func() { e.BeforeClose(nil) })
 	leave := func() {
 		if !mayLeave() {
 			return
@@ -286,6 +284,8 @@ func ComputerGame(e Env) {
 		e.Core.CloseLocalGame()
 		e.Router.Back()
 	}
+	e.BeforeClose(func() bool { leave(); return false })
+	ui.OnCleanup(func() { e.BeforeClose(nil) })
 	ask := func(open *ui.Signal[bool], title, text, confirm func() string, danger bool, then func()) {
 		component.ConfirmDialog(open, component.Confirm{Title: title, Text: text, Cancel: locales.Cancel, Confirm: confirm, Danger: danger, OnConfirm: then})
 	}

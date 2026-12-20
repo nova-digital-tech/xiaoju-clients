@@ -192,7 +192,7 @@ func Replay(e Env, id int) {
 		return record.Game{}
 	}, nil)
 	rp := func() board.Snapshot { return e.Replay.Get().Board }
-	sandboxKey := sandbox(e, e.Core.ReplayToSandbox, func() bool { return false }, nil)
+	sandboxKey := sandbox(e, e.Core.ReplayToSandbox, nil, nil)
 	toEditor := func() {
 		e.Core.ReplayToEditor()
 		e.Open(core.PageGame, EditorArg)

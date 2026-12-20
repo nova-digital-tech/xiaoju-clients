@@ -542,11 +542,17 @@ func TestResultPutAway(t *testing.T) {
 	if slices.Contains(f.calls, "online leave") {
 		t.Fatalf("复盘 left the game: %q", f.calls)
 	}
-	a.Router.Back()
+	if a.MayClose() { // the window's close button goes back, as Back does
+		t.Fatal("the window closes on the replay")
+	}
 	tt.Advance(time.Second)
 	wantPath(t, a, "/game/g1")
 	if !hasLabel(tt, "再来一局") && !hasLabel(tt, "回到结算") {
 		t.Errorf("back from the replay: %q", tt.Texts())
+	}
+	// On the finished game it leaves the game, and the window stays.
+	if a.MayClose() || !slices.Contains(f.calls, "online leave") {
+		t.Fatalf("closing on the finished game: calls %q", f.calls)
 	}
 
 	// A wide window has 回到结算 in place of its action keys.

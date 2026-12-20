@@ -320,7 +320,7 @@ func savedGame(e Env, id string) {
 	rp := func() board.Snapshot { return e.Replay.Get().Board }
 	// The core opens no sandbox before the saved game's replay is.
 	loaded := func() bool { return e.Replay.Get().Active && detail.Get().ID != "" }
-	sandboxKey := sandbox(e, e.Core.ReplayToSandbox, func() bool { return false }, loaded)
+	sandboxKey := sandbox(e, e.Core.ReplayToSandbox, nil, loaded)
 	toEditor := func() {
 		e.Core.ReplayToEditor()
 		e.Open(core.PageGame, EditorArg)

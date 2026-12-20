@@ -31,11 +31,13 @@ func sandbox(e Env, toSandbox func(), over, ready func() bool) (key func()) {
 			e.Core.CloseSandbox()
 		}
 	})
-	ui.Watch(over, func(now, _ bool) {
-		if now {
-			open.Set(false)
-		}
-	})
+	if over != nil {
+		ui.Watch(over, func(now, _ bool) {
+			if now {
+				open.Set(false)
+			}
+		})
+	}
 	ui.OnCleanup(func() {
 		if open.Peek() {
 			e.Core.CloseSandbox()
