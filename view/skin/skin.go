@@ -114,6 +114,7 @@ type Board struct {
 // Piece is a piece of one side.
 type Piece struct {
 	Side       s.Color // the thickness, below the rim
+	SideEdge   s.Color // the foot of the thickness
 	Rim        ui.LinearGradient
 	RimEdge    s.Color
 	Face       ui.RadialGradient

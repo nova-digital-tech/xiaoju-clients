@@ -15,6 +15,7 @@ func pavilion() *Skin {
 	piece := func(text, ring, hiddenRing s.Color) Piece {
 		return Piece{
 			Side:       theme.PieceShantingSide,
+			SideEdge:   theme.PieceShantingBevelDark,
 			Rim:        ui.LinearGradient{Angle: 140, Stops: even([]s.Color{theme.PieceShantingRimTop, theme.PieceShantingRimMid, theme.PieceShantingRimBottom})},
 			RimEdge:    theme.PieceShantingRimEdge,
 			Face:       lit(ui.GradientStop{Color: theme.PieceShantingFaceCenter}, ui.GradientStop{Color: theme.PieceShantingFaceEdge, At: 1}),

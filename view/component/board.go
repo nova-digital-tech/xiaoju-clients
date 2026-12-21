@@ -740,7 +740,10 @@ func (b *boardView) drawBlank(p *ui.Painter, k, x, y float32, look *skin.Piece, 
 		p.FillRadialGradient(disc(x, y, z), face, z)
 		return z
 	}
-	p.Fill(disc(x, y+theme.PieceThickness*k, z), look.Side, z)
+	// the side is the face's circle drawn out downwards, darker at its foot
+	t, foot := z*theme.PieceThickness, z*theme.PieceSideEdge
+	p.Fill(ui.Rect{X: x - z, Y: y - z, W: 2 * z, H: 2*z + t}, look.SideEdge, z)
+	p.Fill(ui.Rect{X: x - z, Y: y - z, W: 2 * z, H: 2*z + t - foot}, look.Side, z)
 	p.FillGradient(disc(x, y, z), look.Rim, z)
 	p.Border(disc(x, y, z), look.RimEdge, theme.PieceRimEdge*k, z)
 	inner := z * theme.PieceFace

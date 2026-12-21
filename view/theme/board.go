@@ -42,7 +42,8 @@ const (
 	PieceRadius    = 15.2
 	PieceFace      = 0.86 // of the radius, inside the rim
 	PieceText      = 1.1  // of the radius
-	PieceThickness = 1.6
+	PieceThickness = 0.23 // of the radius: the side below the face
+	PieceSideEdge  = 0.07 // of the radius: the dark foot of the side
 	PieceRimEdge   = 0.6
 	PieceFaceEdge  = 0.7
 	PieceBevel     = 0.8 // the shade and the light that sink the face
