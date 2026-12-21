@@ -590,8 +590,8 @@ const (
 var (
 	// 入口票据卡的投影（7%）。
 	ShadowCard = style.BoxShadow{X: 0, Y: 2, Blur: 6, Color: style.Hex("#2e211212")}
-	// 山亭夜弈棋子的柔和投影（28%）。
-	ShadowPiece = style.BoxShadow{X: 0, Y: 2.4, Blur: 2.4, Color: style.Hex("#3b2a1647")}
+	// 山亭夜弈棋子落在右下的影子（60%），从棋面算起，露在侧面下方。
+	ShadowPiece = style.BoxShadow{X: 2, Y: 7, Blur: 3, Color: style.Hex("#3b2a1699")}
 	// 确认弹框（40%）。
 	ShadowDialog = style.BoxShadow{X: 0, Y: 12, Blur: 14, Color: style.Hex("#0b1c1866")}
 	// 底部弹层向上的投影（35%）。
