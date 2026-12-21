@@ -14,6 +14,8 @@ func pavilion() *Skin {
 
 	piece := func(text, ring, hiddenRing s.Color) Piece {
 		return Piece{
+			Thickness:  theme.PieceThickness,
+			Foot:       theme.PieceSideEdge,
 			Side:       theme.PieceShantingSide,
 			SideEdge:   theme.PieceShantingBevelDark,
 			Rim:        ui.LinearGradient{Angle: 140, Stops: even([]s.Color{theme.PieceShantingRimTop, theme.PieceShantingRimMid, theme.PieceShantingRimBottom})},
@@ -77,6 +79,7 @@ func pavilion() *Skin {
 		},
 		Red:   piece(colors.PieceRed, colors.PieceRed, colors.PieceRed),
 		Black: piece(colors.PieceBlack, theme.PieceShantingRingBlack, theme.PieceHiddenBlack),
+		Hold:  Hold{Lift: theme.PieceHold, Scale: theme.PieceHoldScale, ShadowX: theme.PieceHoldShadowX, ShadowY: theme.PieceHoldShadowY, Ring: theme.MarkHeldWidth},
 		Marks: Marks{
 			Last:       theme.Danger,
 			Selected:   colors.GameMarkSelect,

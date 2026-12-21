@@ -313,12 +313,9 @@ func TestBoardMarks(t *testing.T) {
 		}
 		b.ClickAt(b.at("h2"))
 		want("where the piece can go", b.at("e2"), 0, 0, look.Marks.Target)
-		// the wooden piece is held up, its ring on the edge of its face
-		reach, lift := float32(17.5), float32(0)
-		if id == settings.SkinPavilion {
-			reach, lift = 15, theme.PieceHold
-		}
-		want("the piece selected", b.at("h2"), reach, -lift, look.Marks.Selected)
+		// the piece is held up, its ring on the edge of its face
+		in := (theme.PieceRadius-look.Hold.Ring)*look.Hold.Scale + 0.6 // just inside the ring's inner edge
+		want("the piece selected", b.at("h2"), in, -look.Hold.Lift, look.Marks.Selected)
 		b.ClickAt(b.at("e2"))
 		b.Advance(time.Second)
 		want("the last move", b.at("e2"), 18, 15, look.Marks.Last)

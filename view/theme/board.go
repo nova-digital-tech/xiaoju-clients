@@ -44,6 +44,7 @@ const (
 	PieceText      = 1.1  // of the radius
 	PieceThickness = 0.23 // of the radius: the side below the face
 	PieceSideEdge  = 0.07 // of the radius: the dark foot of the side
+	PieceThinSide  = 0.1  // of the radius: the side of a piece of one colour, without a foot
 	PieceRimEdge   = 0.6
 	PieceFaceEdge  = 0.7
 	PieceBevel     = 0.8 // the shade and the light that sink the face
@@ -58,8 +59,6 @@ const (
 	MarkLastWidth     = 2
 	MarkSelectRadius  = 17.5
 	MarkSelectWidth   = 2.4
-	MarkSelect2Radius = 20
-	MarkSelect2Width  = 1
 	MarkTargetRadius  = 5.2
 	MarkTargetEdge    = 1.4
 	MarkCaptureRadius = 18
@@ -86,6 +85,10 @@ const (
 	PieceHoldShadowY = 9
 	// its ring lies on the edge of the face, clear of the side and the shadow
 	MarkHeldWidth = 2.2
+	// The thin piece of one colour is held lower, at its own size.
+	PieceThinHold        = 4
+	PieceThinHoldShadowX = 3.2
+	PieceThinHoldShadowY = 5.6
 
 	// The text of a move refused for the king, on the river.
 	RefusalWidth   = 132

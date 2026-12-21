@@ -529,15 +529,14 @@ func (b *boardView) drawMen(p *ui.Painter, r ui.Rect) {
 		b.flight, fly = nil, nil
 	}
 	selected := snap.Selected.Valid() && !snap.Squares[snap.Selected].Empty()
-	// A piece moving is raise up. The piece selected is held higher and a
-	// little larger, over its shadow on the board. A flat one only gets its ring.
-	var raise, lift float32
+	// A piece moving is raise up. The piece selected is held as the skin
+	// holds it, over its shadow on the board.
+	hold := b.skin.Hold
+	raise := theme.PieceLift * k
+	var lift float32
 	grow := float32(1)
-	if len(b.skin.Red.Rim.Stops) > 0 {
-		raise = theme.PieceLift * k
-		if selected {
-			lift, grow = theme.PieceHold*k, theme.PieceHoldScale
-		}
+	if selected {
+		lift, grow = hold.Lift*k, hold.Scale
 	}
 	sway := b.sway(p) * k
 	for i, c := range snap.Squares {
@@ -550,7 +549,7 @@ func (b *boardView) drawMen(p *ui.Painter, r ui.Rect) {
 		}
 		x, y := at(sq)
 		if selected && sq == snap.Selected {
-			p.Shadow(disc(x, y, theme.PieceRadius*k), theme.PieceRadius*k, theme.PieceHoldShadowX*k, theme.PieceHoldShadowY*k, lift, 0, b.skin.Red.Shadow.Color)
+			p.Shadow(disc(x, y, theme.PieceRadius*k), theme.PieceRadius*k, hold.ShadowX*k, hold.ShadowY*k, lift, 0, b.skin.Red.Shadow.Color)
 			p.Transform(ui.Scaling(grow, grow).Around(x+sway, y-lift), func() { b.drawPiece(p, k, x+sway, y-lift, 0, c) })
 		} else {
 			b.drawPiece(p, k, x, y, 0, c)
@@ -575,12 +574,7 @@ func (b *boardView) drawMen(p *ui.Painter, r ui.Rect) {
 			kr *= grow
 		}
 		x += sway
-		if len(b.skin.Red.Rim.Stops) > 0 {
-			ring(p, x, y, (theme.PieceRadius-theme.MarkHeldWidth/2)*kr, theme.MarkHeldWidth*kr, marks.Selected)
-		} else {
-			ring(p, x, y, theme.MarkSelectRadius*kr, theme.MarkSelectWidth*kr, marks.Selected)
-			ring(p, x, y, theme.MarkSelect2Radius*kr, theme.MarkSelect2Width*kr, marks.Selected.Alpha(0.5))
-		}
+		ring(p, x, y, (theme.PieceRadius-hold.Ring/2)*kr, hold.Ring*kr, marks.Selected)
 		for _, sq := range snap.Targets {
 			x, y := at(sq)
 			if snap.Squares[sq].Empty() {
@@ -740,14 +734,16 @@ func (b *boardView) drawBlank(p *ui.Painter, k, x, y float32, look *skin.Piece, 
 	if hidden {
 		face = look.HiddenFace
 	}
+	// the side is the face's circle drawn out downwards, darker at its foot
+	t, foot := z*look.Thickness, z*look.Foot
+	if foot > 0 {
+		p.Fill(ui.Rect{X: x - z, Y: y - z, W: 2 * z, H: 2*z + t}, look.SideEdge, z)
+	}
+	p.Fill(ui.Rect{X: x - z, Y: y - z, W: 2 * z, H: 2*z + t - foot}, look.Side, z)
 	if len(look.Rim.Stops) == 0 {
 		p.FillRadialGradient(disc(x, y, z), face, z)
 		return z
 	}
-	// the side is the face's circle drawn out downwards, darker at its foot
-	t, foot := z*theme.PieceThickness, z*theme.PieceSideEdge
-	p.Fill(ui.Rect{X: x - z, Y: y - z, W: 2 * z, H: 2*z + t}, look.SideEdge, z)
-	p.Fill(ui.Rect{X: x - z, Y: y - z, W: 2 * z, H: 2*z + t - foot}, look.Side, z)
 	p.FillGradient(disc(x, y, z), look.Rim, z)
 	p.Border(disc(x, y, z), look.RimEdge, theme.PieceRimEdge*k, z)
 	inner := z * theme.PieceFace

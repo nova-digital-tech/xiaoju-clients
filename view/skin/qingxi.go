@@ -14,13 +14,14 @@ func qingxi() *Skin {
 	ink, red, paper := theme.QingxiInk, theme.QingxiCinnabar, theme.QingxiPaper
 	white := theme.QingxiWhite // on ink and cinnabar
 
-	piece := func(light, colour, dark s.Color) Piece {
+	piece := func(light, colour, dark, side s.Color) Piece {
 		face := lit(ui.GradientStop{Color: light}, ui.GradientStop{Color: colour, At: 0.7}, ui.GradientStop{Color: dark, At: 1})
 		return Piece{
+			Thickness: theme.PieceThinSide, Side: side,
 			Face: face, HiddenFace: face,
 			Ring: white.Alpha(0.75), HiddenRing: white.Alpha(0.75), HiddenDot: white.Alpha(0.85),
 			Text:   white,
-			Shadow: s.BoxShadow{X: 1, Y: 2.2, Blur: 2.8, Color: theme.PieceQingxiShadow.Alpha(0.22)},
+			Shadow: s.BoxShadow{X: 2.4, Y: 4.9, Blur: 3, Color: theme.PieceQingxiShadow.Alpha(0.34)},
 		}
 	}
 	plate := Plate{
@@ -46,8 +47,9 @@ func qingxi() *Skin {
 			Coordinate: ink.Alpha(0.55),
 			Shadow:     ink.Alpha(0.25),
 		},
-		Red:   piece(theme.PieceQingxiRedCenter, colors.PieceRed, theme.PieceQingxiRedEdge),
-		Black: piece(theme.PieceQingxiBlackCenter, colors.PieceBlack, theme.PieceQingxiBlackEdge),
+		Red:   piece(theme.PieceQingxiRedCenter, colors.PieceRed, theme.PieceQingxiRedEdge, theme.QingxiCinnabarEdge),
+		Black: piece(theme.PieceQingxiBlackCenter, colors.PieceBlack, theme.PieceQingxiBlackEdge, theme.PieceQingxiBlackEdge),
+		Hold:  Hold{Lift: theme.PieceThinHold, Scale: 1, ShadowX: theme.PieceThinHoldShadowX, ShadowY: theme.PieceThinHoldShadowY, Ring: theme.MarkHeldWidth},
 		Marks: Marks{
 			Last:       red,
 			Selected:   colors.Azure,

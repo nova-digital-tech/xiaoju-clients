@@ -28,6 +28,7 @@ type Skin struct {
 	Side  Side
 	Chat  Chat
 	Board Board
+	Hold  Hold
 
 	Red, Black Piece
 	Marks      Marks
@@ -113,6 +114,8 @@ type Board struct {
 
 // Piece is a piece of one side.
 type Piece struct {
+	Thickness  float32 // of the radius: the side below the face
+	Foot       float32 // of the radius: the dark foot of the side, 0 for none
 	Side       s.Color // the thickness, below the rim
 	SideEdge   s.Color // the foot of the thickness
 	Rim        ui.LinearGradient
@@ -128,6 +131,14 @@ type Piece struct {
 	Text       s.Color
 	TextLight  s.Color // the light below the character
 	Shadow     s.BoxShadow
+}
+
+// Hold is how the piece selected is held over the board.
+type Hold struct {
+	Lift             float32
+	Scale            float32
+	ShadowX, ShadowY float32 // of the shadow that stays on the board
+	Ring             float32 // the width of its ring, on the edge of its face
 }
 
 // Marks are drawn over the board and the pieces.
