@@ -27,3 +27,6 @@ type TextStyle struct {
 	Weight     style.Weight
 	Italic     bool
 }
+
+// Untinted leaves a picture drawn with it as it is; its alpha fades the picture.
+var Untinted = style.RGBA(255, 255, 255, 1)

@@ -150,7 +150,7 @@ func (g *saveGame) label() string {
 
 // button is 录入棋谱 as a secondary button of size.
 func (g *saveGame) button(size component.ButtonSize) ui.Element {
-	return component.SecondaryButton(size, g.label, g.press).Disabled(g.done.Get)
+	return gameButton(g.e, secondary, size, g.label, g.press).Disabled(g.done.Get)
 }
 
 // reset forgets a game kept and a name typed, for the next game.
@@ -313,7 +313,7 @@ func savedGame(e Env, id string) {
 			e.Router.Back()
 		}
 	})
-	component.ConfirmDialog(deleting, component.Confirm{Title: locales.DeleteSavedTitle, Text: locales.DeleteSavedText,
+	component.ConfirmDialog(deleting, component.Confirm{Skin: e.Skin.Peek, Title: locales.DeleteSavedTitle, Text: locales.DeleteSavedText,
 		Cancel: locales.Cancel, Confirm: locales.Delete, Danger: true,
 		OnConfirm: func() { askDelete(func() { e.Core.DeleteSavedGame(id) }) }})
 
@@ -326,6 +326,7 @@ func savedGame(e Env, id string) {
 		e.Open(core.PageGame, EditorArg)
 	}
 	ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
+		pageScene(e)
 		ui.Show(renaming.Get, func() {
 			ui.Shortcut(0, ui.KeyBack, cancel)
 			ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, cancel)
@@ -386,7 +387,7 @@ func savedGame(e Env, id string) {
 // stepKeys are the keys that step through a replay.
 func stepKeys(e Env) {
 	step := func(label func() string, do func(), off func() bool) {
-		component.SecondaryButton(component.Step, label, do).Label(label).Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Disabled(off)
+		gameButton(e, secondary, component.Step, label, do).Label(label).Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Disabled(off)
 	}
 	atStart := func() bool { return e.Replay.Get().Ply == 0 }
 	atEnd := func() bool { r := e.Replay.Get(); return r.Ply >= r.Total }

@@ -39,3 +39,17 @@ func TestOf(t *testing.T) {
 		}
 	}
 }
+
+// The faded picture is the picture's size, whole in the middle and gone at
+// the corners.
+func TestFadedPicture(t *testing.T) {
+	w, h := sceneQingxi.Size()
+	if fw, fh := fadedQingxi().Size(); fw != w || fh != h {
+		t.Errorf("the faded picture is %dx%d, the picture %dx%d", fw, fh, w, h)
+	}
+	for _, c := range []struct{ x, y, want float32 }{{0.5, 0.5, 1}, {0, 0.5, 0}, {0.5, 0, 0}, {1, 1, 0}, {0.04, 0.5, 0.5}, {0.5, 0.1, 0.18}} {
+		if got := fadeAlpha(c.x, c.y); got < c.want-0.01 || got > c.want+0.01 {
+			t.Errorf("at %v, %v the picture shows %.2f of itself, want %.2f", c.x, c.y, got, c.want)
+		}
+	}
+}

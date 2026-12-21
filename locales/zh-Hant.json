@@ -196,6 +196,8 @@
   "handicapMark": "讓",
   "toMove": "輪到走棋",
   "turnStamp": "走",
+  "clockGame": "局",
+  "clockMove": "步",
   "undo": "悔棋",
   "restart": "重新開始",
   "resign": "認輸",
@@ -678,5 +680,16 @@
   "roundNumber": "第 {n} 回合",
   "drawsLeft": "求和剩 {n} 次",
   "takebacksLeft": "悔棋剩 {n} 次",
-  "takebacksUnlimited": "悔棋不限"
+  "takebacksUnlimited": "悔棋不限",
+  "asksLeft": "剩 {n} 次",
+  "asksUnlimited": "不限",
+  "clockGameLong": "局時",
+  "clockMoveLong": "步時",
+  "whoYou": "你",
+  "whoFriend": "好友",
+  "whoOpponent": "對手",
+  "tagRed": "紅",
+  "tagBlack": "黑",
+  "chatMore": "更多",
+  "chatHint": "Enter 發送 · Shift+Enter 換行"
 }

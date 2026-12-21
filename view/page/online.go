@@ -86,7 +86,7 @@ func OnlineGame(e Env) {
 			low = lastSeconds(stepMs)
 		}
 		if limit > 0 || v.Byoyomi[side] {
-			step = locales.MoveClock(clockString(stepMs))
+			step = clockString(stepMs)
 		}
 		return clockString(mainMs), step, low
 	}
@@ -123,7 +123,7 @@ func OnlineGame(e Env) {
 	// dissolving asks the host, leaving a finished friend game, to dissolve
 	// the room.
 	dissolving := ui.NewSignal(false)
-	component.ConfirmDialog(dissolving, component.Confirm{Title: locales.DissolveTitle, Text: locales.DissolveText,
+	component.ConfirmDialog(dissolving, component.Confirm{Skin: e.Skin.Peek, Title: locales.DissolveTitle, Text: locales.DissolveText,
 		Cancel: locales.Cancel, Confirm: locales.DissolveRoom, Danger: true, OnConfirm: func() {
 			e.Core.OnlineLeave()
 			e.Core.CloseRoom()
@@ -174,7 +174,7 @@ func OnlineGame(e Env) {
 		return ""
 	}
 	confirm := func(open *ui.Signal[bool], title, text, ok func() string, then func()) {
-		component.ConfirmDialog(open, component.Confirm{Title: title, Text: text, Cancel: locales.Cancel, Confirm: ok, Danger: true, OnConfirm: then,
+		component.ConfirmDialog(open, component.Confirm{Skin: e.Skin.Peek, Title: title, Text: text, Cancel: locales.Cancel, Confirm: ok, Danger: true, OnConfirm: then,
 			Disabled: offline, Note: offlineNote})
 	}
 	confirm(leaving, locales.LeaveTitle, ifRated(locales.LeaveTextRated, locales.LeaveText), locales.LeaveConfirm, e.Core.OnlineLeave)
@@ -199,7 +199,7 @@ func OnlineGame(e Env) {
 		if kind == online.AskTakeback {
 			title, text, ok = locales.AskUndoTitle, func() string { return locales.AskUndoText(left(kind)) }, locales.AskUndoConfirm
 		}
-		component.ConfirmDialog(open, component.Confirm{Title: title, Text: text, Cancel: locales.Cancel, Confirm: ok, OnConfirm: func() { e.Core.OnlineAsk(kind) },
+		component.ConfirmDialog(open, component.Confirm{Skin: e.Skin.Peek, Title: title, Text: text, Cancel: locales.Cancel, Confirm: ok, OnConfirm: func() { e.Core.OnlineAsk(kind) },
 			Disabled: offline, Note: offlineNote})
 	}
 	// takeback is whether this game's mode opens takebacks: the server's
@@ -214,7 +214,7 @@ func OnlineGame(e Env) {
 		return g.Mode != "rated"
 	}
 	setting := ui.NewSignal(false)
-	res, menu := newEnding(), ui.NewSignal(false)
+	res, menu := newEnding(e), ui.NewSignal(false)
 	opponent := func() string { g := game.Peek(); p := g.Players[g.You.Opponent()]; return shownName(p.Name, p.Guest) }
 	save := newSaveGame(e, func() string { return savedName(opponent(), sourceTitle(game.Peek().Mode), c.Now().UnixMilli()) }, func() string {
 		g := game.Get()
@@ -238,10 +238,35 @@ func OnlineGame(e Env) {
 	talk := newGameChat(e, game, wide)
 	title := func() string { g := game.Get(); return modeTitle(g.Game, g.Mode)() }
 	// A side's plate; in the portrait layouts its newest message hangs below.
-	plateOf := func(side func() rules.Color, bubble bool) {
+	plateOf := func(side func() rules.Color, bubble, mine bool) {
 		player := func() online.Player { return game.Get().Players[side()] }
 		plate(e, turn(side), func() *string { a := player().Avatar; return &a }, func() string { return shownName(player().Name, player().Guest) }, note(side),
-			func() (string, string, int) { return clock(side()) }, func() { talk.card(side()) })
+			func() (string, string, int) { return clock(side()) }, func() { talk.card(side()) }, func() bool { return side() == rules.Red }, mine, plateMore{
+				who: func() string {
+					switch {
+					case mine:
+						return locales.WhoYou()
+					case game.Get().Mode == "friend":
+						return locales.WhoFriend()
+					}
+					return locales.WhoOpponent()
+				},
+				identity: func() string {
+					if game.Get().Mode != "friend" {
+						return ""
+					}
+					who := locales.WhoFriend()
+					if mine {
+						who = locales.WhoYou()
+					}
+					return who + " · " + sideName(side())
+				},
+				badge: func() {
+					ui.Show(func() bool { p := player(); return !p.Guest && p.Level > 0 }, func() {
+						component.RankBadge(ui.Untrack(func() string { return game.Get().Game }), func() *int { l := player().Level; return &l }, theme.WideTagHeight)
+					})
+				},
+			})
 		if bubble {
 			talk.bubble(side)
 		}
@@ -266,8 +291,9 @@ func OnlineGame(e Env) {
 	}
 	noUndo := func() bool { return game.Get().Game == online.GameJieqi || !takeback() }
 	items := []menuItem{
-		{icon: drawIcon, label: locales.AskDraw, off: askOff(online.AskDraw), do: func() { asking.Set(online.AskDraw) }},
-		{icon: undoIcon, label: locales.Undo, gone: noUndo, off: func() string {
+		{icon: drawIcon, label: locales.AskDraw, off: askOff(online.AskDraw), do: func() { asking.Set(online.AskDraw) },
+			left: func() string { return locales.AsksLeft(left(online.AskDraw)) }},
+		{icon: undoIcon, label: locales.Undo, gone: noUndo, left: func() string { return locales.AsksLeft(left(online.AskTakeback)) }, off: func() string {
 			switch {
 			case over():
 				return locales.GameEnded()
@@ -295,9 +321,10 @@ func OnlineGame(e Env) {
 			}, e.Skin.Get)
 		})
 	}
+	var boardAt ui.Element // for the scene to lie under it
 	theBoard := func() {
 		ui.Show(func() bool { return game.Get().Active }, func() {
-			component.Board(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
+			boardAt = component.Board(func() board.Snapshot { return game.Get().Board }, boardSkin(e, layout),
 				func() bool { return e.Settings.Get().Coordinates }, e.Core.OnlineTap, e.Lifted, e.Landed, e.Refused)
 			component.BoardGlow(urgent)
 		})
@@ -329,10 +356,10 @@ func OnlineGame(e Env) {
 			})
 		})
 	}
-	scene(e)
+	scene(e, layout, &boardAt)
 	ui.Show(wide, func() {
 		threeColumns(e, columns{title: title, setting: func() { setting.Set(true) },
-			top: func() { plateOf(them, false) },
+			top: func() { plateOf(them, false, false) },
 			status: func() string {
 				g := game.Get()
 				switch {
@@ -355,25 +382,36 @@ func OnlineGame(e Env) {
 				}
 				return line
 			},
+			round: func() string { return locales.RoundNumber(len(game.Get().Moves)/2 + 1) },
 			bottom: func() {
-				ui.Show(res.peeking.Get, res.key, func() { actionRow(items) })
-				plateOf(you, false)
+				ui.Show(res.peeking.Get, res.key, func() { actionRow(e, items) })
+				plateOf(you, false, true)
 			},
 			board: theBoard, above: func() { captured(them) }, below: func() { toolRow(func() { captured(you) }, tools) },
 			right: talk.panel})
 	}, func() {
 		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
-			modeLabel(e, title)
-
-			plateRow(layout, func() {
-				for _, side := range []func() rules.Color{them, you} {
-					plateBox(layout, func() { plateOf(side, true) })
+			topRows(e, layout, title, func() { plateOf(them, true, false) }, func() { plateOf(you, true, true) }, func() string {
+				if g := game.Get(); !g.Over {
+					return locales.RoundNumber(len(g.Moves)/2 + 1)
 				}
-			})
+				return ""
+			}, func() string {
+				g := game.Get()
+				switch {
+				case g.Over:
+					return locales.GameEnded()
+				case g.Board.Turn == g.You:
+					return locales.YourTurn()
+				}
+				return locales.TheirTurn()
+			}, talk.said)
 
-			captured(them)
-			ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(theBoard)
-			toolRow(func() { captured(you) }, tools)
+			onStone(e, func() {
+				captured(them)
+				ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(theBoard)
+				toolRow(func() { captured(you) }, tools)
+			})
 
 			ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4)).Children(func() {
 				gameMenu(e, menu, items, 3)
@@ -405,7 +443,7 @@ func OnlineGame(e Env) {
 	}, func() {
 		// Only xiangqi games are kept, once the server sent the whole game.
 		ui.Show(func() bool { return game.Get().Game == online.GameXiangqi }, func() {
-			saveAndReview(save, func() bool { return save.done.Get() || !game.Get().Final }, func() bool { return !canReview() }, review)
+			saveAndReview(e, save, func() bool { return save.done.Get() || !game.Get().Final }, func() bool { return !canReview() }, review)
 		})
 	}, func() {
 		// 再来一局 matches again in the same mode, from that mode's page; after
@@ -478,16 +516,15 @@ func status(e Env, game *ui.Signal[online.Snapshot], now func() int64, quit func
 			return draw()
 		}
 	}
-	component.ConfirmDialog(offline, component.Confirm{Title: locales.OfflineTitle, Text: locales.OfflineText,
+	component.ConfirmDialog(offline, component.Confirm{Skin: e.Skin.Peek, Title: locales.OfflineTitle, Text: locales.OfflineText,
 		Cancel: locales.Leave, Confirm: locales.Reconnect, Dismiss: true, OnCancel: quit, OnConfirm: e.Core.Reconnect})
-	component.ConfirmDialog(waiting, component.Confirm{Title: pick(locales.PendingUndoTitle, locales.PendingDrawTitle), Text: locales.PendingText,
+	component.ConfirmDialog(waiting, component.Confirm{Skin: e.Skin.Peek, Title: pick(locales.PendingUndoTitle, locales.PendingDrawTitle), Text: locales.PendingText,
 		Note:   func() string { return locales.AskWaited(max(0, askWindow-secs(game.Get().Pending.ExpiresAt))) },
 		Cancel: locales.Withdraw, Confirm: locales.BackToGame, Dismiss: true, OnCancel: e.Core.OnlineWithdrawAsk})
 	name := func() string { g := game.Get(); p := g.Players[g.You.Opponent()]; return shownName(p.Name, p.Guest) }
-	component.ConfirmDialog(asked, component.Confirm{
-		Title: func() string {
-			return pick(func() string { return locales.AskedUndoTitle(name()) }, func() string { return locales.AskedDrawTitle(name()) })()
-		},
+	component.ConfirmDialog(asked, component.Confirm{Skin: e.Skin.Peek, Title: func() string {
+		return pick(func() string { return locales.AskedUndoTitle(name()) }, func() string { return locales.AskedDrawTitle(name()) })()
+	},
 		Text:   pick(locales.AskedUndoText, locales.AskedDrawText),
 		Note:   func() string { return locales.AskLeft(secs(game.Get().Pending.ExpiresAt)) },
 		Cancel: locales.Refuse, Confirm: locales.Accept, Dismiss: true,

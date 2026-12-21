@@ -196,6 +196,8 @@
   "handicapMark": "H",
   "toMove": "to move",
   "turnStamp": "Go",
+  "clockGame": "Game",
+  "clockMove": "Move",
   "undo": "Undo",
   "restart": "Restart",
   "resign": "Resign",
@@ -678,5 +680,16 @@
   "roundNumber": "Move {n}",
   "drawsLeft": "{n} draw offers left",
   "takebacksLeft": "{n} takebacks left",
-  "takebacksUnlimited": "Unlimited takebacks"
+  "takebacksUnlimited": "Unlimited takebacks",
+  "asksLeft": "{n} left",
+  "asksUnlimited": "Unlimited",
+  "clockGameLong": "Game",
+  "clockMoveLong": "Move",
+  "whoYou": "You",
+  "whoFriend": "Friend",
+  "whoOpponent": "Opponent",
+  "tagRed": "R",
+  "tagBlack": "B",
+  "chatMore": "More",
+  "chatHint": "Enter to send · Shift+Enter for a new line"
 }

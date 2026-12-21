@@ -88,13 +88,13 @@ func pavilion() *Skin {
 			Check:      colors.GameMarkCheck,
 		},
 		Plate: Plate{
-			Face: lacquer, Edge: theme.PlaqueGold,
+			Face: lacquer, Edge: theme.PlaqueGold, Radius: theme.RadiusMd,
 			Avatar: colors.GamePlateRing, AvatarEdge: theme.GameShantingPlateRingEdge, AvatarSize: theme.PlateAvatarShanting, AvatarRing: theme.PlateAvatarRingShanting,
 			Name: theme.PlaqueText, Rank: colors.GamePlateSub, Step: colors.GamePlateStep,
 			Clock: Label{Face: flat(theme.GameShantingPlateClockBg), Edge: theme.GameShantingPlateClockBorder, Text: colors.GamePlateClock},
 		},
 		PlateTurn: Plate{
-			Face: down(theme.GameShantingPlateBgTurnTop, theme.GameShantingPlateBgTurnBottom), Edge: theme.GameShantingPlateBorderTurn, Glow: theme.GameShantingPlateGlow.Alpha(0.5),
+			Face: down(theme.GameShantingPlateBgTurnTop, theme.GameShantingPlateBgTurnBottom), Edge: theme.GameShantingPlateBorderTurn, Radius: theme.RadiusMd, Glow: theme.GameShantingPlateGlow.Alpha(0.5),
 			Avatar: colors.GamePlateRingTurn, AvatarEdge: theme.GameShantingPlateRingEdgeTurn, AvatarSize: theme.PlateAvatarShanting, AvatarRing: theme.PlateAvatarRingShanting, Halo: theme.GameShantingPlateHalo.Alpha(0.9),
 			Name: theme.BtnEdge, Rank: colors.GamePlateSubTurn, Step: colors.GamePlateStepTurn,
 			Clock: Label{Face: flat(theme.BtnEdge), Edge: theme.GameShantingPlateClockBorderTurn, Text: colors.GamePlateClockTurn},
@@ -104,6 +104,7 @@ func pavilion() *Skin {
 		Tool:   tool, ToolOn: tool,
 		Key: key, KeyOn: key,
 		Unread:    Label{Face: flat(theme.SealRed), Edge: colors.GameKeyDotEdge},
+		Corner:    theme.RadiusMd,
 		Overlay:   Overlay{Scrim: theme.Scrim, Faint: colors.GameResultScrim.Alpha(0.16), Face: theme.Paper, Edge: theme.DialogBorder, Text: theme.Ink},
 		Primary:   Button{Face: flat(theme.Ink), Base: theme.BtnEdge, Inner: theme.BtnInnerLine, Ink: theme.BtnText},
 		Secondary: Button{Face: flat(theme.Paper), Edge: theme.BtnSecondaryBorder, Base: theme.BtnSecondaryEdge, Ink: theme.Ink},

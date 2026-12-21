@@ -22,6 +22,23 @@ func inputBorder(width float32, c s.Color) s.Attr {
 	return s.Of(s.BorderWidth(width), s.BorderColor(c), s.PaddingX(theme.Space12-width))
 }
 
+// TextArea is an input of several lines editing value, as wide as its parent
+// and lines lines high. Enter runs onSubmit; Shift+Enter starts a line.
+func TextArea[P ui.StringValue](value *ui.Signal[string], placeholder P, lines int, onSubmit func()) *ui.TextAreaElement {
+	in := ui.TextAreaBase(value).Placeholder(placeholder).Lines(lines, lines)
+	in.Style(inputLook, s.Height(s.Auto), s.PaddingY(theme.Space8), s.Width(s.Fill)).DimDisabled(false).FocusRing(false)
+	in.OnKey(func(k ui.KeyEvent) bool {
+		if k.Key != ui.KeyEnter || k.Mods&ui.Shift != 0 {
+			return false
+		}
+		if !k.Repeat && !in.Composing() { // Enter also ends a word being composed
+			onSubmit()
+		}
+		return !in.Composing()
+	})
+	return in
+}
+
 // TextInput is a one-line input editing value, as wide as its parent. While
 // err, which may be nil, gives a text, the input shows as wrong with that text
 // below it. onSubmit, when

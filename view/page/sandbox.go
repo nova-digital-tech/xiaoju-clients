@@ -117,10 +117,13 @@ func sandboxPanel(e Env, open *ui.Signal[bool]) {
 	fade := ui.Animate(&ui.Transition{Opacity: true, Pose: true, Animation: ui.Animation{Duration: 240 * time.Millisecond}})
 	ui.DialogBase(open, func(backdrop, panel ui.Element) {
 		shut := func() { open.Set(false) }
-		backdrop.Style(s.Align(s.Center), s.Justify(s.Center), s.PaddingX(theme.Space8), s.Background(theme.Scrim), fade, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)))
+		backdrop.Style(s.Align(s.Center), s.Justify(s.Center), s.PaddingX(theme.Space8), s.Dynamic(func() s.Attr { return s.Background(e.Skin.Get().Overlay.Scrim) }), fade, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)))
 		panel.Label(locales.Sandbox).Style(s.Width(s.Fill), s.MaxWidth(theme.SandboxMax), s.Height(theme.SandboxHeight), s.Padding(0, theme.Space12, theme.Space16), s.Gap(theme.Space8),
-			s.Radius(theme.RadiusMd), s.BorderWidth(1), s.Shadow(theme.ShadowDialog), fade, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
-			s.Dynamic(func() s.Attr { o := e.Skin.Get().Overlay; return s.Of(s.Background(o.Face), s.BorderColor(o.Edge)) }))
+			s.BorderWidth(1), s.Shadow(theme.ShadowDialog), fade, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
+			s.Dynamic(func() s.Attr {
+				k := e.Skin.Get()
+				return s.Of(s.Radius(k.Corner), s.Background(k.Overlay.Face), s.BorderColor(k.Overlay.Edge))
+			}))
 		ui.Row().Style(s.Height(theme.ToolKey), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			text(locales.Sandbox, theme.Title18, theme.Ink).Style(s.Grow(1))
 			component.Pressable(shut).Label(locales.Close).Style(s.Size(s.Px(theme.ToolHeight), s.Px(theme.ToolHeight)), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
@@ -133,8 +136,8 @@ func sandboxPanel(e Env, open *ui.Signal[bool]) {
 			})
 		})
 		ui.Row().Style(s.Gap(theme.Space20), s.PaddingX(theme.Space20), s.NoShrink(true)).Children(func() {
-			component.SecondaryButton(component.Normal, locales.SandboxUndo, e.Core.SandboxUndo).Style(s.Grow(1), s.Basis(0)).Disabled(noUndo)
-			component.SecondaryButton(component.Normal, locales.SandboxReset, e.Core.SandboxReset).Style(s.Grow(1), s.Basis(0)).Disabled(noReset)
+			gameButton(e, secondary, component.Normal, locales.SandboxUndo, e.Core.SandboxUndo).Style(s.Grow(1), s.Basis(0)).Disabled(noUndo)
+			gameButton(e, secondary, component.Normal, locales.SandboxReset, e.Core.SandboxReset).Style(s.Grow(1), s.Basis(0)).Disabled(noReset)
 		})
 	})
 }

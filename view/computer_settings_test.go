@@ -92,12 +92,17 @@ func TestComputerSettingsHandicapAndTime(t *testing.T) {
 	// language.
 	for _, id := range []string{settings.SkinPavilion, settings.SkinQingxi} {
 		for lang, step := range map[string]string{"zh-Hans": "步时 0:", "zh-Hant": "步時 0:", "en": "move 0:"} {
+			main := "4:"
+			if id == settings.SkinQingxi { // a card has the time alone, after its character, with two digits of minutes
+				main, step = "04:", "00:"
+			}
 			g.a.Skin.Set(skin.Of(id))
 			g.SetLocale(lang)
 			g.Frame()
-			g.wantClock(true, "4:", step)
+			g.wantClock(true, main, step)
 		}
 	}
+	g.a.Skin.Set(skin.Of(settings.SkinPavilion))
 	g.SetLocale("zh-Hans")
 	g.Frame()
 

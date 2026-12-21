@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
+	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
@@ -19,26 +20,55 @@ const closeSize = 28
 // open is true, with a title and what body makes. The close button, a press
 // outside it and Escape, which is also Android's Back, close it.
 func Sheet(open *ui.Signal[bool], title func() string, body func()) {
+	SkinSheet(nil, open, title, body)
+}
+
+// SkinSheet is Sheet over a game: a skin with its own overlays
+// (skin.Overlay.Own) has the sheet in its look. look may be nil.
+func SkinSheet(look func() *skin.Skin, open *ui.Signal[bool], title func() string, body func()) {
+	// The app's look, or the skin's.
+	o := func() skin.Overlay {
+		if look != nil {
+			if k := look(); k.Overlay.Own {
+				return k.Overlay
+			}
+		}
+		return skin.Overlay{Scrim: theme.Scrim, Face: theme.Paper, Edge: theme.LineCard, Text: theme.Ink}
+	}
+	corner := func() float32 {
+		if look != nil {
+			if k := look(); k.Overlay.Own {
+				return k.Corner
+			}
+		}
+		return theme.RadiusMd
+	}
+	ink := s.Dynamic(func() s.Attr { return s.TextColor(o().Text) })
 	safe := ui.Current().SafeArea()
 	fade := ui.Animate(&ui.Transition{Opacity: true, Pose: true, Animation: ui.Animation{Duration: 240 * time.Millisecond}})
 	ui.DialogBase(open, func(backdrop, panel ui.Element) {
-		backdrop.Style(s.Justify(s.End), s.Align(s.Stretch), s.Background(theme.Scrim), fade, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)))
-		panel.Label(title).Style(s.Width(s.Fill), s.MaxWidth(theme.SheetMax), s.AlignSelf(s.Center), s.PaddingX(theme.Space20), s.Radius(theme.RadiusMd, theme.RadiusMd, 0, 0),
-			s.Background(theme.Paper), s.Shadow(theme.ShadowSheet), fade, s.Enter(s.Y(120)), s.Exit(s.Y(120)),
+		backdrop.Style(s.Justify(s.End), s.Align(s.Stretch), s.Dynamic(func() s.Attr { return s.Background(o().Scrim) }), fade, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)))
+		panel.Label(title).Style(s.Width(s.Fill), s.MaxWidth(theme.SheetMax), s.AlignSelf(s.Center), s.PaddingX(theme.Space20),
+			s.Dynamic(func() s.Attr { return s.Of(s.Radius(corner(), corner(), 0, 0), s.Background(o().Face)) }), s.Shadow(theme.ShadowSheet), fade, s.Enter(s.Y(120)), s.Exit(s.Y(120)),
 			s.Dynamic(func() s.Attr { return s.PaddingBottom(theme.Space24 + safe.Get().Bottom) }))
 		ui.Box().Style(s.Size(s.Px(36), s.Px(4)), s.AlignSelf(s.Center), s.MarginTop(theme.Space8),
-			s.Radius(theme.RadiusFull), s.Background(theme.Ink.Alpha(0.3)))
+			s.Radius(theme.RadiusFull), s.Dynamic(func() s.Attr { return s.Background(o().Text.Alpha(0.3)) }))
 		ui.Row().Style(s.Height(headerHeight), s.Align(s.Center)).Children(func() {
-			ui.Text(title).Style(TextStyle(theme.Title18), s.TextColor(theme.Ink), s.LetterSpacing(1), s.Grow(1))
+			ui.Text(title).Style(TextStyle(theme.Title18), ink, s.LetterSpacing(1), s.Grow(1))
 			Pressable(func() { open.Set(false) }).Label(locales.Close).Style(s.Size(s.Px(headerHeight), s.Px(headerHeight)),
 				s.Align(s.Center), s.Justify(s.Center), s.Margin(0, -(headerHeight-closeSize)/2, 0, 0)).Children(func() {
 				ui.Row().Style(Sink, s.Size(s.Px(closeSize), s.Px(closeSize)), s.Align(s.Center), s.Justify(s.Center),
-					s.Radius(theme.RadiusFull), s.BorderWidth(1), s.BorderColor(theme.BtnSecondaryBorder)).Children(func() {
-					ui.Icon(closeIcon).Style(s.Size(s.Px(16), s.Px(16)), s.TextColor(theme.Ink))
+					s.Radius(theme.RadiusFull), s.BorderWidth(1), s.Dynamic(func() s.Attr {
+						if look != nil && look().Overlay.Own {
+							return s.BorderColor(o().Edge)
+						}
+						return s.BorderColor(theme.BtnSecondaryBorder)
+					})).Children(func() {
+					ui.Icon(closeIcon).Style(s.Size(s.Px(16), s.Px(16)), ink)
 				})
 			})
 		})
-		ui.Box().Style(s.Height(1), s.Background(theme.LineCard))
+		ui.Box().Style(s.Height(1), s.Dynamic(func() s.Attr { return s.Background(o().Edge) }))
 		body()
 	})
 }
