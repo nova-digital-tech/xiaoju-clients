@@ -575,8 +575,12 @@ func (b *boardView) drawMen(p *ui.Painter, r ui.Rect) {
 			kr *= grow
 		}
 		x += sway
-		ring(p, x, y, theme.MarkSelectRadius*kr, theme.MarkSelectWidth*kr, marks.Selected)
-		ring(p, x, y, theme.MarkSelect2Radius*kr, theme.MarkSelect2Width*kr, marks.Selected.Alpha(0.5))
+		if len(b.skin.Red.Rim.Stops) > 0 {
+			ring(p, x, y, (theme.PieceRadius-theme.MarkHeldWidth/2)*kr, theme.MarkHeldWidth*kr, marks.Selected)
+		} else {
+			ring(p, x, y, theme.MarkSelectRadius*kr, theme.MarkSelectWidth*kr, marks.Selected)
+			ring(p, x, y, theme.MarkSelect2Radius*kr, theme.MarkSelect2Width*kr, marks.Selected.Alpha(0.5))
+		}
 		for _, sq := range snap.Targets {
 			x, y := at(sq)
 			if snap.Squares[sq].Empty() {

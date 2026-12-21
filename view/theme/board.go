@@ -80,10 +80,12 @@ const (
 
 	// The piece selected: held up, a little larger, over a shadow that stays
 	// on the board.
-	PieceHold        = 6
+	PieceHold        = 8
 	PieceHoldScale   = 1.06
-	PieceHoldShadowX = 3
-	PieceHoldShadowY = 5
+	PieceHoldShadowX = 4
+	PieceHoldShadowY = 9
+	// its ring lies on the edge of the face, clear of the side and the shadow
+	MarkHeldWidth = 2.2
 
 	// The text of a move refused for the king, on the river.
 	RefusalWidth   = 132
