@@ -37,9 +37,11 @@ func qingxi() *Skin {
 	outlined := Button{Face: flat(paper.Alpha(0.6)), Edge: ink.Alpha(0.9), Ink: ink}
 	filled := Button{Face: flat(ink), Edge: ink, Ink: white}
 
-	return &Skin{
+	k := &Skin{
 		SkinColors: colors,
-		Scene:      Scene{Picture: sceneQingxi, Back: flat(paper), Mode: Label{Text: ink.Alpha(0.7)}},
+		Scene: Scene{Picture: sceneQingxi, Back: flat(paper), Mode: Label{Text: ink.Alpha(0.7)},
+			Mist:  ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{{Color: theme.QingxiWideMistTop}, {At: 0.52, Color: theme.QingxiWideMistMid}, {At: 1, Color: theme.QingxiWideMistBottom}}},
+			Faded: fadedQingxi, Grid: ui.Rect{X: 159.4, Y: 438.3, W: 570.4, H: 641.7}},
 		Board: Board{
 			Face:       flat(theme.BoardQingxiStone.Alpha(0.95)),
 			Edge:       ink,
@@ -80,4 +82,9 @@ func qingxi() *Skin {
 		Seals: [3]s.Color{red, ink, colors.Azure},
 		Seal:  white,
 	}
+	bare := *k
+	bare.Board.Face, bare.Board.Side, bare.Board.Edge, bare.Board.Shadow = ui.LinearGradient{}, ui.LinearGradient{}, s.Color{}, s.Color{}
+	bare.Board.Highlight, bare.Board.Frame = s.Color{}, s.Color{}
+	k.OnStone = &bare
+	return k
 }

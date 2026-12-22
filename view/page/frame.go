@@ -122,7 +122,29 @@ func threeColumns(e Env, c columns) {
 			rows += theme.ToolKey + theme.Space8
 		}
 		table := ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space8), s.Padding(pad), s.Dynamic(func() s.Attr {
-			return s.MaxWidth(component.BoardAspect*(size.Get().Height-rows) + 2*pad)
+			v := size.Get()
+			most := component.BoardAspect * (v.Height - rows)
+			if e.Skin.Get().Scene.Faded != nil {
+				// The whole stone of the faded picture shows, at most
+				// StonePlace wide and the window's height but its edges,
+				// and the side columns keep off it.
+				stone := min(theme.StonePlace, (v.Height-2*theme.Space24)/theme.StoneAspect)
+				board := min(most, theme.StoneBoard*stone)
+				// Lower or raise the board so that the stone's middle,
+				// just under the grid's, is the window's.
+				var above, below float32
+				if c.above != nil {
+					above = theme.CapturedPiece + theme.Space8
+				}
+				if c.below != nil {
+					below = theme.ToolKey + theme.Space8
+				}
+				g := component.BoardGrid(ui.Rect{W: board, H: board / component.BoardAspect})
+				shift := 2*(board/component.BoardAspect/2-(g.Y+g.H/2)-theme.StoneGridRise*board/(theme.StoneBoard*358)) + below - above
+				top, bottom := pad+max(0, shift), pad+max(0, -shift)
+				return s.Of(s.MaxWidth(stone+2*pad), s.Padding(top, pad+(stone-board)/2, bottom))
+			}
+			return s.MaxWidth(most + 2*pad)
 		}))
 		paint(table, func() skin.Table { return e.Skin.Get().Table }, func(p *ui.Painter, r ui.Rect, t skin.Table) {
 			if len(t.Top.Stops) == 0 {

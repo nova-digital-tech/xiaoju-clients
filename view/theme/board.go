@@ -72,6 +72,11 @@ const (
 	MarkCheck2Dash    = 3 // and the gaps
 
 	// The red light inside the board's edge in the user's last seconds.
+	// The seconds on the river while the glow shows: CountSize of a pitch
+	// large, the digits about 0.7 of it high, dimming to CountDim.
+	CountSize = 0.97
+	CountDim  = 0.4
+
 	GlowBlur   = 26
 	GlowSpread = 4
 

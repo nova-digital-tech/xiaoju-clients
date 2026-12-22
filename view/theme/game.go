@@ -1,5 +1,7 @@
 package theme
 
+import "github.com/egoist/mygo/style"
+
 // The sizes of the game page around the board and of the controls it shares,
 // from the visual spec (3.1, 3.4, 3.5) and the visual draft, at the width the
 // pages are designed for. The Design System has no tokens for them, as for the
@@ -86,4 +88,35 @@ const (
 
 	CardAvatar = 46
 	CardBadge  = 26
+)
+
+// A wide window's scene in 青溪石枰 (skin.Scene.Mist): the ground's colours,
+// and the picture's top and bottom over it, each SceneHills and SceneWater of
+// the window's height, at SceneHillsAlpha and SceneWaterAlpha, fading out over
+// its last SceneFade toward the middle.
+// shortcut: these colours are on trial and not yet in the Design System; move
+// them to tokens.json once the visual spec takes them.
+var (
+	QingxiWideMistTop    = style.Hex("#e6ebe1")
+	QingxiWideMistMid    = style.Hex("#f2efe2")
+	QingxiWideMistBottom = style.Hex("#bfd4c8")
+	Untinted             = style.Hex("#ffffff") // a picture's tint that keeps its colours
+)
+
+const (
+	// The stone of 青溪石枰's picture, about a board in a wide window: it
+	// takes at most StonePlace of the width, is StoneAspect as high as wide,
+	// and the board is StoneBoard of its width.
+	StonePlace  = 512
+	StoneAspect = 504.0 / 358
+	StoneBoard  = 312.8 / 358
+	// how far the board's grid stands above the stone's middle, where the
+	// stone is 358 wide
+	StoneGridRise = 3.0
+
+	SceneHills      = 0.278
+	SceneWater      = 0.27
+	SceneHillsAlpha = 0.48
+	SceneWaterAlpha = 0.57
+	SceneFade       = 0.28
 )

@@ -367,10 +367,11 @@ func ComputerGame(e Env) {
 			}, e.Skin.Get)
 		})
 	}
+	var boardAt ui.Element // for the scene to lie under it
 	theBoard := func() {
 		ui.Show(func() bool { return game.Get().Active }, func() {
-			component.Board(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
-				func() bool { return e.Settings.Get().Coordinates }, e.Core.LocalTap, e.Lifted, e.Landed, e.Refused)
+			boardAt = component.GameBoard(func() board.Snapshot { return game.Get().Board }, boardSkin(e, layout),
+				func() bool { return e.Settings.Get().Coordinates }, e.Core.LocalTap, e.Lifted, e.Landed, e.Refused, urgent)
 			component.BoardGlow(urgent)
 		})
 	}
@@ -401,7 +402,7 @@ func ComputerGame(e Env) {
 		{icon: logOutIcon, label: locales.Leave, danger: true, do: leave},
 	}
 
-	scene(e)
+	scene(e, layout, &boardAt)
 	ui.Show(func() bool { return layout() == bandWide }, func() {
 		threeColumns(e, columns{title: locales.ComputerGame, setting: func() { setting.Set(true) },
 			top: theirs,
@@ -511,18 +512,88 @@ func grow(r ui.Rect, d float32) ui.Rect {
 }
 
 // scene is what lies behind the game, up to the edges of the screen.
-func scene(e Env) {
+func scene(e Env, band func() int, board *ui.Element) {
 	safe := ui.Current().SafeArea()
 	back := ui.Box().AccessHidden(true).Style(s.Position(s.Absolute), s.Dynamic(func() s.Attr {
 		in := safe.Get()
 		return s.Insets(-in.Top, -in.Right, -in.Bottom, -in.Left)
 	}))
-	paint(back, func() skin.Scene { return e.Skin.Get().Scene }, func(p *ui.Painter, r ui.Rect, look skin.Scene) {
+	type view struct {
+		skin.Scene
+		wide bool
+	}
+	paint(back, func() view { k := e.Skin.Get().Scene; return view{k, k.Faded != nil && band() == bandWide} }, func(p *ui.Painter, r ui.Rect, look view) {
+		if look.wide {
+			wideScene(p, r, look.Scene, (*board).Bounds())
+			return
+		}
 		p.FillGradient(r, look.Back, 0)
 		if look.Picture != nil {
 			p.Image(look.Picture, r, ui.Cover)
 		}
 	})
+}
+
+// boardSkin is the skin a game's board is drawn in: bare in a wide window
+// whose scene has a stone for it.
+func boardSkin(e Env, band func() int) func() *skin.Skin {
+	return func() *skin.Skin {
+		if k := e.Skin.Get(); k.OnStone != nil && band() == bandWide {
+			return k.OnStone
+		} else {
+			return k
+		}
+	}
+}
+
+// wideScene is a wide window's scene of a skin with Mist: the ground, the
+// picture's hills and water at its top and bottom, and the faded picture laid
+// so that the board at lies on its stone.
+func wideScene(p *ui.Painter, r ui.Rect, look skin.Scene, at ui.Rect) {
+	p.FillGradient(r, look.Mist, 0)
+	sceneEnds(p, r, look.Picture, func(y float32) s.Color {
+		t, stops := (y-r.Y)/r.H, look.Mist.Stops
+		for i := 1; i < len(stops); i++ {
+			if a, b := stops[i-1], stops[i]; t <= b.At {
+				return a.Color.Mix(b.Color, (t-a.At)/(b.At-a.At))
+			}
+		}
+		return stops[len(stops)-1].Color
+	})
+	w, h := look.Picture.Size()
+	if at.W > 0 {
+		g, to := component.BoardGrid(at), look.Grid
+		k := g.W / to.W
+		p.Image(look.Faded(), ui.Rect{X: g.X - to.X*k, Y: g.Y - to.Y*k, W: float32(w) * k, H: float32(h) * k}, ui.Cover)
+	}
+}
+
+// sceneEnds draws picture's top and bottom over r, as wide as r, each fading
+// toward the middle into the ground under it, whose colour at y ground gives.
+func sceneEnds(p *ui.Painter, r ui.Rect, picture *ui.Bitmap, ground func(y float32) s.Color) {
+	w, h := picture.Size()
+	k := r.W / float32(w)
+	part := func(top bool, height, alpha float32) {
+		dst := ui.Rect{X: r.X, Y: r.Y, W: r.W, H: min(r.H/2, r.W*height)}
+		src := ui.Rect{W: float32(w), H: dst.H / k}
+		fade := ui.Rect{X: r.X, W: r.W, H: dst.H * theme.SceneFade}
+		if top {
+			fade.Y = dst.Y + dst.H - fade.H
+		} else {
+			dst.Y, src.Y = r.Y+r.H-dst.H, float32(h)-src.H
+			fade.Y = dst.Y
+		}
+		p.ImageRegion(picture, src, dst, ui.ImageOptions{Tint: theme.Untinted.Alpha(alpha)})
+		from, to := ground(fade.Y), ground(fade.Y+fade.H)
+		if top {
+			from = from.Alpha(0)
+		} else {
+			to = to.Alpha(0)
+		}
+		p.FillGradient(fade, ui.LinearGradient{Angle: 180, From: from, To: to}, 0)
+	}
+	part(true, theme.SceneHills, theme.SceneHillsAlpha)
+	part(false, theme.SceneWater, theme.SceneWaterAlpha)
 }
 
 // lastSeconds is how many whole seconds of ms are left, counted up, while a

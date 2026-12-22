@@ -10,6 +10,12 @@
 package skin
 
 import (
+	"bytes"
+	"image"
+	"image/draw"
+	"image/jpeg"
+	"sync"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -24,11 +30,14 @@ type Skin struct {
 	theme.SkinColors // 石青, the board's lines, the two sides' colours
 
 	Scene Scene
-	Table Table
-	Side  Side
-	Chat  Chat
-	Board Board
-	Hold  Hold
+	// OnStone is the skin with its board bare, lying on the stone of the
+	// scene's faded picture in a wide window; nil when the scene has none.
+	OnStone *Skin
+	Table   Table
+	Side    Side
+	Chat    Chat
+	Board   Board
+	Hold    Hold
 
 	Red, Black Piece
 	Marks      Marks
@@ -67,6 +76,14 @@ type Scene struct {
 	Picture *ui.Bitmap // drawn over Back, when the skin has one
 	Back    ui.LinearGradient
 	Mode    Label // the name of the mode, at the top
+	// Mist and Faded are a wide window's scene, when the skin has one of its
+	// own: the ground, with Picture's top and bottom fading into it, and
+	// Picture fading out toward its edges, laid so that the board lies on its
+	// stone, at Grid in Picture's pixels. Faded makes its picture when first
+	// asked; nil for Picture over Back.
+	Mist  ui.LinearGradient
+	Faded func() *ui.Bitmap
+	Grid  ui.Rect
 }
 
 // Side is the panel of a wide window's side column, over the scene.
@@ -207,6 +224,41 @@ var skins = map[string]*Skin{
 }
 
 var scenePavilion, sceneQingxi = scene(assets.ScenePavilion), scene(assets.SceneQingxi)
+
+// fadedQingxi is 青溪石枰's picture fading out toward its four edges, for a
+// wide window, where the stone and the water around it lie on a plain ground.
+// Made from the picture when a wide window first shows, so that no second
+// file is carried.
+var fadedQingxi = sync.OnceValue(func() *ui.Bitmap {
+	img, err := jpeg.Decode(bytes.NewReader(assets.SceneQingxi))
+	if err != nil {
+		panic("skin: " + err.Error())
+	}
+	b := img.Bounds()
+	out := image.NewNRGBA(b)
+	draw.Draw(out, b, img, b.Min, draw.Src)
+	for y := 0; y < b.Dy(); y++ {
+		for x := 0; x < b.Dx(); x++ {
+			out.Pix[out.PixOffset(b.Min.X+x, b.Min.Y+y)+3] = uint8(fadeAlpha(float32(x)/float32(b.Dx()), float32(y)/float32(b.Dy()))*255 + 0.5)
+		}
+	}
+	return ui.NewBitmap(out)
+})
+
+// fadeAlpha is how much of the faded picture shows at x and y, each from 0 to
+// 1 across it: all of it in the middle, less toward the edges.
+func fadeAlpha(x, y float32) float32 {
+	ramp := func(at float32, stops ...[2]float32) float32 {
+		for i := 1; i < len(stops); i++ {
+			if a, b := stops[i-1], stops[i]; at <= b[0] {
+				return a[1] + (b[1]-a[1])*(at-a[0])/(b[0]-a[0])
+			}
+		}
+		return stops[len(stops)-1][1]
+	}
+	return ramp(x, [2]float32{0, 0}, [2]float32{0.08, 1}, [2]float32{0.945, 1}, [2]float32{1, 0}) *
+		ramp(y, [2]float32{0, 0}, [2]float32{0.10, 0.18}, [2]float32{0.154, 1}, [2]float32{0.843, 1}, [2]float32{1, 0})
+}
 
 func scene(picture []byte) *ui.Bitmap {
 	b, err := ui.DecodeBitmap(picture)

@@ -221,9 +221,11 @@ func simulated(e Env, reedit, home func()) {
 
 	sandboxKey := sandbox(e, e.Core.LocalToSandbox, over, nil)
 
+	layout := band()
+	var boardAt ui.Element // for the scene to lie under it
 	theBoard := func() {
 		ui.Show(func() bool { return game.Get().Active }, func() {
-			component.Board(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
+			boardAt = component.Board(func() board.Snapshot { return game.Get().Board }, boardSkin(e, layout),
 				func() bool { return e.Settings.Get().Coordinates }, e.Core.LocalTap, e.Lifted, e.Landed, e.Refused)
 		})
 	}
@@ -253,8 +255,7 @@ func simulated(e Env, reedit, home func()) {
 		step(locales.ReviewNext, func(g local.Snapshot) int { return g.Shown + 1 }, func(g local.Snapshot) bool { return g.Shown >= g.Plies })
 	}
 
-	layout := band()
-	scene(e)
+	scene(e, layout, &boardAt)
 	ui.Show(func() bool { return layout() == bandWide }, func() {
 		threeColumns(e, columns{title: locales.Simulation, setting: func() { setting.Set(true) }, top: func() {},
 			bottom: func() {

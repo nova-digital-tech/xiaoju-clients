@@ -41,11 +41,20 @@ var pieceNames = [2][]rune{[]rune("帥仕相馬車炮兵"), []rune("將士象馬
 // onLift, onLand and onRefuse, each of which may be nil, hear of a moved piece
 // going up and coming down, and of a picked piece told to go where it cannot.
 func Board(data func() board.Snapshot, look func() *skin.Skin, coordinates func() bool, onTap func(rules.Square), onLift func(board.Call), onLand func(check bool), onRefuse func()) ui.Element {
+	return GameBoard(data, look, coordinates, onTap, onLift, onLand, onRefuse, nil)
+}
+
+// GameBoard is a Board of a game with a clock: while left gives a number above
+// zero, the user's last seconds, it stands on the river, under the pieces.
+func GameBoard(data func() board.Snapshot, look func() *skin.Skin, coordinates func() bool, onTap func(rules.Square), onLift func(board.Call), onLand func(check bool), onRefuse func(), left func() int) ui.Element {
 	b := &boardView{onTap: onTap, onLift: onLift, onLand: onLand, onRefuse: onRefuse}
 	fill := s.Of(s.Position(s.Absolute), s.Insets(0))
 	// The board lies in an element of its own, which a drag does not repaint.
 	return ui.Box().Style(s.Size(s.Fill, s.Fill)).Children(func() {
 		base := ui.Box().AccessHidden(true).Style(fill).Draw(b.drawBoard)
+		if left != nil {
+			countdown(left).Style(fill)
+		}
 		men := ui.Box().Ref(&b.men).Label(locales.Board).Style(fill).Draw(b.drawMen)
 		if onTap != nil {
 			men.OnPointer(b.pointer)
@@ -336,6 +345,13 @@ func fit(r ui.Rect) grid {
 	return grid{k, r.X + (r.W-boardWidth*k)/2 + theme.BoardSides*k, r.Y + (r.H-boardHeight*k)/2 + theme.BoardTop*k}
 }
 
+// BoardGrid is where the lines of a Board whose element is r lie: from the
+// first line to the last, each way.
+func BoardGrid(r ui.Rect) ui.Rect {
+	g := fit(r)
+	return ui.Rect{X: g.x, Y: g.y, W: (rules.Files - 1) * theme.BoardPitch * g.k, H: (rules.Ranks - 1) * theme.BoardPitch * g.k}
+}
+
 // point is where a column and a row cross.
 func (g grid) point(col, row float32) (x, y float32) {
 	return g.x + col*theme.BoardPitch*g.k, g.y + row*theme.BoardPitch*g.k
@@ -442,10 +458,11 @@ func (b *boardView) drawLines(p *ui.Painter, g grid) {
 	line := func(x0, y0, x1, y1, width float32) {
 		draw := func(dy float32, c s.Color) {
 			x0, y0, x1, y1 := g.x+x0*g.k, g.y+(y0+dy)*g.k, g.x+x1*g.k, g.y+(y1+dy)*g.k
-			if x0 == x1 || y0 == y1 {
-				p.Line(x0, y0, x1, y1, width*g.k, c)
+			// A line thinner than a pixel may not be drawn at all.
+			if w := max(1, width*g.k); x0 == x1 || y0 == y1 {
+				p.Line(x0, y0, x1, y1, w, c)
 			} else {
-				p.StrokePolyline([][2]float32{{x0, y0}, {x1, y1}}, width*g.k, c)
+				p.StrokePolyline([][2]float32{{x0, y0}, {x1, y1}}, w, c)
 			}
 		}
 		draw(0.8, b.skin.Board.LineLight)

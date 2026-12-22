@@ -295,10 +295,11 @@ func OnlineGame(e Env) {
 			}, e.Skin.Get)
 		})
 	}
+	var boardAt ui.Element // for the scene to lie under it
 	theBoard := func() {
 		ui.Show(func() bool { return game.Get().Active }, func() {
-			component.Board(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
-				func() bool { return e.Settings.Get().Coordinates }, e.Core.OnlineTap, e.Lifted, e.Landed, e.Refused)
+			boardAt = component.GameBoard(func() board.Snapshot { return game.Get().Board }, boardSkin(e, layout),
+				func() bool { return e.Settings.Get().Coordinates }, e.Core.OnlineTap, e.Lifted, e.Landed, e.Refused, urgent)
 			component.BoardGlow(urgent)
 		})
 		status(e, game, now, func() { mayLeave() })
@@ -329,7 +330,7 @@ func OnlineGame(e Env) {
 			})
 		})
 	}
-	scene(e)
+	scene(e, layout, &boardAt)
 	ui.Show(wide, func() {
 		threeColumns(e, columns{title: title, setting: func() { setting.Set(true) },
 			top: func() { plateOf(them, false) },
