@@ -167,8 +167,9 @@ func computerSheet(e Env, open *ui.Signal[bool]) {
 			component.HandicapBoard(computer, given.Get, e.Skin.Get, func(sq rules.Square) {
 				given.Update(func(h component.Handicap) component.Handicap { h[sq] = !h[sq]; return h })
 			})
-			component.PrimaryButton(component.Normal, locales.StartGame, start).Style(s.MarginTop(theme.Space20))
 		})
+	}, func() {
+		component.PrimaryButton(component.Normal, locales.StartGame, start).Style(s.MarginTop(theme.Space16))
 	})
 }
 

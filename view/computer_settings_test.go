@@ -38,10 +38,11 @@ func tapHalf(t *testing.T, tt *ui.Tester, name string) {
 	if !ok {
 		t.Fatalf("no half board; the window shows %q", tt.Texts())
 	}
-	const side = theme.BoardSides * theme.HandicapHalfPitch / theme.BoardPitch
+	const sides = theme.BoardSides / theme.BoardPitch
+	pitch := box.W / (8 + 2*sides) // the board shrinks in a narrow window
 	tt.ClickAt(ui.Point{
-		X: box.X + side + float32(sq.File())*theme.HandicapHalfPitch,
-		Y: box.Y + side + float32(4-sq.Rank())*theme.HandicapHalfPitch,
+		X: box.X + (sides+float32(sq.File()))*pitch,
+		Y: box.Y + (sides+float32(4-sq.Rank()))*pitch,
 	})
 	tt.Frame()
 }

@@ -2,6 +2,7 @@ package view
 
 import (
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -59,6 +60,22 @@ func TestFriendCreate(t *testing.T) {
 	f.calls = nil
 	click(t, tt, "创建房间")
 	wantCalls(t, f, "create jieqi random 600000 30000 []")
+}
+
+// The half board shows whole in a narrow window, its outer pieces in reach.
+func TestFriendCreateNarrow(t *testing.T) {
+	f, _, tt := openFriend(t)
+	tt.Resize(320, 568)
+	click(t, tt, "创建房间")
+	tt.Advance(time.Second)
+	if r, _ := tt.Find("让子棋盘"); r.X < 26 || r.X+r.W > 294 || r.W < 260 {
+		t.Errorf("the half board at %v", r)
+	}
+	tapHalf(t, tt, "a0")
+	tapHalf(t, tt, "i0")
+	f.calls = nil
+	click(t, tt, "创建房间")
+	wantCalls(t, f, "create xiangqi red 300000 0 [a0 i0]")
 }
 
 // Creating waits for the choices of the modes and for the request under way.

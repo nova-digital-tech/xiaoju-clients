@@ -314,7 +314,7 @@ func TestReplayTrialKeepsTheGame(t *testing.T) {
 	try("a9", "b9")
 	wantText(t, g.Tester, "轮到红方走 · 试走 2 步")
 	g.press("着法")
-	for _, want := range []string{"试走记录", "从第 18 步开始", "车九进一", "车1平2"} {
+	for _, want := range []string{"试走记录", "已试走 2 步", "车九进一", "车1平2"} {
 		wantText(t, g.Tester, want)
 	}
 	g.press("着法")
@@ -375,7 +375,7 @@ func TestReplayMoveList(t *testing.T) {
 	if !open() || hasLabel(g.Tester, "收起") {
 		t.Fatalf("the list: %q", g.Texts())
 	}
-	wantText(t, g.Tester, "共 12 回合")
+	wantText(t, g.Tester, "0 / 12 回合")
 	for name, shut := range map[string]func(){
 		"着法":      func() { g.press("着法") },
 		"outside": func() { g.ClickAt(ui.Point{X: 180, Y: 150}) },
@@ -394,6 +394,15 @@ func TestReplayMoveList(t *testing.T) {
 		g.wantPly(0)
 	}
 	g.press("着法")
+	g.pass(time.Second)
+	panel, _ := g.Find("着法记录")
+	if want := (ui.Rect{X: 10, Y: 209, W: 340, H: 481}); panel != want {
+		t.Errorf("the list at %v, want %v", panel, want)
+	}
+	first, _ := g.Find("第 1 步 · 红方 · 炮二平五")
+	if first.Y < 209+105 || first.Y > 209+107 || first.H < 43 || first.W < 100 {
+		t.Errorf("the first move at %v", first)
+	}
 	g.press("第 8 步 · 黑方 · 车9平8")
 	g.pass(5 * time.Second)
 	g.wantPly(8)
@@ -429,21 +438,34 @@ func TestReplayBlackFirst(t *testing.T) {
 	}
 }
 
-// A record without a move plays and steps nowhere, but can be tried from.
+// A record without a move has nothing to play or step, but can be tried from.
 func TestReplayWithoutMoves(t *testing.T) {
-	g := replayPage(t, 360, 700, rules.StartFEN)
-	for _, key := range []string{"起始", "上一步", "自动播放", "下一步", "末步", "选择步数 · 0 / 0 步"} {
-		_ = g.Click(key)
+	for _, wide := range []bool{false, true} {
+		w, h := float32(360), float32(700)
+		if wide {
+			w, h = 1280, 800
+		}
+		g := replayPage(t, w, h, strings.Replace(rules.StartFEN, " w ", " b ", 1))
+		for _, gone := range []string{"起始", "自动播放", "末步", "播放进度", "着法", "选择步数 · 0 / 0 步"} {
+			if hasLabel(g.Tester, gone) {
+				t.Errorf("wide %v: %s without a move", wide, gone)
+			}
+		}
+		g.Key(0, ui.KeySpace)
+		g.Key(0, ui.KeyRight)
+		g.pass(5 * time.Second)
+		g.wantPly(0)
+		wantText(t, g.Tester, "黑方先行")
+		if wide {
+			wantText(t, g.Tester, "暂无着法")
+		}
+		g.press("从这里下")
+		g.pass(time.Second)
+		wantText(t, g.Tester, "沙盘试走")
+		if wide {
+			wantText(t, g.Tester, "尚未试走")
+		}
 	}
-	g.Key(0, ui.KeySpace)
-	g.Key(0, ui.KeyRight)
-	g.pass(5 * time.Second)
-	g.wantPly(0)
-	if hasLabel(g.Tester, "暂停") || g.HasText("可选") {
-		t.Fatalf("%q", g.Texts())
-	}
-	g.press("从这里下")
-	wantText(t, g.Tester, "沙盘试走")
 }
 
 // A trial that Black begins shows no round before its first move.
@@ -627,5 +649,93 @@ func TestReplayPictures(t *testing.T) {
 			}
 			g.shot(name + "-trial")
 		}
+	}
+}
+
+// bookPage opens a saved game over the list of saved games, with the real core
+// playing it.
+func bookPage(t *testing.T, w, h float32, id, name string, moves ...string) *computerGame {
+	t.Helper()
+	g := replayCore(t)
+	g.Resize(w, h)
+	g.a.Skin.Set(skin.Of(id))
+	r := protocol.Record{RecordSummary: savedSummary("1", name, protocol.SourceFree), StartFEN: rules.StartFEN, Moves: moves}
+	g.a.Record.Set(record.Snapshot{Saved: []protocol.RecordSummary{r.RecordSummary}, Detail: &r})
+	g.a.Router.Push("/saved-games")
+	var ms []rules.Move
+	for _, m := range moves {
+		ms = append(ms, parseMove(t, m))
+	}
+	if err := g.core.OpenReplay(rules.StartFEN, ms); err != nil {
+		t.Fatal(err)
+	}
+	g.a.Router.Push("/saved-games/1")
+	g.pass(time.Second)
+	return g
+}
+
+// The detail of a saved game fits every window in both skins, with its moves
+// and without, and so do its dialogs.
+func TestSavedGameFits(t *testing.T) {
+	const long = "二〇二六年冬月与老友对局之车马兵残局"
+	for _, size := range [][2]float32{{320, 568}, {360, 700}, {390, 844}, {640, 820}, {1088, 680}, {1280, 800}} {
+		for _, id := range []string{"pavilion", "chunxiao"} {
+			for kind, moves := range map[string][]string{"book": longGame, "end": nil} {
+				name := "车兵残局"
+				if kind == "book" && size[0] != 360 {
+					name = long
+				}
+				g := bookPage(t, size[0], size[1], id, name, moves...)
+				at := fmt.Sprintf("%s-%s-%.0fx%.0f", kind, id, size[0], size[1])
+				in := func(labels ...string) {
+					t.Helper()
+					for _, l := range labels {
+						r, ok := g.Find(l)
+						if !ok || r.X < 0 || r.Y < 0 || r.X+r.W > size[0]+.5 || r.Y+r.H > size[1]+.5 || r.H < 32 {
+							t.Errorf("%s: %s at %v, %v", at, l, r, ok)
+						}
+					}
+				}
+				in("棋盘", "返回", "棋谱管理", "从这里下")
+				g.shot(at)
+				g.press("棋谱管理")
+				g.pass(time.Second)
+				in("修改名称", "导出棋谱 PGN", "局面推演", "删除棋谱", "取消")
+				g.shot(at + "-manage")
+				g.press("修改名称")
+				g.pass(time.Second)
+				g.SetInsets(0, 0, size[1]*.45, 0) // the keyboard
+				g.pass(time.Second)
+				in("保存", "取消")
+				if r, _ := g.Find("保存"); r.Y+r.H > size[1]*.55 {
+					t.Errorf("%s: the keyboard covers 保存 at %v", at, r)
+				}
+				g.shot(at + "-rename")
+			}
+		}
+	}
+}
+
+// Moves tried from a saved game, and the editor opened from it, leave its
+// record as it was.
+func TestSavedGameStaysAsItWas(t *testing.T) {
+	g := bookPage(t, 360, 700, "pavilion", "车兵残局", longGame...)
+	g.press("末步")
+	g.press("上一步")
+	g.press("从这里下")
+	g.pass(time.Second)
+	g.Key(0, ui.KeyBack)
+	g.pass(time.Second)
+	g.wantPly(len(longGame) - 1)
+	g.press("棋谱管理")
+	g.pass(time.Second)
+	g.press("局面推演")
+	g.pass(time.Second)
+	if p := g.a.Router.Path(); p != "/game/editor" {
+		t.Fatalf("at %s", p)
+	}
+	d := g.a.Record.Peek().Detail
+	if d.StartFEN != rules.StartFEN || strings.Join(d.Moves, " ") != strings.Join(longGame, " ") {
+		t.Errorf("the saved game changed: %+v", d)
 	}
 }

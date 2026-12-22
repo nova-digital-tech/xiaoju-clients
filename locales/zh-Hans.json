@@ -788,6 +788,9 @@
   "firstSide": "先手",
   "editorMore": "更多操作",
   "flipBoard": "翻转棋盘",
+  "copyPosition": "复制局面",
+  "positionCopied": "已复制局面（FEN）",
+  "copyFailed": "复制失败，请允许访问剪贴板后重试",
   "standardStart": "标准开局",
   "clearBoard": "清空",
   "clearTitle": "清空棋盘？",
@@ -869,17 +872,6 @@
       }
     }
   },
-  "replayPly": "第 {ply} / {total} 步",
-  "@replayPly": {
-    "placeholders": {
-      "ply": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
   "toEditor": "局面推演",
   "replayFirst": "起始",
   "replayLast": "末步",
@@ -900,14 +892,6 @@
   "trialMoves": "试走记录",
   "roundsTotal": "共 {n} 回合",
   "@roundsTotal": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "trialSince": "从第 {n} 步开始",
-  "@trialSince": {
     "placeholders": {
       "n": {
         "type": "int"
@@ -1080,6 +1064,53 @@
   "guestSavedTitle": "登录后可使用棋谱",
   "guestSavedText": "录入、查看和管理棋谱需要登录",
   "savedLoadFailed": "棋谱没有加载出来",
+  "noMoves": "暂无着法",
+  "noMovesNote": "可从当前局面开始试走",
+  "trialNone": "尚未试走",
+  "trialNoneNote": "在棋盘上选择棋子试走",
+  "endgamePractice": "残局练习",
+  "manageSaved": "棋谱管理",
+  "exportSaved": "导出棋谱",
+  "exported": "棋谱已导出",
+  "exportCanceled": "已取消导出",
+  "exportFailed": "导出失败，请重试",
+  "loadingSaved": "正在加载棋谱…",
+  "savedOpenFailed": "棋谱没有打开，请重试",
+  "roundOf": "{n} / {total} 回合",
+  "@roundOf": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "trialDone": "已试走 {n} 步",
+  "@trialDone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "endgameDate": "{date, date, ::MMMd} · 残局",
+  "@endgameDate": {
+    "placeholders": {
+      "date": {
+        "type": "DateTime"
+      }
+    }
+  },
+  "sideFirst": "{side}先行",
+  "@sideFirst": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
   "dealCheckFailed": "发牌校验未通过，本局结果存疑",
   "yourTurn": "轮到你走",
   "theirTurn": "对方走棋",

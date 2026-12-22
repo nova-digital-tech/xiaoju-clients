@@ -3,6 +3,7 @@ package page
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -49,14 +50,15 @@ func replayIcon(fill, path string) *ui.SVG {
 	return ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" ` + fill + ` stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="` + path + `"/></svg>`))
 }
 
-// replay is the replay of a local record (P27): the board, the keys that play
-// the game and step through it, its moves, 录入棋谱 and 从这里下, which tries
-// moves from the position shown. Its state is the page's, whatever the layout
+// replay is the replay of a local record (P27) or of a saved game (P29): the
+// board, the keys that play the game and step through it, its moves, 录入棋谱 or
+// 棋谱管理, and 从这里下, which tries moves from the position shown. Its state is the page's, whatever the layout
 // and the skin. The one timer is wait's.
 type replay struct {
 	e    Env
 	c    *ui.Context
-	game func() record.Game
+	game func() record.Game // the record of P27
+	book *savedBook         // the saved game of P29, nil on P27
 	wide func() bool
 	low  func() bool // a window too low for the draft's spacing
 
@@ -69,7 +71,23 @@ type replay struct {
 	listing *ui.Signal[bool] // the moves lie over an upright page
 	asking  *ui.Signal[bool] // the dialog that picks a move is open
 	bar     *ui.Signal[float64]
-	save    *saveGame
+	left    *ui.Signal[bool]   // another page is in front
+	save    *saveGame          // P27's
+	over    []*ui.Signal[bool] // the dialogs and sheets over the page
+}
+
+func newReplay(e Env) *replay {
+	layout, window := band(), ui.Current().Size()
+	p := &replay{
+		e: e, c: ui.Current(),
+		wide:  func() bool { return layout() == bandWide },
+		low:   ui.NewMemo(func() bool { return window.Get().Height < theme.ReplayLow }).Get,
+		speed: ui.NewSignal(0), playing: ui.NewSignal(false), until: ui.NewSignal(noTarget),
+		trial: ui.NewSignal(false), listing: ui.NewSignal(false), asking: ui.NewSignal(false),
+		bar: ui.NewSignal(0.0), left: ui.NewSignal(false),
+	}
+	p.over = []*ui.Signal[bool]{p.asking}
+	return p
 }
 
 // Replay is the replay of the local record id (P27). The row or the result that
@@ -77,24 +95,15 @@ type replay struct {
 // has left the stack.
 func Replay(e Env, id int) {
 	last := record.Game{} // stays while another page of the records is shown
-	layout := band()
-	window := ui.Current().Size()
-	p := &replay{
-		e: e, c: ui.Current(),
-		game: ui.NewMemoFunc(func() record.Game {
-			for _, g := range e.Record.Get().Games {
-				if g.ID == id {
-					last = g
-				}
+	p := newReplay(e)
+	p.game = ui.NewMemoFunc(func() record.Game {
+		for _, g := range e.Record.Get().Games {
+			if g.ID == id {
+				last = g
 			}
-			return last
-		}, nil).Get,
-		wide:  func() bool { return layout() == bandWide },
-		low:   ui.NewMemo(func() bool { return window.Get().Height < theme.ReplayLow }).Get,
-		speed: ui.NewSignal(0), playing: ui.NewSignal(false), until: ui.NewSignal(noTarget),
-		trial: ui.NewSignal(false), listing: ui.NewSignal(false), asking: ui.NewSignal(false),
-		bar: ui.NewSignal(0.0),
-	}
+		}
+		return last
+	}, nil).Get
 	p.save = newSaveGame(e, func() string {
 		g := p.game()
 		return savedName(opponent(g), sourceTitle(g.Source), g.PlayedAt)
@@ -102,6 +111,13 @@ func Replay(e Env, id int) {
 		g := p.game()
 		return locales.SavedSummary(recordTitle(g), len(g.Moves))
 	}, func(name string) { e.Core.SaveRecord(id, name) }, func() { e.LogIn(core.PageRecords) })
+	p.over = append(p.over, p.save.open, p.save.guest)
+	p.page()
+}
+
+// page makes the page of the replay.
+func (p *replay) page() {
+	e, layout := p.e, band()
 	p.lifecycle()
 	p.keys()
 	p.targetDialog()
@@ -112,9 +128,11 @@ func Replay(e Env, id int) {
 		pt.Fill(r, e.Skin.Peek().Replay.Veil, 0)
 	})
 	listed := func() bool { return p.listing.Get() && !p.wide() }
-	p.stage(listed)
-	ui.Show(listed, p.movesSheet)
-	ui.Show(func() bool { return !p.wide() }, p.movesKey)
+	ui.Show(p.ready, func() {
+		p.stage(listed)
+		ui.Show(listed, p.movesSheet)
+		ui.Show(func() bool { return !p.wide() && !p.empty() }, p.movesKey)
+	}, p.waiting)
 }
 
 // lifecycle stops the replay whenever the page is out of sight, and gives up a
@@ -132,12 +150,15 @@ func (p *replay) lifecycle() {
 	leave := func() {
 		p.stop()
 		p.listing.Set(false)
-		p.asking.Set(false)
+		for _, o := range p.over {
+			o.Set(false)
+		}
 		p.endTrial()
 	}
 	// The router keeps a page it left.
 	path := ui.Untrack(p.e.Router.Path)
 	ui.Watch(func() bool { return p.e.Router.Path() != path }, func(gone, _ bool) {
+		p.left.Set(gone)
 		if gone {
 			leave()
 		}
@@ -157,13 +178,13 @@ func (p *replay) lifecycle() {
 // leave the page; Space plays and the arrows step.
 func (p *replay) keys() {
 	back := func() {
+		for _, o := range p.over {
+			if o.Peek() {
+				o.Set(false)
+				return
+			}
+		}
 		switch {
-		case p.asking.Peek():
-			p.asking.Set(false)
-		case p.save.open.Peek():
-			p.save.open.Set(false)
-		case p.save.guest.Peek():
-			p.save.guest.Set(false)
 		case p.listing.Peek():
 			p.listing.Set(false)
 		case p.trial.Peek():
@@ -178,7 +199,7 @@ func (p *replay) keys() {
 	ui.Shortcut(ui.Alt, ui.KeyLeft, back)
 	free := func(do func()) func() {
 		return func() {
-			if !p.asking.Peek() && !p.save.open.Peek() && !p.save.guest.Peek() && !p.listing.Peek() && !p.trial.Peek() {
+			if !p.listing.Peek() && !p.trial.Peek() && !slices.ContainsFunc(p.over, func(o *ui.Signal[bool]) bool { return o.Peek() }) {
 				do()
 			}
 		}
@@ -284,6 +305,16 @@ func (p *replay) endTrial() {
 	}
 }
 
+// ready is whether the game to show has arrived.
+func (p *replay) ready() bool { return p.book == nil || p.left.Get() || p.book.arrived() }
+
+// empty is whether the game is a position without moves, which has nothing to
+// play; a trial from it is as any other.
+func (p *replay) empty() bool {
+	r := p.e.Replay.Get()
+	return r.Active && r.Total == 0 && !p.trying()
+}
+
 // trying is whether the board shows the trial.
 func (p *replay) trying() bool { return p.trial.Get() && p.e.Sandbox.Get().Active }
 
@@ -341,6 +372,8 @@ func (p *replay) moveName() string {
 func (p *replay) turn() string {
 	r := p.e.Replay.Get()
 	switch b := p.board(); {
+	case p.empty():
+		return locales.SideFirst(sideName(b.Turn))
 	case p.trying() && b.Status.Over:
 		return locales.TrialOver()
 	case !p.trying() && r.Ply == r.Total && r.Total > 0:
@@ -391,7 +424,12 @@ func (p *replay) key(label func() string, glyph func() *ui.SVG, icon, radius flo
 			if glyph != nil {
 				ui.Icon(glyph).Style(s.Size(s.Px(icon), s.Px(icon)), s.NoShrink(true))
 			}
-			ui.Text(label).AccessHidden(true).Style(component.TextStyle(theme.ReplayLabel), s.NoWrap(true))
+			ui.Text(label).AccessHidden(true).Style(component.TextStyle(theme.ReplayLabel), s.NoWrap(true), s.Dynamic(func() s.Attr {
+				if p.wide() {
+					return s.Of()
+				}
+				return s.FontSize(theme.ReplayNote.Size)
+			}))
 		})
 	})
 }
@@ -424,6 +462,9 @@ func (p *replay) title() string {
 	if p.trying() {
 		return locales.TrialTitle()
 	}
+	if p.book != nil {
+		return locales.SavedGameTitle()
+	}
 	return locales.ReplayTitle()
 }
 
@@ -444,7 +485,11 @@ func (p *replay) stage(covered func() bool) {
 			if !p.wide() {
 				return s.MaxWidth(theme.BoardColumn)
 			}
-			return s.Of(s.MaxWidth(theme.WideWidth), s.MaxHeight(theme.WideHeight), s.PaddingX(theme.ReplaySideEdge), s.Gap(theme.ReplaySideGap))
+			gap := float32(theme.ReplaySideGap)
+			if p.empty() {
+				gap = 0
+			}
+			return s.Of(s.MaxWidth(theme.WideWidth), s.MaxHeight(theme.WideHeight), s.PaddingX(theme.ReplaySideEdge), s.Gap(gap))
 		})).Children(func() {
 			// A window smaller than the draft's takes from the side panels and
 			// from the room over and under them.
@@ -456,16 +501,22 @@ func (p *replay) stage(covered func() bool) {
 			ui.Show(p.wide, func() { p.infoPanel(side) })
 			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Dynamic(func() s.Attr {
 				switch {
+				case p.wide() && p.empty():
+					return s.PaddingY(theme.ReplayWideEmpty)
 				case p.wide():
 					return s.Of(s.MaxWidth(theme.ReplayMiddle), s.Padding(theme.ReplayEdge, 0, theme.ReplayWideFoot))
 				case p.low():
 					return s.Padding(theme.Space8)
+				case p.empty():
+					return s.Padding(theme.ReplayEdge, theme.ReplayEdge, theme.ReplayUnderEmpty)
 				}
 				return s.Padding(theme.ReplayEdge)
 			})).Children(func() {
 				ui.Show(func() bool { return !p.wide() }, p.topPanel)
 				ui.Box().Style(s.Grow(1), s.MinHeight(0), s.Dynamic(func() s.Attr {
 					switch {
+					case p.wide() && p.empty():
+						return s.Of()
 					case p.wide():
 						return s.MarginBottom(5)
 					case p.low():
@@ -481,18 +532,26 @@ func (p *replay) stage(covered func() bool) {
 						}, p.e.Lifted, p.e.Landed, p.e.Refused)
 					})
 				})
-				p.panel(ui.Column()).Style(s.Dynamic(func() s.Attr {
-					switch {
-					case p.wide():
-						return s.Of(s.Height(theme.ReplayWideBottom), s.MarginX(theme.ReplayWideInset), s.Padding(3, 13, 15))
-					case p.low():
-						return s.Of(s.Height(theme.ReplayBottomLow), s.Padding(3, 11, 5))
-					}
-					return s.Of(s.Height(theme.ReplayBottom), s.Padding(11, 11, 13))
-				})).Children(func() { ui.Show(p.trying, p.trialControls, func() { p.controls(pick) }) })
+				ui.Show(func() bool { return !p.wide() || !p.empty() }, func() {
+					p.panel(ui.Column()).Style(s.Dynamic(func() s.Attr {
+						switch {
+						case p.empty():
+							return s.Of(s.Height(theme.ReplayBottomEmpty), s.Padding(15, 11, 14))
+						case p.wide():
+							return s.Of(s.Height(theme.ReplayWideBottom), s.MarginX(theme.ReplayWideInset), s.Padding(3, 13, 15))
+						case p.low():
+							return s.Of(s.Height(theme.ReplayBottomLow), s.Padding(3, 11, 5))
+						}
+						return s.Of(s.Height(theme.ReplayBottom), s.Padding(11, 11, 13))
+					})).Children(func() {
+						ui.Show(p.trying, p.trialControls, func() {
+							ui.Show(p.empty, p.emptyControls, func() { p.controls(pick) })
+						})
+					})
+				})
 			})
 			ui.Show(p.wide, func() {
-				p.panel(ui.Column()).Style(side).Children(p.moveList)
+				p.panel(ui.Column()).Style(side).Children(func() { p.moveList(true) })
 			})
 		})
 	})
@@ -509,16 +568,24 @@ func (p *replay) topPanel() {
 	})).Children(func() {
 		ui.Row().Style(s.NoShrink(true), s.Height(theme.ReplayKey), s.PaddingX(6), s.Align(s.Center)).Children(func() {
 			ui.Row().Style(s.NoShrink(true), s.Width(theme.ReplayMovesKey)).Children(p.backKey)
-			p.text(p.title, theme.Title18, inkText).Style(s.Grow(1), s.Basis(0), s.TextAlign(s.Center), s.LetterSpacing(1))
+			p.text(p.title, theme.ReplayLabel, inkText).Style(s.Grow(1), s.Basis(0), s.TextAlign(s.Center))
 			ui.Box().Style(s.NoShrink(true), s.Width(theme.ReplayMovesKey))
 		})
-		p.text(func() string {
-			if p.trying() {
-				return locales.TrialFrom(p.e.Replay.Get().Ply)
-			}
-			g := p.game()
-			return locales.ReplayInfo(recordTitle(g), playedAt(g.PlayedAt), p.e.Replay.Get().Total)
-		}, theme.Text12, inkSub).Style(s.TextAlign(s.Center), s.PaddingX(theme.Space12))
+		ui.Show(func() bool { return p.book != nil && !p.trying() }, func() {
+			// A long name gives way to the day and the length.
+			ui.Row().Style(s.Justify(s.Center), s.PaddingX(theme.Space12)).Children(func() {
+				p.text(func() string { return p.book.game().Name }, theme.Text12, inkSub).Style(s.MinWidth(0))
+				p.text(func() string { return " · " + p.length() }, theme.Text12, inkSub).Style(s.NoShrink(true))
+			})
+		}, func() {
+			p.text(func() string {
+				if p.trying() || p.book != nil {
+					return locales.TrialFrom(p.e.Replay.Get().Ply)
+				}
+				g := p.game()
+				return locales.ReplayInfo(recordTitle(g), playedAt(g.PlayedAt), p.e.Replay.Get().Total)
+			}, theme.Text12, inkSub).Style(s.TextAlign(s.Center), s.PaddingX(theme.Space12))
+		})
 	})
 }
 
@@ -542,24 +609,30 @@ func (p *replay) movesKey() {
 					}
 					return s.Of()
 				})).Children(func() {
-					p.text(locales.MovesKey, theme.Text14, inkAccent).AccessHidden(true).Style(s.FontWeight(s.Semibold))
+					p.text(locales.MovesKey, theme.ReplayNote, inkAccent).AccessHidden(true).Style(s.FontWeight(s.Semibold))
 				})
 			})
 		})
 	})
 }
 
-// movesSheet is the list of moves over the lower part of an upright page. A
-// press outside it closes it.
+// movesSheet is the list of moves over the lower part of an upright page,
+// floating as a sheet does under the panel with 着法. A press outside it closes it.
 func (p *replay) movesSheet() {
-	size, safe := p.c.Size(), p.c.SafeArea()
-	ui.Column().Style(toScreenEdges(), s.Justify(s.End), s.Align(s.Center)).Children(func() {
-		ui.Box().AccessHidden(true).Style(s.Position(s.Absolute), s.Insets(0), s.Dynamic(func() s.Attr { return s.Background(p.look().Scrim) })).
+	safe := p.c.SafeArea()
+	ui.Column().Style(toScreenEdges(), s.Justify(s.End), s.Align(s.Center), s.Dynamic(func() s.Attr {
+		const edge = theme.SheetEdge
+		v, top := safe.Get(), float32(theme.ReplayEdge+theme.ReplayTop+edge)
+		if p.low() {
+			top = theme.Space8 + theme.ReplayTopLow + edge
+		}
+		return s.Padding(v.Top+top, v.Right+edge, v.Bottom+edge, v.Left+edge)
+	})).Children(func() {
+		ui.Box().AccessHidden(true).Style(s.Position(s.Absolute), s.Insets(0), s.Dynamic(func() s.Attr { return s.Background(p.look().ListScrim) })).
 			OnClick(func() { p.listing.Set(false) })
-		p.panel(ui.Column()).Label(p.listTitle).Style(s.Width(s.Fill), s.MaxWidth(theme.BoardColumn), s.Dynamic(func() s.Attr {
-			r := p.look().Radius
-			return s.Of(s.Height(theme.ReplayListShare*size.Get().Height), s.PaddingBottom(safe.Get().Bottom), s.Radius(r, r, 0, 0))
-		})).Children(p.moveList)
+		p.panel(ui.Column()).Label(p.listTitle).Style(s.Width(s.Fill), s.MaxWidth(theme.BoardColumn), s.Height(theme.ReplayList), s.Shrink(1), s.MinHeight(0), s.Dynamic(func() s.Attr {
+			return s.Of(s.Background(p.look().List), s.Radius(p.look().ListRadius))
+		})).Children(func() { p.moveList(false) })
 	})
 }
 
@@ -594,62 +667,127 @@ func rounds(count int, first rules.Color) []round {
 	return rows
 }
 
-// moveList is the game's moves, or those tried. The row of the move shown comes
-// into view with each new move; between them the user scrolls as they like.
-func (p *replay) moveList() {
+// moveList is the game's moves, or those tried, in a wide window's column or in
+// the sheet of an upright page. The row of the move shown comes into view with
+// each new move; between them the user scrolls as they like.
+func (p *replay) moveList(wide bool) {
 	type size struct {
 		count int
 		first rules.Color
 		trial bool
 	}
+	const border = 1
+	title, note, move := theme.ReplayLabel, theme.Text12, theme.Text14
+	before := 3 // the rows over the one of the move shown
+	inset, top, height, foot := float32(theme.ReplayListInset-border), float32(theme.ReplayListTop), float32(theme.ReplayRow), float32(theme.ReplayListFoot-border)
+	if wide {
+		title, note, move, before = theme.ReplayHeading, theme.ReplayNote, theme.Text16, 5
+		inset, top, height, foot = theme.ReplayListInsetWide-border, theme.ReplayListTopWide, theme.ReplayRowWide, theme.ReplayListFootWide-border
+	}
 	now := ui.NewMemo(func() size { m, first := p.moves(); return size{len(m), first, p.trying()} })
 	rows := ui.NewMemoFunc(func() []round { return rounds(now.Get().count, now.Get().first) }, nil)
+	// row is the row of the move shown, from 0; -1 before the first.
+	row := func() int {
+		n := p.at()
+		if n > 0 && now.Get().first == rules.Black {
+			n++
+		}
+		return (n+1)/2 - 1
+	}
 	red := func(k skin.Replay) s.Color { return k.Red }
-	ui.Row().Style(s.NoShrink(true), s.Height(61), s.PaddingX(19), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
-		p.text(p.listTitle, theme.ReplayHeading, inkText).Style(s.Grow(1), s.Basis(0))
+	head := float32(69)
+	if wide {
+		head = 61
+	}
+	ui.Row().Style(s.NoShrink(true), s.Height(head), s.PaddingX(inset), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
+		p.text(p.listTitle, title, inkText).Style(s.Grow(1), s.Basis(0))
 		ui.Text(func() string {
-			if p.trying() {
-				return locales.TrialSince(p.e.Replay.Get().Ply)
+			switch {
+			case p.trying():
+				return locales.TrialDone(p.at())
+			case p.empty():
+				return ""
+			case wide:
+				return locales.RoundsTotal(len(rows.Get()))
 			}
-			return locales.RoundsTotal(len(rows.Get()))
-		}).Style(component.TextStyle(theme.ReplayNote), p.ink(inkSub), s.NoWrap(true))
+			return locales.RoundOf(row()+1, len(rows.Get()))
+		}).Style(component.TextStyle(note), p.ink(inkSub), s.NoWrap(true))
 	})
-	ui.Column().Style(s.NoShrink(true), s.PaddingX(19)).Children(p.line)
+	if wide {
+		ui.Column().Style(s.NoShrink(true), s.PaddingX(inset)).Children(p.line)
+		head++
+	}
 	columns := func(height float32, number, red, black func()) {
-		ui.Row().Style(s.Height(height), s.PaddingX(theme.Space16), s.Gap(2), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.NoShrink(true), s.Height(height), s.PaddingX(inset), s.Align(s.Center)).Children(func() {
 			ui.Row().Style(s.NoShrink(true), s.Width(theme.ReplayRound), s.Justify(s.Center)).Children(number)
 			for _, cell := range []func(){red, black} {
 				ui.Row().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center)).Children(cell)
 			}
 		})
 	}
-	columns(theme.ReplayRow, func() { p.text(locales.Round, theme.ReplayNote, inkSub) },
-		func() { p.text(locales.SideRed, theme.ReplayNote, red) }, func() { p.text(locales.SideBlack, theme.ReplayNote, inkSub) })
-	list := ui.List(rows.Get, func(r round) round { return r }, func(r round, _ ui.ListRow) {
-		ui.Column().Children(func() {
-			ui.Box().AccessHidden(true).Style(s.Height(1), s.MarginX(theme.Space16), s.Dynamic(func() s.Attr { return s.Background(p.look().Wash) }))
-			columns(theme.ReplayRow-1, func() {
-				p.text(func() string { return fmt.Sprintf("%02d", r.n) }, theme.Text14, inkSub).Style(s.FontWeight(s.Medium))
-			}, func() { p.cell(r.red, red) }, func() { p.cell(r.black, inkText) })
+	ui.Show(func() bool { return now.Get().count == 0 }, func() { p.noMoves(wide) }, func() {
+		columns(top-border-head, func() { p.text(locales.Round, theme.Text12, inkSub) },
+			func() { p.text(locales.SideRed, theme.Text12, red) }, func() { p.text(locales.SideBlack, theme.Text12, inkSub) })
+		list := ui.List(rows.Get, func(r round) round { return r }, func(r round, _ ui.ListRow) {
+			ui.Column().Children(func() {
+				ui.Box().AccessHidden(true).Style(s.Height(1), s.MarginX(inset), s.Dynamic(func() s.Attr { return s.Background(p.look().Wash) }))
+				columns(height-1, func() {
+					p.text(func() string { return fmt.Sprintf("%02d", r.n) }, theme.ReplayNote, inkSub)
+				}, func() { p.cell(r.red, move, red) }, func() { p.cell(r.black, move, inkText) })
+			})
+		}).RowHeight(height)
+		list.Style(s.Grow(1), s.MinHeight(0), s.MarginBottom(foot))
+		ui.Watch(row, func(row, _ int) {
+			if row < len(rows.Peek()) {
+				list.ScrollTo(max(0, row-before), s.Start) // whole rows from the top
+			}
 		})
-	}).RowHeight(theme.ReplayRow)
-	list.Style(s.Grow(1), s.MinHeight(0), s.MarginBottom(theme.Space12))
-	ui.Watch(func() int {
-		n := p.at()
-		if now.Get().first == rules.Black {
-			n++
-		}
-		return max(0, (n-1)/2)
-	}, func(row, _ int) {
-		if row < len(rows.Peek()) {
-			list.ScrollTo(row, s.Center)
-		}
+	})
+}
+
+// noMoves is what the list shows without a move: a small board and what can be done.
+func (p *replay) noMoves(wide bool) {
+	over := float32(98)
+	if wide {
+		over = 189
+	}
+	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Align(s.Center), s.PaddingX(theme.Space16)).Children(func() {
+		ui.Box().Style(s.Height(over), s.MinHeight(0), s.Shrink(1))
+		icon := ui.Box().AccessHidden(true).Style(s.NoShrink(true), s.Size(s.Px(theme.ReplayEmpty), s.Px(theme.ReplayEmpty)))
+		paint(icon, p.look, func(pt *ui.Painter, r ui.Rect, k skin.Replay) {
+			const step, disc = theme.ReplayEmpty / 4, 14
+			for i := range 5 {
+				d := float32(i) * step
+				pt.Line(r.X+d, r.Y, r.X+d, r.Y+r.H, 1, k.Edge)
+				pt.Line(r.X, r.Y+d, r.X+r.W, r.Y+d, 1, k.Edge)
+			}
+			piece := ui.Rect{X: r.X + 3*step - disc, Y: r.Y + 2*step - disc, W: 2 * disc, H: 2 * disc}
+			pt.Fill(piece, k.List.Alpha(1), disc)
+			pt.Border(piece, k.Accent, 1, disc)
+		})
+		icon.Children(func() {
+			ui.Row().Style(s.Position(s.Absolute), s.Left(34), s.Top(18), s.Size(s.Px(28), s.Px(28)), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+				p.text(func() string { return "兵" }, theme.Text16, inkAccent)
+			})
+		})
+		p.text(func() string {
+			if p.trying() {
+				return locales.TrialNone()
+			}
+			return locales.NoMoves()
+		}, theme.ReplayLong, inkText).Style(s.MarginTop(21), s.LetterSpacing(1))
+		ui.Text(func() string {
+			if p.trying() {
+				return locales.TrialNoneNote()
+			}
+			return locales.NoMovesNote()
+		}).Style(component.TextStyle(theme.Text14), p.ink(inkSub), s.TextAlign(s.Center), s.MarginTop(10))
 	})
 }
 
 // cell is the move n in the list; a press on it goes there. The moves of a
 // trial only show.
-func (p *replay) cell(n int, c func(skin.Replay) s.Color) {
+func (p *replay) cell(n int, step theme.TextStyle, c func(skin.Replay) s.Color) {
 	if n == 0 {
 		return
 	}
@@ -667,15 +805,15 @@ func (p *replay) cell(n int, c func(skin.Replay) s.Color) {
 	component.Pressable(func() {
 		p.listing.Set(false)
 		p.seek(n)
-	}).Label(label).AccessSelected(shown).Disabled(p.trying).Style(s.Size(s.Fill, s.Fill)).Children(func() {
-		ui.Row().Style(s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Radius(theme.ReplayCell), s.BorderWidth(1), s.Dynamic(func() s.Attr {
+	}).Label(label).AccessSelected(shown).Disabled(p.trying).Style(s.Size(s.Fill, s.Fill), s.PaddingX(theme.ReplayCell), s.Justify(s.Center)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Height(theme.ReplayPick), s.Align(s.Center), s.Justify(s.Center), s.Radius(theme.ReplayCell), s.BorderWidth(1), s.Dynamic(func() s.Attr {
 			k := p.look()
 			if shown() {
-				return s.Of(s.Background(k.Pick), s.BorderColor(k.Edge), s.TextColor(k.Accent))
+				return s.Of(s.Background(k.Pick), s.BorderColor(k.Edge), s.TextColor(k.Accent), s.FontWeight(s.Semibold))
 			}
-			return s.Of(s.BorderColor(k.Edge.Alpha(0)), s.TextColor(c(k)))
+			return s.Of(s.BorderColor(k.Edge.Alpha(0)), s.TextColor(c(k)), s.FontWeight(s.Medium))
 		})).Children(func() {
-			ui.Text(name).AccessHidden(true).Style(component.TextStyle(theme.Text16), s.SingleLine(true))
+			ui.Text(name).AccessHidden(true).Style(s.FontSize(step.Size), s.FixedLineHeight(step.LineHeight), s.SingleLine(true))
 		})
 	})
 }
@@ -699,31 +837,35 @@ func (p *replay) infoPanel(side s.Attr) {
 		})
 		room(12)
 		p.line()
-		room(28)
-		p.text(func() string { return sourceTitle(p.game().Source) }, theme.Text14, inkText).Style(s.TextAlign(s.Center), s.NoShrink(true), s.FontWeight(s.Medium))
-		room(23)
-		ui.Row().Style(s.NoShrink(true), s.Align(s.Start), s.Justify(s.Center)).Children(func() {
-			p.player(func() (string, *string) {
-				g := p.game()
-				return playerOf(g, mine()), p.e.me().Avatar
+		if p.book != nil {
+			p.bookCover(room)
+		} else {
+			room(28)
+			p.text(func() string { return sourceTitle(p.game().Source) }, theme.Text14, inkText).Style(s.TextAlign(s.Center), s.NoShrink(true), s.FontWeight(s.Medium))
+			room(23)
+			ui.Row().Style(s.NoShrink(true), s.Align(s.Start), s.Justify(s.Center)).Children(func() {
+				p.player(func() (string, *string) {
+					g := p.game()
+					return playerOf(g, mine()), p.e.me().Avatar
+				})
+				p.text(func() string { return "VS" }, theme.Title18, inkSub).AccessHidden(true).Style(s.NoShrink(true), s.MarginTop((theme.ReplayAvatar-theme.Title18.LineHeight)/2))
+				p.player(func() (string, *string) {
+					g := p.game()
+					guests := map[rules.Color]bool{rules.Red: g.Guests.Red, rules.Black: g.Guests.Black}
+					avatar := component.AvatarMale // the records keep no pictures
+					switch {
+					case g.Source == protocol.SourceComputer:
+						avatar = component.AvatarComputer
+					case guests[mine().Opponent()]:
+						return playerOf(g, mine().Opponent()), nil
+					}
+					return playerOf(g, mine().Opponent()), &avatar
+				})
 			})
-			p.text(func() string { return "VS" }, theme.Title18, inkSub).AccessHidden(true).Style(s.NoShrink(true), s.MarginTop((theme.ReplayAvatar-theme.Title18.LineHeight)/2))
-			p.player(func() (string, *string) {
-				g := p.game()
-				guests := map[rules.Color]bool{rules.Red: g.Guests.Red, rules.Black: g.Guests.Black}
-				avatar := component.AvatarMale // the records keep no pictures
-				switch {
-				case g.Source == protocol.SourceComputer:
-					avatar = component.AvatarComputer
-				case guests[mine().Opponent()]:
-					return playerOf(g, mine().Opponent()), nil
-				}
-				return playerOf(g, mine().Opponent()), &avatar
-			})
-		})
-		room(16)
-		p.text(func() string { return locales.ReplayDate(playedAt(p.game().PlayedAt), p.e.Replay.Get().Total) }, theme.ReplayNote, inkSub).Style(s.TextAlign(s.Center), s.NoShrink(true))
-		room(28)
+			room(16)
+			p.text(p.length, theme.ReplayNote, inkSub).Style(s.TextAlign(s.Center), s.NoShrink(true))
+			room(28)
+		}
 		ui.Column().Style(s.NoShrink(true), s.Height(theme.ReplayNow), s.PaddingX(theme.Space8), s.Align(s.Stretch), s.Justify(s.Center), s.Gap(10), s.Radius(theme.ReplayNowR), s.BorderWidth(1), s.Dynamic(func() s.Attr {
 			return s.Of(s.Background(p.look().Wash), s.BorderColor(p.look().Edge))
 		})).Children(func() {
@@ -733,6 +875,8 @@ func (p *replay) infoPanel(side s.Attr) {
 					return locales.TrialOrigin(p.e.Replay.Get().Ply, n)
 				case n > 0:
 					return locales.StepBy(n, sideName(mover(first, n)))
+				case p.empty():
+					return locales.EndgamePractice()
 				}
 				return locales.Opening()
 			}, theme.ReplayNote, inkSub).Style(s.TextAlign(s.Center))
@@ -744,6 +888,21 @@ func (p *replay) infoPanel(side s.Attr) {
 			ui.Column().Style(s.NoShrink(true), s.Gap(13)).Children(func() { p.actions() })
 		})
 	})
+}
+
+// length is the day the game was played and how many moves it has.
+func (p *replay) length() string {
+	var ms int64
+	if p.book != nil {
+		ms = p.book.game().PlayedAt
+	} else {
+		ms = p.game().PlayedAt
+	}
+	r := p.e.Replay.Get()
+	if r.Active && r.Total == 0 {
+		return locales.EndgameDate(playedAt(ms))
+	}
+	return locales.ReplayDate(playedAt(ms), r.Total)
 }
 
 func playerOf(g record.Game, c rules.Color) string {
@@ -766,12 +925,17 @@ func (p *replay) player(of func() (name string, avatar *string)) {
 	})
 }
 
-// actions are 录入棋谱, which keeps the whole game, and 从这里下.
+// actions are 录入棋谱, which keeps the whole game, or a saved game's 棋谱管理,
+// and 从这里下.
 func (p *replay) actions() [2]ui.Element {
-	save := p.key(p.save.label, func() *ui.SVG { return saveIcon }, theme.ReplayIcon, theme.ReplayKeyRadius, false, func() {
+	label, press, off := locales.ManageSaved, func() { p.book.managing.Set(true) }, func() bool { return p.e.Record.Get().Busy }
+	if p.book == nil {
+		label, press, off = p.save.label, p.save.press, p.save.done.Get
+	}
+	save := p.key(label, func() *ui.SVG { return saveIcon }, theme.ReplayIcon, theme.ReplayKeyRadius, false, func() {
 		p.stop()
-		p.save.press()
-	}).Disabled(p.save.done.Get)
+		press()
+	}).Disabled(off)
 	from := p.key(locales.PlayFromHere, func() *ui.SVG { return branchIcon }, theme.ReplayIcon, theme.ReplayKeyRadius, true, p.tryFrom).
 		Disabled(func() bool { return !p.e.Replay.Get().Active })
 	return [2]ui.Element{save, from}
@@ -785,8 +949,8 @@ func (p *replay) controls(pick func(wide, upright float32) float32) {
 	upright := func() bool { return !p.wide() }
 	ui.Show(upright, func() {
 		ui.Row().Style(s.NoShrink(true), s.Height(theme.Text14.LineHeight), s.PaddingX(2), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
-			p.text(p.moveName, theme.Text14, inkAccent).Style(s.Grow(1), s.Basis(0), s.FontWeight(s.Semibold))
-			p.text(p.turn, theme.ReplayNote, inkSub).Style(s.NoShrink(true))
+			p.text(p.moveName, theme.ReplayNote, inkAccent).Style(s.Grow(1), s.Basis(0), s.FontWeight(s.Semibold))
+			p.text(p.turn, theme.Text12, inkSub).Style(s.NoShrink(true))
 		})
 	})
 	ui.Row().Style(s.NoShrink(true), s.Height(theme.ReplayKey), s.Align(s.Center), s.Gap(2)).Children(func() {
@@ -866,6 +1030,16 @@ func (p *replay) controls(pick func(wide, upright float32) float32) {
 	})
 }
 
+// emptyControls take the place of controls for a game without moves.
+func (p *replay) emptyControls() {
+	ui.Row().Style(s.NoShrink(true), s.PaddingX(2), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
+		p.text(p.moveName, theme.ReplayLabel, inkAccent).Style(s.Grow(1), s.Basis(0))
+		p.text(p.turn, theme.Text12, inkSub).Style(s.NoShrink(true))
+	})
+	ui.Box().Style(s.Grow(1))
+	pair(p.actions)
+}
+
 // pair puts the two keys side by side, of one width unless a label needs more.
 func pair(keys func() [2]ui.Element) {
 	ui.Row().Style(s.NoShrink(true), s.Gap(theme.ReplayEdge)).Children(func() {
@@ -906,9 +1080,22 @@ func (p *replay) trialControls() {
 	})
 }
 
+// dialog is a panel in the middle of what the keyboard leaves of the window.
+func (p *replay) dialog(open *ui.Signal[bool], label func() string, width float32, scrim func(skin.Replay) s.Color, body func(panel ui.Element)) {
+	safe := p.c.SafeArea()
+	ui.DialogBase(open, func(backdrop, panel ui.Element) {
+		backdrop.Style(s.Align(s.Center), s.Justify(s.Center), s.Dynamic(func() s.Attr {
+			v := safe.Get()
+			return s.Of(s.Padding(v.Top, theme.Space16, v.Bottom), s.Background(scrim(p.look())))
+		}))
+		p.panel(panel).Label(label).Style(s.Width(s.Fill), s.MaxWidth(width))
+		body(panel)
+	})
+}
+
 // targetDialog asks for a move by its number, to jump to or to play to.
 func (p *replay) targetDialog() {
-	ui.DialogBase(p.asking, func(backdrop, panel ui.Element) {
+	p.dialog(p.asking, locales.PickStep, theme.ReplayDialog, func(k skin.Replay) s.Color { return k.Scrim }, func(panel ui.Element) {
 		r := p.e.Replay.Peek()
 		value, problem := ui.NewSignal(strconv.Itoa(min(r.Total, r.Ply+4))), ui.NewSignal("")
 		// number reads the input, false when it is no move of the game.
@@ -937,8 +1124,7 @@ func (p *replay) targetDialog() {
 				p.run(n)
 			}
 		}
-		backdrop.Style(s.Align(s.Center), s.Justify(s.Center), s.PaddingX(theme.Space16), s.Dynamic(func() s.Attr { return s.Background(p.look().Scrim) }))
-		p.panel(panel).Label(locales.PickStep).Style(s.Width(s.Fill), s.MaxWidth(theme.ReplayDialog), s.Padding(theme.Space20, theme.Space16, theme.Space16))
+		panel.Style(s.Padding(theme.Space20, theme.Space16, theme.Space16))
 		p.text(locales.PickStep, theme.Title18, inkText).Style(s.TextAlign(s.Center), s.LetterSpacing(1))
 		p.text(func() string { return locales.PickStepNote(r.Ply, r.Total) }, theme.ReplayNote, inkSub).Style(s.TextAlign(s.Center), s.MarginBottom(theme.Space12))
 		in := component.TextInput(value, locales.TargetStep, nil, jump)

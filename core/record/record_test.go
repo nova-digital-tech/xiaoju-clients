@@ -359,6 +359,19 @@ func TestSavedGames(t *testing.T) {
 
 	// A request that never got an answer is shown as unavailable.
 	e.m.Open("nowhere", nil)
+	if e.snap.OpenFailed != "nowhere" || e.snap.Busy {
+		t.Errorf("after a failed open %+v", e.snap)
+	}
+	e.replies["GET /v1/records/r1"] = saved("r1", "one", 1)
+	e.m.Open("r1", func(protocol.Record) bool { return false })
+	if e.snap.OpenFailed != "r1" || e.snap.Detail != nil {
+		t.Errorf("a game that cannot be shown: %+v", e.snap)
+	}
+	e.m.Open("r1", nil)
+	if e.snap.OpenFailed != "" || e.snap.Detail == nil {
+		t.Errorf("after opening r1 %+v", e.snap)
+	}
+	e.m.Open("nowhere", nil)
 	if e.toasts[len(e.toasts)-1] != protocol.CodeUnavailable {
 		t.Errorf("toasts %v", e.toasts)
 	}
@@ -394,8 +407,8 @@ func TestOpenWaitsForTheRequestUnderWay(t *testing.T) {
 	e.hold = true
 	e.m.List()
 	var got []string
-	e.m.Open("r1", func(r protocol.Record) { got = r.Moves })
-	e.m.Open("r1", func(r protocol.Record) { got = r.Moves }) // replaces the one waiting
+	e.m.Open("r1", func(r protocol.Record) bool { got = r.Moves; return true })
+	e.m.Open("r1", func(r protocol.Record) bool { got = r.Moves; return true }) // replaces the one waiting
 	if len(e.calls) != 1 {
 		t.Fatalf("calls %v", e.calls)
 	}

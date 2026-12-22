@@ -145,7 +145,7 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot], wide func() bool) game
 		return locales.Report()
 	}
 
-	component.SkinSheet(open, e.overlay, func() string { return locales.ChatTitle(shownName(opponent().Name, opponent().Guest)) }, func() {
+	component.FixedSheet(open, e.overlay, func() string { return locales.ChatTitle(shownName(opponent().Name, opponent().Guest)) }, func() {
 		chatBody(e, open, func() skin.Chat { return sheetChat(e) }, muteText(locales.Mute), reportText, mute, report)
 	})
 	playerCard(e, game, muteText(locales.MuteMessages), reportText, mute, report)
@@ -261,12 +261,14 @@ func chatBody(e Env, open *ui.Signal[bool], look func() skin.Chat, muteText, rep
 			e.Core.SendChat(chat.KindText, t)
 		}
 	}
-	body, room := s.Of(), s.Height(theme.ChatList)
+	// In a low window, as over the keyboard, the messages and then the phrases
+	// give way; the input stays.
+	body, room := s.Of(s.Shrink(1), s.MinHeight(0)), s.Of(s.Height(theme.ChatList), s.Shrink(8), s.MinHeight(0))
 	if open == nil {
 		body, room = s.Of(s.Grow(1), s.MinHeight(0)), s.Of(s.Grow(1), s.Basis(0), s.MinHeight(0))
 	}
 	ui.Column().Style(s.Gap(theme.Space12), s.PaddingTop(theme.Space8), body).Children(func() {
-		ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
+		ui.Row().Style(s.NoShrink(true), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
 			text(locales.Muted, theme.Text12, theme.InkMuted).Hidden(func() bool { return !cs().Muted }).Style(s.Grow(1), sub)
 			ui.Box().Style(s.Grow(1)).Hidden(func() bool { return cs().Muted })
 			ui.Show(func() bool { return cs().CanReport }, func() {
@@ -317,25 +319,27 @@ func chatBody(e Env, open *ui.Signal[bool], look func() skin.Chat, muteText, rep
 			})
 		})
 
-		ui.Box().Style(s.Height(1), s.Dynamic(func() s.Attr { return s.Background(look().Line) }))
+		ui.Box().Style(s.NoShrink(true), s.Height(1), s.Dynamic(func() s.Attr { return s.Background(look().Line) }))
 		text(locales.QuickPhrases, theme.Text12, theme.InkMuted).Hidden(func() bool { return cs().Text }).Style(sub)
-		ui.Row().Style(s.Wrap(true), s.Gap(theme.Space8)).Children(func() {
-			for _, code := range quickCodes {
-				label := func() string { return codeName("quick_", code) }
-				component.Pressable(func() { sendQuick(code) }).Label(label).Children(func() {
-					ui.Row().Style(component.Sink, s.Height(theme.ChatMessage+2), s.PaddingX(theme.Space12), s.Align(s.Center),
-						s.Radius(theme.RadiusFull), s.BorderWidth(1),
-						s.Dynamic(func() s.Attr { k := look(); return s.Of(s.BorderColor(k.PhraseEdge), s.Background(k.Phrase)) })).Children(func() {
-						text(label, theme.Text14, theme.Ink).AccessHidden(true).Style(main)
+		ui.ScrollView().Style(s.Shrink(1), s.MinHeight(theme.ChatMessage+2)).Children(func() {
+			ui.Row().Style(s.Wrap(true), s.Gap(theme.Space8)).Children(func() {
+				for _, code := range quickCodes {
+					label := func() string { return codeName("quick_", code) }
+					component.Pressable(func() { sendQuick(code) }).Label(label).Children(func() {
+						ui.Row().Style(component.Sink, s.Height(theme.ChatMessage+2), s.PaddingX(theme.Space12), s.Align(s.Center),
+							s.Radius(theme.RadiusFull), s.BorderWidth(1),
+							s.Dynamic(func() s.Attr { k := look(); return s.Of(s.BorderColor(k.PhraseEdge), s.Background(k.Phrase)) })).Children(func() {
+							text(label, theme.Text14, theme.Ink).AccessHidden(true).Style(main)
+						})
 					})
-				})
-			}
+				}
+			})
 		})
 		ui.Show(func() bool { return !cs().Text }, func() {
 			text(locales.QuickOnly, theme.Text12, theme.InkMuted).Style(s.AlignSelf(s.Center), sub)
 		})
 		ui.Show(func() bool { return cs().Text }, func() {
-			ui.Row().Style(s.Align(s.Start), s.Gap(theme.Space8)).Children(func() {
+			ui.Row().Style(s.NoShrink(true), s.Align(s.Start), s.Gap(theme.Space8)).Children(func() {
 				ui.Box().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
 					component.TextInput(draft, locales.ChatPlaceholder, nil, sendText).Label(locales.ChatInput)
 					ui.Text(func() string { return locales.ChatCount(count()) }).Style(component.TextStyle(theme.Text10), s.Position(s.Absolute), s.Right(theme.Space8), s.Bottom(theme.Space4),
@@ -481,13 +485,14 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], muteText, reportText fu
 					})
 				}
 			})
-			ui.Show(func() bool { return !mine() }, func() {
-				ui.Row().Style(s.Gap(theme.Space12)).Children(func() {
-					component.SkinButton(e.overlay, component.Secondary, component.Normal, muteText, mute).Style(s.Grow(1), s.Basis(0))
-					ui.Show(func() bool { return e.Chat.Get().CanReport }, func() {
-						component.SkinButton(e.overlay, component.Secondary, component.Normal, reportText, func() { open.Set(false); report() }).
-							Disabled(func() bool { v := e.Chat.Get(); return v.Reporting || v.Reported }).Style(s.Grow(1), s.Basis(0))
-					})
+		})
+	}, func() {
+		ui.Show(func() bool { return !mine() }, func() {
+			ui.Row().Style(s.Gap(theme.Space12), s.MarginTop(theme.Space16)).Children(func() {
+				component.SkinButton(e.overlay, component.Secondary, component.Normal, muteText, mute).Style(s.Grow(1), s.Basis(0))
+				ui.Show(func() bool { return e.Chat.Get().CanReport }, func() {
+					component.SkinButton(e.overlay, component.Secondary, component.Normal, reportText, func() { open.Set(false); report() }).
+						Disabled(func() bool { v := e.Chat.Get(); return v.Reporting || v.Reported }).Style(s.Grow(1), s.Basis(0))
 				})
 			})
 		})

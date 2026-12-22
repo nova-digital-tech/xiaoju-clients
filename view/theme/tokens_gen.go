@@ -32,7 +32,7 @@ var (
 	Danger = style.Hex("#b23a2e")
 	// 木褐：木质元素的线条。
 	WoodLine = style.Hex("#6e4f2c")
-	// 遮罩：#10241f，45%。所有弹层、弹框、菜单统一使用。海棠春晓对局页的遮罩是浅青色，不用这个。
+	// 遮罩：#10241f，45%。所有弹层、弹框、菜单统一使用。海棠春晓对局页里只有底部弹层用它，确认弹框、菜单和沙盘的遮罩是浅青色。
 	Scrim = style.Hex("#10241f73")
 	// 主按钮、危险按钮上的文字，印章里的字。在 ink 上对比度 10.09。
 	BtnText = style.Hex("#f8efdc")
@@ -94,7 +94,7 @@ var (
 	ToolNoteBg = style.Hex("#e4ddc9")
 	// 浮在棋盘上的面板（沙盘）的描边。底用 paper。
 	PanelBorder = style.Hex("#bdb59c")
-	// 弹框、弹层的描边，底用 paper。海棠春晓对局页的弹框和弹层用 chunxiao-ink，不用这个。
+	// 弹框、弹层的描边，底用 paper。海棠春晓对局页的弹框用 chunxiao-ink，弹层用 chunxiao-sheet-border。
 	DialogBorder = style.Hex("#cdbf9c")
 	// 山亭夜弈棋盘：浅黄杨木板渐变的亮端。
 	BoardWoodLight = style.Hex("#f0dcae")
@@ -384,10 +384,20 @@ var (
 	ChunxiaoCrimsonEdge = style.Hex("#8a2415")
 	// 海棠春晓：瓷白。弹层、面板、吃子盘的底。
 	ChunxiaoPorcelain = style.Hex("#fffdf5")
-	// 海棠春晓：浅青。遮罩（70%）、角键。
+	// 海棠春晓：浅青。确认弹框、菜单和沙盘的遮罩（70%）、角键。
 	ChunxiaoMint = style.Hex("#e1f6f1")
 	// 海棠春晓：深色底上的白字。
 	ChunxiaoWhite = style.Hex("#f7f2e4")
+	// 海棠春晓：底部弹层的边，底用 chunxiao-porcelain。
+	ChunxiaoSheetBorder = style.Hex("#80b4ae")
+	// 海棠春晓：底部弹层标题下的细线。
+	ChunxiaoSheetLine = style.Hex("#bed9cf")
+	// 对局回放、棋谱详情：「选择步数」弹框的遮罩。
+	ReplayScrim = style.Hex("#091b1a80")
+	// 对局回放、棋谱详情：竖版着法记录的遮罩。
+	ReplayListScrim = style.Hex("#091b1a70")
+	// 对局回放、棋谱详情：棋谱管理和修改名称的遮罩。
+	ReplayManageScrim = style.Hex("#081b1b88")
 	// 等级徽章第 1 档底色：麻褐（童生 / 士卒）。只用在徽章里。
 	Rank1 = style.Hex("#a08a6a")
 	// 等级徽章第 3 档底色：松绿（举人 / 什长）。第 2 档用 azure 的山亭值 #4f7f86。
@@ -520,6 +530,30 @@ type SkinColors struct {
 	GameToolBorder style.Color
 	// 对局页道具键：图标和文字。海棠春晓里文字用 game-chunxiao-tool-text。
 	GameToolInk style.Color
+	// 对局回放、棋谱详情：顶栏、底栏、左右栏和弹框的底，叠在场景图上。
+	ReplayPanel style.Color
+	// 对局回放、棋谱详情：竖版悬浮的着法记录的底。
+	ReplayList style.Color
+	// 对局回放、棋谱详情：面板和按钮的边，面板里的分隔线。
+	ReplayEdge style.Color
+	// 对局回放、棋谱详情：次要按钮和「当前着法」一块的底，着法记录的行线。
+	ReplayWash style.Color
+	// 对局回放、棋谱详情：文字。写在 replay-panel、replay-list 上。
+	ReplayText style.Color
+	// 对局回放、棋谱详情：次要文字。
+	ReplaySub style.Color
+	// 对局回放、棋谱详情：强调：当前着法、进度、倍速、「着法」。
+	ReplayAccent style.Color
+	// 对局回放、棋谱详情：着法记录里选中的一步的底，字用 replay-accent。
+	ReplayPick style.Color
+	// 对局回放、棋谱详情：主按钮的底。
+	ReplayPrimary style.Color
+	// 对局回放、棋谱详情：主按钮的字。
+	ReplayOnPrimary style.Color
+	// 对局回放、棋谱详情：红方的着法、「删除棋谱」。
+	ReplayRed style.Color
+	// 对局回放、棋谱详情：盖在场景图上的一层。海棠春晓没有。
+	ReplayVeil style.Color
 }
 
 // Skins maps a skin id to that skin's colours.
@@ -580,6 +614,18 @@ var Skins = map[string]SkinColors{
 		GameKeyDotEdge:          style.Hex("#fff3d6"),
 		GameToolBorder:          style.Hex("#b89a5c"),
 		GameToolInk:             style.Hex("#233e3a"),
+		ReplayPanel:             style.Hex("#142927f5"),
+		ReplayList:              style.Hex("#203733fa"),
+		ReplayEdge:              style.Hex("#c8ac6b96"),
+		ReplayWash:              style.Hex("#e8d0a519"),
+		ReplayText:              style.Hex("#feeecd"),
+		ReplaySub:               style.Hex("#bbc9bd"),
+		ReplayAccent:            style.Hex("#efcc85"),
+		ReplayPick:              style.Hex("#664b2c"),
+		ReplayPrimary:           style.Hex("#edd092"),
+		ReplayOnPrimary:         style.Hex("#28352d"),
+		ReplayRed:               style.Hex("#ffa891"),
+		ReplayVeil:              style.Hex("#071f2147"),
 	},
 	// 海棠春晓
 	"chunxiao": {
@@ -637,6 +683,18 @@ var Skins = map[string]SkinColors{
 		GameKeyDotEdge:          style.Hex("#fffdf5"),
 		GameToolBorder:          style.Hex("#c48171"),
 		GameToolInk:             style.Hex("#a32547"),
+		ReplayPanel:             style.Hex("#fffdf5f2"),
+		ReplayList:              style.Hex("#fffdf5fa"),
+		ReplayEdge:              style.Hex("#80b4aeaa"),
+		ReplayWash:              style.Hex("#8ccabc30"),
+		ReplayText:              style.Hex("#254c4d"),
+		ReplaySub:               style.Hex("#507270"),
+		ReplayAccent:            style.Hex("#a33852"),
+		ReplayPick:              style.Hex("#ffded9"),
+		ReplayPrimary:           style.Hex("#23645f"),
+		ReplayOnPrimary:         style.Hex("#fffdf5"),
+		ReplayRed:               style.Hex("#ac324e"),
+		ReplayVeil:              style.Hex("#071f2100"),
 	},
 }
 
@@ -718,8 +776,14 @@ const (
 const (
 	// 按钮、菜单键、高度 48 以下的块。
 	RadiusSm = 4
-	// 卡片、票据卡、弹框、底部弹层的顶角。
+	// 卡片、票据卡、弹框。
 	RadiusMd = 8
+	// 底部弹层；山亭夜弈的回放面板和棋谱管理。
+	RadiusSheet = 12
+	// 海棠春晓：底部弹层、竖版的着法记录。
+	RadiusSheetChunxiao = 16
+	// 海棠春晓：回放面板和棋谱管理。
+	RadiusPanelChunxiao = 18
 	// 全圆角：规则小签（高 26）、灰色小签、角标。
 	RadiusFull = 999
 )

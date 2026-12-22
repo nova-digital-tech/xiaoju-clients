@@ -118,6 +118,12 @@ func New(c Core) *App {
 			a.resume = target(pages[back].path, "")
 		},
 		Go: func(to core.Page, arg string) { a.navigate(core.Navigate{To: to, Arg: arg}) },
+		SaveFile: func(name string, data []byte, then func(saved bool, err error)) {
+			go func() {
+				saved, err := saveFile(name, data)
+				a.post(func() { then(saved, err) })
+			}()
+		},
 		Landed: func(check bool) {
 			if check {
 				a.buzz() // the seal of a check or a checkmate comes down with the piece

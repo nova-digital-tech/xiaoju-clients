@@ -22,6 +22,7 @@ const EditorArg = "editor"
 var (
 	moreIcon  = icon("M4 11a.9.9 0 1 0 .01 0M11 11a.9.9 0 1 0 .01 0M18 11a.9.9 0 1 0 .01 0")
 	flipIcon  = icon("M7 3v16M3 7l4-4 4 4M15 19V3M11 15l4 4 4-4")
+	copyIcon  = icon("M8 8h12v13H8zM4 16H3V3h12v1")
 	trashIcon = icon("M4 6h14M8 6V3h6v3M6 7l1 12h8l1-12")
 	endIcon   = icon("M3 11l5 5 11-11")
 )
@@ -135,6 +136,16 @@ func editor(e Env, start, leave func()) {
 		ed := e.Editor.Peek()
 		return ed.Squares == standardSquares && ed.Side == rules.Red
 	}
+	c := ui.Current()
+	copyFEN := func() {
+		c.WriteClipboardThen(e.Editor.Peek().FEN(), func(err error) {
+			if err != nil {
+				component.ShowToast(c, locales.CopyFailed())
+				return
+			}
+			component.ShowToast(c, locales.PositionCopied())
+		})
+	}
 	veil(e)
 	ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
 		component.Header(locales.EditorTitle, leave, nil)
@@ -173,6 +184,7 @@ func editor(e Env, start, leave func()) {
 			ui.Row().Style(s.NoShrink(true), s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
 				toolMenu(e, more, moreIcon, locales.EditorMore, []menuItem{
 					{icon: flipIcon, label: locales.FlipBoard, do: e.Core.EditorFlip},
+					{icon: copyIcon, label: locales.CopyPosition, note: "FEN", do: copyFEN},
 					{icon: restartIcon, label: locales.StandardStart, do: func() {
 						if isStandard() {
 							e.Core.EditorStandard()
@@ -187,7 +199,7 @@ func editor(e Env, start, leave func()) {
 							clearing.Set(true)
 						}
 					}},
-				}, 2)
+				}, 3)
 				component.SkinButton(e.overlay, component.Primary, component.Normal, locales.StartSimulation, start).Style(s.Grow(1))
 			})
 		})

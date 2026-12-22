@@ -249,11 +249,12 @@ func TestReplayEveryMove(t *testing.T) {
 // started there closes the replay, and the next one opens at its own start.
 func TestReplayToEditorExits(t *testing.T) {
 	g := replayCore(t)
+	g.a.Record.Set(record.Snapshot{Detail: &protocol.Record{RecordSummary: savedSummary("1", "车兵残局", protocol.SourceFree)}})
 	g.openMoves("/saved-games/1", "h2e2", "h9g7", "h0g2")
 	click(t, g.Tester, "下一步")
 	click(t, g.Tester, "下一步")
 	g.sync()
-	click(t, g.Tester, "更多操作")
+	click(t, g.Tester, "棋谱管理")
 	click(t, g.Tester, "局面推演")
 	g.sync()
 	wantPath(t, g.a, "/game/editor")
@@ -267,7 +268,7 @@ func TestReplayToEditorExits(t *testing.T) {
 		t.Fatalf("back from the editor: replay %+v, want move 2", r)
 	}
 
-	click(t, g.Tester, "更多操作")
+	click(t, g.Tester, "棋谱管理")
 	click(t, g.Tester, "局面推演")
 	g.sync()
 	click(t, g.Tester, "开始")

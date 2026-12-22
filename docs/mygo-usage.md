@@ -66,6 +66,7 @@ ui.Column().Style(s.Grow(1), s.Gap(theme.Space8)).Children(func() {
 
 - 一行里要缩短的文字，给它 `s.Grow(1), s.Basis(0), s.MinWidth(0)`；可滚动的列给 `s.Grow(1), s.MinHeight(0)`。
 - `s.Padding`、`s.Margin` 的参数顺序和 CSS 一样：一个值是四边；两个是上下、左右；三个是上、左右、下；四个是上、右、下、左。
+- `s.LineHeight` 是字号的倍数，不是像素；误填像素时画面看不出来，但文字的点击范围会变得很高，盖住上下的行。
 - `s.FixedLineHeight` 给多少行高就是多少，即使比字体本身的高度小，字的墨迹会伸出行外。字阶里的行高照设计值用，不要为了省空间再调小。
 - 边框占盒子内部的空间。边框变粗时把内边距减去相同的量（见 `inputBorder`）。
 - 颜色、字号、间距、圆角、阴影全部取自 `view/theme`，不写字面值；也不读 `runtime.GOOS`。`view/rules_test.go` 会检查这两条。
@@ -79,7 +80,7 @@ ui.Column().Style(s.Grow(1), s.Gap(theme.Space8)).Children(func() {
 | 输入框 | `component.TextInput(值信号, 占位文字, 错误文字函数或 nil, onSubmit 或 nil)`；返回的元素上设 `.Keyboard(ui.KeyboardPhone)`、`.Autofill(…)`、`.OnChange(f)` |
 | 页头 | `component.Header(标题, onBack 或 nil, 右侧动作或 nil)`，右侧用 `component.HeaderAction` |
 | 确认框 | `component.ConfirmDialog(open 信号, component.Confirm{…})` |
-| 底部弹层 | `component.Sheet(open 信号, 标题, body)` |
+| 底部弹层 | `component.Sheet(open 信号, 标题, body, foot)`，跟皮肤走的用 `SkinSheet`。面板离窗口左右和底边各 10，四角都是圆角，安全区和键盘的避让已在里面；内容放不下时 `body` 滚动，主按钮放 `foot`，一直看得到。内容自己分区滚动的（聊天）用 `FixedSheet` |
 | 提示 | `component.ShowToast(c, 文字)`；核心发来的状态码由 `view` 包统一提示，页面不用管 |
 | 复制 | `c.WriteClipboard(文字)`（`c` 为 `ui.Current()`）；测试里用 `Tester.Clipboard()` 读出 |
 | 棋盘 | `component.Board(棋盘数据, 皮肤, 是否显示路标, onTap)`，前三个是读信号的函数（如 `app.Skin.Get`）。占满父元素给它的地方，棋盘按宽高中较小的一个放到最大并居中。点和拖都只通过 `onTap` 报告格子，把它接到核心的 `LocalTap`、`OnlineTap` 等；`onTap` 传 `nil` 时棋盘只显示，点击落到下面的元素上（如系统设置里皮肤卡片的小棋盘）；落子动画由前后两份数据的差别得出，页面不用管。拖动松手后棋子停在松手处，等核心给出结果再落下或回原位。尺寸在 `view/theme/board.go`；棋盘以外的（名牌、头像、按钮、分段选择）在 `view/theme/game.go`，两套皮肤不同的由 `skin` 给出 |
@@ -242,6 +243,7 @@ tt.SetLocale("zh-Hans")
 - 可点区域本身不要随按下移动，只让里面的内容下沉；否则按在边缘时松手会落到区域外，点击不成立。
 - 按住回车会连续触发，按钮和输入框用 `.OnKey(onePress)` 只算一次。
 - 没有人处理的 Escape 不再让输入框失去焦点（beta.13 起）。要在 Escape 时收起键盘或失焦，在输入框的 `OnKey` 里自己处理。
+- 存成用户选的文件：先写到 `mygo.App.Path(mygo.PathCache)`，再调 `mygo.Dialog.SaveCopy(路径, 文件名)`，五个平台通用；它会一直等到用户选完，要放在 goroutine 里，取消时返回空路径（`view/savefile.go`）。
 - `ui.Popover`、`ui.PopoverBase` 和 `ui.MenuBase` 点外面关闭时，那一下会继续落到下面的页面上。要拦住它，在 `ui.DialogBase` 里用 `ui.AttachTo` 把面板挂到触发的元素旁（见 `component.Menu`）；点触发元素本身不算「外面」，要在背景上另外处理。
 - 弹窗在关闭动画期间还能收到点击，回调里先看 `open.Peek()`。
 - 在 `ui.WatchFunc` 的 `apply` 里调用 `component.ShowToast`，窗口里还没有出现过提示时这条提示不显示。随核心快照变化的提示直接画在页面上（如自由摆棋校验失败的原因），不用提示。

@@ -146,6 +146,11 @@ const (
 	BoardColumn = 720 // the most a page without the scene gives its board and controls
 	SandboxMax  = 480
 	SheetMax    = 480 // a sheet's width in a wide window
+	SheetEdge   = 10  // from a sheet to the window's edges, the keyboard's too
+	SheetInset  = 16  // inside it
+	SheetTop    = 49  // from its top to the line under the title
+	SheetBar    = 8   // from its top to the bar at its middle
+	SheetClose  = 26
 )
 
 // The chat (P35) and the player card, from the visual draft.

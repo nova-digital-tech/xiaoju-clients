@@ -81,6 +81,9 @@ type Snapshot struct {
 	More  bool
 	// Detail is the saved game last opened; nil before any and once deleted.
 	Detail *protocol.Record
+	// OpenFailed is the saved game whose last Open failed, "" for none. It is
+	// also set while that request is under way.
+	OpenFailed string
 	// Busy is true while a saved-game request is under way; other saved-game
 	// calls are ignored meanwhile.
 	Busy bool
@@ -146,6 +149,7 @@ type Records struct {
 	busy       bool
 	savedID    string
 	listFailed bool
+	openFailed string
 	listing    bool
 	// listQueued is a List asked while another request was under way; it
 	// runs once that one is answered, before any Open waiting.
@@ -363,19 +367,25 @@ func (m *Records) fetch(cursor *string) {
 }
 
 // Open fetches the saved game id, with its moves, into Detail; then, when not
-// nil, runs with it before the snapshot is published. Asked while another
+// nil, runs with it before the snapshot is published; false from it, for a game
+// that cannot be shown, makes the Open a failed one. Asked while another
 // request is under way, it waits for that one, in place of any Open waiting.
-func (m *Records) Open(id string, then func(protocol.Record)) {
+func (m *Records) Open(id string, then func(protocol.Record) bool) {
 	if m.busy {
 		m.queued = func() { m.Open(id, then) }
 		return
 	}
+	if !m.ready() {
+		return
+	}
+	m.openFailed = id // until the answer says otherwise
 	var r protocol.Record
-	m.call("GET", path(id), nil, nil, &r, func() {
-		m.detail = &r
-		if then != nil {
-			then(r.Clone())
+	m.do("GET", path(id), nil, nil, &r, func() {
+		if then != nil && !then(r.Clone()) {
+			return
 		}
+		m.openFailed = ""
+		m.detail = &r
 	})
 }
 
@@ -493,6 +503,7 @@ func (m *Records) publish() {
 		Saved:      m.saved,
 		More:       m.cursor != nil,
 		Detail:     m.detail,
+		OpenFailed: m.openFailed,
 		Busy:       m.busy,
 		SavedID:    m.savedID,
 		ListFailed: m.listFailed,

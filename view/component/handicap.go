@@ -49,22 +49,23 @@ func Givable(sq rules.Square) bool {
 // HandicapBoard is the giver's half of the standard start (让子半盘), its own
 // back rank at the bottom, its pieces in colour. A piece of marked shows 让
 // and stays in place. onTap gets the square of a givable piece tapped, named
-// as on Red's half whatever colour shows (local.Config.Handicap).
+// as on Red's half whatever colour shows (local.Config.Handicap). It shrinks
+// where there is less room than its own width.
 func HandicapBoard(colour func() rules.Color, marked func() Handicap, look func() *skin.Skin, onTap func(rules.Square)) ui.Element {
-	const k = float32(theme.HandicapHalfPitch) / theme.BoardPitch
-	const side = theme.BoardSides * k
-	const w, h = (rules.Files-1)*theme.HandicapHalfPitch + 2*side, (handicapRanks-1)*theme.HandicapHalfPitch + 2*side
+	const sides = theme.BoardSides * float32(theme.HandicapHalfPitch) / theme.BoardPitch
+	const w, h = (rules.Files-1)*theme.HandicapHalfPitch + 2*sides, (handicapRanks-1)*theme.HandicapHalfPitch + 2*sides
+	pitch := float32(theme.HandicapHalfPitch) // as last drawn, for the taps
 	var (
 		c     rules.Color
 		marks Handicap
 		b     = &boardView{names: names{}}
 	)
-	at := func(sq rules.Square) (x, y float32) {
-		return side + float32(sq.File())*theme.HandicapHalfPitch, side + float32(handicapRanks-1-sq.Rank())*theme.HandicapHalfPitch
-	}
-	el := ui.Box().Label(locales.HandicapBoard).Style(s.Size(s.Px(w), s.Px(h)), s.NoShrink(true), s.AlignSelf(s.Center))
+	el := ui.Box().Label(locales.HandicapBoard).Style(s.Width(w), s.MaxWidth(s.Percent(100)), s.AspectRatio(float32(w)/h), s.NoShrink(true), s.AlignSelf(s.Center))
 	el.Draw(func(p *ui.Painter, r ui.Rect) {
 		look := b.skin
+		pitch = theme.HandicapHalfPitch * r.W / w
+		k := pitch / theme.BoardPitch
+		side := theme.BoardSides * k
 		radius := theme.BoardRadius * k
 		veil, badge, mark := theme.Paper, look.Azure, theme.Paper
 		if china := look.Board.Porcelain; china != nil {
@@ -77,7 +78,7 @@ func HandicapBoard(colour func() rules.Color, marked func() Handicap, look func(
 		line := func(x0, y0, x1, y1 float32) {
 			p.Line(r.X+x0, r.Y+y0, r.X+x1, r.Y+y1, theme.BoardLineWidth, look.BoardLine)
 		}
-		const d, right, bottom = theme.HandicapHalfPitch, side + (rules.Files-1)*theme.HandicapHalfPitch, side + (handicapRanks-1)*theme.HandicapHalfPitch
+		d, right, bottom := pitch, side+(rules.Files-1)*pitch, side+(handicapRanks-1)*pitch
 		for row := range handicapRanks {
 			line(side, side+float32(row)*d, right, side+float32(row)*d)
 		}
@@ -96,8 +97,7 @@ func HandicapBoard(colour func() rules.Color, marked func() Handicap, look func(
 				continue
 			}
 			piece.Color = c
-			x, y := at(sq)
-			x, y = r.X+x, r.Y+y
+			x, y := r.X+side+float32(sq.File())*d, r.Y+side+float32(handicapRanks-1-sq.Rank())*d
 			b.drawPiece(p, k, x, y, 0, board.Cell{Piece: piece})
 			if !marks[sq] {
 				continue
@@ -114,8 +114,9 @@ func HandicapBoard(colour func() rules.Color, marked func() Handicap, look func(
 		if ev.Kind != ui.PointerRelease {
 			return
 		}
-		col := int(math.Round(float64((ev.X - side) / theme.HandicapHalfPitch)))
-		row := int(math.Round(float64((ev.Y - side) / theme.HandicapHalfPitch)))
+		side := theme.BoardSides * pitch / theme.BoardPitch
+		col := int(math.Round(float64((ev.X - side) / pitch)))
+		row := int(math.Round(float64((ev.Y - side) / pitch)))
 		if col < 0 || col >= rules.Files || row < 0 || row >= handicapRanks {
 			return
 		}

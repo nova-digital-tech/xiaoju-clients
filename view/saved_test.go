@@ -1,6 +1,7 @@
 package view
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -200,9 +201,9 @@ func TestSavedGamesListFailed(t *testing.T) {
 	wantNoNewReads(t, tt)
 }
 
-// The detail replays the saved game; its name changes in place, and deleting
-// after the question goes back to the list and closes the replay.
-func TestSavedGameDetail(t *testing.T) {
+// openDetail opens the saved game r1 from the list, as the server answers.
+func openDetail(t *testing.T, moves ...string) (*fakeCore, *App, *ui.Tester, protocol.Record) {
+	t.Helper()
 	f, a, tt := openSaved(t)
 	row := savedSummary("r1", "车兵残局", protocol.SourceSimulation)
 	answer(f, tt, record.Snapshot{Saved: []protocol.RecordSummary{row}})
@@ -210,53 +211,213 @@ func TestSavedGameDetail(t *testing.T) {
 	click(t, tt, "车兵残局")
 	wantPath(t, a, "/saved-games/r1")
 	wantCalls(t, f, "saved open r1")
-	detail := protocol.Record{RecordSummary: row, StartFEN: rules.StartFEN, Moves: []string{"h2e2", "h9g7"}}
-	answer(f, tt, record.Snapshot{Saved: []protocol.RecordSummary{row}, Detail: &detail})
-	f.l.Snapshot(local.ReplaySnapshot{Active: true, Board: startBoard(), Total: 2})
+	detail := protocol.Record{RecordSummary: row, StartFEN: rules.StartFEN, Moves: moves}
+	publishRecords(f, tt, record.Snapshot{Saved: []protocol.RecordSummary{row}, Detail: &detail})
+	f.l.Snapshot(local.ReplaySnapshot{Active: true, Board: startBoard(), Total: len(moves)})
 	tt.Frame()
-	wantText(t, tt, "车兵残局 · 共 2 步")
-	wantText(t, tt, "第 0 / 2 步")
-	f.calls = nil
-	click(t, tt, "下一步")
-	wantCalls(t, f, "replay next")
-
-	// The name, changed in place.
-	click(t, tt, "更多操作")
 	tt.Advance(time.Second)
+	f.calls = nil
+	return f, a, tt, detail
+}
+
+// manage opens 棋谱管理 and presses key.
+func manage(t *testing.T, tt *ui.Tester, key string) {
+	t.Helper()
+	click(t, tt, "棋谱管理")
+	tt.Advance(time.Second)
+	click(t, tt, key)
+	tt.Advance(time.Second)
+}
+
+func (d withName) snapshot() record.Snapshot {
+	r := protocol.Record(d)
+	return record.Snapshot{Saved: []protocol.RecordSummary{r.RecordSummary}, Detail: &r}
+}
+
+type withName protocol.Record
+
+// The detail replays the saved game, paused at its start. A name refused stays
+// typed; one taken shows at once. A game not deleted stays, and one deleted
+// goes back to the list and closes the replay.
+func TestSavedGameDetail(t *testing.T) {
+	f, a, tt, detail := openDetail(t, "h2e2", "h9g7")
+	wantText(t, tt, "车兵残局")
+	wantText(t, tt, " · 12月5日 · 共 2 步")
+	wantText(t, tt, "0 / 2 步")
+	if tt.HasText("录入棋谱") {
+		t.Error("a saved game can be saved")
+	}
+	click(t, tt, "自动播放")
+	click(t, tt, "棋谱管理") // pauses
+	tt.Advance(time.Second)
+	f.calls = nil
+	tt.Advance(5 * time.Second)
+	wantCalls(t, f)
+
 	click(t, tt, "修改名称")
 	tt.Advance(time.Second)
 	for range len([]rune("车兵残局")) {
 		tt.Key(0, ui.KeyBackspace)
 	}
-	tt.Type("车马残局")
+	tt.Type("   ")
+	click(t, tt, "保存")
+	wantCalls(t, f)
+	tt.Type("车马残局 ")
+	click(t, tt, "保存")
+	wantCalls(t, f, "saved rename r1 车马残局")
+	answer(f, tt, withName(detail).snapshot())
+	tt.Advance(time.Second)
+	wantText(t, tt, "保存失败，请重试")
 	f.calls = nil
 	click(t, tt, "保存")
 	wantCalls(t, f, "saved rename r1 车马残局")
-	renamed := detail
-	renamed.Name = "车马残局"
-	answer(f, tt, record.Snapshot{Saved: []protocol.RecordSummary{renamed.RecordSummary}, Detail: &renamed})
-	wantText(t, tt, "车马残局 · 共 2 步")
+	detail.Name = "车马残局"
+	answer(f, tt, withName(detail).snapshot())
+	tt.Advance(time.Second)
+	wantText(t, tt, "车马残局")
 	if tt.HasText("取消") {
 		t.Error("still renaming")
 	}
 
-	// Deleting, after the question.
-	click(t, tt, "更多操作")
-	tt.Advance(time.Second)
-	click(t, tt, "删除棋谱")
-	tt.Advance(time.Second)
+	manage(t, tt, "删除棋谱")
 	wantText(t, tt, "删除这份棋谱？")
 	f.calls = nil
+	click(t, tt, "取消")
+	tt.Advance(time.Second)
+	wantCalls(t, f)
+	manage(t, tt, "删除棋谱")
 	click(t, tt, "删除")
+	tt.Advance(time.Second)
 	wantCalls(t, f, "saved delete r1")
+	answer(f, tt, withName(detail).snapshot()) // failed
+	wantPath(t, a, "/saved-games/r1")
+	wantText(t, tt, "0 / 2 步")
+	manage(t, tt, "删除棋谱")
+	click(t, tt, "删除")
 	answer(f, tt, record.Snapshot{})
 	wantPath(t, a, "/saved-games")
 	wantCall(t, f, "close replay")
 	wantText(t, tt, "暂无棋谱")
-	if !strings.Contains(strings.Join(f.calls, ","), "close replay") {
-		t.Errorf("calls %q", f.calls)
-	}
 	wantNoNewReads(t, tt)
+}
+
+// The file exported holds the whole game; saving, canceling and failing are
+// told apart, and a game without moves is exported too.
+func TestSavedGameExport(t *testing.T) {
+	old := saveFile
+	defer func() { saveFile = old }()
+	for _, moves := range [][]string{{"h2e2", "h9g7"}, nil} {
+		_, _, tt, detail := openDetail(t, moves...)
+		want, err := record.Export(detail)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range []struct {
+			saved bool
+			err   error
+			say   string
+		}{{true, nil, "棋谱已导出"}, {false, nil, "已取消导出"}, {false, errors.New("disk"), "导出失败，请重试"}} {
+			called := make(chan struct{})
+			saveFile = func(name string, data []byte) (bool, error) {
+				defer close(called)
+				if name != "车兵残局.pgn" || string(data) != string(want) {
+					t.Errorf("exported %s: %s", name, data)
+				}
+				return c.saved, c.err
+			}
+			manage(t, tt, "导出棋谱 PGN")
+			<-called
+			for range 100 {
+				if tt.Frame(); tt.HasText(c.say) {
+					break
+				}
+				time.Sleep(time.Millisecond)
+			}
+			wantText(t, tt, c.say)
+			tt.Advance(3 * time.Second)
+		}
+	}
+}
+
+// The file is named after the game, without what some system refuses in a name.
+func TestSavedGameExportName(t *testing.T) {
+	old := saveFile
+	defer func() { saveFile = old }()
+	f, _, tt, detail := openDetail(t, "h2e2")
+	for name, want := range map[string]string{
+		`炮/马\:*?"<>|` + "\n1":   "炮_马_________1.pgn",
+		" ..隐藏. ":               "隐藏.pgn",
+		"...":                   "我的棋谱.pgn",
+		"con":                   "_con.pgn",
+		"LPT1.a":                "_LPT1.a.pgn",
+		"第 1 局":                 "第 1 局.pgn",
+		strings.Repeat("棋", 90): strings.Repeat("棋", 66) + ".pgn",
+	} {
+		detail.Name = name
+		publishRecords(f, tt, withName(detail).snapshot())
+		called := make(chan string, 1)
+		saveFile = func(name string, _ []byte) (bool, error) {
+			called <- name
+			return true, nil
+		}
+		manage(t, tt, "导出棋谱 PGN")
+		if got := <-called; got != want {
+			t.Errorf("%q is saved as %q, want %q", name, got, want)
+		}
+		for range 100 {
+			if tt.Frame(); tt.HasText("棋谱已导出") {
+				break
+			}
+			time.Sleep(time.Millisecond)
+		}
+		tt.Advance(3 * time.Second)
+	}
+}
+
+// Until its own detail and replay are there the page says it loads: another
+// game's late answer is not shown. A failure offers another try.
+func TestSavedGameLoading(t *testing.T) {
+	f, a, tt := openSaved(t)
+	row, other := savedSummary("r1", "车兵残局", protocol.SourceFree), savedSummary("r2", "别的棋谱", protocol.SourceFree)
+	list := record.Snapshot{Saved: []protocol.RecordSummary{row}}
+	answer(f, tt, list)
+	click(t, tt, "车兵残局")
+	tt.Advance(time.Second)
+	wantText(t, tt, "正在加载棋谱…")
+	list.Detail = &protocol.Record{RecordSummary: other, StartFEN: rules.StartFEN}
+	publishRecords(f, tt, list)
+	wantText(t, tt, "正在加载棋谱…")
+	if tt.HasText("棋谱管理") || tt.HasText("别的棋谱") {
+		t.Errorf("another game shows: %q", tt.Texts())
+	}
+	list.OpenFailed = "r1"
+	answer(f, tt, list)
+	wantText(t, tt, "棋谱没有打开，请重试")
+	f.calls = nil
+	click(t, tt, "重试")
+	wantCalls(t, f, "saved open r1")
+	list.OpenFailed, list.Detail = "", &protocol.Record{RecordSummary: row, StartFEN: rules.StartFEN}
+	answer(f, tt, list)
+	wantText(t, tt, "正在加载棋谱…") // no replay yet
+	f.l.Snapshot(local.ReplaySnapshot{Active: true, Board: startBoard()})
+	tt.Frame()
+	wantText(t, tt, "棋谱管理")
+	wantText(t, tt, "红方先行")
+	click(t, tt, "返回")
+	wantPath(t, a, "/saved-games")
+	wantNoNewReads(t, tt)
+}
+
+// The trial and 局面推演 go to copies, not to the saved game.
+func TestSavedGameBranches(t *testing.T) {
+	f, a, tt, _ := openDetail(t, "h2e2")
+	click(t, tt, "从这里下")
+	wantCalls(t, f, "replay sandbox")
+	tt.Key(0, ui.KeyBack)
+	f.calls = nil
+	manage(t, tt, "局面推演")
+	wantCalls(t, f, "replay editor")
+	wantPath(t, a, "/game/editor")
 }
 
 // The list opened while a save is under way waits for its own first page:
@@ -283,29 +444,6 @@ func TestSavedGamesListAfterSave(t *testing.T) {
 		wantText(t, tt, "马炮残局")
 		wantNoNewReads(t, tt)
 	}
-}
-
-// 沙盘 does nothing before the saved game's replay is open, and then opens on
-// it.
-func TestSavedGameSandboxWaitsForDetail(t *testing.T) {
-	f, a, tt := openSaved(t)
-	row := savedSummary("r1", "车兵残局", protocol.SourceFree)
-	answer(f, tt, record.Snapshot{Saved: []protocol.RecordSummary{row}})
-	click(t, tt, "车兵残局")
-	wantPath(t, a, "/saved-games/r1")
-	f.calls = nil
-	click(t, tt, "沙盘")
-	tt.Advance(time.Second)
-	if len(f.calls) != 0 || tt.HasText("撤回") {
-		t.Fatalf("沙盘 before the detail: calls %q", f.calls)
-	}
-	detail := protocol.Record{RecordSummary: row, StartFEN: rules.StartFEN, Moves: []string{"h2e2"}}
-	answer(f, tt, record.Snapshot{Saved: []protocol.RecordSummary{row}, Detail: &detail})
-	f.l.Snapshot(local.ReplaySnapshot{Active: true, Board: startBoard(), Total: 1})
-	tt.Frame()
-	click(t, tt, "沙盘")
-	wantCalls(t, f, "replay sandbox")
-	wantNoNewReads(t, tt)
 }
 
 // The name offered fits the name field in every language, and is saved as

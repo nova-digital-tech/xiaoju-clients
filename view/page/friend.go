@@ -201,8 +201,9 @@ func createSheet(e Env, open *ui.Signal[bool], edit bool) {
 					given.Update(func(h component.Handicap) component.Handicap { h[sq] = !h[sq]; return h })
 				})
 			})
-			component.PrimaryButton(component.Normal, label, submit).Disabled(func() bool { return !ready() }).Style(s.MarginTop(theme.Space20))
 		})
+	}, func() {
+		component.PrimaryButton(component.Normal, label, submit).Disabled(func() bool { return !ready() }).Style(s.MarginTop(theme.Space16))
 	})
 }
 
@@ -240,7 +241,7 @@ func joinSheet(e Env, open *ui.Signal[bool]) {
 		e.Core.JoinRoom(code.Peek())
 	}
 	component.Sheet(open, locales.JoinRoom, func() {
-		ui.Column().Style(s.PaddingTop(theme.Space20), s.Gap(theme.Space20)).Children(func() {
+		ui.Column().Style(s.PaddingTop(theme.Space20)).Children(func() {
 			in := component.TextInput(code, locales.RoomCodePlaceholder, failure, submit)
 			in.Label(locales.RoomCode)
 			in.Keyboard(ui.KeyboardNumber).OnChange(func() {
@@ -248,8 +249,9 @@ func joinSheet(e Env, open *ui.Signal[bool]) {
 				e.JoinFailed.Set("")
 				code.Set(digits(code.Peek(), roomCodeLen))
 			})
-			component.PrimaryButton(component.Normal, locales.Join, submit).KeepFocus().Disabled(func() bool { return e.Room.Get().Busy })
 		})
+	}, func() {
+		component.PrimaryButton(component.Normal, locales.Join, submit).KeepFocus().Style(s.MarginTop(theme.Space20)).Disabled(func() bool { return e.Room.Get().Busy })
 	})
 }
 

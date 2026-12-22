@@ -8,7 +8,6 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core"
-	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
@@ -20,8 +19,6 @@ import (
 // maxSavedName is the greatest length of a saved game's name, in UTF-16 units (see units),
 // as the visual draft counts it; the server sets no limit.
 const maxSavedName = 20
-
-var deleteIcon = icon("M4 6h14M9 6V4h4v2M6 6l1 13h8l1-13")
 
 // onAnswer returns ask, which runs a saved-game request and, once the records
 // module has answered it, calls then with the records snapshot. A request the
@@ -48,15 +45,14 @@ func onAnswer(e Env, then func(record.Snapshot)) (ask func(do func())) {
 // and why (P33), with the way to the log-in page.
 func guestSheet(open *ui.Signal[bool], look func() skin.Overlay, title, why func() string, login func()) {
 	component.SkinSheet(open, look, title, func() {
-		ui.Column().Style(s.PaddingTop(theme.Space20), s.Gap(theme.Space20)).Children(func() {
-			text(why, theme.Text14, theme.InkMuted).Style(s.AlignSelf(s.Center), s.TextAlign(s.Center))
-			component.SkinButton(look, component.Primary, component.Normal, locales.LogInOrSignUp, func() {
-				if open.Peek() { // pressed already; the sheet is sliding out
-					open.Set(false)
-					login()
-				}
-			})
-		})
+		text(why, theme.Text14, theme.InkMuted).Style(s.PaddingTop(theme.Space20), s.AlignSelf(s.Center), s.TextAlign(s.Center))
+	}, func() {
+		component.SkinButton(look, component.Primary, component.Normal, locales.LogInOrSignUp, func() {
+			if open.Peek() { // pressed already; the sheet is sliding out
+				open.Set(false)
+				login()
+			}
+		}).Style(s.MarginTop(theme.Space20))
 	})
 }
 
@@ -115,14 +111,15 @@ func newSaveGame(e Env, def, summary func() string, save func(name string), logi
 				ui.Box().Style(s.Grow(1)).Hidden(func() bool { return !g.failed.Get() })
 				text(func() string { return locales.NicknameCount(units(trimmed()), maxSavedName) }, theme.Text12, theme.InkMuted).Style(s.NoShrink(true))
 			})
-			component.SkinButton(e.overlay, component.Primary, component.Normal, func() string {
-				if g.failed.Get() {
-					return locales.Retry()
-				}
-				return locales.Save()
-			}, submit).KeepFocus().Style(s.Width(s.Fill), s.MarginTop(theme.Space8)).
-				Disabled(func() bool { return trimmed() == "" || e.Record.Get().Busy })
 		})
+	}, func() {
+		component.SkinButton(e.overlay, component.Primary, component.Normal, func() string {
+			if g.failed.Get() {
+				return locales.Retry()
+			}
+			return locales.Save()
+		}, submit).KeepFocus().Style(s.Width(s.Fill), s.MarginTop(theme.Space16)).
+			Disabled(func() bool { return trimmed() == "" || e.Record.Get().Busy })
 	})
 	return g
 }
@@ -271,129 +268,4 @@ func savedRow(e Env, r protocol.RecordSummary) {
 		})
 		ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Bottom(0), s.Height(theme.RowLine), s.Background(theme.Line))
 	})
-}
-
-// savedGame is the detail of the saved game id (P29): the replay as a local
-// record's, with 沙盘, and under ··· the name changed in place, 局面推演 and
-// deleting after a question (P31). The row that opens the page opens the
-// core's replay; package view closes it once the page has left the stack.
-func savedGame(e Env, id string) {
-	detail := ui.NewMemoFunc(func() protocol.Record {
-		if d := e.Record.Get().Detail; d != nil && d.ID == id {
-			return *d
-		}
-		return protocol.Record{}
-	}, nil)
-	renaming, more, deleting := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false)
-	name := ui.NewSignal("")
-	trimmed := func() string { return strings.TrimSpace(name.Get()) }
-
-	askRename := onAnswer(e, func(r record.Snapshot) {
-		if r.Detail != nil && r.Detail.ID == id && r.Detail.Name == strings.TrimSpace(name.Peek()) {
-			renaming.Set(false)
-		}
-	})
-	rename := func() {
-		n := strings.TrimSpace(name.Peek())
-		if n == "" || e.Record.Peek().Busy {
-			return
-		}
-		if n == detail.Peek().Name {
-			renaming.Set(false)
-			return
-		}
-		askRename(func() { e.Core.RenameSavedGame(id, n) })
-	}
-	cancel := func() {
-		if !e.Record.Peek().Busy {
-			renaming.Set(false)
-		}
-	}
-	askDelete := onAnswer(e, func(r record.Snapshot) {
-		if r.Detail == nil || r.Detail.ID != id {
-			e.Router.Back()
-		}
-	})
-	component.ConfirmDialog(deleting, component.Confirm{Title: locales.DeleteSavedTitle, Text: locales.DeleteSavedText,
-		Cancel: locales.Cancel, Confirm: locales.Delete, Danger: true, Look: e.overlay,
-		OnConfirm: func() { askDelete(func() { e.Core.DeleteSavedGame(id) }) }})
-
-	rp := func() board.Snapshot { return e.Replay.Get().Board }
-	// The core opens no sandbox before the saved game's replay is.
-	loaded := func() bool { return e.Replay.Get().Active && detail.Get().ID != "" }
-	sandboxKey := sandbox(e, e.Core.ReplayToSandbox, nil, loaded)
-	toEditor := func() {
-		e.Core.ReplayToEditor()
-		e.Open(core.PageGame, EditorArg)
-	}
-	veil(e)
-	ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
-		ui.Show(renaming.Get, func() {
-			ui.Shortcut(0, ui.KeyBack, cancel)
-			ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, cancel)
-			ui.Shortcut(ui.Alt, ui.KeyLeft, cancel)
-			component.Header(locales.SavedGameTitle, nil, func() {
-				component.HeaderAction(locales.Cancel, cancel).Disabled(func() bool { return e.Record.Get().Busy }).
-					Style(s.Position(s.Absolute), s.Left(0), s.PaddingLeft(theme.Space20), s.PaddingRight(theme.Space8))
-				component.HeaderAction(locales.Save, rename).KeepFocus().Disabled(func() bool { return trimmed() == "" || e.Record.Get().Busy })
-			})
-			ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space8), s.PaddingX(theme.Space20)).Children(func() {
-				ui.Box().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
-					in := component.TextInput(name, locales.SavedName, nil, rename)
-					in.MaxLength(maxSavedName).ReturnKey(ui.ReturnDone).Disabled(func() bool { return e.Record.Get().Busy })
-					in.AutoFocus()
-				})
-				text(func() string { return locales.NicknameCount(units(trimmed()), maxSavedName) }, theme.Text12, theme.InkMuted).Style(s.NoShrink(true))
-			})
-		}, func() {
-			component.Header(locales.SavedGameTitle, e.Router.Back, nil)
-			text(func() string {
-				d := detail.Get()
-				if d.ID == "" {
-					return ""
-				}
-				return locales.SavedSummary(d.Name, len(d.Moves))
-			}, theme.Text14, theme.InkMuted).Style(s.SingleLine(true), s.PaddingX(theme.Space20))
-		})
-		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space16, theme.Space16), s.Gap(theme.Space8)).Children(func() {
-			ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
-				ui.Show(func() bool { return e.Replay.Get().Active }, func() {
-					component.Board(rp, e.Skin.Get, func() bool { return e.Settings.Get().Coordinates }, nil, e.Lifted, e.Landed, e.Refused)
-				})
-			})
-			toolRow(func() {
-				text(func() string { r := e.Replay.Get(); return locales.ReplayPly(r.Ply, r.Total) }, theme.Text12, theme.InkMuted).Style(s.NoWrap(true))
-			}, sandboxKey)
-			ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space8), s.Align(s.Center)).Children(func() {
-				toolMenu(e, more, moreIcon, locales.EditorMore, []menuItem{
-					{icon: editIcon, label: locales.Rename, do: func() {
-						if d := detail.Peek(); d.ID != "" { // not before the saved game arrived
-							name.Set(d.Name)
-							renaming.Set(true)
-						}
-					}},
-					{icon: gridIcon, label: locales.ToEditor, do: func() {
-						if e.Replay.Peek().Active {
-							toEditor()
-						}
-					}},
-					{icon: deleteIcon, label: locales.DeleteSavedGame, danger: true, do: func() { deleting.Set(true) }},
-				}, 2)
-				stepKeys(e)
-			})
-		})
-	})
-}
-
-// stepKeys are the keys that step through a replay.
-func stepKeys(e Env) {
-	step := func(label func() string, do func(), off func() bool) {
-		component.SkinButton(e.overlay, component.Secondary, component.Step, label, do).Label(label).Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Disabled(off)
-	}
-	atStart := func() bool { return e.Replay.Get().Ply == 0 }
-	atEnd := func() bool { r := e.Replay.Get(); return r.Ply >= r.Total }
-	step(locales.ReplayFirst, e.Core.ReplayFirst, atStart)
-	step(locales.ReviewPrev, e.Core.ReplayPrev, atStart)
-	step(locales.ReviewNext, e.Core.ReplayNext, atEnd)
-	step(locales.ReplayLast, e.Core.ReplayLast, atEnd)
 }

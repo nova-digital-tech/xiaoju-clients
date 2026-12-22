@@ -1,6 +1,7 @@
 package view
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -297,6 +298,56 @@ func TestEditorMoreMenu(t *testing.T) {
 	g.sync()
 	if !g.editor().Flipped {
 		t.Fatal("not flipped")
+	}
+}
+
+// 复制局面 copies the position as edited, with the side chosen, however the
+// board is turned, and says when the clipboard refuses it. It changes nothing.
+func TestEditorCopyPosition(t *testing.T) {
+	g := startEditor(t)
+	copied := func(want string) {
+		t.Helper()
+		before := g.editor()
+		g.SetClipboard("")
+		click(t, g.Tester, "更多操作")
+		wantText(t, g.Tester, "FEN")
+		click(t, g.Tester, "复制局面")
+		wantText(t, g.Tester, "已复制局面（FEN）")
+		if got := g.Clipboard(); got != want {
+			t.Errorf("copied %q, want %q", got, want)
+		}
+		if g.editor() != before {
+			t.Error("copying changed the editor")
+		}
+		g.Advance(3 * time.Second)
+	}
+	copied("4k4/9/9/9/9/9/9/9/9/4K4 w - - 0 1")
+	g.Drag(g.center("红方車，还可放 2 枚"), g.at(sq(4, 3)))
+	g.sync()
+	click(t, g.Tester, "黑方")
+	g.sync()
+	const edited = "4k4/9/9/9/9/9/4R4/9/9/4K4 b - - 0 1"
+	copied(edited)
+	click(t, g.Tester, "更多操作")
+	click(t, g.Tester, "翻转棋盘")
+	g.sync()
+	copied(edited)
+	click(t, g.Tester, "红方")
+	g.sync()
+	// Black is in check with Red to move: no game starts from it, and it is
+	// still what the board shows.
+	copied("4k4/9/9/9/9/9/4R4/9/9/4K4 w - - 0 1")
+
+	g.SetClipboard("")
+	g.FailClipboard(errors.New("refused"))
+	click(t, g.Tester, "更多操作")
+	click(t, g.Tester, "复制局面")
+	wantText(t, g.Tester, "复制失败，请允许访问剪贴板后重试")
+	if g.Clipboard() != "" || g.HasText("已复制局面（FEN）") {
+		t.Error("a refused copy is said to be made")
+	}
+	if u := g.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads: %v", u)
 	}
 }
 

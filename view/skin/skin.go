@@ -257,7 +257,7 @@ type Result struct {
 // Replay is the panels and the keys of a replay, over the scene.
 type Replay struct {
 	theme.ReplayColors
-	Radius float32 // of the panels
+	Radius, ListRadius float32 // of the panels, and of the list over an upright page
 }
 
 // Overlay is a sheet or a dialog over the game.
@@ -272,6 +272,8 @@ type Overlay struct {
 	Own                        bool
 	Sub                        s.Color
 	Line                       s.Color
+	SheetEdge                  s.Color // the thin edge of a sheet, and its corners
+	SheetRadius                float32
 	Primary, Secondary, Danger Button
 	Won, Drawn, Lost           s.Color // the player card's record
 }

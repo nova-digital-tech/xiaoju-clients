@@ -52,6 +52,10 @@ type EditorSnapshot struct {
 	Start     string      // the position the last Start validated, until the next change
 }
 
+// FEN writes the position as it stands, Red at the bottom however the board
+// is turned. Whether a game can start from it is for Start to say.
+func (s EditorSnapshot) FEN() string { return writeFEN(s.Squares, s.Side) }
+
 // Clone returns a copy that shares nothing with s.
 func (s EditorSnapshot) Clone() EditorSnapshot {
 	s.Error = s.Error.clone()

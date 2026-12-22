@@ -5305,6 +5305,42 @@ func (msgs Messages) FlipBoard() string {
 	return Catalog.Format(msgs.locale, "flipBoard", nil)
 }
 
+// CopyPosition says "复制局面"
+// in the language the app shows.
+func CopyPosition() string {
+	return Catalog.Say("copyPosition", nil)
+}
+
+// CopyPosition says "复制局面"
+// in the language of msgs.
+func (msgs Messages) CopyPosition() string {
+	return Catalog.Format(msgs.locale, "copyPosition", nil)
+}
+
+// PositionCopied says "已复制局面（FEN）"
+// in the language the app shows.
+func PositionCopied() string {
+	return Catalog.Say("positionCopied", nil)
+}
+
+// PositionCopied says "已复制局面（FEN）"
+// in the language of msgs.
+func (msgs Messages) PositionCopied() string {
+	return Catalog.Format(msgs.locale, "positionCopied", nil)
+}
+
+// CopyFailed says "复制失败，请允许访问剪贴板后重试"
+// in the language the app shows.
+func CopyFailed() string {
+	return Catalog.Say("copyFailed", nil)
+}
+
+// CopyFailed says "复制失败，请允许访问剪贴板后重试"
+// in the language of msgs.
+func (msgs Messages) CopyFailed() string {
+	return Catalog.Format(msgs.locale, "copyFailed", nil)
+}
+
 // StandardStart says "标准开局"
 // in the language the app shows.
 func StandardStart() string {
@@ -5761,18 +5797,6 @@ func (msgs Messages) ReplayInfo(title string, date time.Time, plies int) string 
 	return Catalog.Format(msgs.locale, "replayInfo", map[string]any{"title": title, "date": date, "plies": plies})
 }
 
-// ReplayPly says "第 {ply} / {total} 步"
-// in the language the app shows.
-func ReplayPly(ply int, total int) string {
-	return Catalog.Say("replayPly", map[string]any{"ply": ply, "total": total})
-}
-
-// ReplayPly says "第 {ply} / {total} 步"
-// in the language of msgs.
-func (msgs Messages) ReplayPly(ply int, total int) string {
-	return Catalog.Format(msgs.locale, "replayPly", map[string]any{"ply": ply, "total": total})
-}
-
 // ToEditor says "局面推演"
 // in the language the app shows.
 func ToEditor() string {
@@ -5879,18 +5903,6 @@ func RoundsTotal(n int) string {
 // in the language of msgs.
 func (msgs Messages) RoundsTotal(n int) string {
 	return Catalog.Format(msgs.locale, "roundsTotal", map[string]any{"n": n})
-}
-
-// TrialSince says "从第 {n} 步开始"
-// in the language the app shows.
-func TrialSince(n int) string {
-	return Catalog.Say("trialSince", map[string]any{"n": n})
-}
-
-// TrialSince says "从第 {n} 步开始"
-// in the language of msgs.
-func (msgs Messages) TrialSince(n int) string {
-	return Catalog.Format(msgs.locale, "trialSince", map[string]any{"n": n})
 }
 
 // Round says "回合"
@@ -6503,6 +6515,198 @@ func SavedLoadFailed() string {
 // in the language of msgs.
 func (msgs Messages) SavedLoadFailed() string {
 	return Catalog.Format(msgs.locale, "savedLoadFailed", nil)
+}
+
+// NoMoves says "暂无着法"
+// in the language the app shows.
+func NoMoves() string {
+	return Catalog.Say("noMoves", nil)
+}
+
+// NoMoves says "暂无着法"
+// in the language of msgs.
+func (msgs Messages) NoMoves() string {
+	return Catalog.Format(msgs.locale, "noMoves", nil)
+}
+
+// NoMovesNote says "可从当前局面开始试走"
+// in the language the app shows.
+func NoMovesNote() string {
+	return Catalog.Say("noMovesNote", nil)
+}
+
+// NoMovesNote says "可从当前局面开始试走"
+// in the language of msgs.
+func (msgs Messages) NoMovesNote() string {
+	return Catalog.Format(msgs.locale, "noMovesNote", nil)
+}
+
+// TrialNone says "尚未试走"
+// in the language the app shows.
+func TrialNone() string {
+	return Catalog.Say("trialNone", nil)
+}
+
+// TrialNone says "尚未试走"
+// in the language of msgs.
+func (msgs Messages) TrialNone() string {
+	return Catalog.Format(msgs.locale, "trialNone", nil)
+}
+
+// TrialNoneNote says "在棋盘上选择棋子试走"
+// in the language the app shows.
+func TrialNoneNote() string {
+	return Catalog.Say("trialNoneNote", nil)
+}
+
+// TrialNoneNote says "在棋盘上选择棋子试走"
+// in the language of msgs.
+func (msgs Messages) TrialNoneNote() string {
+	return Catalog.Format(msgs.locale, "trialNoneNote", nil)
+}
+
+// EndgamePractice says "残局练习"
+// in the language the app shows.
+func EndgamePractice() string {
+	return Catalog.Say("endgamePractice", nil)
+}
+
+// EndgamePractice says "残局练习"
+// in the language of msgs.
+func (msgs Messages) EndgamePractice() string {
+	return Catalog.Format(msgs.locale, "endgamePractice", nil)
+}
+
+// ManageSaved says "棋谱管理"
+// in the language the app shows.
+func ManageSaved() string {
+	return Catalog.Say("manageSaved", nil)
+}
+
+// ManageSaved says "棋谱管理"
+// in the language of msgs.
+func (msgs Messages) ManageSaved() string {
+	return Catalog.Format(msgs.locale, "manageSaved", nil)
+}
+
+// ExportSaved says "导出棋谱"
+// in the language the app shows.
+func ExportSaved() string {
+	return Catalog.Say("exportSaved", nil)
+}
+
+// ExportSaved says "导出棋谱"
+// in the language of msgs.
+func (msgs Messages) ExportSaved() string {
+	return Catalog.Format(msgs.locale, "exportSaved", nil)
+}
+
+// Exported says "棋谱已导出"
+// in the language the app shows.
+func Exported() string {
+	return Catalog.Say("exported", nil)
+}
+
+// Exported says "棋谱已导出"
+// in the language of msgs.
+func (msgs Messages) Exported() string {
+	return Catalog.Format(msgs.locale, "exported", nil)
+}
+
+// ExportCanceled says "已取消导出"
+// in the language the app shows.
+func ExportCanceled() string {
+	return Catalog.Say("exportCanceled", nil)
+}
+
+// ExportCanceled says "已取消导出"
+// in the language of msgs.
+func (msgs Messages) ExportCanceled() string {
+	return Catalog.Format(msgs.locale, "exportCanceled", nil)
+}
+
+// ExportFailed says "导出失败，请重试"
+// in the language the app shows.
+func ExportFailed() string {
+	return Catalog.Say("exportFailed", nil)
+}
+
+// ExportFailed says "导出失败，请重试"
+// in the language of msgs.
+func (msgs Messages) ExportFailed() string {
+	return Catalog.Format(msgs.locale, "exportFailed", nil)
+}
+
+// LoadingSaved says "正在加载棋谱…"
+// in the language the app shows.
+func LoadingSaved() string {
+	return Catalog.Say("loadingSaved", nil)
+}
+
+// LoadingSaved says "正在加载棋谱…"
+// in the language of msgs.
+func (msgs Messages) LoadingSaved() string {
+	return Catalog.Format(msgs.locale, "loadingSaved", nil)
+}
+
+// SavedOpenFailed says "棋谱没有打开，请重试"
+// in the language the app shows.
+func SavedOpenFailed() string {
+	return Catalog.Say("savedOpenFailed", nil)
+}
+
+// SavedOpenFailed says "棋谱没有打开，请重试"
+// in the language of msgs.
+func (msgs Messages) SavedOpenFailed() string {
+	return Catalog.Format(msgs.locale, "savedOpenFailed", nil)
+}
+
+// RoundOf says "{n} / {total} 回合"
+// in the language the app shows.
+func RoundOf(n int, total int) string {
+	return Catalog.Say("roundOf", map[string]any{"n": n, "total": total})
+}
+
+// RoundOf says "{n} / {total} 回合"
+// in the language of msgs.
+func (msgs Messages) RoundOf(n int, total int) string {
+	return Catalog.Format(msgs.locale, "roundOf", map[string]any{"n": n, "total": total})
+}
+
+// TrialDone says "已试走 {n} 步"
+// in the language the app shows.
+func TrialDone(n int) string {
+	return Catalog.Say("trialDone", map[string]any{"n": n})
+}
+
+// TrialDone says "已试走 {n} 步"
+// in the language of msgs.
+func (msgs Messages) TrialDone(n int) string {
+	return Catalog.Format(msgs.locale, "trialDone", map[string]any{"n": n})
+}
+
+// EndgameDate says "{date, date, ::MMMd} · 残局"
+// in the language the app shows.
+func EndgameDate(date time.Time) string {
+	return Catalog.Say("endgameDate", map[string]any{"date": date})
+}
+
+// EndgameDate says "{date, date, ::MMMd} · 残局"
+// in the language of msgs.
+func (msgs Messages) EndgameDate(date time.Time) string {
+	return Catalog.Format(msgs.locale, "endgameDate", map[string]any{"date": date})
+}
+
+// SideFirst says "{side}先行"
+// in the language the app shows.
+func SideFirst(side string) string {
+	return Catalog.Say("sideFirst", map[string]any{"side": side})
+}
+
+// SideFirst says "{side}先行"
+// in the language of msgs.
+func (msgs Messages) SideFirst(side string) string {
+	return Catalog.Format(msgs.locale, "sideFirst", map[string]any{"side": side})
 }
 
 // DealCheckFailed says "发牌校验未通过，本局结果存疑"

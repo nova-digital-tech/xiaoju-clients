@@ -174,6 +174,11 @@ type Env struct {
 	// comes back to back over the home page.
 	LogIn func(back core.Page)
 
+	// SaveFile has the user choose where the file name with data goes, by the
+	// system's own dialog; then hears on the UI thread whether it was saved,
+	// false with no error when the user canceled.
+	SaveFile func(name string, data []byte, then func(saved bool, err error))
+
 	// Landed is called as a moved piece comes down on the board: it plays the
 	// move sound while the switch is on, and with the piece voice on one line
 	// just after the knock: 将军 after a check, the move's call otherwise.
