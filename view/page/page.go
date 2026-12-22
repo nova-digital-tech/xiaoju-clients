@@ -178,7 +178,7 @@ type Env struct {
 	// what the move is called, said once the piece lands.
 	Lifted func(board.Call)
 	// Countdown is called once for each of the last ten seconds the user has
-	// for a move, with how many are left: it ticks while the move sound is on,
+	// for a move, with how many are left: it ticks every two seconds while the move sound is on,
 	// and in the last three a phone vibrates.
 	Countdown func(left int)
 	// Refused is called when the piece picked is told to go where it cannot:

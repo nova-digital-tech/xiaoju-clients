@@ -130,7 +130,8 @@ func New(c Core) *App {
 			}
 		},
 		Countdown: func(left int) {
-			if a.Settings.Peek().MoveSound {
+			// Every other second, at 10, 8, 6, 4 and 2.
+			if left%2 == 0 && a.Settings.Peek().MoveSound {
 				moveSounds.count()
 			}
 			if left <= 3 {

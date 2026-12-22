@@ -11,7 +11,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 )
 
-// In the user's last ten seconds each second ticks while the move sound is
+// In the user's last ten seconds every other second ticks while the move sound is
 // on, and a red light lies inside the board's edge; the opponent's last
 // seconds do neither.
 func TestCountdown(t *testing.T) {
@@ -28,8 +28,8 @@ func TestCountdown(t *testing.T) {
 	if len(fs.calls) != 0 {
 		t.Fatalf("with more than ten seconds left: %q", fs.calls)
 	}
-	// Opening the page took some time: go on to the first tick, then each
-	// second has one.
+	// Opening the page took some time: go on to the first tick, at 10, then
+	// the next three seconds have one, at 8.
 	for i := 0; len(fs.calls) == 0; i++ {
 		if i > 40 {
 			t.Fatal("no tick in the last ten seconds")
@@ -37,7 +37,7 @@ func TestCountdown(t *testing.T) {
 		tt.Advance(100 * time.Millisecond)
 	}
 	tt.Advance(3 * time.Second)
-	if want := []string{"count", "count", "count", "count"}; !slices.Equal(fs.calls, want) {
+	if want := []string{"count", "count"}; !slices.Equal(fs.calls, want) {
 		t.Errorf("calls %q, want %q", fs.calls, want)
 	}
 	if box, ok := tt.Find("棋盘"); !ok {
