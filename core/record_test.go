@@ -73,7 +73,7 @@ func TestComputerGameIsRecordedAndReplayed(t *testing.T) {
 
 	c.ReplayRecord(g.ID)
 	c.ReplayLast()
-	if r := snapOf[local.ReplaySnapshot](c); !r.Active || r.Total != 1 || r.Ply != 1 {
+	if r := snapOf[local.ReplaySnapshot](c); !r.Active || r.Total != 1 || r.Ply != 1 || r.Board.Flipped != (g.Side == "black") {
 		t.Fatalf("replay %+v", r)
 	}
 
@@ -89,6 +89,9 @@ func TestComputerGameIsRecordedAndReplayed(t *testing.T) {
 	}
 	if r := snapOf[local.ReplaySnapshot](c); !r.Active || r.Total != 2 {
 		t.Fatalf("replay of the saved game %+v", r)
+	}
+	if snapOf[local.ReplaySnapshot](c).Board.Flipped {
+		t.Error("a saved game is turned round")
 	}
 	// Left before the saved game arrived, it opens no replay.
 	c.CloseReplay()
@@ -315,5 +318,34 @@ func TestGameWithoutOpeningIsNotRecorded(t *testing.T) {
 	}
 	if s := snapOf[record.Snapshot](c); s.Total != 0 {
 		t.Fatalf("%d records", s.Total)
+	}
+}
+
+// The replay of a game the user played as Black is seen from Black's side, and
+// so is a trial opened from it.
+func TestReplayFromTheUsersSide(t *testing.T) {
+	e := newAccountEnv()
+	e.http.set("POST /v1/auth/sms/login", testSession(false))
+	c, _ := e.start(t)
+	c.engine = blockedEngine // read by StartLocalGame on this goroutine
+	c.LoginSms("13800000000", "123456")
+	c.Sync()
+	if err := c.StartLocalGame(local.Config{Engine: [2]bool{rules.Red: true}, Level: local.LevelNovice}); err != nil {
+		t.Fatal(err)
+	}
+	c.LocalResign()
+	c.Sync()
+	s := snapOf[record.Snapshot](c)
+	if s.Total != 1 || s.Games[0].Side != "black" {
+		t.Fatalf("records %+v", s.Games)
+	}
+	c.ReplayRecord(s.Games[0].ID)
+	c.ReplayToSandbox()
+	c.Sync()
+	if r := snapOf[local.ReplaySnapshot](c); !r.Active || !r.Board.Flipped {
+		t.Errorf("replay %+v", r)
+	}
+	if b := snapOf[local.SandboxSnapshot](c); !b.Active || !b.Board.Flipped {
+		t.Errorf("trial %+v", b)
 	}
 }

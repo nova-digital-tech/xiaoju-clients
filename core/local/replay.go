@@ -13,9 +13,30 @@ type ReplaySnapshot struct {
 	Board  board.Snapshot
 	Ply    int // moves played up to the position shown, 0 at the start
 	Total  int // moves in the game
+	First  rules.Color
+	// Moves is every move of the game as written. It is made once and never
+	// changes, so the snapshots of a replay share it.
+	Moves MoveNames
 }
 
-// Clone returns a copy that shares nothing with s.
+// MoveNames are moves in Chinese notation, by rules.Script.
+type MoveNames [2][]string
+
+// add writes the move m of the position fen.
+func (n *MoveNames) add(fen string, m rules.Move) {
+	p, err := rules.ParseFEN(fen)
+	for script := range n {
+		text := m.String() // never seen: the position is a game's, and m legal in it
+		if err == nil {
+			if name, err := p.Notation(m, rules.Script(script)); err == nil {
+				text = name
+			}
+		}
+		n[script] = append(n[script], text)
+	}
+}
+
+// Clone returns a copy that shares nothing with s but Moves.
 func (s ReplaySnapshot) Clone() ReplaySnapshot {
 	s.Board = s.Board.Clone()
 	return s
@@ -26,6 +47,8 @@ func (s ReplaySnapshot) Clone() ReplaySnapshot {
 // editor.
 type Replay struct {
 	moves []rules.Move
+	first rules.Color
+	names MoveNames
 	g     *rules.Game
 	b     *board.Board
 }
@@ -40,12 +63,15 @@ func NewReplay(start string, moves []rules.Move) (*Replay, error) {
 	if err != nil {
 		return nil, err
 	}
+	r := &Replay{moves: slices.Clone(moves), first: g.SideToMove(), g: g}
 	for _, m := range moves {
+		fen := g.FEN()
 		if g.Play(m) != nil {
 			return nil, rules.ErrIllegalMove
 		}
+		r.names.add(fen, m)
 	}
-	r := &Replay{moves: slices.Clone(moves), g: g, b: board.NewXiangqi(start, g, false, false)}
+	r.b = board.NewXiangqi(start, g, false, false)
 	r.Jump(0)
 	return r, nil
 }
@@ -72,13 +98,19 @@ func (r *Replay) Last() []board.Event  { return r.Jump(len(r.moves)) }
 // Flip turns the board round for the viewer.
 func (r *Replay) Flip() { r.b.Flip() }
 
-// Sandbox opens a sandbox on the position shown.
-func (r *Replay) Sandbox() (*Sandbox, error) { return NewSandbox(r.g.FEN()) }
+// Sandbox opens a sandbox on the position shown, turned as the replay is.
+func (r *Replay) Sandbox() (*Sandbox, error) {
+	s, err := NewSandbox(r.g.FEN())
+	if err == nil && r.b.Snapshot().Flipped {
+		s.Flip()
+	}
+	return s, err
+}
 
 // Editor opens the editor on the position shown.
 func (r *Replay) Editor() (*Editor, error) { return EditorFrom(r.g.FEN()) }
 
 // Snapshot returns replay's data for the UI.
 func (r *Replay) Snapshot() ReplaySnapshot {
-	return ReplaySnapshot{Active: true, Board: r.b.Snapshot(), Ply: r.g.Plies(), Total: len(r.moves)}
+	return ReplaySnapshot{Active: true, Board: r.b.Snapshot(), Ply: r.g.Plies(), Total: len(r.moves), First: r.first, Moves: r.names}
 }

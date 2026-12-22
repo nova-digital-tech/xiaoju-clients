@@ -116,6 +116,7 @@ func pavilion() *Skin {
 			Secondary: Button{Face: flat(colors.GameResultKeyBg), Edge: colors.GameResultKeyBorder, Ink: colors.GameResultText},
 			Danger:    resultDanger, Radius: 6,
 		},
+		Replay: Replay{theme.ReplayShanting, theme.OverlayRadius},
 		Menu: ToolMenu{
 			Tray: theme.ToolTray, TrayEdge: theme.ToolTrayBorder, Line: theme.ToolTrayLine,
 			Key: Button{Face: down(theme.ToolKeyTop, theme.ToolKeyBottom), Edge: theme.ToolKeyBorder, Base: theme.ToolKeyEdge,

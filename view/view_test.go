@@ -104,6 +104,7 @@ func (f *fakeCore) ReplayFirst()        { f.calls = append(f.calls, "replay firs
 func (f *fakeCore) ReplayPrev()         { f.calls = append(f.calls, "replay prev") }
 func (f *fakeCore) ReplayNext()         { f.calls = append(f.calls, "replay next") }
 func (f *fakeCore) ReplayLast()         { f.calls = append(f.calls, "replay last") }
+func (f *fakeCore) ReplayJump(n int)    { f.calls = append(f.calls, fmt.Sprint("replay jump ", n)) }
 func (f *fakeCore) ReplayToSandbox()    { f.calls = append(f.calls, "replay sandbox") }
 func (f *fakeCore) ReplayToEditor()     { f.calls = append(f.calls, "replay editor") }
 func (f *fakeCore) CloseReplay()        { f.calls = append(f.calls, "close replay") }

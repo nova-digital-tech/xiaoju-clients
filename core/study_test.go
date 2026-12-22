@@ -94,6 +94,13 @@ func TestReplayAndSandboxThroughCore(t *testing.T) {
 	if l.replay.Ply != 3 || len(l.notes) != 0 {
 		t.Fatalf("next: ply %d, notes %v", l.replay.Ply, l.notes)
 	}
+	for _, j := range [][2]int{{1, 1}, {-3, 0}, {99, 3}} {
+		c.ReplayJump(j[0])
+		c.Sync()
+		if l.replay.Ply != j[1] {
+			t.Fatalf("jump to %d shows %d, want %d", j[0], l.replay.Ply, j[1])
+		}
+	}
 	shown := l.replay.Board.Squares
 
 	c.ReplayToEditor()

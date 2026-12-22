@@ -22,11 +22,15 @@ import (
 	"unicode/utf16"
 )
 
+// notation is every character of a move in Chinese notation (xiaoju-core's
+// rules.Position.Notation), in both scripts.
+const notation = "帅仕相马车炮兵将士象卒帥傌俥將馬車砲进退平進前中后後一二三四五六七八九十"
+
 // Charset is what the packaged fonts hold, from the repository at root: the
 // printable ASCII (numbers and names the app formats), every character of the
 // three catalogs in locales/, and those of the string literals in the UI's
 // code under view/, which hold the pieces, the river and the files' numbers
-// the board draws. Characters users type are not in it: the system's font
+// the board draws, and those of move notation. Characters users type are not in it: the system's font
 // draws them.
 func Charset(root string) ([]rune, error) {
 	set := map[rune]bool{}
@@ -45,6 +49,7 @@ func Charset(root string) ([]rune, error) {
 		return nil, err
 	}
 	add(cats)
+	add(notation)
 	err = filepath.WalkDir(filepath.Join(root, "view"), func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return err

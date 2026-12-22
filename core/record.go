@@ -15,11 +15,11 @@ import (
 // ShowRecords shows page n of the local records, from 0.
 func (c *Core) ShowRecords(n int) { c.post(func() { c.records.Page(n) }) }
 
-// ReplayRecord opens a replay of the local record id.
+// ReplayRecord opens a replay of the local record id, seen from the user's side.
 func (c *Core) ReplayRecord(id int) {
 	c.post(func() {
 		if g, ok := c.records.Find(id); ok {
-			c.replayRecord(g.StartFEN, g.Moves)
+			c.replayRecord(g.StartFEN, g.Moves, g.Side == rules.Black.String())
 		}
 	})
 }
@@ -52,7 +52,7 @@ func (c *Core) OpenSavedGame(id string) {
 		c.records.Open(id, func(r protocol.Record) {
 			if c.savedReplay == id {
 				c.savedReplay = ""
-				c.replayRecord(r.StartFEN, r.Moves)
+				c.replayRecord(r.StartFEN, r.Moves, false)
 			}
 		})
 	})
@@ -72,12 +72,15 @@ func (c *Core) newRecords() *record.Records {
 
 // replayRecord runs on the queue.
 // shortcut: a record that cannot be replayed (its file was edited, or the server sent moves this rule package refuses) opens nothing and is not reported, since api/codes.md has no code for it; add a Toast once one exists.
-func (c *Core) replayRecord(start string, moves []string) {
+func (c *Core) replayRecord(start string, moves []string, flipped bool) {
 	ms, err := record.ParseMoves(moves)
 	if err != nil {
 		return
 	}
 	if r, err := local.NewReplay(start, ms); err == nil {
+		if flipped {
+			r.Flip()
+		}
 		c.setReplay(r)
 	}
 }

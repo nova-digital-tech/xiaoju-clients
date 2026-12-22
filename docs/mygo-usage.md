@@ -232,6 +232,7 @@ tt.SetLocale("zh-Hans")
 - 测试窗口的时钟不是真实时间（从 1970 年的某一刻开始，只随 `tt.Advance` 走），真机窗口的 `c.Now()` 才是 `time.Now()`。拿核心快照里的设备时间（如匹配的 `Since`）和 `c.Now()` 比时，测试里用 `App.window.Now()` 造这个时间，不用 `time.Now()`。
 - 桌面窗口的真机检查可以用 MyGo 的 `plugins/automation`（只在临时构建里引入，不提交）：屏幕锁着也能点和截图，但没有画面时进场动画不走，弹层里的按钮要按名字点，不按坐标。
 - 元素要能被找到，得有文字或 `.Label(…)`。装饰性的元素加 `.AccessHidden(true)`。
+- `tt.Advance(d)` 末尾自带一帧，每次点击、按键、`tt.Frame()` 也各走 16 ms：卡着定时器前后一两百毫秒断言时要把这些算进去。
 
 ## 10. 已经踩过的坑
 
@@ -249,3 +250,4 @@ tt.SetLocale("zh-Hans")
 - 带棋盘的页面按窗口大小换排法：`band()` 给出窄、中、横屏三栏；页面把名牌、吃子、棋盘、菜单项各写成一个函数，竖版和 `threeColumns` 共用（见 `view/page/online.go`）。横屏三栏的左栏是皮肤的面板（`skin.Side`），操作行是文字按钮（`actionRow`），棋盘那一栏画在皮肤的桌面上（`skin.Table`，皮肤没有桌面就不画）。`Row` 的子元素默认不拉满高度，要整高的栏加 `s.Align(s.Stretch)`。`Column` 里的元素不要写 `s.Basis(0)`：那是高度，会把固定高度压成 0。
 - macOS 上 `DisableMaximize` 在开窗时不生效（之后设置的可全屏又把绿色按钮打开了），开窗后要再调一次 `SetMaximizable(false)`，按钮才是灰的。窗口打开后 MyGo 不能再关掉「可全屏」，菜单或快捷键仍可能进全屏：`main.go` 在 `OnEnterFullScreen` 里隔一秒再 `SetFullScreen(false)`；在事件里直接调用不生效。
 - 按下输入框下面的按钮会让输入框失去焦点，键盘收起、页面下滑，这一下就落空了。对同一页或同一弹层里输入框的文字起作用的按钮（加入、发送、登录、保存等）加 `.KeepFocus()`；关闭、返回、取消这类按钮不加，键盘随它们收起。
+- `s.Grow` 的元素从 0 宽开始长，不看内容；要让长文字的按钮多占一点，不要给它 `s.MinWidth(0)`，文字用 `s.NoWrap(true)`（`s.SingleLine(true)` 会缩成省略号），里面那层用 `s.Grow(1)` 而不是 `s.Width(s.Fill)`。

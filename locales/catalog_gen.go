@@ -5809,6 +5809,438 @@ func (msgs Messages) ReplayLast() string {
 	return Catalog.Format(msgs.locale, "replayLast", nil)
 }
 
+// ReplayDate says "{date, date, ::MMMd} · 共 {plies} 步"
+// in the language the app shows.
+func ReplayDate(date time.Time, plies int) string {
+	return Catalog.Say("replayDate", map[string]any{"date": date, "plies": plies})
+}
+
+// ReplayDate says "{date, date, ::MMMd} · 共 {plies} 步"
+// in the language of msgs.
+func (msgs Messages) ReplayDate(date time.Time, plies int) string {
+	return Catalog.Format(msgs.locale, "replayDate", map[string]any{"date": date, "plies": plies})
+}
+
+// TrialTitle says "沙盘试走"
+// in the language the app shows.
+func TrialTitle() string {
+	return Catalog.Say("trialTitle", nil)
+}
+
+// TrialTitle says "沙盘试走"
+// in the language of msgs.
+func (msgs Messages) TrialTitle() string {
+	return Catalog.Format(msgs.locale, "trialTitle", nil)
+}
+
+// MovesKey says "着法"
+// in the language the app shows.
+func MovesKey() string {
+	return Catalog.Say("movesKey", nil)
+}
+
+// MovesKey says "着法"
+// in the language of msgs.
+func (msgs Messages) MovesKey() string {
+	return Catalog.Format(msgs.locale, "movesKey", nil)
+}
+
+// MovesTitle says "着法记录"
+// in the language the app shows.
+func MovesTitle() string {
+	return Catalog.Say("movesTitle", nil)
+}
+
+// MovesTitle says "着法记录"
+// in the language of msgs.
+func (msgs Messages) MovesTitle() string {
+	return Catalog.Format(msgs.locale, "movesTitle", nil)
+}
+
+// TrialMoves says "试走记录"
+// in the language the app shows.
+func TrialMoves() string {
+	return Catalog.Say("trialMoves", nil)
+}
+
+// TrialMoves says "试走记录"
+// in the language of msgs.
+func (msgs Messages) TrialMoves() string {
+	return Catalog.Format(msgs.locale, "trialMoves", nil)
+}
+
+// RoundsTotal says "共 {n} 回合"
+// in the language the app shows.
+func RoundsTotal(n int) string {
+	return Catalog.Say("roundsTotal", map[string]any{"n": n})
+}
+
+// RoundsTotal says "共 {n} 回合"
+// in the language of msgs.
+func (msgs Messages) RoundsTotal(n int) string {
+	return Catalog.Format(msgs.locale, "roundsTotal", map[string]any{"n": n})
+}
+
+// TrialSince says "从第 {n} 步开始"
+// in the language the app shows.
+func TrialSince(n int) string {
+	return Catalog.Say("trialSince", map[string]any{"n": n})
+}
+
+// TrialSince says "从第 {n} 步开始"
+// in the language of msgs.
+func (msgs Messages) TrialSince(n int) string {
+	return Catalog.Format(msgs.locale, "trialSince", map[string]any{"n": n})
+}
+
+// Round says "回合"
+// in the language the app shows.
+func Round() string {
+	return Catalog.Say("round", nil)
+}
+
+// Round says "回合"
+// in the language of msgs.
+func (msgs Messages) Round() string {
+	return Catalog.Format(msgs.locale, "round", nil)
+}
+
+// AutoPlay says "自动播放"
+// in the language the app shows.
+func AutoPlay() string {
+	return Catalog.Say("autoPlay", nil)
+}
+
+// AutoPlay says "自动播放"
+// in the language of msgs.
+func (msgs Messages) AutoPlay() string {
+	return Catalog.Format(msgs.locale, "autoPlay", nil)
+}
+
+// PausePlay says "暂停"
+// in the language the app shows.
+func PausePlay() string {
+	return Catalog.Say("pausePlay", nil)
+}
+
+// PausePlay says "暂停"
+// in the language of msgs.
+func (msgs Messages) PausePlay() string {
+	return Catalog.Format(msgs.locale, "pausePlay", nil)
+}
+
+// ReplayAgain says "重播"
+// in the language the app shows.
+func ReplayAgain() string {
+	return Catalog.Say("replayAgain", nil)
+}
+
+// ReplayAgain says "重播"
+// in the language of msgs.
+func (msgs Messages) ReplayAgain() string {
+	return Catalog.Format(msgs.locale, "replayAgain", nil)
+}
+
+// PlayFromHere says "从这里下"
+// in the language the app shows.
+func PlayFromHere() string {
+	return Catalog.Say("playFromHere", nil)
+}
+
+// PlayFromHere says "从这里下"
+// in the language of msgs.
+func (msgs Messages) PlayFromHere() string {
+	return Catalog.Format(msgs.locale, "playFromHere", nil)
+}
+
+// ReplayStep says "{ply} / {total} 步"
+// in the language the app shows.
+func ReplayStep(ply int, total int) string {
+	return Catalog.Say("replayStep", map[string]any{"ply": ply, "total": total})
+}
+
+// ReplayStep says "{ply} / {total} 步"
+// in the language of msgs.
+func (msgs Messages) ReplayStep(ply int, total int) string {
+	return Catalog.Format(msgs.locale, "replayStep", map[string]any{"ply": ply, "total": total})
+}
+
+// ReplayUntil says "至 {n} 步"
+// in the language the app shows.
+func ReplayUntil(n int) string {
+	return Catalog.Say("replayUntil", map[string]any{"n": n})
+}
+
+// ReplayUntil says "至 {n} 步"
+// in the language of msgs.
+func (msgs Messages) ReplayUntil(n int) string {
+	return Catalog.Format(msgs.locale, "replayUntil", map[string]any{"n": n})
+}
+
+// ReplayProgress says "播放进度"
+// in the language the app shows.
+func ReplayProgress() string {
+	return Catalog.Say("replayProgress", nil)
+}
+
+// ReplayProgress says "播放进度"
+// in the language of msgs.
+func (msgs Messages) ReplayProgress() string {
+	return Catalog.Format(msgs.locale, "replayProgress", nil)
+}
+
+// ReplaySpeed says "播放速度"
+// in the language the app shows.
+func ReplaySpeed() string {
+	return Catalog.Say("replaySpeed", nil)
+}
+
+// ReplaySpeed says "播放速度"
+// in the language of msgs.
+func (msgs Messages) ReplaySpeed() string {
+	return Catalog.Format(msgs.locale, "replaySpeed", nil)
+}
+
+// PickStep says "选择步数"
+// in the language the app shows.
+func PickStep() string {
+	return Catalog.Say("pickStep", nil)
+}
+
+// PickStep says "选择步数"
+// in the language of msgs.
+func (msgs Messages) PickStep() string {
+	return Catalog.Format(msgs.locale, "pickStep", nil)
+}
+
+// PickStepNote says "当前第 {n} 步，可选 0 至 {total} 步"
+// in the language the app shows.
+func PickStepNote(n int, total int) string {
+	return Catalog.Say("pickStepNote", map[string]any{"n": n, "total": total})
+}
+
+// PickStepNote says "当前第 {n} 步，可选 0 至 {total} 步"
+// in the language of msgs.
+func (msgs Messages) PickStepNote(n int, total int) string {
+	return Catalog.Format(msgs.locale, "pickStepNote", map[string]any{"n": n, "total": total})
+}
+
+// TargetStep says "目标步数"
+// in the language the app shows.
+func TargetStep() string {
+	return Catalog.Say("targetStep", nil)
+}
+
+// TargetStep says "目标步数"
+// in the language of msgs.
+func (msgs Messages) TargetStep() string {
+	return Catalog.Format(msgs.locale, "targetStep", nil)
+}
+
+// JumpToStep says "直接跳转"
+// in the language the app shows.
+func JumpToStep() string {
+	return Catalog.Say("jumpToStep", nil)
+}
+
+// JumpToStep says "直接跳转"
+// in the language of msgs.
+func (msgs Messages) JumpToStep() string {
+	return Catalog.Format(msgs.locale, "jumpToStep", nil)
+}
+
+// PlayToStep says "播放到此"
+// in the language the app shows.
+func PlayToStep() string {
+	return Catalog.Say("playToStep", nil)
+}
+
+// PlayToStep says "播放到此"
+// in the language of msgs.
+func (msgs Messages) PlayToStep() string {
+	return Catalog.Format(msgs.locale, "playToStep", nil)
+}
+
+// StepInvalid says "请输入 0 至 {total} 的整数"
+// in the language the app shows.
+func StepInvalid(total int) string {
+	return Catalog.Say("stepInvalid", map[string]any{"total": total})
+}
+
+// StepInvalid says "请输入 0 至 {total} 的整数"
+// in the language of msgs.
+func (msgs Messages) StepInvalid(total int) string {
+	return Catalog.Format(msgs.locale, "stepInvalid", map[string]any{"total": total})
+}
+
+// StepBehind says "请选择当前步之后的目标，或直接跳转"
+// in the language the app shows.
+func StepBehind() string {
+	return Catalog.Say("stepBehind", nil)
+}
+
+// StepBehind says "请选择当前步之后的目标，或直接跳转"
+// in the language of msgs.
+func (msgs Messages) StepBehind() string {
+	return Catalog.Format(msgs.locale, "stepBehind", nil)
+}
+
+// StepBy says "第 {n} 步 · {side}"
+// in the language the app shows.
+func StepBy(n int, side string) string {
+	return Catalog.Say("stepBy", map[string]any{"n": n, "side": side})
+}
+
+// StepBy says "第 {n} 步 · {side}"
+// in the language of msgs.
+func (msgs Messages) StepBy(n int, side string) string {
+	return Catalog.Format(msgs.locale, "stepBy", map[string]any{"n": n, "side": side})
+}
+
+// Opening says "开局"
+// in the language the app shows.
+func Opening() string {
+	return Catalog.Say("opening", nil)
+}
+
+// Opening says "开局"
+// in the language of msgs.
+func (msgs Messages) Opening() string {
+	return Catalog.Format(msgs.locale, "opening", nil)
+}
+
+// StartPosition says "初始局面"
+// in the language the app shows.
+func StartPosition() string {
+	return Catalog.Say("startPosition", nil)
+}
+
+// StartPosition says "初始局面"
+// in the language of msgs.
+func (msgs Messages) StartPosition() string {
+	return Catalog.Format(msgs.locale, "startPosition", nil)
+}
+
+// TrialStart says "开始试走"
+// in the language the app shows.
+func TrialStart() string {
+	return Catalog.Say("trialStart", nil)
+}
+
+// TrialStart says "开始试走"
+// in the language of msgs.
+func (msgs Messages) TrialStart() string {
+	return Catalog.Format(msgs.locale, "trialStart", nil)
+}
+
+// SideToPlay says "轮到{side}走"
+// in the language the app shows.
+func SideToPlay(side string) string {
+	return Catalog.Say("sideToPlay", map[string]any{"side": side})
+}
+
+// SideToPlay says "轮到{side}走"
+// in the language of msgs.
+func (msgs Messages) SideToPlay(side string) string {
+	return Catalog.Format(msgs.locale, "sideToPlay", map[string]any{"side": side})
+}
+
+// ReplayOver says "回放结束"
+// in the language the app shows.
+func ReplayOver() string {
+	return Catalog.Say("replayOver", nil)
+}
+
+// ReplayOver says "回放结束"
+// in the language of msgs.
+func (msgs Messages) ReplayOver() string {
+	return Catalog.Format(msgs.locale, "replayOver", nil)
+}
+
+// TrialOver says "试走已终局"
+// in the language the app shows.
+func TrialOver() string {
+	return Catalog.Say("trialOver", nil)
+}
+
+// TrialOver says "试走已终局"
+// in the language of msgs.
+func (msgs Messages) TrialOver() string {
+	return Catalog.Format(msgs.locale, "trialOver", nil)
+}
+
+// TrialOrigin says "原谱第 {from} 步 · 试走 {n} 步"
+// in the language the app shows.
+func TrialOrigin(from int, n int) string {
+	return Catalog.Say("trialOrigin", map[string]any{"from": from, "n": n})
+}
+
+// TrialOrigin says "原谱第 {from} 步 · 试走 {n} 步"
+// in the language of msgs.
+func (msgs Messages) TrialOrigin(from int, n int) string {
+	return Catalog.Format(msgs.locale, "trialOrigin", map[string]any{"from": from, "n": n})
+}
+
+// TrialFrom says "从第 {n} 步试走 · 不改变原谱"
+// in the language the app shows.
+func TrialFrom(n int) string {
+	return Catalog.Say("trialFrom", map[string]any{"n": n})
+}
+
+// TrialFrom says "从第 {n} 步试走 · 不改变原谱"
+// in the language of msgs.
+func (msgs Messages) TrialFrom(n int) string {
+	return Catalog.Format(msgs.locale, "trialFrom", map[string]any{"n": n})
+}
+
+// TrialCount says "试走 {n} 步"
+// in the language the app shows.
+func TrialCount(n int) string {
+	return Catalog.Say("trialCount", map[string]any{"n": n})
+}
+
+// TrialCount says "试走 {n} 步"
+// in the language of msgs.
+func (msgs Messages) TrialCount(n int) string {
+	return Catalog.Format(msgs.locale, "trialCount", map[string]any{"n": n})
+}
+
+// TrialHint says "先点棋子，再点落点"
+// in the language the app shows.
+func TrialHint() string {
+	return Catalog.Say("trialHint", nil)
+}
+
+// TrialHint says "先点棋子，再点落点"
+// in the language of msgs.
+func (msgs Messages) TrialHint() string {
+	return Catalog.Format(msgs.locale, "trialHint", nil)
+}
+
+// TrialUndo says "撤回一步"
+// in the language the app shows.
+func TrialUndo() string {
+	return Catalog.Say("trialUndo", nil)
+}
+
+// TrialUndo says "撤回一步"
+// in the language of msgs.
+func (msgs Messages) TrialUndo() string {
+	return Catalog.Format(msgs.locale, "trialUndo", nil)
+}
+
+// BackToRecord says "返回原谱"
+// in the language the app shows.
+func BackToRecord() string {
+	return Catalog.Say("backToRecord", nil)
+}
+
+// BackToRecord says "返回原谱"
+// in the language of msgs.
+func (msgs Messages) BackToRecord() string {
+	return Catalog.Format(msgs.locale, "backToRecord", nil)
+}
+
 // SaveGame says "录入棋谱"
 // in the language the app shows.
 func SaveGame() string {

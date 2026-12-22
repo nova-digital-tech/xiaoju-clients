@@ -51,6 +51,7 @@ type Skin struct {
 
 	Overlay Overlay
 	Result  Result
+	Replay  Replay
 
 	Menu ToolMenu
 	// Seals are the colours of the result's seal: a win, a loss and a draw.
@@ -75,7 +76,7 @@ type Scene struct {
 	Mode    Label    // the name of the mode, at the top
 	Wide    *Picture // the picture of a wide window, nil for Picture
 	// Veil lies over the scene behind the pages of the editor and of a
-	// replay; without one those pages keep the plain ground.
+	// saved game; without one those pages keep the plain ground.
 	Veil s.Color
 }
 
@@ -251,6 +252,12 @@ type Result struct {
 
 	Primary, Secondary, Danger Button
 	Radius                     float32 // of the keys
+}
+
+// Replay is the panels and the keys of a replay, over the scene.
+type Replay struct {
+	theme.ReplayColors
+	Radius float32 // of the panels
 }
 
 // Overlay is a sheet or a dialog over the game.

@@ -883,6 +883,141 @@
   "toEditor": "局面推演",
   "replayFirst": "起始",
   "replayLast": "末步",
+  "replayDate": "{date, date, ::MMMd} · 共 {plies} 步",
+  "@replayDate": {
+    "placeholders": {
+      "date": {
+        "type": "DateTime"
+      },
+      "plies": {
+        "type": "int"
+      }
+    }
+  },
+  "trialTitle": "沙盘试走",
+  "movesKey": "着法",
+  "movesTitle": "着法记录",
+  "trialMoves": "试走记录",
+  "roundsTotal": "共 {n} 回合",
+  "@roundsTotal": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "trialSince": "从第 {n} 步开始",
+  "@trialSince": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "round": "回合",
+  "autoPlay": "自动播放",
+  "pausePlay": "暂停",
+  "replayAgain": "重播",
+  "playFromHere": "从这里下",
+  "replayStep": "{ply} / {total} 步",
+  "@replayStep": {
+    "placeholders": {
+      "ply": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "replayUntil": "至 {n} 步",
+  "@replayUntil": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "replayProgress": "播放进度",
+  "replaySpeed": "播放速度",
+  "pickStep": "选择步数",
+  "pickStepNote": "当前第 {n} 步，可选 0 至 {total} 步",
+  "@pickStepNote": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "targetStep": "目标步数",
+  "jumpToStep": "直接跳转",
+  "playToStep": "播放到此",
+  "stepInvalid": "请输入 0 至 {total} 的整数",
+  "@stepInvalid": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "stepBehind": "请选择当前步之后的目标，或直接跳转",
+  "stepBy": "第 {n} 步 · {side}",
+  "@stepBy": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "opening": "开局",
+  "startPosition": "初始局面",
+  "trialStart": "开始试走",
+  "sideToPlay": "轮到{side}走",
+  "@sideToPlay": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "replayOver": "回放结束",
+  "trialOver": "试走已终局",
+  "trialOrigin": "原谱第 {from} 步 · 试走 {n} 步",
+  "@trialOrigin": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "trialFrom": "从第 {n} 步试走 · 不改变原谱",
+  "@trialFrom": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "trialCount": "试走 {n} 步",
+  "@trialCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "trialHint": "先点棋子，再点落点",
+  "trialUndo": "撤回一步",
+  "backToRecord": "返回原谱",
   "saveGame": "录入棋谱",
   "gameSaved": "已录入 ✓",
   "savedToast": "已保存到我的棋谱",

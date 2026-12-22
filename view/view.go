@@ -102,7 +102,7 @@ func New(c Core) *App {
 	a.Version = signal[core.AppVersion](a)
 	a.Skin = ui.NewSignal(skin.Of(""))
 	a.env = page.Env{
-		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Room: a.Room, Local: a.Local, Editor: a.Editor, Sandbox: a.Sandbox, Online: a.Online, Chat: a.Chat, Record: a.Record, Replay: a.Replay, Skin: a.Skin,
+		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Room: a.Room, Local: a.Local, Editor: a.Editor, Sandbox: a.Sandbox, Online: a.Online, Chat: a.Chat, Record: a.Record, Replay: a.Replay, Skin: a.Skin, Suspends: ui.NewSignal(0),
 		Starting: ui.NewSignal(false), Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false), JoinFailed: ui.NewSignal(""),
 		Language: language.chosen, SetLanguage: language.set,
 		BeforeClose: func(ask func() bool) { a.beforeClose, a.closePath = ask, ui.Untrack(a.Router.Path) },
@@ -154,10 +154,15 @@ func New(c Core) *App {
 	c.Subscribe(listener{a})
 	// On phones these are the background and the foreground; on desktops the
 	// computer's sleep and wake, after which the connection needs the same check.
-	mygo.Power.OnSuspend(func() { c.SetForeground(false) })
+	mygo.Power.OnSuspend(func() {
+		c.SetForeground(false)
+		a.post(a.suspended)
+	})
 	mygo.Power.OnResume(func() { c.SetForeground(true) })
 	return a
 }
+
+func (a *App) suspended() { a.env.Suspends.Set(a.env.Suspends.Peek() + 1) }
 
 // language is where the interface language comes from: MyGo keeps the user's
 // choice on the device and follows the system's languages without one. Every

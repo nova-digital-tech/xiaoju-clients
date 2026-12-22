@@ -375,3 +375,64 @@ func TestEditorStartKeepsPosition(t *testing.T) {
 		t.Fatal("a change keeps the old start")
 	}
 }
+
+// TestReplayNotation writes the moves of a record that Black opens, in both
+// scripts, and shares them between the snapshots.
+func TestReplayNotation(t *testing.T) {
+	start := strings.Replace(rules.StartFEN, " w ", " b ", 1)
+	r, err := NewReplay(start, []rules.Move{mvT(t, "h9g7"), mvT(t, "h2e2"), mvT(t, "i9h9"), mvT(t, "e2e6")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := r.Snapshot()
+	if s.First != rules.Black || s.Ply != 0 || s.Board.Turn != rules.Black {
+		t.Fatalf("first %v, turn %v", s.First, s.Board.Turn)
+	}
+	want := MoveNames{{"马8进7", "炮二平五", "车9平8", "炮五进四"}, {"馬8進7", "炮二平五", "車9平8", "炮五進四"}}
+	if !reflect.DeepEqual(s.Moves, want) {
+		t.Fatalf("moves %q, want %q", s.Moves, want)
+	}
+	if later := r.Snapshot(); &later.Moves[0][0] != &s.Moves[0][0] {
+		t.Fatal("each snapshot copies the moves")
+	}
+	if empty, err := NewReplay(start, nil); err != nil || empty.Snapshot().Total != 0 || empty.Next() != nil {
+		t.Fatalf("a record without moves: %v", err)
+	}
+}
+
+// TestReplayTrial tries moves from the middle of a replay seen from Black's
+// side, takes one back and tries another: the record under it stays.
+func TestReplayTrial(t *testing.T) {
+	r, err := NewReplay(rules.StartFEN, []rules.Move{mvT(t, "h2e2"), mvT(t, "h9g7"), mvT(t, "e2e6")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Flip()
+	r.Jump(1)
+	before := r.Snapshot()
+	sb, err := r.Sandbox()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := sb.Snapshot(); !s.Board.Flipped || s.First != rules.Black || s.Board.Turn != rules.Black || len(s.Moves[0]) != 0 {
+		t.Fatalf("trial opened as %+v", s)
+	}
+	tap := func(m string) {
+		sb.Tap(mvT(t, m).From)
+		sb.Tap(mvT(t, m).To)
+	}
+	tap("b9c7")
+	tap("e2e6")
+	two := sb.Snapshot()
+	sb.Undo()
+	tap("b0c2")
+	if want := []string{"马2进3", "炮五进四"}; !slices.Equal(two.Moves[rules.Simplified], want) {
+		t.Fatalf("a snapshot changed later, or wrong: %q, want %q", two.Moves[rules.Simplified], want)
+	}
+	if got, want := sb.Snapshot().Moves[rules.Traditional], []string{"馬2進3", "傌八進七"}; !slices.Equal(got, want) {
+		t.Fatalf("after another try: %q, want %q", got, want)
+	}
+	if !reflect.DeepEqual(r.Snapshot(), before) {
+		t.Fatal("the trial changed the replay")
+	}
+}

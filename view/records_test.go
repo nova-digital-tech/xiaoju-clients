@@ -93,8 +93,8 @@ func TestRecordsEmpty(t *testing.T) {
 	wantPath(t, a, "/home")
 }
 
-// A record opens its replay: the step keys, 局面推演 into the editor and 沙盘
-// call the core; leaving closes the replay.
+// A record opens its replay, paused at its start: the step keys and 从这里下 call
+// the core, the replay has no other tools, and leaving closes it.
 func TestRecordReplay(t *testing.T) {
 	f, a, tt := openRecords(t)
 	publishRecords(f, tt, record.Snapshot{Pages: 1, Total: 1, Games: []record.Game{
@@ -106,24 +106,27 @@ func TestRecordReplay(t *testing.T) {
 	f.l.Snapshot(local.ReplaySnapshot{Active: true, Board: startBoard(), Total: 2})
 	tt.Frame()
 	wantText(t, tt, "好友对战 · 山月 · 12月5日 · 共 2 步")
-	wantText(t, tt, "第 0 / 2 步")
+	wantText(t, tt, "0 / 2 步")
 	f.calls = nil
+	tt.Advance(5 * time.Second)
 	for _, key := range []string{"起始", "上一步", "下一步", "末步"} {
-		if r, ok := tt.Find(key); !ok || r.H != 40 || r.W < 70 {
-			t.Errorf("%s is %v, want 40 high", key, r)
+		if r, ok := tt.Find(key); !ok || r.H < 44 || r.W < 44 {
+			t.Errorf("%s is %v, want 44 by 44 at least", key, r)
 		}
 		click(t, tt, key)
 	}
-	wantCalls(t, f, "replay next", "replay last") // nothing before the start
-	click(t, tt, "沙盘")
+	wantCalls(t, f, "replay next", "replay jump 2") // nothing before the start
+	for _, gone := range []string{"局面推演", "沙盘", "收起"} {
+		if hasLabel(tt, gone) {
+			t.Errorf("the replay has %s", gone)
+		}
+	}
+	click(t, tt, "从这里下")
 	wantCall(t, f, "replay sandbox")
-	click(t, tt, "关闭")
 	f.calls = nil
-	click(t, tt, "局面推演")
-	wantCalls(t, f, "replay editor")
-	wantPath(t, a, "/game/editor")
-	a.Router.Back()
+	tt.Key(0, ui.KeyBack) // out of the trial, not of the page
 	tt.Advance(time.Second)
+	wantCalls(t, f, "close sandbox")
 	wantPath(t, a, "/records/3")
 	tt.Key(0, ui.KeyBack)
 	tt.Advance(time.Second)
@@ -158,6 +161,11 @@ func replayCore(t *testing.T) *computerGame {
 // openReplay shows a replay of moves at /records/<id>.
 func (g *computerGame) openReplay(id string, moves ...string) {
 	g.t.Helper()
+	g.openMoves("/records/"+id, moves...)
+}
+
+func (g *computerGame) openMoves(path string, moves ...string) {
+	g.t.Helper()
 	var ms []rules.Move
 	for _, s := range moves {
 		ms = append(ms, parseMove(g.t, s))
@@ -165,7 +173,7 @@ func (g *computerGame) openReplay(id string, moves ...string) {
 	if err := g.core.OpenReplay(rules.StartFEN, ms); err != nil {
 		g.t.Fatal(err)
 	}
-	g.a.Router.Push("/records/" + id)
+	g.a.Router.Push(path)
 	g.sync()
 }
 
@@ -236,15 +244,16 @@ func TestReplayEveryMove(t *testing.T) {
 	check(0)
 }
 
-// 局面推演 opens the editor on the position shown. Back from the editor
+// 局面推演 of a saved game opens the editor on the position shown. Back from the editor
 // returns to the replay at the same move; going home from the simulated game
 // started there closes the replay, and the next one opens at its own start.
 func TestReplayToEditorExits(t *testing.T) {
 	g := replayCore(t)
-	g.openReplay("1", "h2e2", "h9g7", "h0g2")
+	g.openMoves("/saved-games/1", "h2e2", "h9g7", "h0g2")
 	click(t, g.Tester, "下一步")
 	click(t, g.Tester, "下一步")
 	g.sync()
+	click(t, g.Tester, "更多操作")
 	click(t, g.Tester, "局面推演")
 	g.sync()
 	wantPath(t, g.a, "/game/editor")
@@ -253,11 +262,12 @@ func TestReplayToEditorExits(t *testing.T) {
 	}
 	g.Key(0, ui.KeyBack)
 	g.sync()
-	wantPath(t, g.a, "/records/1")
+	wantPath(t, g.a, "/saved-games/1")
 	if r := g.a.Replay.Peek(); !r.Active || r.Ply != 2 {
 		t.Fatalf("back from the editor: replay %+v, want move 2", r)
 	}
 
+	click(t, g.Tester, "更多操作")
 	click(t, g.Tester, "局面推演")
 	g.sync()
 	click(t, g.Tester, "开始")

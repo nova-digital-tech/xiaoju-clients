@@ -117,6 +117,7 @@ func chunxiao() *Skin {
 			Secondary: Button{Face: flat(colors.GameResultKeyBg), Edge: colors.GameResultKeyBorder, Ink: colors.GameResultText},
 			Danger:    resultDanger, Radius: theme.OverlayRadius,
 		},
+		Replay: Replay{theme.ReplayChunxiao, theme.CardRadius},
 		// Ink keys on the porcelain tray, without faces of their own.
 		Menu: ToolMenu{
 			Tray: porcelain, TrayEdge: ink, Line: ink.Alpha(0.3),

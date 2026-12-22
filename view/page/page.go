@@ -87,6 +87,7 @@ type Core interface {
 	ReplayPrev()
 	ReplayNext()
 	ReplayLast()
+	ReplayJump(n int)
 	ReplayToSandbox()
 	ReplayToEditor()
 	CloseReplay()
@@ -133,6 +134,9 @@ type Env struct {
 	Record   *ui.Signal[record.Snapshot]
 	Replay   *ui.Signal[local.ReplaySnapshot]
 	Skin     *ui.Signal[*skin.Skin]
+	// Suspends counts how often the app went to the background, or the
+	// computer to sleep: what plays by itself stops then.
+	Suspends *ui.Signal[int]
 
 	// Starting: a start of matching was asked of the core, which has not
 	// published a match snapshot since. The call reaches the core later, so

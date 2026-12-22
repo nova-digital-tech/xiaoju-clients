@@ -137,6 +137,12 @@ func (c *Core) ReplayPrev()  { c.onReplay((*local.Replay).Prev) }
 func (c *Core) ReplayNext()  { c.onReplay((*local.Replay).Next) }
 func (c *Core) ReplayLast()  { c.onReplay((*local.Replay).Last) }
 
+// ReplayJump shows the position after the first n moves of the replay, n
+// clamped to the game.
+func (c *Core) ReplayJump(n int) {
+	c.onReplay(func(r *local.Replay) []board.Event { return r.Jump(n) })
+}
+
 // ReplayToSandbox opens a sandbox on the position the replay shows.
 func (c *Core) ReplayToSandbox() {
 	c.post(func() {
