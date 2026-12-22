@@ -59,7 +59,8 @@ ui.Column().Style(s.Grow(1), s.Gap(theme.Space8)).Children(func() {
 | 外观 | `s.Background` `s.Radius` `s.BorderWidth` `s.BorderColor` `s.Shadow` `s.Opacity` `s.Overflow(s.Clip)` |
 | 文字 | `s.FontSize` `s.FontWeight(s.Semibold)` `s.FixedLineHeight` `s.LetterSpacing` `s.TextColor` `s.TextAlign(s.Center)` `s.SingleLine(true)` `s.NoWrap(true)` |
 | 状态 | `s.Disabled(…)` `s.Focused(…)` `s.Invalid(…)` `s.Pressed(…)`；父元素调用 `.Group()` 后，子元素可用 `s.GroupPressed(…)` |
-| 进出场 | `ui.Animate(&ui.Transition{Opacity: true, Animation: ui.Animation{Duration: …}})` 加 `s.Enter(s.Opacity(0))`、`s.Exit(…)`；位移用 `Pose: true` 和 `s.Y(…)` |
+| 进出场 | `ui.Animate(&ui.Transition{Opacity: true, Animation: ui.Animation{Duration: …}})` 加 `s.Enter(s.Opacity(0))`、`s.Exit(…)`；位移用 `Pose: true` 和 `s.Y(…)`。`Enter` 要写在新出现的最外层元素上：父元素也是同一帧新建的，就不播放 |
+| 元素在页面里移动并改变大小 | `ui.Transition` 的 `Position: true, Size: true`，例：结算时棋盘缩小（`view/page/result.go`）；窗口缩放引起的变化不播放 |
 
 要点：
 

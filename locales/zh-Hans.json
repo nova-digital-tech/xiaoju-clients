@@ -555,7 +555,6 @@
   "withdraw": "撤回",
   "refuse": "拒绝",
   "accept": "同意",
-  "ratingTitle": "测评分",
   "ratingChange": "{before} → {after} 分（{delta}）",
   "@ratingChange": {
     "placeholders": {
@@ -572,6 +571,25 @@
     }
   },
   "newRank": "新等级",
+  "promoted": "晋升成功 · 新段位{rank}",
+  "@promoted": {
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      }
+    }
+  },
+  "toNextRank": "距 {rank} 还差 {n} 分",
+  "@toNextRank": {
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "offlineTitle": "连接中断",
   "offlineText": "网络恢复后可继续本局。60 秒内未连回，本局判负。",
   "reconnect": "重新连接",

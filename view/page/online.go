@@ -296,7 +296,7 @@ func OnlineGame(e Env) {
 		})
 	}
 	var boardAt ui.Element // for the scene to lie under it
-	theBoard := func() {
+	drawBoard := func() {
 		ui.Show(func() bool { return game.Get().Active }, func() {
 			boardAt = component.GameBoard(func() board.Snapshot { return game.Get().Board }, boardSkin(e, layout),
 				func() bool { return e.Settings.Get().Coordinates }, e.Core.OnlineTap, e.Lifted, e.Landed, e.Refused, urgent)
@@ -304,11 +304,7 @@ func OnlineGame(e Env) {
 		})
 		status(e, game, now, func() { mayLeave() })
 	}
-	// Jieqi has no sandbox (product doc §11.2).
-	back := res.orBack(leave)
-	ui.Shortcut(0, ui.KeyBack, back)
-	ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, back)
-	ui.Shortcut(ui.Alt, ui.KeyLeft, back)
+	res.keys(leave)
 	// 复盘 (product doc 12.2) opens the replay of the local record the finished
 	// game became, over this page: Back there returns to the result, and a
 	// friend game's room is not left. The game just kept is the newest
@@ -322,15 +318,51 @@ func OnlineGame(e Env) {
 			e.Open(core.PageRecords, strconv.Itoa(id))
 		}
 	}
-	tools := func() {
-		ui.Show(func() bool { return game.Get().Game != online.GameJieqi }, func() {
-			ui.Row().Style(s.Gap(theme.ToolKeyGap)).Children(func() {
-				res.reviewKey(e, canReview, review)
-				sandboxKey()
-			})
+	// Jieqi has no sandbox (product doc §11.2).
+	tools := func() { ui.Show(func() bool { return game.Get().Game != online.GameJieqi }, sandboxKey) }
+	// Only xiangqi games are kept, once the server sent the whole game.
+	xiangqi := func() bool { return game.Get().Game == online.GameXiangqi }
+	parts := resultParts{board: func() board.Snapshot { return game.Get().Board }, outcome: func() int {
+		r := game.Get().Result
+		switch {
+		case r.Drawn:
+			return drawn
+		case r.Winner == you():
+			return won
+		}
+		return lost
+	}, result: func() string {
+		r := game.Get().Result
+		return result(rules.Status{Over: true, Drawn: r.Drawn, Winner: r.Winner, Reason: rules.Reason(r.Reason)})
+	}, detail: func() {
+		ui.Show(func() bool { return rated() && game.Get().Result.Rated }, func() { ratingChange(e, game) })
+		// The jieqi end-of-game check failed: the deal published is not the one played (api.md 2.2).
+		ui.Show(func() bool { return game.Get().Check == online.CheckFailed }, func() {
+			text(locales.DealCheckFailed, theme.Text12, theme.Ink).
+				Style(s.TextAlign(s.Center), s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Result.Text) }))
 		})
-	}
-	scene(e, layout, &boardAt)
+	}, first: resultKey{label: locales.PlayAgain, do: func() {
+		// 再来一局 matches again in the same mode, from that mode's page; after
+		// a friend game it returns to the room, to get ready again.
+		g := game.Peek()
+		e.Core.OnlineLeave()
+		if g.Mode == "friend" {
+			e.Core.PlayAgain()
+			return
+		}
+		// The mode page waits, and its Back cancels, from now on.
+		if e.Match.Peek().State == match.Idle {
+			e.Starting.Set(true)
+		}
+		e.Core.StartMatch(g.Game, g.Mode)
+		e.Go(core.PageMode, g.Game+"/"+g.Mode)
+	}}, rest: []resultKey{
+		{label: save.label, do: save.press, off: func() bool { return save.done.Get() || !game.Get().Final }, show: xiangqi},
+		{label: locales.Review, do: review, off: func() bool { return !canReview() }, show: xiangqi},
+		{label: locales.Leave, do: leave, danger: true},
+	}, review: &resultKey{label: locales.Review, do: review, show: canReview}}
+	panel := func() { res.panel(e, layout, parts) }
+	scene(e, layout, &boardAt, res)
 	ui.Show(wide, func() {
 		threeColumns(e, columns{title: title, setting: func() { setting.Set(true) },
 			top: func() { plateOf(them, false) },
@@ -357,11 +389,13 @@ func OnlineGame(e Env) {
 				return line
 			},
 			bottom: func() {
-				ui.Show(res.peeking.Get, res.key, func() { actionRow(items) })
+				ui.Show(func() bool { return !res.ended() }, func() { actionRow(items) })
 				plateOf(you, false)
 			},
-			board: theBoard, above: func() { captured(them) }, below: func() { toolRow(func() { captured(you) }, tools) },
-			right: talk.panel})
+			board: func() { res.boardArea(e, layout, 0, parts, nil, drawBoard) },
+			above: func() { res.hold(theme.CapturedPiece, func() { captured(them) }) },
+			below: func() { res.hold(theme.ToolKey, func() { toolRow(func() { captured(you) }, tools) }) },
+			right: talk.panel, ended: res.ended, result: panel})
 	}, func() {
 		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
 			modeLabel(e, title)
@@ -372,58 +406,19 @@ func OnlineGame(e Env) {
 				}
 			})
 
-			captured(them)
-			ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(theBoard)
-			toolRow(func() { captured(you) }, tools)
-
-			ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4)).Children(func() {
-				gameMenu(e, menu, items, 3)
-				endingKey(res, false)
-				talk.key()
+			ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
+				res.boardArea(e, layout, portraitGame, parts, func() { captured(them) }, drawBoard)
+			})
+			ui.Show(res.ended, panel, func() {
+				toolRow(func() { captured(you) }, tools)
+				ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4), s.Justify(s.SpaceBetween)).Children(func() {
+					gameMenu(e, menu, items, 3)
+					talk.key()
+				})
 			})
 		})
 	})
 	boardSettings(e, setting)
-	resultCard(e, res, func() int {
-		r := game.Get().Result
-		switch {
-		case r.Drawn:
-			return drawn
-		case r.Winner == you():
-			return won
-		}
-		return lost
-	}, func() string {
-		r := game.Get().Result
-		return result(rules.Status{Over: true, Drawn: r.Drawn, Winner: r.Winner, Reason: rules.Reason(r.Reason)})
-	}, func() {
-		ui.Show(func() bool { return rated() && game.Get().Result.Rated }, func() { ratingChange(e, game) })
-		// The jieqi end-of-game check failed: the deal published is not the one played (api.md 2.2).
-		ui.Show(func() bool { return game.Get().Check == online.CheckFailed }, func() {
-			text(locales.DealCheckFailed, theme.Text12, theme.Ink).
-				Style(s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Overlay.Text) }), s.PaddingTop(theme.Space8))
-		})
-	}, func() {
-		// Only xiangqi games are kept, once the server sent the whole game.
-		ui.Show(func() bool { return game.Get().Game == online.GameXiangqi }, func() {
-			saveAndReview(save, func() bool { return save.done.Get() || !game.Get().Final }, func() bool { return !canReview() }, review)
-		})
-	}, func() {
-		// 再来一局 matches again in the same mode, from that mode's page; after
-		// a friend game it returns to the room, to get ready again.
-		g := game.Peek()
-		e.Core.OnlineLeave()
-		if g.Mode == "friend" {
-			e.Core.PlayAgain()
-			return
-		}
-		// The mode page waits, and its Back cancels, from now on.
-		if e.Match.Peek().State == match.Idle {
-			e.Starting.Set(true)
-		}
-		e.Core.StartMatch(g.Game, g.Mode)
-		e.Go(core.PageMode, g.Game+"/"+g.Mode)
-	}, leave)
 }
 
 var drawIcon = icon("M5 11h12M8 7h6M8 15h6")
@@ -519,18 +514,38 @@ func status(e Env, game *ui.Signal[online.Snapshot], now func() int64, quit func
 	})
 }
 
-// ratingChange is the rated game's change in the result: the score before and
-// after, or the placement progress before the player is placed, then the rank;
-// a rank that changed shows apart, with its badge (product doc §6, §11.1).
+// ratingChange is the rated game's change in the result: the rank with the
+// score before and after, how far the score is on its rank's way to the next,
+// and what is left to it, or the new rank when it changed (product doc §6,
+// §11.1). Before the player is placed it is the progress of the placement.
 func ratingChange(e Env, game *ui.Signal[online.Snapshot]) {
-	ink := s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Overlay.Text) })
-	faint := s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Overlay.Text.Alpha(theme.ResultFaint)) })
+	look := func() skin.Result { return e.Skin.Get().Result }
+	ink := func(of func(skin.Result) s.Color) s.Attr {
+		return s.Dynamic(func() s.Attr { return s.TextColor(of(look())) })
+	}
 	r := func() online.Rating { return game.Get().Result.Rating }
-	name := func() string { return game.Get().Game }
-	changed := func() bool { v := r(); return v.Placed && (!v.PlacedBefore || v.LevelAfter != v.LevelBefore) }
-	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space8), s.PaddingTop(theme.Space8)).Children(func() {
-		ui.Row().Style(s.Align(s.Center)).Children(func() {
-			text(locales.RatingTitle, theme.Text12, theme.InkMuted).Style(faint).Style(s.Grow(1))
+	rank := func() string { return rankName(game.Get().Game, r().LevelAfter) }
+	line := func() string {
+		switch v := r(); {
+		case !v.Placed:
+			return ""
+		case !v.PlacedBefore || v.LevelAfter < v.LevelBefore:
+			return locales.NewRank() + " · " + rank()
+		case v.LevelAfter > v.LevelBefore:
+			return locales.Promoted(rank())
+		case v.LevelAfter < len(rankFloors) && rankFloors[v.LevelAfter] > v.ScoreAfter:
+			return locales.ToNextRank(rankName(game.Get().Game, v.LevelAfter+1), rankFloors[v.LevelAfter]-v.ScoreAfter)
+		}
+		return ""
+	}
+	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space8)).Children(func() {
+		ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
+			text(func() string {
+				if !r().Placed {
+					return locales.Unrated()
+				}
+				return rank()
+			}, theme.Text14, theme.Ink).Style(s.FontWeight(s.Semibold), s.Grow(1), s.MinWidth(0), ink(func(l skin.Result) s.Color { return l.Text }))
 			text(func() string {
 				v := r()
 				switch {
@@ -540,17 +555,28 @@ func ratingChange(e Env, game *ui.Signal[online.Snapshot]) {
 					return locales.RatingScore(v.ScoreAfter)
 				}
 				return locales.RatingChange(v.ScoreBefore, v.ScoreAfter, fmt.Sprintf("%+d", v.ScoreAfter-v.ScoreBefore))
-			}, theme.Text14, theme.Ink).Style(ink).Style(s.FontWeight(s.Semibold))
+			}, theme.Text14, theme.Ink).Style(s.FontWeight(s.Semibold), s.NoShrink(true), ink(func(l skin.Result) s.Color { return l.Score }))
 		})
-		ui.Show(func() bool { return r().Placed && !changed() }, func() {
-			text(func() string { return rankName(name(), r().LevelAfter) }, theme.Text12, theme.InkMuted).Style(faint)
+		type bar struct {
+			track, fill s.Color
+			part        float32
+		}
+		paint(ui.Box().AccessHidden(true).Style(s.Height(theme.ResultProgress)), func() bar {
+			l, v := look(), r()
+			b := bar{l.Track, l.Bar, rankProgress(v.LevelAfter, v.ScoreAfter)}
+			if !v.Placed {
+				b.part = float32(v.Done) / float32(max(1, v.Total))
+			}
+			return b
+		}, func(p *ui.Painter, r ui.Rect, b bar) {
+			p.Fill(r, b.track, r.H/2)
+			if b.part > 0 {
+				r.W = max(r.H, r.W*b.part)
+				p.Fill(r, b.fill, r.H/2)
+			}
 		})
-		ui.Show(changed, func() {
-			ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
-				component.RankBadge(ui.Untrack(name), func() *int { l := r().LevelAfter; return &l }, theme.ResultBadge)
-				text(func() string { return rankName(name(), r().LevelAfter) }, theme.Text14, theme.Ink).Style(ink).Style(s.FontWeight(s.Semibold), s.Grow(1))
-				text(locales.NewRank, theme.Text12, theme.InkMuted).Style(faint)
-			})
+		ui.Show(func() bool { return line() != "" }, func() {
+			text(line, theme.Text12, theme.InkMuted).Style(s.TextAlign(s.Center), ink(func(l skin.Result) s.Color { return l.Sub }))
 		})
 	})
 }

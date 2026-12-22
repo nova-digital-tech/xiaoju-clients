@@ -71,7 +71,6 @@ func TestWideLayoutZoom(t *testing.T) {
 	w := &mock.Window{WorkW: 1366, WorkH: 720, W: 430, H: 660}
 	a.SetWindow(w, mock.NewStorage())
 	g := userGame()
-	g.Board.Status.Over = true
 	a.Local.Set(g)
 	notify(f, tt, core.Navigate{To: core.PageHome})
 	notify(f, tt, core.Navigate{To: core.PageGame, Arg: "computer"})
@@ -126,6 +125,9 @@ func TestWideLayoutZoom(t *testing.T) {
 		t.Errorf("dragged over the limit, the layout changed %d times", changes)
 	}
 	tt.Resize(1920, 1080)
+	tt.Frame()
+	g.Board.Status.Over = true // nothing to ask on leaving
+	a.Local.Set(g)
 	tt.Frame()
 	a.Router.Back()
 	tt.Advance(time.Second)

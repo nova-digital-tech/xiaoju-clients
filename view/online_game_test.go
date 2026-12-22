@@ -413,10 +413,12 @@ func TestOnlineGameRating(t *testing.T) {
 		want []string
 		not  string
 	}{
-		{"same rank", online.Rating{Placed: true, PlacedBefore: true, ScoreBefore: 1200, ScoreAfter: 1216, LevelBefore: 2, LevelAfter: 2}, []string{"测评分", "1,200 → 1,216 分（+16）"}, "新等级"},
-		{"lost", online.Rating{Placed: true, PlacedBefore: true, ScoreBefore: 1200, ScoreAfter: 1185, LevelBefore: 2, LevelAfter: 2}, []string{"1,200 → 1,185 分（-15）"}, "新等级"},
-		{"promoted", online.Rating{Placed: true, PlacedBefore: true, ScoreBefore: 1290, ScoreAfter: 1308, LevelBefore: 2, LevelAfter: 3}, []string{"1,290 → 1,308 分（+18）", "新等级"}, ""},
-		{"placed", online.Rating{Placed: true, Done: 5, Total: 5, ScoreAfter: 1100, LevelAfter: 1}, []string{"1,100 分", "新等级"}, ""},
+		{"same rank", online.Rating{Placed: true, PlacedBefore: true, ScoreBefore: 456, ScoreAfter: 472, LevelBefore: 8, LevelAfter: 8}, []string{"举人·中", "456 → 472 分（+16）", "距 举人·上 还差 28 分"}, "新等级"},
+		{"lost", online.Rating{Placed: true, PlacedBefore: true, ScoreBefore: 1200, ScoreAfter: 1185, LevelBefore: 13, LevelAfter: 13}, []string{"1,200 → 1,185 分（-15）", "距 进士·二甲 还差 149 分"}, "新等级"},
+		{"promoted", online.Rating{Placed: true, PlacedBefore: true, ScoreBefore: 488, ScoreAfter: 506, LevelBefore: 8, LevelAfter: 9}, []string{"488 → 506 分（+18）", "晋升成功 · 新段位举人·上"}, "新等级"},
+		{"demoted", online.Rating{Placed: true, PlacedBefore: true, ScoreBefore: 405, ScoreAfter: 390, LevelBefore: 8, LevelAfter: 7}, []string{"405 → 390 分（-15）", "新等级 · 举人·下"}, "晋升"},
+		{"drawn", online.Rating{Placed: true, PlacedBefore: true, ScoreBefore: 3300, ScoreAfter: 3300, LevelBefore: 18, LevelAfter: 18}, []string{"状元", "3,300 → 3,300 分（+0）"}, "还差"},
+		{"placed", online.Rating{Placed: true, Done: 5, Total: 5, ScoreAfter: 1100, LevelAfter: 13}, []string{"1,100 分", "新等级 · 进士·三甲"}, ""},
 		{"placing", online.Rating{Done: 2, Total: 5}, []string{"定级中 2/5"}, "新等级"},
 	}
 	for _, c := range cases {
@@ -498,10 +500,9 @@ func TestOnlineGameReview(t *testing.T) {
 	wantText(t, tt, "发牌校验未通过，本局结果存疑")
 }
 
-// 看棋盘 puts the result card away to show the final board; 回到结算 and the
-// system's Back bring it back. Meanwhile a xiangqi game has 复盘 among the
-// board's tools, left of 沙盘 (product doc 11.1); the replay opens over the
-// game, which is not left.
+// A press on the board enlarges it to look at the final position; another,
+// 回到结算 and the system's Back bring the result back. Meanwhile a xiangqi game
+// has 复盘 beside 回到结算; the replay opens over the game, which is not left.
 func TestResultPutAway(t *testing.T) {
 	g := onlineGame()
 	f, a, tt := openOnline(t, g)
@@ -510,7 +511,7 @@ func TestResultPutAway(t *testing.T) {
 	publishOnline(f, tt, g)
 	publishRecords(f, tt, record.Snapshot{Pages: 1, Total: 1, Online: map[string]int{"g1": 7}})
 	if hasLabel(tt, "回到结算") {
-		t.Fatal("回到结算 is there with the card shown")
+		t.Fatal("回到结算 is there with the result shown")
 	}
 	click(t, tt, "看棋盘")
 	tt.Advance(time.Second)
@@ -518,12 +519,18 @@ func TestResultPutAway(t *testing.T) {
 		t.Fatalf("after 看棋盘: %q", tt.Texts())
 	}
 	board, _ := tt.Find("棋盘")
-	review, _ := tt.Find("复盘")
-	sandbox, _ := tt.Find("沙盘")
-	if review.Y < board.Y+board.H || review.X+review.W > sandbox.X {
-		t.Errorf("board %v, 复盘 %v, 沙盘 %v", board, review, sandbox)
+	review, ok := tt.Find("复盘")
+	if !ok || review.Y < board.Y+board.H || hasLabel(tt, "沙盘") || hasLabel(tt, "棋局菜单") {
+		t.Errorf("board %v, 复盘 %v; the window shows %q", board, review, tt.Texts())
 	}
-	tt.Key(0, ui.KeyBack) // brings the card back, and leaves nothing
+	tt.ClickAt(ui.Point{X: board.X + board.W/2, Y: board.Y + board.H/2})
+	tt.Advance(time.Second)
+	if !hasLabel(tt, "再来一局") || slices.ContainsFunc(f.calls, func(c string) bool { return strings.HasPrefix(c, "online tap") }) {
+		t.Fatalf("after a press on the board: %q, calls %q", tt.Texts(), f.calls)
+	}
+	click(t, tt, "看棋盘")
+	tt.Advance(time.Second)
+	tt.Key(0, ui.KeyBack) // brings the result back, and leaves nothing
 	tt.Advance(time.Second)
 	if !hasLabel(tt, "再来一局") || hasLabel(tt, "回到结算") || slices.Contains(f.calls, "online leave") {
 		t.Fatalf("after Back: %q, calls %q", tt.Texts(), f.calls)

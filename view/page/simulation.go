@@ -90,11 +90,17 @@ func Simulation(e Env) {
 		e.Core.CloseEditor()
 		e.Go(core.PageHome, "")
 	}
+	var res *ending // of the game being played
 	back := func() {
-		if playing.Peek() {
-			reedit()
-		} else {
+		switch {
+		case !playing.Peek():
 			leave()
+		case res.peeking.Peek():
+			res.back()
+		case res.showing.Peek(): // back to the game, or to its final position
+			res.over(false)
+		default:
+			reedit()
 		}
 	}
 	e.BeforeClose(func() bool { back(); return false })
@@ -105,7 +111,11 @@ func Simulation(e Env) {
 	ui.Shortcut(ui.Alt, ui.KeyLeft, back)
 
 	ui.Show(func() bool { return !playing.Get() }, func() { editor(e, start, leave) })
-	ui.Show(playing.Get, func() { simulated(e, reedit, home) })
+	ui.Show(playing.Get, func() {
+		res = newEnding()
+		res.escape(back)
+		simulated(e, res, reedit, home)
+	})
 }
 
 // editor is the board with the trays, the side to move first, the menu of
@@ -189,7 +199,7 @@ func editor(e Env, start, leave func()) {
 
 // simulated is the game on the position set up, both sides the user's, with
 // its menu and its result.
-func simulated(e Env, reedit, home func()) {
+func simulated(e Env, res *ending, reedit, home func()) {
 	// The page keeps the game's last picture while it goes away, after the
 	// core has closed the game.
 	game := ui.NewSignalFunc(e.Local.Peek(), nil)
@@ -200,18 +210,14 @@ func simulated(e Env, reedit, home func()) {
 	}, nil)
 	// The game's end, which stays while an earlier position is shown.
 	over := func() bool { return game.Get().Status.Over }
-	menu, setting, showing := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false)
+	menu, setting := ui.NewSignal(false), ui.NewSignal(false)
 	c := ui.Current()
 	save := newSaveGame(e, func() string { return savedName("", locales.Simulation(), c.Now().UnixMilli()) }, func() string {
 		return locales.SavedSummary(locales.Simulation(), game.Get().Plies)
 	}, e.Core.SaveLocalGame, func() { e.Open(core.PageLogin, "") })
 	// A move played makes another game to keep.
 	ui.Watch(func() int { return game.Get().Plies }, func(int, int) { save.reset() })
-	showResult := afterSeal(func(now bool) {
-		if now {
-			showing.Set(true)
-		}
-	})
+	showResult := afterSeal(res.over)
 	ui.Watch(over, func(now, _ bool) {
 		if now {
 			menu.Set(false)
@@ -223,7 +229,7 @@ func simulated(e Env, reedit, home func()) {
 
 	layout := band()
 	var boardAt ui.Element // for the scene to lie under it
-	theBoard := func() {
+	drawBoard := func() {
 		ui.Show(func() bool { return game.Get().Active }, func() {
 			boardAt = component.Board(func() board.Snapshot { return game.Get().Board }, boardSkin(e, layout),
 				func() bool { return e.Settings.Get().Coordinates }, e.Core.LocalTap, e.Lifted, e.Landed, e.Refused)
@@ -239,7 +245,7 @@ func simulated(e Env, reedit, home func()) {
 			return locales.NoMoveToUndo()
 		}},
 		{icon: editIcon, label: locales.Reedit, do: reedit},
-		{icon: endIcon, label: locales.EndSimulation, do: func() { showing.Set(true) }},
+		{icon: endIcon, label: locales.EndSimulation, do: func() { res.over(true) }},
 		{icon: gearIcon, label: locales.GameSettings, do: func() { setting.Set(true) }},
 	}
 	// Move review (product doc §8.3): every move played stays, and moves are
@@ -255,37 +261,46 @@ func simulated(e Env, reedit, home func()) {
 		step(locales.ReviewNext, func(g local.Snapshot) int { return g.Shown + 1 }, func(g local.Snapshot) bool { return g.Shown >= g.Plies })
 	}
 
-	scene(e, layout, &boardAt)
+	// 结束模拟 names no winner: there is no seal, and the reason shows only when
+	// the position is an end of its own.
+	parts := resultParts{board: func() board.Snapshot { return game.Get().Board }, result: locales.SimulationEnded, detail: func() {
+		sub := func() s.Attr { return s.TextColor(e.Skin.Get().Result.Sub) }
+		ui.Column().Style(s.Gap(theme.Space4), s.Align(s.Center)).Children(func() {
+			ui.Show(over, func() {
+				ui.Text(func() string { return result(game.Get().Status) }).Style(component.TextStyle(theme.Text14), s.TextAlign(s.Center), s.Dynamic(sub))
+			})
+			ui.Text(func() string {
+				return locales.SimulationSummary(game.Get().Plies, sideName(e.Editor.Get().Side))
+			}).Style(component.TextStyle(theme.Text14), s.TextAlign(s.Center), s.Dynamic(sub))
+		})
+	}, first: resultKey{label: save.label, do: save.press, off: save.done.Get},
+		rest: []resultKey{{label: locales.Reedit, do: reedit}, {label: locales.Leave, do: home, danger: true}}}
+	panel := func() { res.panel(e, layout, parts) }
+
+	scene(e, layout, &boardAt, res)
 	ui.Show(func() bool { return layout() == bandWide }, func() {
 		threeColumns(e, columns{title: locales.Simulation, setting: func() { setting.Set(true) }, top: func() {},
 			bottom: func() {
-				ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space8)).Children(steps)
-				actionRow(items)
+				ui.Show(func() bool { return !res.ended() }, func() {
+					ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space8)).Children(steps)
+					actionRow(items)
+				})
 			},
-			board: theBoard, below: func() { toolRow(func() {}, sandboxKey) }})
+			board: func() { res.boardArea(e, layout, 0, parts, nil, drawBoard) },
+			below: func() { res.hold(theme.ToolKey, func() { toolRow(func() {}, sandboxKey) }) },
+			ended: res.ended, result: panel})
 	}, func() {
 		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
 			modeLabel(e, locales.Simulation)
-			ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(theBoard)
-			toolRow(func() {}, sandboxKey)
-			ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
-				gameMenu(e, menu, items, 4)
-				steps()
+			ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() { res.boardArea(e, layout, portraitSimulation, parts, nil, drawBoard) })
+			ui.Show(res.ended, panel, func() {
+				toolRow(func() {}, sandboxKey)
+				ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
+					gameMenu(e, menu, items, 4)
+					steps()
+				})
 			})
 		})
 	})
 	boardSettings(e, setting)
-	look := func() s.Attr { return s.TextColor(e.Skin.Get().Overlay.Text) }
-	resultFrame(e, showing, locales.SimulationEnded, whileOpen(showing, func() { showing.Set(false) }), func() { showing.Set(false) }, func() {
-		ui.Text(locales.SimulationEnded).Style(component.TextStyle(theme.Title22), s.Dynamic(look))
-		ui.Show(over, func() {
-			ui.Text(func() string { return result(game.Get().Status) }).Style(component.TextStyle(theme.Text14), s.TextAlign(s.Center), s.Dynamic(look))
-		})
-		ui.Text(func() string {
-			return locales.SimulationSummary(game.Get().Plies, sideName(e.Editor.Get().Side))
-		}).Style(component.TextStyle(theme.Text14), s.TextAlign(s.Center), s.Dynamic(look))
-		component.PrimaryButton(component.Normal, save.label, whileOpen(showing, save.press)).Style(s.Width(s.Fill), s.MarginTop(theme.Space8)).Disabled(save.done.Get)
-		component.SecondaryButton(component.Normal, locales.Reedit, whileOpen(showing, reedit)).Style(s.Width(s.Fill))
-		resultLink(e, locales.Leave, whileOpen(showing, home))
-	})
 }

@@ -418,7 +418,6 @@
   "withdraw": "Withdraw",
   "refuse": "Refuse",
   "accept": "Accept",
-  "ratingTitle": "Rating",
   "ratingChange": "{before} → {after} ({delta})",
   "@ratingChange": {
     "placeholders": {
@@ -435,6 +434,25 @@
     }
   },
   "newRank": "New rank",
+  "promoted": "Promoted · new rank {rank}",
+  "@promoted": {
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      }
+    }
+  },
+  "toNextRank": "{n} points to {rank}",
+  "@toNextRank": {
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "offlineTitle": "Connection lost",
   "offlineText": "The game goes on once the network is back. Not back within 60 seconds, you lose this game.",
   "reconnect": "Reconnect",

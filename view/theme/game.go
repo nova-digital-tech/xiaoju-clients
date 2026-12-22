@@ -27,16 +27,32 @@ const (
 	CapturedPiece   = 20
 	CapturedOverlap = 4
 	MenuKeyIcon     = 22 // on the menu key at the lower left, ToolHeight across
-	ResultCard      = 300
-	// The seal of the result card (胜, 负, 和): its size, its character and
-	// how much it leans, in degrees.
-	ResultSeal     = 68
-	ResultSealText = 40
-	ResultSealTilt = -4
-	// The new rank in the result of a rated game: its badge's width; and the
-	// opacity of the card's lesser text.
-	ResultBadge = 26
-	ResultFaint = 0.7
+
+	// The result of a finished game, in the page itself (visual draft,
+	// resultPane). The board's size then, of its own: ResultBoard, or
+	// ResultBoardWide in a wide window.
+	ResultBoard     = 0.8
+	ResultBoardWide = 0.96
+	ResultWidth     = 424 // the text and the keys at most
+	ResultMargin    = 14  // beside them in a phone's window, past the page's own
+	// The seal (胜, 负, 和): its character, of its size (ResultSeals); how
+	// much it leans, in degrees; and where its middle is, in columns and rows
+	// of the view: at the board's lower right edge, lower when something
+	// stands on the corner there.
+	ResultSealText    = 0.52
+	ResultSealTilt    = -4
+	ResultSealCol     = 9.03
+	ResultSealRow     = 8.87
+	ResultSealRowLow  = 10.19
+	ResultKeyHeight   = 46 // the main key; the others are Normal buttons' 44
+	ResultKey2Height  = 44
+	ResultBackWidth   = 134 // 回到结算 and 复盘 under the enlarged board
+	ResultReviewWidth = 92
+	ResultProgress    = 5    // the height of the bar of the score in its rank
+	ResultOrnament    = 88   // the line beside the result, at most
+	ResultWash        = 0.56 // from where down the window the ground is calmed
+	ResultWashFull    = 0.44 // and how far down that it is densest
+	ResultKeyOff      = 0.55 // the opacity of a key that cannot be used
 
 	// The tool keys of the game menu (visual spec 3, 工具键菜单): a key's
 	// height and least width, its icon, the gap between keys and between the
@@ -122,4 +138,41 @@ const (
 	SceneHillsAlpha = 0.48
 	SceneWaterAlpha = 0.57
 	SceneFade       = 0.28
+)
+
+// ResultSeals are the sizes of the result's seal in a phone's window, a wider
+// upright one and a wide one: the draft's 47, 55 and 68, over the 0.76 of its
+// box that the seal fills.
+var ResultSeals = [3]float32{62, 72, 89}
+
+// The result of a finished game over each skin's scene.
+// shortcut: these colours are the visual draft's and not yet in the Design
+// System; move them to tokens.json once it takes them.
+var (
+	ResultShantingWash     = style.Hex("#211e18")
+	ResultShantingText     = style.Hex("#fff3d5")
+	ResultShantingSub      = style.Hex("#e8dabe")
+	ResultShantingAccent   = style.Hex("#ebce91")
+	ResultShantingEdge     = style.Hex("#bd985b")
+	ResultShantingTrack    = style.Hex("#625438")
+	ResultShantingBar      = style.Hex("#e9c87e")
+	ResultShantingSilkTop  = style.Hex("#fdf9ec")
+	ResultShantingSilk     = style.Hex("#ecd19a")
+	ResultShantingSilkInk  = style.Hex("#1e322a")
+	ResultShantingKey      = style.Hex("#243d37")
+	ResultShantingKeyEdge  = style.Hex("#b5935a")
+	ResultQingxiWash       = style.Hex("#fcfbf2")
+	ResultQingxiText       = style.Hex("#183e37")
+	ResultQingxiSub        = style.Hex("#455f56")
+	ResultQingxiAccent     = style.Hex("#a23823")
+	ResultQingxiEdge       = style.Hex("#95b5a9")
+	ResultQingxiTrack      = style.Hex("#dbe3d9")
+	ResultQingxiBar        = style.Hex("#35796d")
+	ResultQingxiPrimary    = style.Hex("#225c54")
+	ResultQingxiPrimaryInk = style.Hex("#fbf8ed")
+	ResultQingxiKey        = style.Hex("#faf7eb")
+	ResultQingxiKeyEdge    = style.Hex("#c4c8b6")
+	ResultDanger           = style.Hex("#fff1e7") // 退出, in both skins
+	ResultDangerEdge       = style.Hex("#ca7561")
+	ResultDangerInk        = style.Hex("#a42b1d")
 )

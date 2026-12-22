@@ -65,8 +65,9 @@ func band() func() int {
 
 // plateRow holds the two plates of a game: half the row each, and from
 // bandMedium on at most theme.PlateMax wide, at the row's two ends.
+// It lies over the board, on which the messages at the plates may hang.
 func plateRow(band func() int, plates func()) {
-	ui.Row().Style(s.Gap(theme.Space8), s.NoShrink(true), s.Dynamic(func() s.Attr {
+	ui.Row().Style(s.Gap(theme.Space8), s.NoShrink(true), s.ZIndex(1), s.Dynamic(func() s.Attr {
 		if band() == bandNarrow {
 			return s.Of()
 		}
@@ -100,6 +101,10 @@ type columns struct {
 	above       func() // nil for none
 	below       func()
 	right       func()
+	// In place of the settings key, the status and the note once ended, the
+	// result; both nil for a page without one.
+	ended  func() bool
+	result func()
 }
 
 func threeColumns(e Env, c columns) {
@@ -120,6 +125,7 @@ func threeColumns(e Env, c columns) {
 }
 
 func columnRow(e Env, c columns, size func() ui.Size, side func() s.Attr) {
+	playing := func() bool { return c.ended == nil || !c.ended() }
 	ui.Row().Style(s.Width(s.Fill), s.MaxWidth(theme.WideWidth), s.MaxHeight(theme.WideHeight), s.Grow(1), s.MinHeight(0), s.Padding(theme.Space16), s.Gap(theme.Space16), s.Justify(s.Center), s.Align(s.Stretch)).Children(func() {
 		ui.Column().Style(s.NoShrink(true), s.Gap(theme.Space8), s.Padding(theme.Space12), s.Radius(theme.RadiusMd), s.BorderWidth(1), s.Dynamic(side), s.Dynamic(func() s.Attr {
 			k := e.Skin.Get().Side
@@ -129,21 +135,23 @@ func columnRow(e Env, c columns, size func() ui.Size, side func() s.Attr) {
 				ui.Box().Style(s.Grow(1), s.Basis(0))
 				modeLabel(e, c.title)
 				ui.Row().Style(s.Grow(1), s.Basis(0), s.Justify(s.End)).Children(func() {
-					if c.setting != nil {
+					ui.Show(func() bool { return c.setting != nil && playing() }, func() {
 						menuKey(func() skin.Button { return e.Skin.Get().Key }, gearIcon, locales.GameSettings, c.setting)
-					}
+					})
 				})
 			})
 			c.top()
 			ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Justify(s.Center), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
-				if c.status != nil {
-					ui.Text(c.status).Style(component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.TextAlign(s.Center),
-						s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Side.Text) }))
-				}
-				if c.note != nil {
-					ui.Text(c.note).Style(component.TextStyle(theme.Text12), s.TextAlign(s.Center),
-						s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Side.Sub) }))
-				}
+				ui.Show(playing, func() {
+					if c.status != nil {
+						ui.Text(c.status).Style(component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.TextAlign(s.Center),
+							s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Side.Text) }))
+					}
+					if c.note != nil {
+						ui.Text(c.note).Style(component.TextStyle(theme.Text12), s.TextAlign(s.Center),
+							s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Side.Sub) }))
+					}
+				}, c.result)
 			})
 			c.bottom()
 		})

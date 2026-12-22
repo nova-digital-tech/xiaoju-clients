@@ -4033,18 +4033,6 @@ func (msgs Messages) Accept() string {
 	return Catalog.Format(msgs.locale, "accept", nil)
 }
 
-// RatingTitle says "测评分"
-// in the language the app shows.
-func RatingTitle() string {
-	return Catalog.Say("ratingTitle", nil)
-}
-
-// RatingTitle says "测评分"
-// in the language of msgs.
-func (msgs Messages) RatingTitle() string {
-	return Catalog.Format(msgs.locale, "ratingTitle", nil)
-}
-
 // RatingChange says "{before} → {after} 分（{delta}）"
 // in the language the app shows.
 func RatingChange(before int, after int, delta string) string {
@@ -4067,6 +4055,30 @@ func NewRank() string {
 // in the language of msgs.
 func (msgs Messages) NewRank() string {
 	return Catalog.Format(msgs.locale, "newRank", nil)
+}
+
+// Promoted says "晋升成功 · 新段位{rank}"
+// in the language the app shows.
+func Promoted(rank string) string {
+	return Catalog.Say("promoted", map[string]any{"rank": rank})
+}
+
+// Promoted says "晋升成功 · 新段位{rank}"
+// in the language of msgs.
+func (msgs Messages) Promoted(rank string) string {
+	return Catalog.Format(msgs.locale, "promoted", map[string]any{"rank": rank})
+}
+
+// ToNextRank says "距 {rank} 还差 {n} 分"
+// in the language the app shows.
+func ToNextRank(rank string, n int) string {
+	return Catalog.Say("toNextRank", map[string]any{"rank": rank, "n": n})
+}
+
+// ToNextRank says "距 {rank} 还差 {n} 分"
+// in the language of msgs.
+func (msgs Messages) ToNextRank(rank string, n int) string {
+	return Catalog.Format(msgs.locale, "toNextRank", map[string]any{"rank": rank, "n": n})
 }
 
 // OfflineTitle says "连接中断"

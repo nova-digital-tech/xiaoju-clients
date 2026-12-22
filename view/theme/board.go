@@ -100,14 +100,11 @@ const (
 	RefusalHeight  = 36
 	RefusalOpacity = 0.65 // of the toast's ground, itself 0.92: 0.6 in all
 
-	// The seals pressed on the board (將軍, 絕殺): how high, and where their
-	// middles are in columns and rows of the view, which a turned board keeps.
+	// A seal pressed on the board (將軍, 絕殺): how high, and where its middle
+	// is in columns and rows of the view, which a turned board keeps.
 	StampCheckHeight = 3 * BoardPitch
 	StampCheckCol    = 7
 	StampCheckRow    = 1.5
-	StampMateHeight  = 3.4 * BoardPitch
-	StampMateCol     = 6.9
-	StampMateRow     = 7.2
 
 	// 让 on a piece marked as given in a handicap: a veil over the piece and
 	// a badge at its upper right.

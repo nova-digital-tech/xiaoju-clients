@@ -315,11 +315,7 @@ func ComputerGame(e Env) {
 		}
 	})
 
-	// The system's Back, the swipe on a phone and the router's own keys.
-	back := res.orBack(leave)
-	ui.Shortcut(0, ui.KeyBack, back)
-	ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, back)
-	ui.Shortcut(ui.Alt, ui.KeyLeft, back)
+	res.keys(leave)
 
 	sandboxKey := sandbox(e, e.Core.LocalToSandbox, over, nil)
 	// 复盘 opens the replay of the local record the finished game became, over
@@ -332,11 +328,23 @@ func ComputerGame(e Env) {
 			e.Open(core.PageRecords, strconv.Itoa(id))
 		}
 	}
-	tools := func() {
-		ui.Row().Style(s.Gap(theme.ToolKeyGap)).Children(func() {
-			res.reviewKey(e, kept, review)
-			sandboxKey()
-		})
+	parts := resultParts{board: func() board.Snapshot { return game.Get().Board }, outcome: func() int {
+		st := game.Get().Board.Status
+		switch {
+		case st.Drawn:
+			return drawn
+		case st.Winner == user():
+			return won
+		}
+		return lost
+	}, result: func() string { return result(game.Get().Board.Status) },
+		first: resultKey{label: locales.PlayAgain, do: e.Core.LocalRestart},
+		rest: []resultKey{
+			{label: save.label, do: save.press, off: save.done.Get},
+			{label: locales.Review, do: review, off: func() bool { return !kept() }},
+			{label: locales.Leave, do: leave, danger: true},
+		},
+		review: &resultKey{label: locales.Review, do: review, show: kept},
 	}
 
 	layout := band()
@@ -368,13 +376,14 @@ func ComputerGame(e Env) {
 		})
 	}
 	var boardAt ui.Element // for the scene to lie under it
-	theBoard := func() {
+	drawBoard := func() {
 		ui.Show(func() bool { return game.Get().Active }, func() {
 			boardAt = component.GameBoard(func() board.Snapshot { return game.Get().Board }, boardSkin(e, layout),
 				func() bool { return e.Settings.Get().Coordinates }, e.Core.LocalTap, e.Lifted, e.Landed, e.Refused, urgent)
 			component.BoardGlow(urgent)
 		})
 	}
+	panel := func() { res.panel(e, layout, parts) }
 	ended := func() string {
 		if over() {
 			return locales.GameEnded()
@@ -402,7 +411,7 @@ func ComputerGame(e Env) {
 		{icon: logOutIcon, label: locales.Leave, danger: true, do: leave},
 	}
 
-	scene(e, layout, &boardAt)
+	scene(e, layout, &boardAt, res)
 	ui.Show(func() bool { return layout() == bandWide }, func() {
 		threeColumns(e, columns{title: locales.ComputerGame, setting: func() { setting.Set(true) },
 			top: theirs,
@@ -423,10 +432,13 @@ func ComputerGame(e Env) {
 				return ""
 			},
 			bottom: func() {
-				ui.Show(res.peeking.Get, res.key, func() { actionRow(items) })
+				ui.Show(func() bool { return !res.ended() }, func() { actionRow(items) })
 				mine()
 			},
-			board: theBoard, above: func() { captured(computer) }, below: func() { toolRow(func() { captured(user) }, tools) }})
+			board: func() { res.boardArea(e, layout, 0, parts, nil, drawBoard) },
+			above: func() { res.hold(theme.CapturedPiece, func() { captured(computer) }) },
+			below: func() { res.hold(theme.ToolKey, func() { toolRow(func() { captured(user) }, sandboxKey) }) },
+			ended: res.ended, result: panel})
 	}, func() {
 		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
 			modeLabel(e, locales.ComputerGame)
@@ -434,28 +446,18 @@ func ComputerGame(e Env) {
 				plateBox(layout, theirs)
 				plateBox(layout, mine)
 			})
-			captured(computer)
-			ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(theBoard)
-			toolRow(func() { captured(user) }, tools)
-			ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4), s.Align(s.Center)).Children(func() {
-				gameMenu(e, menu, items, 3)
-				endingKey(res, true)
+			ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
+				res.boardArea(e, layout, portraitGame, parts, func() { captured(computer) }, drawBoard)
+			})
+			ui.Show(res.ended, panel, func() {
+				toolRow(func() { captured(user) }, sandboxKey)
+				ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4), s.Align(s.Center)).Children(func() {
+					gameMenu(e, menu, items, 3)
+				})
 			})
 		})
 	})
 	boardSettings(e, setting)
-	resultCard(e, res, func() int {
-		st := game.Get().Board.Status
-		switch {
-		case st.Drawn:
-			return drawn
-		case st.Winner == user():
-			return won
-		}
-		return lost
-	}, func() string { return result(game.Get().Board.Status) }, nil, func() {
-		saveAndReview(save, save.done.Get, func() bool { return !kept() }, review)
-	}, e.Core.LocalRestart, leave)
 }
 
 // toolRow is the row under the board: what left makes, then the board's tools
@@ -511,19 +513,36 @@ func grow(r ui.Rect, d float32) ui.Rect {
 	return ui.Rect{X: r.X - d, Y: r.Y - d, W: r.W + 2*d, H: r.H + 2*d}
 }
 
-// scene is what lies behind the game, up to the edges of the screen.
-func scene(e Env, band func() int, board *ui.Element) {
+// toScreenEdges is the place of what lies behind a page, up to the edges of
+// the screen.
+func toScreenEdges() s.Attr {
 	safe := ui.Current().SafeArea()
-	back := ui.Box().AccessHidden(true).Style(s.Position(s.Absolute), s.Dynamic(func() s.Attr {
+	return s.Of(s.Position(s.Absolute), s.Dynamic(func() s.Attr {
 		in := safe.Get()
 		return s.Insets(-in.Top, -in.Right, -in.Bottom, -in.Left)
 	}))
+}
+
+// scene is what lies behind the game, and behind its end once res shows it.
+func scene(e Env, band func() int, board *ui.Element, res *ending) {
+	back := ui.Box().AccessHidden(true).Style(toScreenEdges())
 	type view struct {
 		skin.Scene
-		wide bool
+		wide, small bool
 	}
-	paint(back, func() view { k := e.Skin.Get().Scene; return view{k, k.Faded != nil && band() == bandWide} }, func(p *ui.Painter, r ui.Rect, look view) {
+	small, since := false, time.Time{} // the board's size last drawn, and since when
+	paint(back, func() view {
+		k := e.Skin.Get().Scene
+		return view{k, k.Faded != nil && band() == bandWide, res.showing.Get()}
+	}, func(p *ui.Painter, r ui.Rect, look view) {
+		res.still = p.ReduceMotion()
 		if look.wide {
+			if look.small != small {
+				small, since = look.small, p.Now()
+			}
+			if p.Now().Sub(since) < resultShrinkAt+resultShrink { // the stone goes with the board
+				p.AnimationFrame()
+			}
 			wideScene(p, r, look.Scene, (*board).Bounds())
 			return
 		}
@@ -532,6 +551,7 @@ func scene(e Env, band func() int, board *ui.Element) {
 			p.Image(look.Picture, r, ui.Cover)
 		}
 	})
+	res.wash(e, band)
 }
 
 // boardSkin is the skin a game's board is drawn in: bare in a wide window

@@ -44,9 +44,12 @@ func (b *boardView) drawStamp(p *ui.Painter, g grid) {
 	if st.start.IsZero() {
 		st.start = p.Now()
 	}
-	stay := StampCheckStay
+	text, ink, stay := stampCheck, theme.SealRed, StampCheckStay
 	if st.mate {
-		stay = StampMateStay
+		text, stay = stampMate, StampMateStay
+		if st.lost {
+			ink = b.skin.Seals[1]
+		}
 	}
 	e := p.Now().Sub(st.start)
 	scale, alpha := float32(1), float32(1)
@@ -68,58 +71,19 @@ func (b *boardView) drawStamp(p *ui.Painter, g grid) {
 		alpha = 1 - float32(e-still-stay)/float32(stampFade)
 		p.AnimationFrame()
 	}
-	// Places are in columns and rows of the view: a turned board keeps them.
-	if st.mate {
-		face := theme.SealRed
-		if st.lost {
-			face = b.skin.Seals[1]
-		}
-		x, y := g.point(theme.StampMateCol, theme.StampMateRow)
-		p.Transform(ui.Rotation(-3).Then(ui.Scaling(scale, scale)).Around(x, y), func() {
-			drawStone(p, x, y, theme.StampMateHeight*g.k, face.Alpha(alpha), b.skin.Seal.Alpha(alpha), b.stampName)
-		})
-		return
-	}
+	// The place is in columns and rows of the view: a turned board keeps it.
 	x, y := g.point(theme.StampCheckCol, theme.StampCheckRow)
 	p.Transform(ui.Rotation(-4).Then(ui.Scaling(scale, scale)).Around(x, y), func() {
-		drawSplash(p, x, y, theme.StampCheckHeight*g.k, theme.SealRed, b.skin.Seal.Alpha(alpha), alpha, b.stampName)
+		drawSplash(p, text, x, y, theme.StampCheckHeight*g.k, ink, b.skin.Seal.Alpha(alpha), alpha, b.stampName)
 	})
 }
 
-// drawStone draws the seal of an uneven upright stone (seal.html, sealStone)
-// h high with its middle at x, y: the face, an inner line broken in places and
-// two characters one over the other.
-// shortcut: smooth edges, the draft's noise filter is not drawn; roughen them as the result seal does if it looks too clean.
-func drawStone(p *ui.Painter, x, y, h float32, face, paper s.Color, shape func(string, float32) *ui.TextLayout) {
-	k := h / 120 // the draft's box is 86 by 120
-	stone := func(scale float32) *ui.Path {
-		at := func(px, py float32) (float32, float32) {
-			return x + (px-41.5)*scale*k, y + (py-60.5)*scale*k
-		}
-		pa := &ui.Path{}
-		pa.MoveTo(at(41, 5))
-		for _, c := range [][6]float32{
-			{58, 2, 70, 13, 71, 33}, {72, 48, 79, 57, 78, 78}, {77, 101, 62, 117, 42, 116},
-			{22, 115, 8, 101, 9, 77}, {10, 59, 5, 50, 11, 32}, {15, 16, 26, 7, 41, 5},
-		} {
-			x1, y1 := at(c[0], c[1])
-			x2, y2 := at(c[2], c[3])
-			x3, y3 := at(c[4], c[5])
-			pa.CubeTo(x1, y1, x2, y2, x3, y3)
-		}
-		return pa.Close()
-	}
-	p.FillPath(stone(1), face)
-	p.StrokePath(stone(0.86).Dash(0, 60*k, 4*k, 44*k, 3*k, 80*k, 6*k, 36*k, 4*k, 500*k), 1.5*k, paper)
-	stampText(p, stampMate, x, y+2.5*k, 38*k, 40*k, paper, shape)
-}
-
-// drawSplash draws the seal of spilt ink (seal.html, sealSplash) h high with
+// drawSplash draws text in the seal of spilt ink (seal.html, sealSplash) h high with
 // the middle of its body at x, y: a pale ring, the body with lumps on one
 // side, drops flying that way, and two characters one over the other. It is
 // the same every time.
 // shortcut: the pale ring is two flat shapes, not blurred, and the edges are smooth; MyGo has no filter for either.
-func drawSplash(p *ui.Painter, x, y, h float32, ink, paper s.Color, alpha float32, shape func(string, float32) *ui.TextLayout) {
+func drawSplash(p *ui.Painter, text string, x, y, h float32, ink, paper s.Color, alpha float32, shape func(string, float32) *ui.TextLayout) {
 	const turn, toward = 2 * math.Pi, 0.55 // toward: where the drops fly, in radians
 	k := h / 200                           // the draft's box is 210 by 200, the body's middle at 92, 100
 	seed := uint32(58)
@@ -167,7 +131,7 @@ func drawSplash(p *ui.Painter, x, y, h float32, ink, paper s.Color, alpha float3
 		a, q := toward+turn/4+(r()-0.5)*2, 1.25+r()*0.3
 		drop(a, q, 0.7+r()*1.1, 0.6)
 	}
-	stampText(p, stampCheck, x, y+3*k, 44*k, 44*k, paper, shape)
+	stampText(p, text, x, y+3*k, 44*k, 44*k, paper, shape)
 }
 
 // stampText draws the two characters of a seal one over the other around x,

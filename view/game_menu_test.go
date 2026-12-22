@@ -15,6 +15,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
+	"github.com/nova-digital-tech/xiaoju-clients/view/component"
 	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
@@ -188,7 +189,9 @@ func TestResultCard(t *testing.T) {
 				}
 				tt.Advance(2 * time.Second)
 			}
-			wantText(t, tt, c.seal)
+			if !hasLabel(tt, c.seal) {
+				t.Errorf("no seal %s: %q", c.seal, tt.Texts())
+			}
 			wantText(t, tt, c.text)
 			// The board stays below it, and takes no tap.
 			if _, ok := tt.Find("棋盘"); !ok {
@@ -285,6 +288,21 @@ func TestGameMenuClosesAtTheEnd(t *testing.T) {
 	wantText(t, tt, "黑方胜 · 超时")
 }
 
+// sealAt is the middle of the result's seal: at the board's lower right edge,
+// lower when low says a piece stands on the corner.
+func sealAt(t *testing.T, tt *ui.Tester, low bool) ui.Point {
+	t.Helper()
+	r, ok := tt.Find("棋盘")
+	if !ok {
+		t.Fatalf("no board; the window shows %q", tt.Texts())
+	}
+	g, row := component.BoardGrid(r), float32(theme.ResultSealRow)
+	if low {
+		row = theme.ResultSealRowLow
+	}
+	return ui.Point{X: g.X + theme.ResultSealCol*g.W/8, Y: g.Y + row*g.W/8}
+}
+
 // The seal takes the colour of the outcome in each skin: in 青溪石枰 a loss is
 // ink (visual spec 3.8).
 func TestResultSealColours(t *testing.T) {
@@ -299,15 +317,13 @@ func TestResultSealColours(t *testing.T) {
 			f, _, tt := openGame(t, g)
 			publishSettings(f, tt, settings.Snapshot{Skin: id, Coordinates: true})
 			tt.Advance(time.Second)
-			r, ok := tt.Find([]string{"胜", "负", "和"}[outcome])
-			if !ok {
+			if !hasLabel(tt, []string{"胜", "负", "和"}[outcome]) {
 				t.Fatalf("no seal; the window shows %q", tt.Texts())
 			}
-			// Inside the inner frame, top left of the character; r holds the
-			// seal as it leans.
-			// A few pixels round it, as a speck of paper may lie on one.
-			in := (r.W - theme.ResultSeal) / 2
-			x, y := int(r.X+in+theme.ResultSeal*0.24), int(r.Y+in+theme.ResultSeal*0.24)
+			// Inside the inner frame, top left of the character. A few
+			// pixels round it, as a speck of paper may lie on one.
+			at := sealAt(t, tt, true)
+			x, y := int(at.X-theme.ResultSeals[0]*0.26), int(at.Y-theme.ResultSeals[0]*0.26)
 			want := skin.Of(id).Seals[outcome]
 			found := false
 			for dx := -2; dx <= 2 && !found; dx++ {

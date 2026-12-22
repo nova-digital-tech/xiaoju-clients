@@ -52,8 +52,8 @@ type Skin struct {
 	Key, KeyOn Button // menu and chat, at the bottom
 	Unread     Label  // the dot on the chat key; no text
 
-	Overlay                    Overlay
-	Primary, Secondary, Danger Button // in the overlays
+	Overlay Overlay
+	Result  Result
 
 	Menu ToolMenu
 	// Seals are the colours of the result's seal: a win, a loss and a draw.
@@ -200,10 +200,23 @@ type Button struct {
 	Ink   s.Color // text and icon
 }
 
-// Overlay is a sheet, a dialog or the result card over the game.
+// Result is how a game ended, on the scene under the board, or on the Side
+// panel in a wide window.
+type Result struct {
+	Wash      s.Color // calms the scene under the text and the keys
+	Text, Sub s.Color
+	Score     s.Color
+	Edge      s.Color // the ornaments beside the result
+	Track     s.Color // the bar of the score in its rank
+	Bar       s.Color // and its filled part
+
+	Primary, Secondary, Danger Button
+	Radius                     float32 // of the keys
+}
+
+// Overlay is a sheet or a dialog over the game.
 type Overlay struct {
 	Scrim s.Color
-	Faint s.Color // below the result card, which leaves the final board in sight
 	Face  s.Color
 	Edge  s.Color
 	Text  s.Color
@@ -222,6 +235,9 @@ var skins = map[string]*Skin{
 	settings.SkinPavilion: pavilion(),
 	settings.SkinQingxi:   qingxi(),
 }
+
+// resultDanger is 退出 in a result: red on a light ground in both skins.
+var resultDanger = Button{Face: flat(theme.ResultDanger), Edge: theme.ResultDangerEdge, Ink: theme.ResultDangerInk}
 
 var scenePavilion, sceneQingxi = scene(assets.ScenePavilion), scene(assets.SceneQingxi)
 

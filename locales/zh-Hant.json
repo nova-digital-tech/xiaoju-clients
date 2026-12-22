@@ -418,7 +418,6 @@
   "withdraw": "撤回",
   "refuse": "拒絕",
   "accept": "同意",
-  "ratingTitle": "測評分",
   "ratingChange": "{before} → {after} 分（{delta}）",
   "@ratingChange": {
     "placeholders": {
@@ -435,6 +434,25 @@
     }
   },
   "newRank": "新等級",
+  "promoted": "晉升成功 · 新段位{rank}",
+  "@promoted": {
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      }
+    }
+  },
+  "toNextRank": "距 {rank} 還差 {n} 分",
+  "@toNextRank": {
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "offlineTitle": "連線中斷",
   "offlineText": "網路恢復後可繼續本局。60 秒內未連回，本局判負。",
   "reconnect": "重新連線",

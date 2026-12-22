@@ -249,6 +249,7 @@ func TestComputerGameWindowClose(t *testing.T) {
 	g.confirmLeave()
 	wantPath(t, g.a, "/game/computer")
 	wantText(t, g.Tester, "黑方胜 · 认输")
+	g.sync() // the keys come up
 	click(t, g.Tester, "再来一局")
 	g.sync()
 	if g.a.MayClose() {

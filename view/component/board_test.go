@@ -517,40 +517,57 @@ func TestBoardRefusal(t *testing.T) {
 	}
 }
 
-// Checkmate presses 絕殺 at the lower right: red for the side that gave it,
-// the colour of a loss for a user checkmated. Another position takes it away.
+// Checkmate presses 絕殺 where 將軍 goes, at the upper right of the screen
+// whichever way the board is turned: red for the side that gave it, the skin's
+// colour of a loss for a user checkmated, for its own longer time. Another
+// position takes it away.
 func TestBoardStampMate(t *testing.T) {
 	const fen, k = "3k5/1R7/9/9/9/9/9/9/9/R3K4 w - - 0 1", 2
-	for _, lost := range []bool{false, true} {
-		g, err := rules.NewGame(fen, rules.Options{})
-		if err != nil {
-			t.Fatal(err)
-		}
-		b := startBoard(t, 2*boardWidth, 2*boardHeight, board.NewXiangqi(fen, g, !lost, true), func(m rules.Move) {
-			if err := g.Play(m); err != nil {
+	for _, id := range []string{settings.SkinPavilion, settings.SkinQingxi} {
+		for _, lost := range []bool{false, true} {
+			g, err := rules.NewGame(fen, rules.Options{})
+			if err != nil {
 				t.Fatal(err)
 			}
-		})
-		x, y := fit(ui.Rect{W: b.w, H: b.h}).point(theme.StampMateCol, theme.StampMateRow)
-		ink := ui.Point{X: x - 0.2*theme.StampMateHeight*k, Y: y}
-		plain := b.Image().RGBAAt(int(ink.X), int(ink.Y))
-		b.move(rules.Move{From: square(t, "a0"), To: square(t, "a9")})
-		b.Frame()
-		b.Advance(otherPace.total() + stampPress + stampSettle)
-		want := theme.SealRed
-		if lost {
-			want = skin.Of(settings.SkinPavilion).Seals[1]
-		}
-		wantColour(t, b.Tester, fmt.Sprintf("the seal (lost %v)", lost), ink.X, ink.Y, want)
+			// The user who loses is Black, and sees the board turned.
+			b := startBoard(t, 2*boardWidth, 2*boardHeight, board.NewXiangqi(fen, g, !lost, lost), func(m rules.Move) {
+				if err := g.Play(m); err != nil {
+					t.Fatal(err)
+				}
+			})
+			b.skin.Set(skin.Of(id))
+			if lost {
+				b.core.Flip()
+				b.publish()
+			}
+			b.Frame()
+			if b.snap.Peek().Flipped != lost {
+				t.Fatalf("flipped %v", b.snap.Peek().Flipped)
+			}
+			x, y := fit(ui.Rect{W: b.w, H: b.h}).point(theme.StampCheckCol, theme.StampCheckRow)
+			ink := ui.Point{X: x - 0.15*theme.StampCheckHeight*k, Y: y}
+			plain := b.Image().RGBAAt(int(ink.X), int(ink.Y))
+			b.move(rules.Move{From: square(t, "a0"), To: square(t, "a9")})
+			b.Frame()
+			b.Advance(otherPace.total() + stampPress + stampSettle)
+			want := theme.SealRed
+			if lost {
+				want = skin.Of(id).Seals[1]
+			}
+			name := fmt.Sprintf("the seal (%s, lost %v)", id, lost)
+			wantColour(t, b.Tester, name, ink.X, ink.Y, want)
+			b.Advance(StampCheckStay) // a check's would be fading
+			wantColour(t, b.Tester, name+" past the time of a check's", ink.X, ink.Y, want)
 
-		if err := g.Undo(); err != nil {
-			t.Fatal(err)
-		}
-		b.core.Update()
-		b.publish()
-		b.Frame()
-		if b.Image().RGBAAt(int(ink.X), int(ink.Y)) != plain {
-			t.Error("the seal stays after an undo")
+			if err := g.Undo(); err != nil {
+				t.Fatal(err)
+			}
+			b.core.Update()
+			b.publish()
+			b.Frame()
+			if b.Image().RGBAAt(int(ink.X), int(ink.Y)) != plain {
+				t.Error("the seal stays after an undo")
+			}
 		}
 	}
 }
