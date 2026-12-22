@@ -40,7 +40,7 @@ func TestSkinChange(t *testing.T) {
 		}
 	}
 	check(settings.DefaultSkin)
-	for _, id := range []string{settings.SkinQingxi, settings.SkinPavilion} {
+	for _, id := range []string{settings.SkinChunxiao, settings.SkinPavilion} {
 		f.l.Snapshot(settings.Snapshot{Skin: id})
 		check(id)
 	}

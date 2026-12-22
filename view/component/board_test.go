@@ -95,11 +95,15 @@ func square(t *testing.T, name string) rules.Square {
 	return sq
 }
 
+// boardWidth and boardHeight are the size of the wooden board, which most of
+// the tests draw.
+var boardWidth, boardHeight = boardSize(skin.Of(settings.SkinPavilion))
+
 // at is where a square is in the window.
 func (b *boardTest) at(name string) ui.Point {
 	b.t.Helper()
 	col, row := board.ToView(square(b.t, name), b.snap.Peek().Flipped)
-	x, y := fit(ui.Rect{W: b.w, H: b.h}).point(float32(col), float32(row))
+	x, y := fit(b.skin.Peek(), ui.Rect{W: b.w, H: b.h}).point(float32(col), float32(row))
 	return ui.Point{X: x, Y: y}
 }
 
@@ -118,7 +122,7 @@ func (b *boardTest) wantTaps(what string, names ...string) {
 // piece reports whether a piece is drawn at p: the rim left of the
 // middle has the colour it has on the rook in the corner.
 func (b *boardTest) piece(p ui.Point) bool {
-	k := fit(ui.Rect{W: b.w, H: b.h}).k
+	k := fit(b.skin.Peek(), ui.Rect{W: b.w, H: b.h}).k
 	c := b.Image().RGBAAt(int(p.X-theme.PieceRadius*0.93*k), int(p.Y-3*k))
 	rook := b.at("a0") // never moved here
 	want := b.Image().RGBAAt(int(rook.X-theme.PieceRadius*0.93*k), int(rook.Y-3*k))
@@ -204,7 +208,7 @@ func TestBoardFits(t *testing.T) {
 		{2 * boardWidth, 2 * boardHeight, 2},
 		{boardWidth / 2, boardHeight, 0.5},
 	} {
-		g := fit(ui.Rect{W: c.w, H: c.h})
+		g := fit(skin.Of(settings.SkinPavilion), ui.Rect{W: c.w, H: c.h})
 		if d := g.k - c.k; d < -1e-4 || d > 1e-4 {
 			t.Errorf("%v × %v: scale %v, want %v", c.w, c.h, g.k, c.k)
 		}
@@ -301,20 +305,20 @@ func TestBoardMovePace(t *testing.T) {
 }
 
 func TestBoardMarks(t *testing.T) {
-	for _, id := range []string{settings.SkinPavilion, settings.SkinQingxi} {
+	for _, id := range []string{settings.SkinPavilion, settings.SkinChunxiao} {
 		b := startXiangqi(t, 322, 381, rules.StartFEN)
 		look := skin.Of(id)
 		b.skin.Set(look)
 		b.Frame()
-		k := fit(ui.Rect{W: b.w, H: b.h}).k
+		k := fit(b.skin.Peek(), ui.Rect{W: b.w, H: b.h}).k
 		want := func(what string, p ui.Point, dx, dy float32, c s.Color) {
 			t.Helper()
 			wantColour(t, b.Tester, id+": "+what, p.X+dx*k, p.Y+dy*k, c)
 		}
 		b.ClickAt(b.at("h2"))
 		want("where the piece can go", b.at("e2"), 0, 0, look.Marks.Target)
-		// the piece is held up, its ring on the edge of its face
-		in := (theme.PieceRadius-look.Hold.Ring)*look.Hold.Scale + 0.6 // just inside the ring's inner edge
+		// the piece is held up, in its ring
+		in := look.Hold.RingAt * look.Hold.Scale
 		want("the piece selected", b.at("h2"), in, -look.Hold.Lift, look.Marks.Selected)
 		b.ClickAt(b.at("e2"))
 		b.Advance(time.Second)
@@ -337,13 +341,16 @@ func TestBoardJieqi(t *testing.T) {
 			t.Fatal(err)
 		}
 	})
-	look := skin.Of(settings.SkinQingxi)
+	look := skin.Of(settings.SkinChunxiao)
 	b.skin.Set(look)
 	b.Frame()
-	dark := func(name string) bool { // the dot in the middle, over red or black
-		c := b.at(name)
+	dark := func(name string) bool { // the dot in the middle, of the side's colour
+		c, want := b.at(name), look.Red.HiddenDot
+		if square(t, name).Rank() > 4 {
+			want = look.Black.HiddenDot
+		}
 		got := b.Image().RGBAAt(int(c.X), int(c.Y))
-		return got.R > 180 && got.G > 180 && got.B > 180
+		return got.R == want.R && got.G == want.G && got.B == want.B
 	}
 	if !dark("h2") || !dark("h7") {
 		t.Error("dark pieces are not drawn dark")
@@ -440,7 +447,7 @@ func TestBoardDropWaits(t *testing.T) {
 func TestBoardStampCheck(t *testing.T) {
 	b := startXiangqi(t, 2*boardWidth, 2*boardHeight, "4k4/9/9/9/9/9/9/9/3R5/3K5 w - - 0 1")
 	const k = 2
-	g := fit(ui.Rect{W: b.w, H: b.h})
+	g := fit(b.skin.Peek(), ui.Rect{W: b.w, H: b.h})
 	x, y := g.point(theme.StampCheckCol, theme.StampCheckRow)
 	ink := ui.Point{X: x - 0.15*theme.StampCheckHeight*k, Y: y} // in the body, left of the characters
 	plain := b.Image().RGBAAt(int(ink.X), int(ink.Y))
@@ -523,7 +530,7 @@ func TestBoardRefusal(t *testing.T) {
 // position takes it away.
 func TestBoardStampMate(t *testing.T) {
 	const fen, k = "3k5/1R7/9/9/9/9/9/9/9/R3K4 w - - 0 1", 2
-	for _, id := range []string{settings.SkinPavilion, settings.SkinQingxi} {
+	for _, id := range []string{settings.SkinPavilion, settings.SkinChunxiao} {
 		for _, lost := range []bool{false, true} {
 			g, err := rules.NewGame(fen, rules.Options{})
 			if err != nil {
@@ -544,13 +551,13 @@ func TestBoardStampMate(t *testing.T) {
 			if b.snap.Peek().Flipped != lost {
 				t.Fatalf("flipped %v", b.snap.Peek().Flipped)
 			}
-			x, y := fit(ui.Rect{W: b.w, H: b.h}).point(theme.StampCheckCol, theme.StampCheckRow)
+			x, y := fit(b.skin.Peek(), ui.Rect{W: b.w, H: b.h}).point(theme.StampCheckCol, theme.StampCheckRow)
 			ink := ui.Point{X: x - 0.15*theme.StampCheckHeight*k, Y: y}
 			plain := b.Image().RGBAAt(int(ink.X), int(ink.Y))
 			b.move(rules.Move{From: square(t, "a0"), To: square(t, "a9")})
 			b.Frame()
 			b.Advance(otherPace.total() + stampPress + stampSettle)
-			want := theme.SealRed
+			want := skin.Of(id).Seals[0]
 			if lost {
 				want = skin.Of(id).Seals[1]
 			}
@@ -630,5 +637,21 @@ func TestBoardDragDuringFlight(t *testing.T) {
 	b.Advance(otherPace.total() + userPace.total())
 	if b.land != 2 {
 		t.Errorf("two moves came down %d times, want 2", b.land)
+	}
+}
+
+// On a tray the pieces of a kind lie together, a dark one nobody was told of
+// last; the order of the game is left alone.
+func TestByKind(t *testing.T) {
+	cell := func(k rules.Kind) board.Cell { return board.Cell{Piece: rules.Piece{Kind: k}} }
+	dark := board.Cell{Dark: true}
+	in := []board.Cell{cell(rules.Pawn), dark, cell(rules.Rook), cell(rules.Pawn), cell(rules.Knight), cell(rules.Rook)}
+	kept := slices.Clone(in)
+	want := []board.Cell{cell(rules.Rook), cell(rules.Rook), cell(rules.Knight), cell(rules.Pawn), cell(rules.Pawn), dark}
+	if got := byKind(in); !slices.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+	if !slices.Equal(in, kept) {
+		t.Error("the pieces taken were reordered")
 	}
 }

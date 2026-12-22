@@ -20,7 +20,7 @@ func TestCountdownOnRiver(t *testing.T) {
 	}, 360, 400)
 	t.Cleanup(tt.Close)
 	tt.Frame()
-	g := fit(ui.Rect{W: 360, H: 400})
+	g := fit(look, ui.Rect{W: 360, H: 400})
 	x, y := g.point(4, 4.5)
 	red := func() int {
 		img, n := tt.Image(), 0

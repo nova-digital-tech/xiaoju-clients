@@ -40,7 +40,7 @@ type hubGame struct {
 
 func hub(e Env, g hubGame) {
 	login := ui.NewSignal(false)
-	guestSheet(login, locales.GuestRatingTitle, locales.GuestRatingText, func() { e.LogIn(g.page) })
+	guestSheet(login, component.AppOverlay, locales.GuestRatingTitle, locales.GuestRatingText, func() { e.LogIn(g.page) })
 	setup := ui.NewSignal(false)
 	if g.computer {
 		computerSheet(e, setup)

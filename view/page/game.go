@@ -2,6 +2,7 @@ package page
 
 import (
 	"math"
+	"strings"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -24,6 +25,75 @@ var (
 	closeIcon   = icon("M5 5l12 12M17 5L5 17")
 	reviewIcon  = icon("M4 11a7 7 0 1 0 2.2-5.1M4 3v4.5h4.5M11 7.5V11l2.5 1.8")
 )
+
+// exits are the questions of a game page about ending the game under way:
+// 退出棋局, 认输 and, on a desktop, quitting the app with the window's close
+// button. Only one is open at a time; cancelling, or Escape, sends nothing and
+// leaves the clock running (product doc §12.2).
+type exits struct {
+	leaving, resigning, closing *ui.Signal[bool]
+	underWay                    func() bool
+	others                      func() // closes what else the page asks
+}
+
+// exitTexts is what the questions say about this game, line by line; "" for
+// none.
+type exitTexts struct {
+	rated    func() string // of the first two: that the result counts
+	goes     func() string // of leaving: what becomes of the room
+	closeApp func() string
+}
+
+// newExits makes the questions, over the window. Leaving and resigning wait
+// while disabled, saying note; both nil for a game that needs no server.
+func newExits(e Env, underWay func() bool, others func(), t exitTexts, disabled func() bool, note func() string, leave, resign func()) *exits {
+	x := &exits{ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false), underWay, others}
+	ask := func(open *ui.Signal[bool], c component.Confirm) {
+		c.Cancel, c.Danger, c.Look = locales.KeepPlaying, true, e.overlay
+		component.ConfirmDialog(open, c)
+	}
+	lines := func(parts ...func() string) func() string {
+		return func() string {
+			var out []string
+			for _, p := range parts {
+				if p == nil {
+					continue
+				}
+				if l := p(); l != "" {
+					out = append(out, l)
+				}
+			}
+			return strings.Join(out, "\n")
+		}
+	}
+	ask(x.leaving, component.Confirm{Title: locales.LeaveTitle, Text: lines(locales.LeaveText, t.rated, t.goes), Confirm: locales.LeaveConfirm,
+		Disabled: disabled, Note: note, OnConfirm: leave})
+	ask(x.resigning, component.Confirm{Title: locales.ResignTitle, Text: lines(locales.ResignText, t.rated), Confirm: locales.ResignConfirm,
+		Disabled: disabled, Note: note, OnConfirm: resign})
+	ask(x.closing, component.Confirm{Title: locales.CloseAppTitle, Text: t.closeApp, Confirm: locales.CloseApp, OnConfirm: e.Quit})
+	e.BeforeClose(func() bool { return x.may(x.closing) })
+	ui.OnCleanup(func() { e.BeforeClose(nil) })
+	return x
+}
+
+// may is whether nothing is at stake; else it asks open's question in place of
+// any other.
+func (x *exits) may(open *ui.Signal[bool]) bool {
+	if !x.underWay() {
+		return true
+	}
+	x.shut()
+	open.Set(true)
+	return false
+}
+
+// shut closes every question: another is asked, or the game ended.
+func (x *exits) shut() {
+	x.leaving.Set(false)
+	x.resigning.Set(false)
+	x.closing.Set(false)
+	x.others()
+}
 
 // menuItem is a line of the game menu.
 type menuItem struct {
@@ -50,12 +120,12 @@ func gameMenu(e Env, open *ui.Signal[bool], items []menuItem, end int) {
 
 // toolMenu is gameMenu with the key's glyph and label, which name the menu.
 func toolMenu(e Env, open *ui.Signal[bool], glyph *ui.SVG, label func() string, items []menuItem, end int) {
-	key := menuKey(func() skin.Button { return e.Skin.Get().Key }, glyph, label, func() { open.Set(true) })
+	key := menuKey(e, func() skin.Button { return e.Skin.Get().Key }, glyph, label, func() { open.Set(true) })
 	look := func() skin.ToolMenu { return e.Skin.Get().Menu }
 	fade := ui.Animate(&ui.Transition{Opacity: true, Pose: true, Animation: ui.Animation{Duration: 160 * time.Millisecond}})
 	ui.DialogBase(open, func(backdrop, dialog ui.Element) {
 		shut := func() { open.Set(false) }
-		backdrop.Style(s.Background(theme.Scrim), fade, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)))
+		backdrop.Style(s.Dynamic(func() s.Attr { return s.Background(e.overlay().Scrim) }), fade, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)))
 		backdrop.OnPointer(func(ev ui.PointerEvent) {
 			if ev.Kind == ui.PointerPress {
 				shut()
@@ -63,7 +133,7 @@ func toolMenu(e Env, open *ui.Signal[bool], glyph *ui.SVG, label func() string, 
 		})
 		dialog.Label(label).OverlayShortcut(0, ui.KeyEscape, shut)
 		// The panel lies over the menu key: the tray, then the key, now 关闭.
-		ui.AttachTo(key, ui.Placement{Side: ui.SideTop, Align: s.Start, Offset: -theme.ToolHeight, EdgeMargin: -1}, func(panel ui.Element) {
+		ui.AttachTo(key, ui.Placement{Side: ui.SideTop, Align: s.Start, Offset: -ui.Untrack(e.Skin.Get).KeySize, EdgeMargin: -1}, func(panel ui.Element) {
 			panel.Role(ui.RoleGroup).Label(label).Style(s.Gap(theme.Space4), s.Align(s.Start))
 			tray := ui.Column().Style(s.Padding(theme.ToolTrayPadding), s.Gap(theme.ToolKeyGap), s.Align(s.Stretch), fade, s.Enter(s.Opacity(0), s.Y(theme.MenuRise)), s.Exit(s.Opacity(0)))
 			paint(tray, look, func(p *ui.Painter, r ui.Rect, k skin.ToolMenu) {
@@ -88,15 +158,18 @@ func toolMenu(e Env, open *ui.Signal[bool], glyph *ui.SVG, label func() string, 
 					})
 				}
 			})
-			menuKey(func() skin.Button { return e.Skin.Get().KeyOn }, closeIcon, locales.Close, shut)
+			menuKey(e, func() skin.Button { return e.Skin.Get().KeyOn }, closeIcon, locales.Close, shut)
 		})
 	})
 }
 
 // menuKey is the key at the lower left, in the look of k.
-func menuKey(k func() skin.Button, glyph *ui.SVG, label func() string, onClick func()) ui.Element {
+func menuKey(e Env, k func() skin.Button, glyph *ui.SVG, label func() string, onClick func()) ui.Element {
 	return component.Pressable(onClick).Label(label).
-		Style(s.Size(s.Px(theme.ToolHeight), s.Px(theme.ToolHeight)), s.NoShrink(true)).Children(func() {
+		Style(s.NoShrink(true), s.Dynamic(func() s.Attr {
+			look := e.Skin.Get()
+			return s.Of(s.Size(s.Px(look.KeySize), s.Px(look.KeySize)), s.Padding(look.KeyInset))
+		})).Children(func() {
 		face := ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Justify(s.Center))
 		paint(face, k, drawKey)
 		face.Children(func() {
@@ -108,9 +181,17 @@ func menuKey(k func() skin.Button, glyph *ui.SVG, label func() string, onClick f
 // drawKey draws a raised key: its base below, its face, its edge and the thin
 // line inside. A look without a face draws nothing.
 func drawKey(p *ui.Painter, r ui.Rect, k skin.Button) {
-	p.Fill(ui.Rect{X: r.X, Y: r.Y + theme.ToolBase, W: r.W, H: r.H}, k.Base, theme.RadiusSm)
-	p.FillGradient(r, k.Face, theme.RadiusSm)
-	p.Border(r, k.Edge, 1, theme.RadiusSm)
+	radius := float32(theme.RadiusSm)
+	if k.Radius > 0 {
+		radius = min(k.Radius, r.H/2)
+	}
+	depth := float32(theme.ToolBase)
+	if k.Depth > 0 {
+		depth = k.Depth
+	}
+	p.Fill(ui.Rect{X: r.X, Y: r.Y + depth, W: r.W, H: r.H}, k.Base, radius)
+	p.FillGradient(r, k.Face, radius)
+	p.Border(r, k.Edge, 1, radius)
 	p.Border(grow(r, -theme.ToolInset), k.Inner, 1, theme.RadiusSm/2)
 }
 
@@ -180,7 +261,7 @@ func boardPrefs(e Env) {
 // boardSettings is the sheet 棋盘设置 over a game while open. A change shows at
 // once, and the game goes on below it.
 func boardSettings(e Env, open *ui.Signal[bool]) {
-	component.Sheet(open, locales.BoardSettings, func() {
+	component.SkinSheet(open, e.overlay, locales.BoardSettings, func() {
 		ui.Column().Children(func() { boardPrefs(e) })
 	})
 }

@@ -1177,28 +1177,28 @@ func (msgs Messages) SkinPavilionNote() string {
 	return Catalog.Format(msgs.locale, "skin_pavilion_note", nil)
 }
 
-// SkinQingxi says "青溪石枰"
+// SkinChunxiao says "海棠春晓"
 // in the language the app shows.
-func SkinQingxi() string {
-	return Catalog.Say("skin_qingxi", nil)
+func SkinChunxiao() string {
+	return Catalog.Say("skin_chunxiao", nil)
 }
 
-// SkinQingxi says "青溪石枰"
+// SkinChunxiao says "海棠春晓"
 // in the language of msgs.
-func (msgs Messages) SkinQingxi() string {
-	return Catalog.Format(msgs.locale, "skin_qingxi", nil)
+func (msgs Messages) SkinChunxiao() string {
+	return Catalog.Format(msgs.locale, "skin_chunxiao", nil)
 }
 
-// SkinQingxiNote says "青绿山水 · 河边石盘"
+// SkinChunxiaoNote says "春日湖景 · 花瓷玉子"
 // in the language the app shows.
-func SkinQingxiNote() string {
-	return Catalog.Say("skin_qingxi_note", nil)
+func SkinChunxiaoNote() string {
+	return Catalog.Say("skin_chunxiao_note", nil)
 }
 
-// SkinQingxiNote says "青绿山水 · 河边石盘"
+// SkinChunxiaoNote says "春日湖景 · 花瓷玉子"
 // in the language of msgs.
-func (msgs Messages) SkinQingxiNote() string {
-	return Catalog.Format(msgs.locale, "skin_qingxi_note", nil)
+func (msgs Messages) SkinChunxiaoNote() string {
+	return Catalog.Format(msgs.locale, "skin_chunxiao_note", nil)
 }
 
 // SkinInUse says "使用中"
@@ -2341,37 +2341,49 @@ func (msgs Messages) ResignTitle() string {
 	return Catalog.Format(msgs.locale, "resignTitle", nil)
 }
 
-// ResignText says "本局判负。"
+// ResignText says "本局将判负，确认后查看结算。"
 // in the language the app shows.
 func ResignText() string {
 	return Catalog.Say("resignText", nil)
 }
 
-// ResignText says "本局判负。"
+// ResignText says "本局将判负，确认后查看结算。"
 // in the language of msgs.
 func (msgs Messages) ResignText() string {
 	return Catalog.Format(msgs.locale, "resignText", nil)
 }
 
-// LeaveTitle says "退出并判负？"
+// ResignConfirm says "确认认输"
+// in the language the app shows.
+func ResignConfirm() string {
+	return Catalog.Say("resignConfirm", nil)
+}
+
+// ResignConfirm says "确认认输"
+// in the language of msgs.
+func (msgs Messages) ResignConfirm() string {
+	return Catalog.Format(msgs.locale, "resignConfirm", nil)
+}
+
+// LeaveTitle says "确定退出棋局？"
 // in the language the app shows.
 func LeaveTitle() string {
 	return Catalog.Say("leaveTitle", nil)
 }
 
-// LeaveTitle says "退出并判负？"
+// LeaveTitle says "确定退出棋局？"
 // in the language of msgs.
 func (msgs Messages) LeaveTitle() string {
 	return Catalog.Format(msgs.locale, "leaveTitle", nil)
 }
 
-// LeaveText says "退出后本局判负。"
+// LeaveText says "当前对局尚未结束，退出视为认输。\n本局将判负，确认后直接离开棋局。"
 // in the language the app shows.
 func LeaveText() string {
 	return Catalog.Say("leaveText", nil)
 }
 
-// LeaveText says "退出后本局判负。"
+// LeaveText says "当前对局尚未结束，退出视为认输。\n本局将判负，确认后直接离开棋局。"
 // in the language of msgs.
 func (msgs Messages) LeaveText() string {
 	return Catalog.Format(msgs.locale, "leaveText", nil)
@@ -2387,6 +2399,114 @@ func LeaveConfirm() string {
 // in the language of msgs.
 func (msgs Messages) LeaveConfirm() string {
 	return Catalog.Format(msgs.locale, "leaveConfirm", nil)
+}
+
+// CountsRated says "本局结果计入测评。"
+// in the language the app shows.
+func CountsRated() string {
+	return Catalog.Say("countsRated", nil)
+}
+
+// CountsRated says "本局结果计入测评。"
+// in the language of msgs.
+func (msgs Messages) CountsRated() string {
+	return Catalog.Format(msgs.locale, "countsRated", nil)
+}
+
+// LeaveRoomToo says "你将同时离开房间。"
+// in the language the app shows.
+func LeaveRoomToo() string {
+	return Catalog.Say("leaveRoomToo", nil)
+}
+
+// LeaveRoomToo says "你将同时离开房间。"
+// in the language of msgs.
+func (msgs Messages) LeaveRoomToo() string {
+	return Catalog.Format(msgs.locale, "leaveRoomToo", nil)
+}
+
+// LeaveRoomKept says "房间保留，你将返回房间。"
+// in the language the app shows.
+func LeaveRoomKept() string {
+	return Catalog.Say("leaveRoomKept", nil)
+}
+
+// LeaveRoomKept says "房间保留，你将返回房间。"
+// in the language of msgs.
+func (msgs Messages) LeaveRoomKept() string {
+	return Catalog.Format(msgs.locale, "leaveRoomKept", nil)
+}
+
+// KeepPlaying says "继续对局"
+// in the language the app shows.
+func KeepPlaying() string {
+	return Catalog.Say("keepPlaying", nil)
+}
+
+// KeepPlaying says "继续对局"
+// in the language of msgs.
+func (msgs Messages) KeepPlaying() string {
+	return Catalog.Format(msgs.locale, "keepPlaying", nil)
+}
+
+// LeaveGame says "退出棋局"
+// in the language the app shows.
+func LeaveGame() string {
+	return Catalog.Say("leaveGame", nil)
+}
+
+// LeaveGame says "退出棋局"
+// in the language of msgs.
+func (msgs Messages) LeaveGame() string {
+	return Catalog.Format(msgs.locale, "leaveGame", nil)
+}
+
+// CloseAppTitle says "确定退出应用？"
+// in the language the app shows.
+func CloseAppTitle() string {
+	return Catalog.Say("closeAppTitle", nil)
+}
+
+// CloseAppTitle says "确定退出应用？"
+// in the language of msgs.
+func (msgs Messages) CloseAppTitle() string {
+	return Catalog.Format(msgs.locale, "closeAppTitle", nil)
+}
+
+// CloseAppOnline says "退出应用后将断开连接，棋钟继续走。\n未及时重连或用时耗尽将判负。"
+// in the language the app shows.
+func CloseAppOnline() string {
+	return Catalog.Say("closeAppOnline", nil)
+}
+
+// CloseAppOnline says "退出应用后将断开连接，棋钟继续走。\n未及时重连或用时耗尽将判负。"
+// in the language of msgs.
+func (msgs Messages) CloseAppOnline() string {
+	return Catalog.Format(msgs.locale, "closeAppOnline", nil)
+}
+
+// CloseAppComputer says "退出应用后，当前人机对局将中断。"
+// in the language the app shows.
+func CloseAppComputer() string {
+	return Catalog.Say("closeAppComputer", nil)
+}
+
+// CloseAppComputer says "退出应用后，当前人机对局将中断。"
+// in the language of msgs.
+func (msgs Messages) CloseAppComputer() string {
+	return Catalog.Format(msgs.locale, "closeAppComputer", nil)
+}
+
+// CloseApp says "退出应用"
+// in the language the app shows.
+func CloseApp() string {
+	return Catalog.Say("closeApp", nil)
+}
+
+// CloseApp says "退出应用"
+// in the language of msgs.
+func (msgs Messages) CloseApp() string {
+	return Catalog.Format(msgs.locale, "closeApp", nil)
 }
 
 // RestartTitle says "重新开始本局？"
@@ -3779,30 +3899,6 @@ func ReasonDrawAgreed() string {
 // in the language of msgs.
 func (msgs Messages) ReasonDrawAgreed() string {
 	return Catalog.Format(msgs.locale, "reasonDrawAgreed", nil)
-}
-
-// ResignTextRated says "本局判负，测评分将会变化。"
-// in the language the app shows.
-func ResignTextRated() string {
-	return Catalog.Say("resignTextRated", nil)
-}
-
-// ResignTextRated says "本局判负，测评分将会变化。"
-// in the language of msgs.
-func (msgs Messages) ResignTextRated() string {
-	return Catalog.Format(msgs.locale, "resignTextRated", nil)
-}
-
-// LeaveTextRated says "退出后本局判负，测评分将会变化。"
-// in the language the app shows.
-func LeaveTextRated() string {
-	return Catalog.Say("leaveTextRated", nil)
-}
-
-// LeaveTextRated says "退出后本局判负，测评分将会变化。"
-// in the language of msgs.
-func (msgs Messages) LeaveTextRated() string {
-	return Catalog.Format(msgs.locale, "leaveTextRated", nil)
 }
 
 // AskDraw says "求和"

@@ -28,7 +28,8 @@ const asksPerGame = 3
 // the dialogs of the lost connection and of the requests with a line over the
 // board while they last, the game menu, the chat and the player card (P35),
 // and the result over the final board (P21). Leaving a game under way asks
-// first and loses it (product doc §12.2).
+// first and loses it, without its result: the core goes on once the server
+// ended it (product doc §12.2).
 func OnlineGame(e Env) {
 	// The page keeps the game's last picture after the core closed it.
 	game := ui.NewSignalFunc(e.Online.Peek(), nil)
@@ -68,7 +69,8 @@ func OnlineGame(e Env) {
 
 	you := func() rules.Color { return game.Get().You }
 	them := func() rules.Color { return you().Opponent() }
-	over := func() bool { return game.Get().Over }
+	// A game ending by the user's own quit shows no result.
+	over := func() bool { g := game.Get(); return g.Over && !g.Quitting }
 	clock := func(side rules.Color) (main, step string, low int) {
 		g := game.Get()
 		v, limit := g.Clock, g.Control.MoveLimitMs
@@ -86,7 +88,7 @@ func OnlineGame(e Env) {
 			low = lastSeconds(stepMs)
 		}
 		if limit > 0 || v.Byoyomi[side] {
-			step = locales.MoveClock(clockString(stepMs))
+			step = clockString(stepMs)
 		}
 		return clockString(mainMs), step, low
 	}
@@ -109,32 +111,49 @@ func OnlineGame(e Env) {
 		}
 	}
 
-	leaving, resigning, asking := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal("")
-	// mayLeave asks while the game is under way.
-	mayLeave := func() bool {
-		if g := e.Online.Peek(); !g.Active || g.Over {
-			return true
+	asking := ui.NewSignal("")
+	// While the connection is lost a request would be dropped: the dialogs
+	// that send one wait, saying so, until the server's game is back.
+	offline := func() bool { return game.Get().Reconnecting }
+	offlineNote := func() string {
+		if offline() {
+			return locales.WaitReconnect()
 		}
-		resigning.Set(false)
-		asking.Set("")
-		leaving.Set(true)
-		return false
+		return ""
 	}
+	exit := newExits(e, func() bool { g := e.Online.Peek(); return g.Active && !g.Over && !g.Quitting }, func() { asking.Set("") }, exitTexts{
+		rated: func() string {
+			if game.Get().Mode == "rated" {
+				return locales.CountsRated()
+			}
+			return ""
+		},
+		goes: func() string {
+			switch r := e.Room.Get(); {
+			case game.Get().Mode != "friend" || r.Room == nil:
+				return ""
+			case r.Host:
+				return locales.LeaveRoomKept()
+			}
+			return locales.LeaveRoomToo()
+		},
+		closeApp: locales.CloseAppOnline,
+	}, offline, offlineNote, e.Core.OnlineLeave, e.Core.OnlineResign)
 	// dissolving asks the host, leaving a finished friend game, to dissolve
 	// the room.
 	dissolving := ui.NewSignal(false)
 	component.ConfirmDialog(dissolving, component.Confirm{Title: locales.DissolveTitle, Text: locales.DissolveText,
-		Cancel: locales.Cancel, Confirm: locales.DissolveRoom, Danger: true, OnConfirm: func() {
+		Cancel: locales.Cancel, Confirm: locales.DissolveRoom, Danger: true, Look: e.overlay, OnConfirm: func() {
 			e.Core.OnlineLeave()
 			e.Core.CloseRoom()
 		}})
-	// leave quits a game under way, once the user confirmed, which loses it
-	// and shows the result; from a finished game it closes it and goes back.
+	// leave asks to quit a game under way, which loses it and goes back; a
+	// finished game it closes, and goes back.
 	// A finished friend game leaves the room too (product doc §7.3): the guest
 	// gives up the seat, the host dissolves the room once asked, and the core
 	// moves to the friend page when the server has answered.
 	leave := func() {
-		if !mayLeave() {
+		if e.Online.Peek().Quitting || !exit.may(exit.leaving) {
 			return
 		}
 		if r := e.Room.Peek(); game.Peek().Mode == "friend" {
@@ -153,32 +172,7 @@ func OnlineGame(e Env) {
 		e.Core.OnlineLeave()
 		e.Router.Back()
 	}
-	e.BeforeClose(func() bool { leave(); return false })
-	ui.OnCleanup(func() { e.BeforeClose(nil) })
 	rated := func() bool { return game.Get().Mode == "rated" }
-	ifRated := func(rated, plain func() string) func() string {
-		return func() string {
-			if game.Get().Mode == "rated" {
-				return rated()
-			}
-			return plain()
-		}
-	}
-	// While the connection is lost a request would be dropped: the dialogs
-	// that send one wait, saying so, until the server's game is back.
-	offline := func() bool { return game.Get().Reconnecting }
-	offlineNote := func() string {
-		if offline() {
-			return locales.WaitReconnect()
-		}
-		return ""
-	}
-	confirm := func(open *ui.Signal[bool], title, text, ok func() string, then func()) {
-		component.ConfirmDialog(open, component.Confirm{Title: title, Text: text, Cancel: locales.Cancel, Confirm: ok, Danger: true, OnConfirm: then,
-			Disabled: offline, Note: offlineNote})
-	}
-	confirm(leaving, locales.LeaveTitle, ifRated(locales.LeaveTextRated, locales.LeaveText), locales.LeaveConfirm, e.Core.OnlineLeave)
-	confirm(resigning, locales.ResignTitle, ifRated(locales.ResignTextRated, locales.ResignText), locales.Resign, e.Core.OnlineResign)
 	left := func(kind string) int {
 		l := game.Get().AsksLeft[you()]
 		if kind == online.AskDraw {
@@ -200,7 +194,7 @@ func OnlineGame(e Env) {
 			title, text, ok = locales.AskUndoTitle, func() string { return locales.AskUndoText(left(kind)) }, locales.AskUndoConfirm
 		}
 		component.ConfirmDialog(open, component.Confirm{Title: title, Text: text, Cancel: locales.Cancel, Confirm: ok, OnConfirm: func() { e.Core.OnlineAsk(kind) },
-			Disabled: offline, Note: offlineNote})
+			Disabled: offline, Note: offlineNote, Look: e.overlay})
 	}
 	// takeback is whether this game's mode opens takebacks: the server's
 	// rules of the mode, else none in a rated game (product doc §11.2).
@@ -226,9 +220,7 @@ func OnlineGame(e Env) {
 		if now {
 			save.reset() // a new game ended
 			menu.Set(false)
-			leaving.Set(false)
-			resigning.Set(false)
-			asking.Set("")
+			exit.shut()
 		}
 	})
 
@@ -237,13 +229,25 @@ func OnlineGame(e Env) {
 	wide := func() bool { return layout() == bandWide }
 	talk := newGameChat(e, game, wide)
 	title := func() string { g := game.Get(); return modeTitle(g.Game, g.Mode)() }
-	// A side's plate; in the portrait layouts its newest message hangs below.
-	plateOf := func(side func() rules.Color, bubble bool) {
+	// A side's plate; in the portrait layouts its newest message hangs below,
+	// or lies in the row beside the board, where the plates are stacked.
+	stacked := func() bool { return !wide() && res.stacked(e) }
+	plateOf := func(side func() rules.Color, form plateForm, bubble bool) {
 		player := func() online.Player { return game.Get().Players[side()] }
-		plate(e, turn(side), func() *string { a := player().Avatar; return &a }, func() string { return shownName(player().Name, player().Guest) }, note(side),
+		rank := note(side)
+		if form == plateCard { // it has the room to say of which kind the rank is
+			rank = func() string {
+				kind := "象"
+				if game.Get().Game == online.GameJieqi {
+					kind = "揭"
+				}
+				return kind + " · " + note(side)()
+			}
+		}
+		plate(e, form, turn(side), func() *string { a := player().Avatar; return &a }, func() string { return shownName(player().Name, player().Guest) }, rank,
 			func() (string, string, int) { return clock(side()) }, func() { talk.card(side()) })
 		if bubble {
-			talk.bubble(side)
+			ui.Show(func() bool { return !stacked() }, func() { talk.bubble(side, false) })
 		}
 	}
 	ended := func() string {
@@ -279,7 +283,7 @@ func OnlineGame(e Env) {
 			return askOff(online.AskTakeback)()
 		}, do: func() { asking.Set(online.AskTakeback) }},
 		{icon: gearIcon, label: locales.GameSettings, do: func() { setting.Set(true) }},
-		{icon: resignIcon, label: locales.Resign, danger: true, off: ended, do: func() { resigning.Set(true) }},
+		{icon: resignIcon, label: locales.Resign, danger: true, off: ended, do: func() { exit.may(exit.resigning) }},
 		{icon: logOutIcon, label: locales.Leave, danger: true, do: leave},
 	}
 	captured := func(by func() rules.Color) {
@@ -295,14 +299,13 @@ func OnlineGame(e Env) {
 			}, e.Skin.Get)
 		})
 	}
-	var boardAt ui.Element // for the scene to lie under it
 	drawBoard := func() {
 		ui.Show(func() bool { return game.Get().Active }, func() {
-			boardAt = component.GameBoard(func() board.Snapshot { return game.Get().Board }, boardSkin(e, layout),
+			component.GameBoard(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
 				func() bool { return e.Settings.Get().Coordinates }, e.Core.OnlineTap, e.Lifted, e.Landed, e.Refused, urgent)
-			component.BoardGlow(urgent)
+			component.BoardGlow(e.Skin.Get, urgent)
 		})
-		status(e, game, now, func() { mayLeave() })
+		status(e, game, now, leave)
 	}
 	res.keys(leave)
 	// 复盘 (product doc 12.2) opens the replay of the local record the finished
@@ -362,10 +365,10 @@ func OnlineGame(e Env) {
 		{label: locales.Leave, do: leave, danger: true},
 	}, review: &resultKey{label: locales.Review, do: review, show: canReview}}
 	panel := func() { res.panel(e, layout, parts) }
-	scene(e, layout, &boardAt, res)
+	scene(e, layout, res)
 	ui.Show(wide, func() {
-		threeColumns(e, columns{title: title, setting: func() { setting.Set(true) },
-			top: func() { plateOf(them, false) },
+		threeColumns(e, columns{title: title, leave: leave, setting: func() { setting.Set(true) },
+			top: func(form plateForm) { plateOf(them, form, false) },
 			status: func() string {
 				g := game.Get()
 				switch {
@@ -388,35 +391,36 @@ func OnlineGame(e Env) {
 				}
 				return line
 			},
-			bottom: func() {
-				ui.Show(func() bool { return !res.ended() }, func() { actionRow(items) })
-				plateOf(you, false)
-			},
-			board: func() { res.boardArea(e, layout, 0, parts, nil, drawBoard) },
-			above: func() { res.hold(theme.CapturedPiece, func() { captured(them) }) },
-			below: func() { res.hold(theme.ToolKey, func() { toolRow(func() { captured(you) }, tools) }) },
-			right: talk.panel, ended: res.ended, result: panel})
+			actions: func() { actionRow(e, items) },
+			bottom:  func(form plateForm) { plateOf(you, form, false) },
+			board:   func() { res.boardArea(e, layout, nil, parts, nil, drawBoard) },
+			above:   func() { res.hold(e.capturedHeight, func() { captured(them) }) },
+			below:   func() { res.hold(toolHeight, func() { toolRow(func() { captured(you) }, tools) }) },
+			right:   talk.panel, ended: res.ended, result: panel})
 	}, func() {
-		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
-			modeLabel(e, title)
-
-			plateRow(layout, func() {
-				for _, side := range []func() rules.Color{them, you} {
-					plateBox(layout, func() { plateOf(side, true) })
-				}
-			})
-
-			ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
-				res.boardArea(e, layout, portraitGame, parts, func() { captured(them) }, drawBoard)
-			})
-			ui.Show(res.ended, panel, func() {
-				toolRow(func() { captured(you) }, tools)
-				ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4), s.Justify(s.SpaceBetween)).Children(func() {
-					gameMenu(e, menu, items, 3)
-					talk.key()
+		talking := func(side func() rules.Color) { ui.Show(stacked, func() { talk.bubble(side, true) }) }
+		portraitPage(e, layout, res, parts, portrait{title: title,
+			theirs: func(form plateForm) { plateOf(them, form, true) },
+			mine:   func(form plateForm) { plateOf(you, form, true) },
+			above: func() {
+				// A message is higher than the row, and moves nothing.
+				ui.Row().Style(s.Align(s.Center), s.Dynamic(func() s.Attr { return s.Height(e.capturedHeight()) })).Children(func() {
+					ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() { captured(them) })
+					talking(them)
 				})
-			})
-		})
+			},
+			below: func() {
+				toolRow(func() { captured(you) }, func() {
+					talking(you)
+					tools()
+				})
+			},
+			keys: func() {
+				gameMenu(e, menu, items, 3)
+				ui.Box().Style(s.Grow(1))
+				talk.key()
+			},
+			board: drawBoard})
 	})
 	boardSettings(e, setting)
 }
@@ -475,10 +479,10 @@ func status(e Env, game *ui.Signal[online.Snapshot], now func() int64, quit func
 		}
 	}
 	component.ConfirmDialog(offline, component.Confirm{Title: locales.OfflineTitle, Text: locales.OfflineText,
-		Cancel: locales.Leave, Confirm: locales.Reconnect, Dismiss: true, OnCancel: quit, OnConfirm: e.Core.Reconnect})
+		Cancel: locales.Leave, Confirm: locales.Reconnect, Dismiss: true, Look: e.overlay, OnCancel: quit, OnConfirm: e.Core.Reconnect})
 	component.ConfirmDialog(waiting, component.Confirm{Title: pick(locales.PendingUndoTitle, locales.PendingDrawTitle), Text: locales.PendingText,
 		Note:   func() string { return locales.AskWaited(max(0, askWindow-secs(game.Get().Pending.ExpiresAt))) },
-		Cancel: locales.Withdraw, Confirm: locales.BackToGame, Dismiss: true, OnCancel: e.Core.OnlineWithdrawAsk})
+		Cancel: locales.Withdraw, Confirm: locales.BackToGame, Dismiss: true, Look: e.overlay, OnCancel: e.Core.OnlineWithdrawAsk})
 	name := func() string { g := game.Get(); p := g.Players[g.You.Opponent()]; return shownName(p.Name, p.Guest) }
 	component.ConfirmDialog(asked, component.Confirm{
 		Title: func() string {
@@ -486,7 +490,7 @@ func status(e Env, game *ui.Signal[online.Snapshot], now func() int64, quit func
 		},
 		Text:   pick(locales.AskedUndoText, locales.AskedDrawText),
 		Note:   func() string { return locales.AskLeft(secs(game.Get().Pending.ExpiresAt)) },
-		Cancel: locales.Refuse, Confirm: locales.Accept, Dismiss: true,
+		Cancel: locales.Refuse, Confirm: locales.Accept, Dismiss: true, Look: e.overlay,
 		OnCancel: func() { e.Core.OnlineAnswer(false) }, OnConfirm: func() { e.Core.OnlineAnswer(true) }})
 
 	line := func() string {

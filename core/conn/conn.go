@@ -280,6 +280,12 @@ func (c *Conn) message(data []byte) {
 		return
 	}
 	p := c.pending[h.Re]
+	if p == nil && h.Type == protocol.TypeGameEnd { // the game ended, however late the resign or quit is answered
+		if f := c.cfg.Events.Push; f != nil {
+			f(h.Type, data)
+		}
+		return
+	}
 	if p == nil || p.want != "" && h.Type != p.want && h.Type != protocol.TypeError {
 		return // late reply to a request that timed out, or not the reply it waits for
 	}

@@ -103,8 +103,6 @@ func Simulation(e Env) {
 			reedit()
 		}
 	}
-	e.BeforeClose(func() bool { back(); return false })
-	ui.OnCleanup(func() { e.BeforeClose(nil) })
 	// The system's Back, the swipe on a phone and the router's own keys.
 	ui.Shortcut(0, ui.KeyBack, back)
 	ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, back)
@@ -137,6 +135,7 @@ func editor(e Env, start, leave func()) {
 		ed := e.Editor.Peek()
 		return ed.Squares == standardSquares && ed.Side == rules.Red
 	}
+	veil(e)
 	ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
 		component.Header(locales.EditorTitle, leave, nil)
 		ui.Column().Style(narrowColumn(), s.Grow(1), s.MinHeight(0), s.Padding(0, theme.Space16, theme.Space16), s.Gap(theme.Space8)).Children(func() {
@@ -189,12 +188,12 @@ func editor(e Env, start, leave func()) {
 						}
 					}},
 				}, 2)
-				component.PrimaryButton(component.Normal, locales.StartSimulation, start).Style(s.Grow(1))
+				component.SkinButton(e.overlay, component.Primary, component.Normal, locales.StartSimulation, start).Style(s.Grow(1))
 			})
 		})
 	})
-	component.ConfirmDialog(clearing, component.Confirm{Title: locales.ClearTitle, Text: locales.ClearText, Cancel: locales.Cancel, Confirm: locales.ClearBoard, Danger: true, OnConfirm: e.Core.EditorClear})
-	component.ConfirmDialog(standard, component.Confirm{Title: locales.StandardTitle, Text: locales.StandardText, Cancel: locales.Cancel, Confirm: locales.StandardConfirm, OnConfirm: e.Core.EditorStandard})
+	component.ConfirmDialog(clearing, component.Confirm{Title: locales.ClearTitle, Text: locales.ClearText, Cancel: locales.Cancel, Confirm: locales.ClearBoard, Danger: true, OnConfirm: e.Core.EditorClear, Look: e.overlay})
+	component.ConfirmDialog(standard, component.Confirm{Title: locales.StandardTitle, Text: locales.StandardText, Cancel: locales.Cancel, Confirm: locales.StandardConfirm, OnConfirm: e.Core.EditorStandard, Look: e.overlay})
 }
 
 // simulated is the game on the position set up, both sides the user's, with
@@ -228,10 +227,9 @@ func simulated(e Env, res *ending, reedit, home func()) {
 	sandboxKey := sandbox(e, e.Core.LocalToSandbox, over, nil)
 
 	layout := band()
-	var boardAt ui.Element // for the scene to lie under it
 	drawBoard := func() {
 		ui.Show(func() bool { return game.Get().Active }, func() {
-			boardAt = component.Board(func() board.Snapshot { return game.Get().Board }, boardSkin(e, layout),
+			component.Board(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
 				func() bool { return e.Settings.Get().Coordinates }, e.Core.LocalTap, e.Lifted, e.Landed, e.Refused)
 		})
 	}
@@ -252,8 +250,8 @@ func simulated(e Env, res *ending, reedit, home func()) {
 	// played again once the last is shown.
 	steps := func() {
 		step := func(label func() string, to func(g local.Snapshot) int, off func(g local.Snapshot) bool) {
-			component.SecondaryButton(component.Small, label, func() { e.Core.LocalReview(to(game.Peek())) }).
-				Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Disabled(func() bool { return off(game.Get()) })
+			component.SkinButton(e.overlay, component.Secondary, component.Small, label, func() { e.Core.LocalReview(to(game.Peek())) }).
+				Style(s.Grow(1), s.Basis(s.Auto), s.MinWidth(0)).Disabled(func() bool { return off(game.Get()) })
 		}
 		atStart := func(g local.Snapshot) bool { return g.Shown == 0 }
 		step(locales.ReviewFirst, func(local.Snapshot) int { return 0 }, atStart)
@@ -277,30 +275,24 @@ func simulated(e Env, res *ending, reedit, home func()) {
 		rest: []resultKey{{label: locales.Reedit, do: reedit}, {label: locales.Leave, do: home, danger: true}}}
 	panel := func() { res.panel(e, layout, parts) }
 
-	scene(e, layout, &boardAt, res)
+	scene(e, layout, res)
 	ui.Show(func() bool { return layout() == bandWide }, func() {
-		threeColumns(e, columns{title: locales.Simulation, setting: func() { setting.Set(true) }, top: func() {},
-			bottom: func() {
-				ui.Show(func() bool { return !res.ended() }, func() {
-					ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space8)).Children(steps)
-					actionRow(items)
-				})
+		threeColumns(e, columns{title: locales.Simulation, setting: func() { setting.Set(true) },
+			actions: func() {
+				ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space8)).Children(steps)
+				actionRow(e, items)
 			},
-			board: func() { res.boardArea(e, layout, 0, parts, nil, drawBoard) },
-			below: func() { res.hold(theme.ToolKey, func() { toolRow(func() {}, sandboxKey) }) },
+			board: func() { res.boardArea(e, layout, nil, parts, nil, drawBoard) },
+			below: func() { res.hold(toolHeight, func() { toolRow(func() {}, sandboxKey) }) },
 			ended: res.ended, result: panel})
 	}, func() {
-		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
-			modeLabel(e, locales.Simulation)
-			ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() { res.boardArea(e, layout, portraitSimulation, parts, nil, drawBoard) })
-			ui.Show(res.ended, panel, func() {
-				toolRow(func() {}, sandboxKey)
-				ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
-					gameMenu(e, menu, items, 4)
-					steps()
-				})
-			})
-		})
+		portraitPage(e, layout, res, parts, portrait{title: locales.Simulation,
+			below: func() { toolRow(func() {}, sandboxKey) },
+			keys: func() {
+				gameMenu(e, menu, items, 4)
+				steps()
+			},
+			board: drawBoard})
 	})
 	boardSettings(e, setting)
 }

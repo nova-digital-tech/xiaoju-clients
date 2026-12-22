@@ -8,7 +8,7 @@ import "github.com/egoist/mygo/style"
 // tokens for them.
 var (
 	// RankBase is the base colour of each tier, lowest first.
-	RankBase = [8]style.Color{Rank1, Skins["shanting"].Azure, Rank3, Rank4, QingxiCinnabar, Rank6, Rank7, SealRed}
+	RankBase = [8]style.Color{Rank1, Skins["shanting"].Azure, Rank3, Rank4, Rank5, Rank6, Rank7, SealRed}
 	RankMute = style.Hex("#6b6455") // mixed into a base, 18%, to dull it
 	// RankMetal is the frame's metal, light to dark: bronze (tiers 1–2),
 	// white bronze (3–5) and old gold (6–8).

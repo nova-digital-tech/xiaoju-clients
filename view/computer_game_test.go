@@ -14,8 +14,10 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
+	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 	"github.com/nova-digital-tech/xiaoju-clients/engine"
 	"github.com/nova-digital-tech/xiaoju-clients/platform/mock"
+	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
@@ -223,47 +225,70 @@ func TestComputerGameUndoRestartResign(t *testing.T) {
 	}
 }
 
-// The window's close button leaves a game instead of closing the window: it
-// asks while the game is under way, instead of whatever the page was
-// asking, and goes back at once when nothing is at stake. On a page
-// without a board it closes the window.
+// The window's close button quits the app: at once but while a game is under
+// way, where it asks first, instead of whatever the page was asking. Neither
+// answer goes back, resigns or leaves the game.
 func TestComputerGameWindowClose(t *testing.T) {
+	quits := catchQuit(t)
 	g := startComputerGame(t, "入门")
 	g.move(parseMove(t, "h2e2"), false)
 	before := g.snap().Board
+	for _, size := range [][2]float32{{360, 740}, {640, 820}, {1280, 800}} {
+		g.Resize(size[0], size[1])
+		g.sync()
+		if g.a.MayClose() {
+			t.Fatalf("%v: the window closes on a game under way", size)
+		}
+		g.sync()
+		wantText(t, g.Tester, "确定退出应用？")
+		wantText(t, g.Tester, "退出应用后，当前人机对局将中断。")
+		g.Key(0, ui.KeyEnter) // 继续对局 has the focus
+		g.sync()
+		if b := g.snap().Board; b.Squares != before.Squares || b.Status.Over || g.HasText("确定退出应用？") || *quits > 0 {
+			t.Fatalf("%v: after 继续对局: over %v, quits %d; the window shows %q", size, b.Status.Over, *quits, g.Texts())
+		}
+	}
+	g.Resize(360, 740)
+	g.sync()
 	g.menu("重新开始")
 	if g.a.MayClose() {
-		t.Fatal("the window closes on a game under way")
+		t.Fatal("the window closes the next time")
 	}
 	g.sync()
-	wantText(t, g.Tester, "退出并判负？")
-	click(t, g.Tester, "取消")
-	g.sync()
-	if b := g.snap().Board; b.Squares != before.Squares || b.Status.Over || g.HasText("取消") {
-		t.Fatalf("after cancel: over %v; the window shows %q", b.Status.Over, g.Texts())
+	if g.HasText("重新开始？") {
+		t.Error("two questions at once")
 	}
-	if g.a.MayClose() {
-		t.Fatal("the window closes the second time")
-	}
+	click(t, g.Tester, "退出应用")
 	g.sync()
-	g.confirmLeave()
+	if *quits != 1 || !g.a.MayClose() {
+		t.Fatalf("the app does not quit: %d", *quits)
+	}
 	wantPath(t, g.a, "/game/computer")
+	if s := g.snap(); !s.Active || s.Board.Status.Over {
+		t.Error("quitting the app ended the game")
+	}
+}
+
+// catchQuit counts the times the app is told to quit, in place of doing so.
+func catchQuit(t *testing.T) *int {
+	n, real := 0, quit
+	quit = func() { n++ }
+	t.Cleanup(func() { quit = real })
+	return &n
+}
+
+// With the game over nothing is at stake: the window closes at once.
+func TestComputerGameWindowCloseOver(t *testing.T) {
+	g := startComputerGame(t, "入门")
+	g.menu("认输")
+	g.confirm()
 	wantText(t, g.Tester, "黑方胜 · 认输")
-	g.sync() // the keys come up
-	click(t, g.Tester, "再来一局")
-	g.sync()
-	if g.a.MayClose() {
-		t.Error("the window closes on a new game")
+	if !g.a.MayClose() {
+		t.Error("the window asks on a finished game")
 	}
+	wantPath(t, g.a, "/game/computer")
 	g.sync()
-	click(t, g.Tester, "确认退出")
-	g.sync()
-	wantPath(t, g.a, "/game/computer") // on the result, until the user goes
-	// Nothing is at stake any more: closing leaves the game without asking,
-	// and the window stays, on the page before.
-	if g.a.MayClose() {
-		t.Error("the window closes on a finished game")
-	}
+	click(t, g.Tester, "退出")
 	g.sync()
 	wantPath(t, g.a, "/xiangqi")
 	if !g.a.MayClose() {
@@ -278,21 +303,14 @@ func (g *computerGame) menu(label string) {
 	click(g.t, g.Tester, label)
 }
 
-// confirmLeave says yes to leaving.
-func (g *computerGame) confirmLeave() {
-	g.t.Helper()
-	if err := g.Click("确认退出"); err != nil {
-		g.t.Fatalf("%v; the window shows %q", err, g.Texts())
-	}
-	g.core.Sync()
-	g.Frame()
-}
-
 // confirm presses the right button of the dialog open, whose label the page
-// below may share: it is level with 取消.
+// below may share: it is level with the left one.
 func (g *computerGame) confirm() {
 	g.t.Helper()
 	r, ok := g.Find("取消")
+	if !ok {
+		r, ok = g.Find("继续对局")
+	}
 	if !ok {
 		g.t.Fatalf("no question; the window shows %q", g.Texts())
 	}
@@ -300,47 +318,53 @@ func (g *computerGame) confirm() {
 	g.sync()
 }
 
-// Every way back asks first while the game goes on. Yes loses it and shows
-// the result on the final board until the user plays again or goes back.
+// Every way back asks first while the game goes on. Yes loses it and goes back
+// at once, without the result.
 func TestComputerGameLeave(t *testing.T) {
 	for name, back := range map[string]func(*computerGame){
 		"menu":             func(g *computerGame) { g.menu("退出") },
 		"system back":      func(g *computerGame) { g.Key(0, ui.KeyBack) },
 		"command bracket":  func(g *computerGame) { g.Key(ui.Cmd, ui.KeyBracketLeft) },
 		"alt and an arrow": func(g *computerGame) { g.Key(ui.Alt, ui.KeyLeft) },
+		"wide, pavilion":   func(g *computerGame) { wideLeave(g, settings.SkinPavilion) },
+		"wide, spring":     func(g *computerGame) { wideLeave(g, settings.SkinChunxiao) },
 	} {
 		t.Run(name, func(t *testing.T) {
 			g := startComputerGame(t, "入门")
+			g.move(parseMove(t, "h2e2"), false)
 			back(g)
 			g.sync()
 			wantPath(t, g.a, "/game/computer")
-			wantText(t, g.Tester, "退出并判负？")
+			wantText(t, g.Tester, "确定退出棋局？")
 			g.Key(0, ui.KeyEscape) // also Android's Back
 			g.sync()
 			wantPath(t, g.a, "/game/computer")
-			if g.HasText("退出并判负？") || g.snap().Board.Status.Over {
+			if g.HasText("确定退出棋局？") || g.snap().Board.Status.Over {
 				t.Fatal("the question did not end with the game going on")
 			}
-			// Each of the result's actions, once after a confirmed leave.
-			for _, action := range []string{"再来一局", "退出"} {
-				back(g)
-				g.sync()
-				g.confirmLeave()
-				for range 3 { // well past the second after which the page used to close
-					g.sync()
-				}
-				wantPath(t, g.a, "/game/computer")
-				for _, text := range []string{"负", "黑方胜 · 认输", "再来一局", "退出"} {
-					wantText(t, g.Tester, text)
-				}
-				click(t, g.Tester, action)
-				g.sync()
+			back(g)
+			g.sync()
+			yes, ok := g.Find("确认退出")
+			if !ok {
+				t.Fatalf("no question; the window shows %q", g.Texts())
 			}
-			// 再来一局 started a game, from which 返回 then left.
+			at := ui.Point{X: yes.X + yes.W/2, Y: yes.Y + yes.H/2}
+			g.ClickAt(at) // twice, before the core answers
+			g.ClickAt(at)
+			g.sync()
 			wantPath(t, g.a, "/xiangqi")
-			if g.snap().Active {
-				t.Error("the core still holds the game")
+			if g.snap().Active || g.HasText("再来一局") {
+				t.Errorf("the game is still there: %q", g.Texts())
 			}
 		})
 	}
+}
+
+// wideLeave presses 退出棋局 at the top of a wide window's left column.
+func wideLeave(g *computerGame, id string) {
+	g.t.Helper()
+	g.a.Skin.Set(skin.Of(id))
+	g.Resize(1280, 800)
+	g.sync()
+	click(g.t, g.Tester, "退出棋局")
 }

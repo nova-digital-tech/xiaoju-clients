@@ -72,6 +72,9 @@ func (r *Room) Code() string {
 	return r.room.Code
 }
 
+// Host is whether the account hosts the room.
+func (r *Room) Host() bool { return r.room != nil && r.room.Host.Player.ID == r.cfg.Me() }
+
 // Create opens a room with the settings and seats the account as its host.
 func (r *Room) Create(s protocol.RoomSettings) {
 	r.send(&protocol.CreateRoom{Head: protocol.Head{Type: protocol.TypeCreateRoom}, Settings: s})
@@ -190,7 +193,6 @@ func (r *Room) send(m conn.Request) {
 }
 
 func (r *Room) publish() {
-	s := Snapshot{Room: r.room, Busy: r.busy}
-	s.Host = r.room != nil && r.room.Host.Player.ID == r.cfg.Me()
+	s := Snapshot{Room: r.room, Busy: r.busy, Host: r.Host()}
 	r.cfg.Publish(s)
 }

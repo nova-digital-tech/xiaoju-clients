@@ -57,7 +57,7 @@ func HandicapBoard(colour func() rules.Color, marked func() Handicap, look func(
 	var (
 		c     rules.Color
 		marks Handicap
-		b     = &boardView{names: map[string]*ui.TextLayout{}}
+		b     = &boardView{names: names{}}
 	)
 	at := func(sq rules.Square) (x, y float32) {
 		return side + float32(sq.File())*theme.HandicapHalfPitch, side + float32(handicapRanks-1-sq.Rank())*theme.HandicapHalfPitch
@@ -66,8 +66,14 @@ func HandicapBoard(colour func() rules.Color, marked func() Handicap, look func(
 	el.Draw(func(p *ui.Painter, r ui.Rect) {
 		look := b.skin
 		radius := theme.BoardRadius * k
-		p.FillGradient(r, look.Board.Face, radius)
-		p.Border(r, look.Board.Edge, theme.BoardEdge*k, radius)
+		veil, badge, mark := theme.Paper, look.Azure, theme.Paper
+		if china := look.Board.Porcelain; china != nil {
+			drawPorcelain(p, r, k, look)
+			veil, badge, mark = china.Veil, china.Badge, china.Mark
+		} else {
+			p.FillGradient(r, look.Board.Face, radius)
+			p.Border(r, look.Board.Edge, theme.BoardEdge*k, radius)
+		}
 		line := func(x0, y0, x1, y1 float32) {
 			p.Line(r.X+x0, r.Y+y0, r.X+x1, r.Y+y1, theme.BoardLineWidth, look.BoardLine)
 		}
@@ -96,12 +102,12 @@ func HandicapBoard(colour func() rules.Color, marked func() Handicap, look func(
 			if !marks[sq] {
 				continue
 			}
-			p.Fill(disc(x, y, z+1), theme.Paper.Alpha(theme.HandicapVeil), z+1)
+			p.Fill(disc(x, y, z+1), veil.Alpha(theme.HandicapVeil), z+1)
 			bx, by := x+z*theme.HandicapBadgeAt, y-z*theme.HandicapBadgeAt
-			p.Fill(disc(bx, by, theme.HandicapBadge), look.Azure, theme.HandicapBadge)
-			ring(p, bx, by, theme.HandicapBadge-theme.HandicapBadgeEdge, theme.HandicapBadgeEdge, theme.Paper)
+			p.Fill(disc(bx, by, theme.HandicapBadge), badge, theme.HandicapBadge)
+			ring(p, bx, by, theme.HandicapBadge-theme.HandicapBadgeEdge, theme.HandicapBadgeEdge, mark)
 			l := ui.ShapeText(locales.HandicapMark(), TextStyle(theme.Text10), 0)
-			p.Text(l, bx-l.Width/2, by-l.Height/2, theme.Paper)
+			p.Text(l, bx-l.Width/2, by-l.Height/2, mark)
 		}
 	})
 	el.OnPointer(func(ev ui.PointerEvent) {

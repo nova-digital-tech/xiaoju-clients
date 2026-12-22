@@ -19,13 +19,17 @@ type Skin struct {
 // Skin ids. They are stored, so they never change.
 const (
 	SkinPavilion = "pavilion" // 山亭夜弈, the default
-	SkinQingxi   = "qingxi"   // 青溪石枰
+	SkinChunxiao = "chunxiao" // 海棠春晓
 )
+
+// goneQingxi is the id of a skin no longer in the catalogue, which 海棠春晓
+// replaced. It is only read from what earlier versions stored.
+const goneQingxi = "qingxi"
 
 // Catalogue lists the skins in display order (product doc, 棋盘皮肤).
 var Catalogue = []Skin{
 	{SkinPavilion, "山亭夜弈"},
-	{SkinQingxi, "青溪石枰"},
+	{SkinChunxiao, "海棠春晓"},
 }
 
 // DefaultSkin is the skin of an account that has chosen none.
@@ -96,7 +100,13 @@ func decode(data []byte) stored {
 		}
 	}
 	s := defaults
-	if json.Unmarshal(data, &s) != nil || !known(s.Skin) {
+	if json.Unmarshal(data, &s) != nil {
+		return defaults
+	}
+	if s.Skin == goneQingxi {
+		s.Skin = SkinChunxiao
+	}
+	if !known(s.Skin) {
 		return defaults
 	}
 	return s

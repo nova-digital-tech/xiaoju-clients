@@ -42,6 +42,9 @@ const (
 	CheckFailed
 )
 
+// ReasonQuit is the end of a game one side quit (api/codes.md §2).
+const ReasonQuit = "quit"
+
 // Kinds of game request (ws.md 6.1), for Ask.
 const (
 	AskDraw     = "draw"
@@ -63,6 +66,10 @@ type Deps struct {
 	// Gone is called when the game being played no longer exists on the
 	// server after a reconnect.
 	Gone func()
+	// Quit is called once the server ended the game by the user's own quit
+	// and the whole game was published: the game is closed, its result is not
+	// shown. last is that Final snapshot.
+	Quit func(last Snapshot)
 }
 
 // Player is a player's public information. Level is 0 for a guest or an
@@ -137,7 +144,11 @@ type Snapshot struct {
 	AsksLeft  [2]protocol.AsksLeft
 	Asking    bool // Pending is set
 	Pending   Ask
-	Over      bool // Result is set
+	// Quitting: the user quit the game and it is being ended. It goes back
+	// to false when the quit fails or the game ended some other way; a page
+	// shows no result meanwhile.
+	Quitting bool
+	Over     bool // Result is set
 	// Final: Moves are the whole game as the server ended it. Only then is
 	// the game recorded and a jieqi game checked; until then, or if the
 	// rest of the game cannot be fetched, Over is true without it.
@@ -176,6 +187,7 @@ type game struct {
 	sent    bool
 	syncing bool // a sync or get-game is under way; moves wait for its reply
 	offline bool // the connection is lost; the game of the reconnect replaces this one
+	quit    bool // the user quit and waits for the server (Snapshot.Quitting)
 	ended   bool // the end of the game was reported as a board event
 	// end is the server's end of the game: its seq, digest and deal. final
 	// says the confirmed moves reached it (settle).
@@ -344,6 +356,7 @@ func (x *Online) adopt(pg protocol.Game) {
 		// The commitment counts as published at the start, and a check
 		// already made is not made again.
 		st.commit, st.check = old.commit, old.check
+		st.quit = old.quit
 		if st.end == nil {
 			st.end = old.end
 		}
@@ -588,16 +601,37 @@ func (x *Online) Answer(accept bool) {
 }
 
 // Resign resigns the game.
-func (x *Online) Resign() { x.send(&protocol.Head{Type: protocol.TypeResign}) }
+func (x *Online) Resign() {
+	if x.cur != nil && !x.cur.quit {
+		x.send(&protocol.Head{Type: protocol.TypeResign})
+	}
+}
 
 // Leave leaves the game: one in progress is quit, which counts as a loss
-// (ws.md 5.5); a finished one is closed and the zero Snapshot published.
+// (ws.md 5.5) and closed once the server ended it and all of it is here
+// (Deps.Quit); a finished one is closed and the zero Snapshot published.
 func (x *Online) Leave() {
-	if x.cur != nil && x.cur.status.Over {
+	st := x.cur
+	if st == nil || st.quit {
+		return
+	}
+	if st.status.Over {
 		x.Close()
 		return
 	}
-	x.send(&protocol.Head{Type: protocol.TypeQuit})
+	st.quit = true
+	x.publish()
+	x.request(&protocol.Head{Type: protocol.TypeQuit}, func(err error) {
+		if st = x.cur; st == nil || !st.quit || st.status.Over {
+			return
+		}
+		st.quit = false // still under way, as far as is known
+		x.publish()
+		// A lost connection has its own dialog.
+		if !errors.Is(err, conn.ErrDisconnected) {
+			x.d.Toast(protocol.CodeOf(err))
+		}
+	})
 }
 
 // Close drops the game without telling the server, for a session that ended.
@@ -612,7 +646,7 @@ func (x *Online) Close() {
 // takes no move until the reconnect brings the server's game.
 func (x *Online) Offline() {
 	if st := x.cur; st != nil && !st.offline {
-		st.offline = true
+		st.offline, st.quit = true, false // how it ended, the reconnect tells
 		st.b.Clear()
 		x.publish()
 	}
@@ -635,18 +669,30 @@ func (x *Online) Resumed(resume string) {
 	x.publish()
 }
 
-// send makes a request of the game in progress; a refusal becomes a toast.
+// send makes a request of the game in progress; a refusal becomes a toast,
+// but for one that came too late because the game had ended.
 func (x *Online) send(m conn.Request) {
+	x.request(m, func(err error) {
+		if !x.cur.status.Over {
+			x.toast(err)
+		}
+	})
+}
+
+// request makes a request of the game in progress; failed gets its error.
+func (x *Online) request(m conn.Request, failed func(error)) {
 	st := x.cur
 	if st == nil || st.status.Over {
 		return
 	}
+	id := st.info.GameID
 	x.d.Request(m, func(data []byte, err error) {
-		if x.cur != st {
+		// The same game may have been fetched again meanwhile (adopt).
+		if x.cur == nil || x.cur.info.GameID != id {
 			return
 		}
 		if err != nil {
-			x.toast(err)
+			failed(err)
 			return
 		}
 		x.Handle(data)
@@ -791,11 +837,24 @@ func val(p *int) int {
 	return *p
 }
 
+// quitDone settles a quit once the game is over: whether the user's own quit
+// ended it, and all of it is here or may still come. Any other end, or a rest
+// that cannot be fetched, shows as a normal result.
+func (st *game) quitDone(you rules.Color) {
+	own := st.status.Winner != nil && side(*st.status.Winner) != you && str(st.status.Reason) == ReasonQuit
+	if !own || !st.final && !st.syncing && !st.sent {
+		st.quit = false
+	}
+}
+
 func (x *Online) publish() {
 	st := x.cur
 	if st == nil {
 		x.d.Publish(Snapshot{})
 		return
+	}
+	if st.quit && st.status.Over {
+		st.quitDone(side(st.info.You))
 	}
 	in := st.info
 	s := Snapshot{
@@ -812,6 +871,7 @@ func (x *Online) publish() {
 		Board:        st.b.Snapshot(),
 		Sending:      st.sent,
 		Reconnecting: st.offline,
+		Quitting:     st.quit,
 		Online:       st.online,
 		ForfeitAt:    st.forfeit,
 		AsksLeft:     [2]protocol.AsksLeft{st.left.Red, st.left.Black},
@@ -844,4 +904,8 @@ func (x *Online) publish() {
 		}
 	}
 	x.d.Publish(s)
+	if s.Quitting && s.Final {
+		x.Close()
+		x.d.Quit(s)
+	}
 }

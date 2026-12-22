@@ -245,17 +245,17 @@ func TestBoardSettingsInGame(t *testing.T) {
 	publishSettings(f, tt, settings.Snapshot{Skin: settings.SkinPavilion, MoveSound: true, Coordinates: true})
 	click(t, tt, "棋局菜单")
 	click(t, tt, "设置")
-	for _, text := range []string{"棋盘设置", "落子音效", "棋盘坐标", "当前：山亭夜弈", "青溪石枰"} {
+	for _, text := range []string{"棋盘设置", "落子音效", "棋盘坐标", "当前：山亭夜弈", "海棠春晓"} {
 		wantText(t, tt, text)
 	}
 	click(t, tt, "隐藏")
-	click(t, tt, "青溪石枰")
-	wantCalls(t, f, "coordinates false", "skin qingxi")
-	publishSettings(f, tt, settings.Snapshot{Skin: settings.SkinQingxi, MoveSound: false, Coordinates: false})
-	if a.Skin.Peek() != skin.Of(settings.SkinQingxi) {
+	click(t, tt, "海棠春晓")
+	wantCalls(t, f, "coordinates false", "skin chunxiao")
+	publishSettings(f, tt, settings.Snapshot{Skin: settings.SkinChunxiao, MoveSound: false, Coordinates: false})
+	if a.Skin.Peek() != skin.Of(settings.SkinChunxiao) {
 		t.Fatal("the skin did not change")
 	}
-	wantText(t, tt, "当前：青溪石枰")
+	wantText(t, tt, "当前：海棠春晓")
 	// The sheet closes by its button, the first 关闭, before the move
 	// sound's; the game is still there and takes taps.
 	click(t, tt, "关闭")
@@ -290,23 +290,23 @@ func TestGameMenuClosesAtTheEnd(t *testing.T) {
 
 // sealAt is the middle of the result's seal: at the board's lower right edge,
 // lower when low says a piece stands on the corner.
-func sealAt(t *testing.T, tt *ui.Tester, low bool) ui.Point {
+func sealAt(t *testing.T, tt *ui.Tester, look *skin.Skin, low bool) ui.Point {
 	t.Helper()
 	r, ok := tt.Find("棋盘")
 	if !ok {
 		t.Fatalf("no board; the window shows %q", tt.Texts())
 	}
-	g, row := component.BoardGrid(r), float32(theme.ResultSealRow)
+	g, row := component.BoardGrid(look, r), float32(theme.ResultSealRow)
 	if low {
 		row = theme.ResultSealRowLow
 	}
 	return ui.Point{X: g.X + theme.ResultSealCol*g.W/8, Y: g.Y + row*g.W/8}
 }
 
-// The seal takes the colour of the outcome in each skin: in 青溪石枰 a loss is
+// The seal takes the colour of the outcome in each skin: in 海棠春晓 a loss is
 // ink (visual spec 3.8).
 func TestResultSealColours(t *testing.T) {
-	for _, id := range []string{settings.SkinPavilion, settings.SkinQingxi} {
+	for _, id := range []string{settings.SkinPavilion, settings.SkinChunxiao} {
 		for outcome, st := range []rules.Status{
 			{Over: true, Winner: rules.Red, Reason: rules.ReasonCheckmate},
 			{Over: true, Winner: rules.Black, Reason: rules.ReasonTimeout},
@@ -322,7 +322,7 @@ func TestResultSealColours(t *testing.T) {
 			}
 			// Inside the inner frame, top left of the character. A few
 			// pixels round it, as a speck of paper may lie on one.
-			at := sealAt(t, tt, true)
+			at := sealAt(t, tt, skin.Of(id), true)
 			x, y := int(at.X-theme.ResultSeals[0]*0.26), int(at.Y-theme.ResultSeals[0]*0.26)
 			want := skin.Of(id).Seals[outcome]
 			found := false

@@ -86,17 +86,21 @@ func plateBox(band func() int, plate func()) {
 }
 
 // columns are the three columns of a wide window: the game's label with the
-// settings key, then top, the status and bottom in the left one; the board in
+// settings key, then top, the status, the actions and bottom in the left one; the board in
 // the middle, as high as the window, with above over it and below under it
 // (the captured pieces and the board's tools); right in the last, which
 // stays empty when right is nil, so that the board keeps the middle.
-// The left column is a panel of the skin.
+// The left column is a panel of the skin. A Stacked skin has both side panels
+// lower than the window, and during a game the status between two large plates
+// with the actions at the end.
 type columns struct {
 	title       func() string
+	leave       func() // of the arrow 退出棋局 at the left of title; nil for none
 	setting     func()
-	top, bottom func()
-	status      func() string // nil for none
-	note        func() string // the smaller line under status, nil for none
+	top, bottom func(plateForm) // the plates; nil for a page without players
+	actions     func()          // what can be done in the game, gone once it ended
+	status      func() string   // nil for none
+	note        func() string   // the smaller line under status, nil for none
 	board       func()
 	above       func() // nil for none
 	below       func()
@@ -118,6 +122,10 @@ func threeColumns(e Env, c columns) {
 	// Each side column takes what the board at full height leaves.
 	side := func() s.Attr {
 		v := size.Get()
+		if e.Skin.Get().Stacked {
+			return s.Of(s.Width(max(theme.SideColumn, theme.PanelColumn-(theme.WideWidth-v.Width)/2)),
+				s.MarginTop(theme.PanelTop), s.MarginBottom(theme.PanelBottom))
+		}
 		return s.Width(max(theme.SideColumn, (v.Width-boardAspect*v.Height)/2-theme.Space16))
 	}
 	stage := ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Justify(s.Center), s.Align(s.Center))
@@ -125,71 +133,102 @@ func threeColumns(e Env, c columns) {
 }
 
 func columnRow(e Env, c columns, size func() ui.Size, side func() s.Attr) {
+	stacked := func() bool { return e.Skin.Get().Stacked }
 	playing := func() bool { return c.ended == nil || !c.ended() }
-	ui.Row().Style(s.Width(s.Fill), s.MaxWidth(theme.WideWidth), s.MaxHeight(theme.WideHeight), s.Grow(1), s.MinHeight(0), s.Padding(theme.Space16), s.Gap(theme.Space16), s.Justify(s.Center), s.Align(s.Stretch)).Children(func() {
-		ui.Column().Style(s.NoShrink(true), s.Gap(theme.Space8), s.Padding(theme.Space12), s.Radius(theme.RadiusMd), s.BorderWidth(1), s.Dynamic(side), s.Dynamic(func() s.Attr {
+	cards := func() bool { return stacked() && playing() }
+	line := func(more ...s.Attr) {
+		ui.Box().AccessHidden(true).Style(s.NoShrink(true), s.Height(1), s.Dynamic(func() s.Attr { return s.Background(e.Skin.Get().Side.Line) })).Style(more...)
+	}
+	status := func(size theme.TextStyle) {
+		rule := func() {
+			ui.Box().AccessHidden(true).Style(s.Grow(1), s.Basis(0), s.MaxWidth(theme.StatusRule), s.Height(1), s.Dynamic(func() s.Attr { return s.Background(e.Skin.Get().Side.Rule) }))
+		}
+		if c.status != nil {
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space24), s.PaddingX(theme.Space20)).Children(func() {
+				ui.Show(stacked, rule)
+				ui.Text(c.status).Style(component.TextStyle(size), s.FontWeight(s.Semibold), s.TextAlign(s.Center),
+					s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Side.Text) }))
+				ui.Show(stacked, rule)
+			})
+		}
+		if c.note != nil {
+			ui.Text(c.note).Style(component.TextStyle(theme.Text12), s.TextAlign(s.Center),
+				s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Side.Sub) }))
+		}
+	}
+	plateAt := func(plate func(plateForm), form plateForm) {
+		if plate != nil {
+			plate(form)
+		}
+	}
+	ui.Row().Style(s.Width(s.Fill), s.MaxWidth(theme.WideWidth), s.MaxHeight(theme.WideHeight), s.Grow(1), s.MinHeight(0), s.Justify(s.Center), s.Align(s.Stretch), s.Dynamic(func() s.Attr {
+		if stacked() {
+			return s.Of(s.Padding(theme.Space16, theme.PanelEdge), s.Gap(theme.PanelGap))
+		}
+		return s.Of(s.Padding(theme.Space16), s.Gap(theme.Space16))
+	})).Children(func() {
+		ui.Column().Style(s.NoShrink(true), s.BorderWidth(1), s.Dynamic(side), s.Dynamic(func() s.Attr {
 			k := e.Skin.Get().Side
-			return s.Of(s.Background(k.Face), s.BorderColor(k.Edge))
+			panel := s.Of(s.Radius(k.Radius), s.Background(k.Face), s.BorderColor(k.Edge))
+			switch {
+			case cards():
+				return s.Of(panel, s.Padding(5, 15, theme.PanelAction-1))
+			case stacked():
+				return s.Of(panel, s.Padding(5, 15, 15), s.Gap(theme.Space8))
+			}
+			return s.Of(panel, s.Padding(theme.Space12), s.Gap(theme.Space8))
 		})).Children(func() {
 			ui.Row().Style(s.Align(s.Center), s.NoShrink(true)).Children(func() {
-				ui.Box().Style(s.Grow(1), s.Basis(0))
-				modeLabel(e, c.title)
+				ui.Row().Style(s.Grow(1), s.Basis(0)).Children(func() {
+					ui.Show(func() bool { return c.leave != nil && playing() }, func() { sideKey(e, exitIcon, locales.LeaveGame, c.leave) })
+				})
+				modeLabel(e, c.title, true)
 				ui.Row().Style(s.Grow(1), s.Basis(0), s.Justify(s.End)).Children(func() {
-					ui.Show(func() bool { return c.setting != nil && playing() }, func() {
-						menuKey(func() skin.Button { return e.Skin.Get().Key }, gearIcon, locales.GameSettings, c.setting)
-					})
+					ui.Show(func() bool { return c.setting != nil && playing() }, func() { sideKey(e, gearIcon, locales.GameSettings, c.setting) })
 				})
 			})
-			c.top()
-			ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Justify(s.Center), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
-				ui.Show(playing, func() {
-					if c.status != nil {
-						ui.Text(c.status).Style(component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.TextAlign(s.Center),
-							s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Side.Text) }))
+			ui.Show(stacked, func() {
+				line(s.Dynamic(func() s.Attr {
+					if playing() {
+						return s.MarginTop(theme.Space8)
 					}
-					if c.note != nil {
-						ui.Text(c.note).Style(component.TextStyle(theme.Text12), s.TextAlign(s.Center),
-							s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Side.Sub) }))
-					}
-				}, c.result)
+					return s.Of()
+				}))
 			})
-			c.bottom()
+			ui.Show(cards, func() {
+				// Where a window is lower than the draft's, the room gives way.
+				room := func(height float32) s.Attr { return s.Of(s.Height(height), s.MinHeight(0), s.Shrink(1)) }
+				ui.Box().Style(room(theme.PanelPlate))
+				plateAt(c.top, plateCard)
+				ui.Column().Style(room(theme.PanelStatus), s.Justify(s.Center), s.Align(s.Center), s.Gap(theme.Space4)).Children(func() { status(theme.StatusPanel) })
+				plateAt(c.bottom, plateCard)
+				ui.Box().Style(s.Grow(1)) // a second row of actions takes this room first
+				line()
+				ui.Box().Style(room(theme.PanelAction))
+				ui.Column().Style(s.NoShrink(true), s.Gap(theme.Space8)).Children(c.actions)
+			}, func() {
+				plateAt(c.top, plateLong)
+				ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Justify(s.Center), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
+					ui.Show(playing, func() { status(theme.Text14) }, c.result)
+				})
+				ui.Show(playing, c.actions)
+				plateAt(c.bottom, plateLong)
+			})
 		})
 		// As wide as the board comes out at the height the rows around it
 		// leave, so that those rows end where the board does.
 		// The board, with the rows around it, lies on the skin's table.
 		const pad = theme.Space12
 		rows := float32(2*theme.Space16 + 2*pad)
-		if c.above != nil {
-			rows += theme.CapturedPiece + theme.Space8
-		}
 		if c.below != nil {
 			rows += theme.ToolKey + theme.Space8
 		}
 		table := ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space8), s.Padding(pad), s.Dynamic(func() s.Attr {
-			v := size()
-			most := component.BoardAspect * (v.Height - rows)
-			if e.Skin.Get().Scene.Faded != nil {
-				// The whole stone of the faded picture shows, at most
-				// StonePlace wide and the window's height but its edges,
-				// and the side columns keep off it.
-				stone := min(theme.StonePlace, (v.Height-2*theme.Space24)/theme.StoneAspect)
-				board := min(most, theme.StoneBoard*stone)
-				// Lower or raise the board so that the stone's middle,
-				// just under the grid's, is the window's.
-				var above, below float32
-				if c.above != nil {
-					above = theme.CapturedPiece + theme.Space8
-				}
-				if c.below != nil {
-					below = theme.ToolKey + theme.Space8
-				}
-				g := component.BoardGrid(ui.Rect{W: board, H: board / component.BoardAspect})
-				shift := 2*(board/component.BoardAspect/2-(g.Y+g.H/2)-theme.StoneGridRise*board/(theme.StoneBoard*358)) + below - above
-				top, bottom := pad+max(0, shift), pad+max(0, -shift)
-				return s.Of(s.MaxWidth(stone+2*pad), s.Padding(top, pad+(stone-board)/2, bottom))
+			k, rows := e.Skin.Get(), rows
+			if c.above != nil {
+				rows += component.CapturedHeight(k) + theme.Space8
 			}
-			return s.MaxWidth(most + 2*pad)
+			return s.MaxWidth(component.BoardAspect(k)*(size().Height-rows) + 2*pad)
 		}))
 		paint(table, func() skin.Table { return e.Skin.Get().Table }, func(p *ui.Painter, r ui.Rect, t skin.Table) {
 			if len(t.Top.Stops) == 0 {
@@ -216,22 +255,39 @@ func columnRow(e Env, c columns, size func() ui.Size, side func() s.Attr) {
 	})
 }
 
+// exitIcon is the arrow of 退出棋局.
+var exitIcon = icon("M14 5l-6 6 6 6")
+
+// sideKey is a key at the top of the left column: a thin ring in the middle of
+// what takes a press, which reaches over the row and the panel's padding.
+func sideKey(e Env, glyph *ui.SVG, label func() string, onClick func()) {
+	const ring = theme.SideKeyRing
+	component.Pressable(onClick).Label(label).Tooltip(label).Style(s.NoShrink(true), s.Size(s.Px(theme.SideKey), s.Px(theme.SideKey)), s.Margin(-2, -5), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+		face := ui.Row().Style(component.Sink, s.Size(s.Px(ring), s.Px(ring)), s.Align(s.Center), s.Justify(s.Center))
+		text := func() s.Color { return e.Skin.Get().Side.Text }
+		paint(face, text, func(p *ui.Painter, r ui.Rect, c s.Color) { p.Border(r, c.Alpha(0.55), 1, r.H/2) })
+		face.Children(func() {
+			ui.Icon(glyph).Style(s.Size(s.Px(theme.MenuKeyIcon), s.Px(theme.MenuKeyIcon)), s.Dynamic(func() s.Attr { return s.TextColor(text()) }))
+		})
+	})
+}
+
 // actionRow shows a game menu's items as buttons in a row, for a wide
-// window: all but the settings, which have their key at the top, leaving,
-// which closing the window or the result's 退出 does there, and those gone.
+// window: all but the settings and leaving, which have their keys at the top,
+// and those gone.
 // The ones that end the game are in the danger colour.
-func actionRow(items []menuItem) {
-	ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space8)).Children(func() {
+func actionRow(e Env, items []menuItem) {
+	keys := func(size component.ButtonSize, look func() skin.Overlay, basis s.Attr) {
 		for _, it := range items {
 			if it.icon == gearIcon || it.icon == logOutIcon {
 				continue
 			}
 			key := func() {
-				make := component.PrimaryButton[func() string]
+				kind := component.Primary
 				if it.danger {
-					make = component.DangerButton[func() string]
+					kind = component.Danger
 				}
-				b := make(component.Normal, it.label, it.do).Style(s.Grow(1), s.Basis(s.Auto))
+				b := component.SkinButton(look, kind, size, it.label, it.do).Style(s.Grow(1), basis)
 				if it.off != nil {
 					b.Disabled(func() bool { return it.off() != "" })
 				}
@@ -242,6 +298,121 @@ func actionRow(items []menuItem) {
 			}
 			ui.Show(func() bool { return !it.gone() }, key)
 		}
+	}
+	ui.Show(func() bool { return e.Skin.Get().Stacked }, func() {
+		// Of one width in the panel; three long labels take a second row.
+		ui.Row().Style(s.NoShrink(true), s.Wrap(true), s.Gap(theme.Space12)).Children(func() {
+			keys(component.Tight, func() skin.Overlay {
+				k := e.Skin.Get()
+				o := k.Overlay
+				o.Primary, o.Danger = k.Side.Action, k.Side.End
+				return o
+			}, s.Basis(0))
+		})
+	}, func() {
+		ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space8)).Children(func() { keys(component.Normal, e.overlay, s.Basis(s.Auto)) })
+	})
+}
+
+// portrait is a game's page in the portrait layouts: the label, the plates,
+// the board with the pieces the opponent took over it, and under it the
+// user's with the board's tools, then the bottom keys. A Stacked skin has the
+// opponent's plate over the board with those pieces and the user's under it,
+// all as wide as the board, and what height is left goes between the parts.
+// Changing the skin moves the parts; the board stays the same element.
+type portrait struct {
+	title        func() string
+	theirs, mine func(plateForm) // the plates; nil for a page without players
+	above        func()          // nil for none
+	below        func()
+	keys         func()
+	board        func()
+}
+
+// stacked is whether the portrait page is laid out so now.
+func (r *ending) stacked(e Env) bool { return e.Skin.Get().Stacked && !r.ended() }
+
+// portraitRows is how much of a portrait window's height the page takes
+// beside its board during a game: its padding, the label, the plates, the
+// taken pieces, the tools and the keys, with the gaps between.
+func portraitRows(k *skin.Skin, players bool) float32 {
+	if !k.Stacked {
+		rows := float32(theme.Space8 + theme.Space16 + theme.ToolKey + theme.ToolHeight + 3*theme.Space8)
+		if players {
+			rows += theme.PlateHeight + theme.CapturedPiece + 2*theme.Space8
+		}
+		return rows + theme.Title12.LineHeight
+	}
+	rows := theme.Text14.LineHeight + 2*theme.Space8 + 3*theme.Space4 + theme.StackGap + theme.StackBelow + theme.StackBelowGap + k.KeySize
+	if players {
+		rows += 2*theme.PlateHeightLong + 2*theme.StackGap + component.CapturedHeight(k) + theme.StackAbove
+	}
+	return rows
+}
+
+func portraitPage(e Env, layout func() int, res *ending, parts resultParts, g portrait) {
+	stacked := func() bool { return res.stacked(e) }
+	rows := func() float32 { return portraitRows(e.Skin.Get(), g.theirs != nil) }
+	// spare takes its share of the height a stacked page has left.
+	spare := func(share float32) {
+		ui.Show(stacked, func() { ui.Box().Style(s.Grow(share), s.MinHeight(theme.Space4)) })
+	}
+	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Dynamic(func() s.Attr {
+		if stacked() {
+			return s.Padding(theme.Space8)
+		}
+		return s.Of(s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8))
+	})).Children(func() {
+		modeLabel(e, g.title, false)
+		spare(4)
+		ui.Column().Style(s.Dynamic(func() s.Attr {
+			if stacked() {
+				return s.Of(s.NoShrink(true), s.Gap(theme.StackGap), s.AlignSelf(s.Center), s.Width(res.boardWidth(e, rows())))
+			}
+			return s.Of(s.Grow(1), s.MinHeight(0), s.Gap(theme.Space8))
+		})).Children(func() {
+			long := func(plate func(plateForm)) {
+				ui.Box().Style(s.NoShrink(true), s.PaddingX(theme.PlateInsetLong)).Children(func() { plate(plateLong) })
+			}
+			if g.theirs != nil {
+				ui.Show(stacked, func() { long(g.theirs) }, func() {
+					plateRow(layout, func() {
+						plateBox(layout, func() { g.theirs(plateShort) })
+						plateBox(layout, func() { g.mine(plateShort) })
+					})
+				})
+			}
+			ui.Box().Style(s.Dynamic(func() s.Attr {
+				if stacked() {
+					return s.NoShrink(true)
+				}
+				return s.Of(s.Grow(1), s.MinHeight(0))
+			})).Children(func() { res.boardArea(e, layout, rows, parts, g.above, g.board) })
+			ui.Show(res.ended, func() { res.panel(e, layout, parts) }, func() {
+				// What takes a press of the tools is higher than the row, and
+				// reaches to the board's edge.
+				ui.Column().Style(s.NoShrink(true), s.Justify(s.Center), s.Dynamic(func() s.Attr {
+					if stacked() {
+						const over = (theme.ToolKey - theme.StackBelow) / 2
+						return s.Of(s.Height(theme.ToolKey), s.Margin(-over, -theme.Space4, theme.StackBelowGap-over))
+					}
+					return s.Of()
+				})).Children(g.below)
+			})
+			if g.mine != nil {
+				ui.Show(stacked, func() { long(g.mine) })
+			}
+		})
+		spare(4)
+		ui.Show(func() bool { return !res.ended() }, func() {
+			ui.Row().Style(s.NoShrink(true), s.Align(s.Center), s.Gap(theme.Space8), s.Dynamic(func() s.Attr {
+				if stacked() {
+					return s.PaddingX(theme.Space8)
+				}
+				return s.PaddingX(theme.Space4)
+			})).Children(g.keys)
+		})
+		spare(3)
 	})
 }
 

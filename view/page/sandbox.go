@@ -54,53 +54,43 @@ func sandbox(e Env, toSandbox func(), over, ready func() bool) (key func()) {
 	}
 }
 
-// toolLook is how a tool beside the board is drawn.
-type toolLook struct {
-	skin.Button
-	ring bool
-}
-
 // boardTool is a tool beside the board (棋盘小工具, visual spec 3): a key with
-// its icon above its label, or in a skin with ToolRing an ink circle around
-// the icon with the label below. on is whether what it opens is open.
+// its icon above its label. on is whether what it opens is open. A ToolSmall
+// skin draws it small, in the middle of what takes a press.
 func boardTool(e Env, glyph *ui.SVG, label func() string, on func() bool, onClick func()) {
-	look := func() toolLook {
-		k := e.Skin.Get()
+	look := func() skin.Button {
 		if on() {
-			return toolLook{k.ToolOn, k.ToolRing}
+			return e.Skin.Get().ToolOn
 		}
-		return toolLook{k.Tool, k.ToolRing}
+		return e.Skin.Get().Tool
 	}
-	ring := func() bool { return look().ring }
-	component.Pressable(onClick).Label(label).Style(s.MinWidth(theme.ToolKey), s.MinHeight(theme.ToolKey), s.NoShrink(true)).Children(func() {
-		face := ui.Column().Style(component.Sink, s.Size(s.Fill, s.Fill), s.PaddingX(theme.ToolTrayPadding), s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space4))
-		paint(face, look, func(p *ui.Painter, r ui.Rect, l toolLook) {
-			if !l.ring {
-				drawKey(p, r, l.Button)
+	small := func() bool { return e.Skin.Get().ToolSmall }
+	component.Pressable(onClick).Label(label).Style(s.MinWidth(theme.ToolKey), s.MinHeight(theme.ToolKey), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Dynamic(func() s.Attr {
+		if small() {
+			return s.PaddingX((theme.ToolKey - theme.ToolSmall) / 2)
+		}
+		return s.Of()
+	})).Children(func() {
+		face := ui.Column().Style(component.Sink, s.Align(s.Center), s.Justify(s.Center), s.Dynamic(func() s.Attr {
+			if small() {
+				return s.Of(s.MinWidth(theme.ToolSmall), s.Height(theme.ToolSmallHigh), s.PaddingX(theme.Space4))
 			}
-		})
+			return s.Of(s.Width(s.Fill), s.Height(theme.ToolKey), s.PaddingX(theme.ToolTrayPadding), s.Gap(theme.Space4))
+		}))
+		paint(face, look, drawKey)
 		face.Children(func() {
-			circle := ui.Row().Style(s.Align(s.Center), s.Justify(s.Center), s.Dynamic(func() s.Attr {
-				if ring() {
-					return s.Size(s.Px(theme.ToolRing), s.Px(theme.ToolRing))
+			ui.Icon(glyph).Style(s.Dynamic(func() s.Attr {
+				size := s.Px(theme.ToolKeyIcon)
+				if small() {
+					size = s.Px(theme.ToolSmallIcon)
 				}
-				return s.Size(s.Px(theme.ToolKeyIcon), s.Px(theme.ToolKeyIcon))
+				return s.Of(s.Size(size, size), s.TextColor(look().Ink))
 			}))
-			paint(circle, look, func(p *ui.Painter, r ui.Rect, l toolLook) {
-				if l.ring {
-					p.FillGradient(r, l.Face, r.H/2)
-					p.Border(r, l.Edge, theme.ToolRingLine, r.H/2)
+			ui.Text(label).AccessHidden(true).Style(s.NoWrap(true), component.TextStyle(theme.Text10), s.FontWeight(s.Semibold), s.Dynamic(func() s.Attr {
+				if k := look(); k.Label.A > 0 {
+					return s.TextColor(k.Label)
 				}
-			})
-			circle.Children(func() {
-				ui.Icon(glyph).Style(s.Size(s.Px(theme.ToolKeyIcon), s.Px(theme.ToolKeyIcon)), s.Dynamic(func() s.Attr { return s.TextColor(look().Ink) }))
-			})
-			ui.Text(label).AccessHidden(true).Style(s.NoWrap(true), s.Dynamic(func() s.Attr {
-				if ring() {
-					// Below the circle, on the scene: in ink whether open or not.
-					return s.Of(component.TextStyle(theme.Kai12), s.FontWeight(s.Bold), s.TextColor(e.Skin.Get().Tool.Ink))
-				}
-				return s.Of(component.TextStyle(theme.Text10), s.FontWeight(s.Semibold), s.TextColor(look().Ink))
+				return s.TextColor(look().Ink)
 			}))
 		})
 	})
@@ -117,14 +107,15 @@ func sandboxPanel(e Env, open *ui.Signal[bool]) {
 	fade := ui.Animate(&ui.Transition{Opacity: true, Pose: true, Animation: ui.Animation{Duration: 240 * time.Millisecond}})
 	ui.DialogBase(open, func(backdrop, panel ui.Element) {
 		shut := func() { open.Set(false) }
-		backdrop.Style(s.Align(s.Center), s.Justify(s.Center), s.PaddingX(theme.Space8), s.Background(theme.Scrim), fade, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)))
+		ink := s.Dynamic(func() s.Attr { return s.TextColor(e.overlay().Text) })
+		backdrop.Style(s.Align(s.Center), s.Justify(s.Center), s.PaddingX(theme.Space8), s.Dynamic(func() s.Attr { return s.Background(e.overlay().Scrim) }), fade, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)))
 		panel.Label(locales.Sandbox).Style(s.Width(s.Fill), s.MaxWidth(theme.SandboxMax), s.Height(theme.SandboxHeight), s.Padding(0, theme.Space12, theme.Space16), s.Gap(theme.Space8),
 			s.Radius(theme.RadiusMd), s.BorderWidth(1), s.Shadow(theme.ShadowDialog), fade, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
 			s.Dynamic(func() s.Attr { o := e.Skin.Get().Overlay; return s.Of(s.Background(o.Face), s.BorderColor(o.Edge)) }))
 		ui.Row().Style(s.Height(theme.ToolKey), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-			text(locales.Sandbox, theme.Title18, theme.Ink).Style(s.Grow(1))
+			text(locales.Sandbox, theme.Title18, theme.Ink).Style(s.Grow(1), ink)
 			component.Pressable(shut).Label(locales.Close).Style(s.Size(s.Px(theme.ToolHeight), s.Px(theme.ToolHeight)), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-				ui.Icon(closeIcon).Style(component.Sink, s.Size(s.Px(theme.ToolKeyIcon), s.Px(theme.ToolKeyIcon)), s.TextColor(theme.Ink))
+				ui.Icon(closeIcon).Style(component.Sink, s.Size(s.Px(theme.ToolKeyIcon), s.Px(theme.ToolKeyIcon)), ink)
 			})
 		})
 		ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
@@ -133,8 +124,8 @@ func sandboxPanel(e Env, open *ui.Signal[bool]) {
 			})
 		})
 		ui.Row().Style(s.Gap(theme.Space20), s.PaddingX(theme.Space20), s.NoShrink(true)).Children(func() {
-			component.SecondaryButton(component.Normal, locales.SandboxUndo, e.Core.SandboxUndo).Style(s.Grow(1), s.Basis(0)).Disabled(noUndo)
-			component.SecondaryButton(component.Normal, locales.SandboxReset, e.Core.SandboxReset).Style(s.Grow(1), s.Basis(0)).Disabled(noReset)
+			component.SkinButton(e.overlay, component.Secondary, component.Normal, locales.SandboxUndo, e.Core.SandboxUndo).Style(s.Grow(1), s.Basis(0)).Disabled(noUndo)
+			component.SkinButton(e.overlay, component.Secondary, component.Normal, locales.SandboxReset, e.Core.SandboxReset).Style(s.Grow(1), s.Basis(0)).Disabled(noReset)
 		})
 	})
 }

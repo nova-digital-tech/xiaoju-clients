@@ -44,7 +44,7 @@ func (b *boardView) drawStamp(p *ui.Painter, g grid) {
 	if st.start.IsZero() {
 		st.start = p.Now()
 	}
-	text, ink, stay := stampCheck, theme.SealRed, StampCheckStay
+	text, ink, stay := stampCheck, b.skin.Seals[0], StampCheckStay
 	if st.mate {
 		text, stay = stampMate, StampMateStay
 		if st.lost {
@@ -146,7 +146,7 @@ func stampText(p *ui.Painter, text string, x, y, size, pitch float32, c s.Color,
 // stampName shapes a character of a seal once for each scale, apart from the
 // pieces' names: 將 is on a piece too, smaller.
 func (b *boardView) stampName(ch string, size float32) *ui.TextLayout {
-	key := "seal:" + ch
+	key := nameKey{"seal:" + ch, size}
 	l := b.names[key]
 	if l == nil {
 		l = ui.ShapeText(ch, s.Of(Font(theme.FamilyKai), s.FontSize(size), s.FontWeight(s.Medium)), 0)

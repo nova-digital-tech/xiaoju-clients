@@ -13,6 +13,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
 	"github.com/nova-digital-tech/xiaoju-clients/view/component"
+	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
@@ -45,11 +46,11 @@ func onAnswer(e Env, then func(record.Snapshot)) (ask func(do func())) {
 
 // guestSheet tells a guest who chose what needs a formal account to log in,
 // and why (P33), with the way to the log-in page.
-func guestSheet(open *ui.Signal[bool], title, why func() string, login func()) {
-	component.Sheet(open, title, func() {
+func guestSheet(open *ui.Signal[bool], look func() skin.Overlay, title, why func() string, login func()) {
+	component.SkinSheet(open, look, title, func() {
 		ui.Column().Style(s.PaddingTop(theme.Space20), s.Gap(theme.Space20)).Children(func() {
 			text(why, theme.Text14, theme.InkMuted).Style(s.AlignSelf(s.Center), s.TextAlign(s.Center))
-			component.PrimaryButton(component.Normal, locales.LogInOrSignUp, func() {
+			component.SkinButton(look, component.Primary, component.Normal, locales.LogInOrSignUp, func() {
 				if open.Peek() { // pressed already; the sheet is sliding out
 					open.Set(false)
 					login()
@@ -60,8 +61,8 @@ func guestSheet(open *ui.Signal[bool], title, why func() string, login func()) {
 }
 
 // savedGuestSheet is guestSheet for the saved games.
-func savedGuestSheet(open *ui.Signal[bool], login func()) {
-	guestSheet(open, locales.GuestSavedTitle, locales.GuestSavedText, login)
+func savedGuestSheet(open *ui.Signal[bool], look func() skin.Overlay, login func()) {
+	guestSheet(open, look, locales.GuestSavedTitle, locales.GuestSavedText, login)
 }
 
 // saveGame is 录入棋谱 (P30): the sheet that names a game and keeps it on the
@@ -98,8 +99,8 @@ func newSaveGame(e Env, def, summary func() string, save func(name string), logi
 		g.failed.Set(false)
 		ask(func() { save(n) })
 	}
-	savedGuestSheet(g.guest, login)
-	component.Sheet(g.open, locales.SaveGame, func() {
+	savedGuestSheet(g.guest, e.overlay, login)
+	component.SkinSheet(g.open, e.overlay, locales.SaveGame, func() {
 		ui.Column().Style(s.PaddingTop(theme.Space16), s.Gap(theme.Space8)).Children(func() {
 			in := component.TextInput(g.name, locales.SavedName, func() string {
 				if g.failed.Get() {
@@ -114,7 +115,7 @@ func newSaveGame(e Env, def, summary func() string, save func(name string), logi
 				ui.Box().Style(s.Grow(1)).Hidden(func() bool { return !g.failed.Get() })
 				text(func() string { return locales.NicknameCount(units(trimmed()), maxSavedName) }, theme.Text12, theme.InkMuted).Style(s.NoShrink(true))
 			})
-			component.PrimaryButton(component.Normal, func() string {
+			component.SkinButton(e.overlay, component.Primary, component.Normal, func() string {
 				if g.failed.Get() {
 					return locales.Retry()
 				}
@@ -150,7 +151,7 @@ func (g *saveGame) label() string {
 
 // button is 录入棋谱 as a secondary button of size.
 func (g *saveGame) button(size component.ButtonSize) ui.Element {
-	return component.SecondaryButton(size, g.label, g.press).Disabled(g.done.Get)
+	return component.SkinButton(g.e.overlay, component.Secondary, size, g.label, g.press).Disabled(g.done.Get)
 }
 
 // reset forgets a game kept and a name typed, for the next game.
@@ -314,7 +315,7 @@ func savedGame(e Env, id string) {
 		}
 	})
 	component.ConfirmDialog(deleting, component.Confirm{Title: locales.DeleteSavedTitle, Text: locales.DeleteSavedText,
-		Cancel: locales.Cancel, Confirm: locales.Delete, Danger: true,
+		Cancel: locales.Cancel, Confirm: locales.Delete, Danger: true, Look: e.overlay,
 		OnConfirm: func() { askDelete(func() { e.Core.DeleteSavedGame(id) }) }})
 
 	rp := func() board.Snapshot { return e.Replay.Get().Board }
@@ -325,6 +326,7 @@ func savedGame(e Env, id string) {
 		e.Core.ReplayToEditor()
 		e.Open(core.PageGame, EditorArg)
 	}
+	veil(e)
 	ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
 		ui.Show(renaming.Get, func() {
 			ui.Shortcut(0, ui.KeyBack, cancel)
@@ -386,7 +388,7 @@ func savedGame(e Env, id string) {
 // stepKeys are the keys that step through a replay.
 func stepKeys(e Env) {
 	step := func(label func() string, do func(), off func() bool) {
-		component.SecondaryButton(component.Step, label, do).Label(label).Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Disabled(off)
+		component.SkinButton(e.overlay, component.Secondary, component.Step, label, do).Label(label).Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Disabled(off)
 	}
 	atStart := func() bool { return e.Replay.Get().Ply == 0 }
 	atEnd := func() bool { r := e.Replay.Get(); return r.Ply >= r.Total }

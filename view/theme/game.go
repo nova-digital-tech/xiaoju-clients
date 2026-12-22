@@ -1,7 +1,5 @@
 package theme
 
-import "github.com/egoist/mygo/style"
-
 // The sizes of the game page around the board and of the controls it shares,
 // from the visual spec (3.1, 3.4, 3.5) and the visual draft, at the width the
 // pages are designed for. The Design System has no tokens for them, as for the
@@ -12,9 +10,27 @@ const (
 	// An avatar's diameter with its ring, and how wide the ring is.
 	PlateAvatarShanting     = 55
 	PlateAvatarRingShanting = 4.5
-	PlateAvatarQingxi       = 42
-	PlateAvatarRingQingxi   = 2.2
-	PlateAvatarRingTurn     = 3.2 // in 青溪石枰, of the player to move
+	// The wide plate of 海棠春晓, across the page or a side column.
+	PlateHeightLong     = 46
+	PlateRadiusLong     = 17
+	PlateInsetLong      = 6 // from the board's edges to its own
+	PlateBaseLong       = 1 // the thickness seen below it
+	PlateAvatarLong     = 42
+	PlateAvatarRingLong = 1.6
+	PlateNameLong       = 17
+	PlateClockLong      = 21
+	PlateNoteLong       = 11
+	// 走 on it.
+	PlateTurnWidth  = 34
+	PlateTurnHeight = 22
+	// The same in the panel of a wide window: the player over the clocks.
+	PlateCardHeight     = 118
+	PlateCardRadius     = 16
+	PlateCardHead       = 68 // down to the line between the two
+	PlateCardClock      = 23
+	PlateCardStep       = 18
+	PlateCardTurnWidth  = 36
+	PlateCardTurnHeight = 23
 
 	PlateHaloGap = 3 // between the ring and the halo of the player to move
 	PlateHalo    = 1.6
@@ -26,7 +42,15 @@ const (
 	// of it the next covers.
 	CapturedPiece   = 20
 	CapturedOverlap = 4
-	MenuKeyIcon     = 22 // on the menu key at the lower left, ToolHeight across
+	// The same in 海棠春晓, in a row as high as CapturedGroups: how far the
+	// next piece is from the last, of its kind and of another, and where the
+	// first one's middle is from the row's end.
+	CapturedGroups     = 24
+	CapturedGroupPiece = 18.8
+	CapturedSame       = 9
+	CapturedOther      = 22
+	CapturedInset      = 12
+	MenuKeyIcon        = 22 // on the menu key at the lower left, ToolHeight across
 
 	// The result of a finished game, in the page itself (visual draft,
 	// resultPane). The board's size then, of its own: ResultBoard, or
@@ -66,10 +90,26 @@ const (
 	ToolNoteRise    = 8
 	ToolBase        = 3 // the thickness seen below a button
 	ToolInset       = 2 // from a button's edge to the thin line inside it
-	// A tool beside the board drawn as an ink circle (青溪石枰): the circle's
-	// diameter and line.
-	ToolRing     = 25
-	ToolRingLine = 1.6
+
+	// The round keys and the sandbox's of 海棠春晓.
+	KeyLong       = 44 // what takes a press; the key is drawn KeyLongInset inside
+	KeyLongInset  = 4
+	KeyLongBase   = 1
+	ToolSmall     = 28 // the sandbox's, drawn in the middle of its ToolKey
+	ToolSmallHigh = 30
+	ToolSmallIcon = 16
+	ToolRadius    = 5
+	OverlayRadius = 12 // of the buttons on its panels
+	OverlayEdge   = 1.6
+	CardRadius    = 18 // its panels in a wide window
+
+	// Its upright page, from top to bottom: between the parts around the board,
+	// over the board, the height the row under it takes, and what that leaves
+	// free over the user's plate.
+	StackGap      = 5
+	StackAbove    = 2
+	StackBelow    = 26
+	StackBelowGap = 6
 
 	SegmentedHeight = 36
 	SegmentedInset  = 2
@@ -88,6 +128,20 @@ const (
 	WideLeast   = 0.85
 	WideMost    = 1.5
 	SideColumn  = 260 // the least a side column has
+	SideKey     = 44  // 退出棋局 and the settings at its top: what takes a press,
+	SideKeyRing = 30  // and the ring drawn
+	// The panels of 海棠春晓 at both sides of a window of WideWidth, how far
+	// they are from the window's edges and from the board, and in the left one
+	// the room over the first plate, between the plates and around the actions.
+	PanelColumn = 292
+	PanelEdge   = 25
+	PanelGap    = 26
+	PanelTop    = 76
+	PanelBottom = 56
+	PanelPlate  = 36
+	PanelStatus = 149
+	PanelAction = 24
+	StatusRule  = 55  // the short lines beside the status
 	PlateMax    = 210 // a plate's width from MediumWidth on
 	BoardColumn = 720 // the most a page without the scene gives its board and controls
 	SandboxMax  = 480
@@ -109,70 +163,10 @@ const (
 	CardBadge  = 26
 )
 
-// A wide window's scene in 青溪石枰 (skin.Scene.Mist): the ground's colours,
-// and the picture's top and bottom over it, each SceneHills and SceneWater of
-// the window's height, at SceneHillsAlpha and SceneWaterAlpha, fading out over
-// its last SceneFade toward the middle.
-// shortcut: these colours are on trial and not yet in the Design System; move
-// them to tokens.json once the visual spec takes them.
-var (
-	QingxiWideMistTop    = style.Hex("#e6ebe1")
-	QingxiWideMistMid    = style.Hex("#f2efe2")
-	QingxiWideMistBottom = style.Hex("#bfd4c8")
-	Untinted             = style.Hex("#ffffff") // a picture's tint that keeps its colours
-)
-
-const (
-	// The stone of 青溪石枰's picture, about a board in a wide window: it
-	// takes at most StonePlace of the width, is StoneAspect as high as wide,
-	// and the board is StoneBoard of its width.
-	StonePlace  = 512
-	StoneAspect = 504.0 / 358
-	StoneBoard  = 312.8 / 358
-	// how far the board's grid stands above the stone's middle, where the
-	// stone is 358 wide
-	StoneGridRise = 3.0
-
-	SceneHills      = 0.278
-	SceneWater      = 0.27
-	SceneHillsAlpha = 0.48
-	SceneWaterAlpha = 0.57
-	SceneFade       = 0.28
-)
-
 // ResultSeals are the sizes of the result's seal in a phone's window, a wider
 // upright one and a wide one: the draft's 47, 55 and 68, over the 0.76 of its
 // box that the seal fills.
 var ResultSeals = [3]float32{62, 72, 89}
 
-// The result of a finished game over each skin's scene.
-// shortcut: these colours are the visual draft's and not yet in the Design
-// System; move them to tokens.json once it takes them.
-var (
-	ResultShantingWash     = style.Hex("#211e18")
-	ResultShantingText     = style.Hex("#fff3d5")
-	ResultShantingSub      = style.Hex("#e8dabe")
-	ResultShantingAccent   = style.Hex("#ebce91")
-	ResultShantingEdge     = style.Hex("#bd985b")
-	ResultShantingTrack    = style.Hex("#625438")
-	ResultShantingBar      = style.Hex("#e9c87e")
-	ResultShantingSilkTop  = style.Hex("#fdf9ec")
-	ResultShantingSilk     = style.Hex("#ecd19a")
-	ResultShantingSilkInk  = style.Hex("#1e322a")
-	ResultShantingKey      = style.Hex("#243d37")
-	ResultShantingKeyEdge  = style.Hex("#b5935a")
-	ResultQingxiWash       = style.Hex("#fcfbf2")
-	ResultQingxiText       = style.Hex("#183e37")
-	ResultQingxiSub        = style.Hex("#455f56")
-	ResultQingxiAccent     = style.Hex("#a23823")
-	ResultQingxiEdge       = style.Hex("#95b5a9")
-	ResultQingxiTrack      = style.Hex("#dbe3d9")
-	ResultQingxiBar        = style.Hex("#35796d")
-	ResultQingxiPrimary    = style.Hex("#225c54")
-	ResultQingxiPrimaryInk = style.Hex("#fbf8ed")
-	ResultQingxiKey        = style.Hex("#faf7eb")
-	ResultQingxiKeyEdge    = style.Hex("#c4c8b6")
-	ResultDanger           = style.Hex("#fff1e7") // 退出, in both skins
-	ResultDangerEdge       = style.Hex("#ca7561")
-	ResultDangerInk        = style.Hex("#a42b1d")
-)
+// StatusPanel is the game's status in the left panel of 海棠春晓.
+var StatusPanel = TextStyle{Family: Text14.Family, Size: 15, LineHeight: 22, Weight: 600}

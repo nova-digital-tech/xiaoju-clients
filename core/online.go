@@ -26,8 +26,9 @@ func (c *Core) OnlineAnswer(accept bool) { c.post(func() { c.online.Answer(accep
 // OnlineResign resigns the online game.
 func (c *Core) OnlineResign() { c.post(c.online.Resign) }
 
-// OnlineLeave quits a game in progress, which counts as a loss, or closes a
-// finished one.
+// OnlineLeave quits a game in progress, which counts as a loss: once the
+// server ended it and it is recorded, the core closes it and says where to go
+// (quitOnline). It closes a finished one.
 func (c *Core) OnlineLeave() { c.post(c.online.Leave) }
 
 func (c *Core) newOnline() *online.Online {
@@ -41,6 +42,11 @@ func (c *Core) newOnline() *online.Online {
 			// The game changed the rank, score and records the pages show: read them again.
 			if s.Over && !c.onlineLast.Over {
 				c.account.Refresh()
+				// The server took a guest who quit out of the room (ws.md 5.5);
+				// a host stays in it.
+				if s.Mode == "friend" && s.Result.Reason == online.ReasonQuit && !s.Result.Drawn && s.Result.Winner != s.You && !c.room.Host() {
+					c.room.Clear()
+				}
 			}
 			c.onlineLast = s
 			if !s.Active {
@@ -53,7 +59,22 @@ func (c *Core) newOnline() *online.Online {
 		Toast:  func(code string) { c.notify(Toast{code}) },
 		Opened: func(id string) { c.notify(Navigate{To: PageGame, Arg: id}) },
 		Gone:   func() { c.notify(Navigate{To: PageHome}) },
+		Quit:   c.quitOnline,
 	})
+}
+
+// quitOnline goes on after the user's own quit: to the page of the game's
+// mode, after a friend game to the room, where a host still sits, or for a
+// guest, who left it too, to the friend page.
+func (c *Core) quitOnline(s online.Snapshot) {
+	switch code := c.room.Code(); {
+	case s.Mode != "friend":
+		c.notify(Navigate{To: PageMode, Arg: s.Game + "/" + s.Mode})
+	case code != "":
+		c.notify(Navigate{To: PageRoom, Arg: code})
+	default:
+		c.notify(Navigate{To: PageFriend})
+	}
 }
 
 // recordOnline writes the finished online game to the local records, once:

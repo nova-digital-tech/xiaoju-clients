@@ -110,6 +110,26 @@ func TestComputerGameIsRecordedAndReplayed(t *testing.T) {
 	}
 }
 
+// Leaving a game resigns and closes it at once: it is recorded, once, also when
+// the resignation came twice.
+func TestComputerGameLeftIsRecordedOnce(t *testing.T) {
+	e := newAccountEnv()
+	e.http.set("POST /v1/auth/sms/login", testSession(false))
+	c, _ := e.start(t)
+	c.engine = blockedEngine
+	c.LoginSms("13800000000", "123456")
+	c.Sync()
+	playAndResign(t, c, local.Config{Engine: [2]bool{rules.Black: true}, Level: local.LevelNovice})
+	c.LocalResign()
+	c.CloseLocalGame()
+	if s := snapOf[record.Snapshot](c); s.Total != 1 || *s.Games[0].Result.Reason != "resign" {
+		t.Fatalf("records %+v, want one", s.Games)
+	}
+	if snapOf[local.Snapshot](c).Active {
+		t.Error("the game is still there")
+	}
+}
+
 // A saved game opened while the next page of the list loads opens its replay
 // once that page arrived; left before, it opens none.
 func TestSavedGameOpenedDuringPagination(t *testing.T) {

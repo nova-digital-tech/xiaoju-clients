@@ -108,7 +108,7 @@ ui.Column().Style(s.Grow(1), s.Gap(theme.Space8)).Children(func() {
 4. 换页：用户点进下一页用 `e.Open(core.PageXxx, 参数)`；返回用 `e.Router.Back`；核心决定的换页由 `App.navigate` 处理，页面不自己做。
 5. 路由是 `ui.Router`：`Push` `Replace` `Back` `CanGoBack` `Path`。`Path` 和 `CanGoBack` 会登记依赖。另有 `ReplaceForward(target)`：替换当前页，但过场按前进的方向走，用于返回不该回去的页面（启动页、登录页之后的第一页）。
 6. 过场由 `Router.Transition` 决定，本应用没有设，用的是默认的 `ui.PageAuto`：路径加深时滑入，其余淡入。我们的路径不是层层嵌套的（`/home`、`/mode`、`/game`），所以现在各页之间都是淡入。`ui.PageSlide` 按前进后退的方向滑动，不看路径。换不换是设计上的决定，没有定之前不要改。
-7. 要拦截系统的返回（对局页）：在页面里 `ui.Shortcut(0, ui.KeyBack, f)`，手机的侧滑也走它。桌面上路由还有自己的返回键，要一起拦：`ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, f)`、`ui.Shortcut(ui.Alt, ui.KeyLeft, f)`。桌面上关窗口和退出应用是另一条路：页面用 `e.BeforeClose(f)` 登记，`f` 返回 `false` 就不关，离开页面时用 `ui.OnCleanup` 登记回 `nil`；`main.go` 的 `Window.OnClose` 通过 `App.MayClose` 问它。例子见 `page.ComputerGame`。弹层里用 `panel.OverlayShortcut(0, ui.KeyEscape, f)`；Escape 同时就是 Android 的返回键。
+7. 要拦截系统的返回（对局页）：在页面里 `ui.Shortcut(0, ui.KeyBack, f)`，手机的侧滑也走它。桌面上路由还有自己的返回键，要一起拦：`ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, f)`、`ui.Shortcut(ui.Alt, ui.KeyLeft, f)`。桌面上关窗口就是退出应用，是另一条路，不能当作返回：页面用 `e.BeforeClose(f)` 登记，`f` 返回 `false` 就先不关（自己弹确认框，确认后调用 `e.Quit`），离开页面时用 `ui.OnCleanup` 登记回 `nil`；`main.go` 的 `Window.OnClose` 通过 `App.MayClose` 问它。对局页用 `newExits` 一起处理退出、认输和关闭应用三个确认框。弹层里用 `panel.OverlayShortcut(0, ui.KeyEscape, f)`；Escape 同时就是 Android 的返回键。
 
 核心在自己的 goroutine 里发快照和通知，`view.listener` 用 `App.post` 把它们转到主线程。页面里不要自己开 goroutine 改信号。
 
@@ -162,7 +162,7 @@ p.Text(l, cx-l.Width/2, cy-l.Height/2, 颜色)                        // 居中
 
 **皮肤**
 
-- 当前皮肤是信号 `App.Skin`（`*skin.Skin`），对局页的颜色都从它取，不从 `view/theme` 取。皮肤里没有的部分是零值，透明，照画即可，不用判断是哪一套皮肤。`view/skin` 只负责组合，颜色值都在 `view/theme`，名字和 Design System 的 `tokens.json` 一致（`game-`、`board-`、`piece-`、`qingxi-` 开头的条目；名字里带 `shanting`、`qingxi` 的只属于那一套皮肤，不带的两套各有一个值，从 `theme.Skins[编号]` 取），`view/rules_test.go` 会检查。山亭夜弈的场景是背景图 `assets/bg-game-pavilion.jpg`，在皮肤里是 `Scene.Picture`；没有背景图的皮肤它是 `nil`，只画 `Scene.Back`。
+- 当前皮肤是信号 `App.Skin`（`*skin.Skin`），对局页的颜色都从它取，不从 `view/theme` 取。皮肤里没有的部分是零值，透明，照画即可，不用判断是哪一套皮肤。`view/skin` 只负责组合，颜色值都在 `view/theme`，名字和 Design System 的 `tokens.json` 一致（`game-`、`board-`、`piece-`、`chunxiao-` 开头的条目；名字里带 `shanting`、`chunxiao` 的只属于那一套皮肤，不带的两套各有一个值，从 `theme.Skins[编号]` 取），`view/rules_test.go` 会检查。山亭夜弈的场景是背景图 `assets/bg-game-pavilion.jpg`，在皮肤里是 `Scene.Picture`；海棠春晓另有一张宽窗口用的横图 `Scene.Wide`，三栏时换用，铺满窗口。海棠春晓的棋盘是瓷面（`Board.Porcelain`），竖向布局里双方名牌在棋盘上下（`Skin.Stacked`），弹层有自己的样子（`Overlay.Own`：对局页里的按钮、面板、确认框用 `component.SkinButton`、`SkinSheet`、`Confirm.Look`，没有棋盘的页面仍用 `PrimaryButton`、`Sheet`）。棋盘的尺寸也由皮肤给，算棋盘位置时要把皮肤传进去（`component.BoardGrid`、`BoardAspect`）。
 - 在样式里用：`s.Dynamic(func() s.Attr { return s.Background(sk.Get().Overlay.Face) })`。
 - `Draw` 里读信号不登记依赖，换肤不会自己重画。里面用 `Peek()`，另写一个 `ui.Effect(func() { sk.Get(); board.Repaint() })`。例子见 `view/skin_test.go`。
 - 背景要画到手机的状态栏和底部横条下面：绝对定位的盒子，四边取 `SafeArea` 的负值（见 `page.scene`）。

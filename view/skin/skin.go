@@ -4,22 +4,13 @@
 //
 // Every colour comes from view/theme; here they are put together, with their
 // opacity.
-// The scene of 山亭夜弈 is a picture; the pictures of the other scene, the boards
-// and the pieces join this data once the final ones exist, and until then those
-// are drawn in code.
+// The scenes are pictures; the boards and the pieces are drawn in code.
 package skin
 
 import (
-	"bytes"
-	"image"
-	"image/draw"
-	"image/jpeg"
-	"sync"
-
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/nova-digital-tech/xiaoju-clients/assets"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
@@ -30,9 +21,11 @@ type Skin struct {
 	theme.SkinColors // 石青, the board's lines, the two sides' colours
 
 	Scene Scene
-	// OnStone is the skin with its board bare, lying on the stone of the
-	// scene's faded picture in a wide window; nil when the scene has none.
-	OnStone *Skin
+	// Stacked puts the players' plates over and under the board of an upright
+	// window, each across the page, and one under the other in a wide one,
+	// larger, with the clocks in a row of their own (海棠春晓). Once a game ended the
+	// plates are side by side in every skin.
+	Stacked bool
 	Table   Table
 	Side    Side
 	Chat    Chat
@@ -43,14 +36,18 @@ type Skin struct {
 	Marks      Marks
 
 	Plate, PlateTurn Plate // a player's, and that of the player to move
+	Card, CardTurn   Plate // the same in the panel of a Stacked skin's wide window
 	Mine, Theirs     Label // the bubbles of the chat
 
-	Tool, ToolOn Button // sandbox and the like, beside the board; On is pressed or open
-	// ToolRing: the tools are ink circles around their icons, the label below
-	// (青溪石枰), rather than keys with the label on them.
-	ToolRing   bool
-	Key, KeyOn Button // menu and chat, at the bottom
-	Unread     Label  // the dot on the chat key; no text
+	// Grouped has the captured pieces of a kind lie together, close.
+	Grouped bool
+
+	Tool, ToolOn Button  // sandbox and the like, beside the board; On is pressed or open
+	ToolSmall    bool    // its key is drawn smaller than what takes a press
+	KeySize      float32 // of menu and chat: what takes a press
+	KeyInset     float32 // from there to the key drawn
+	Key, KeyOn   Button  // menu and chat, at the bottom
+	Unread       Label   // the dot on the chat key; no text
 
 	Overlay Overlay
 	Result  Result
@@ -75,21 +72,23 @@ type ToolMenu struct {
 type Scene struct {
 	Picture *ui.Bitmap // drawn over Back, when the skin has one
 	Back    ui.LinearGradient
-	Mode    Label // the name of the mode, at the top
-	// Mist and Faded are a wide window's scene, when the skin has one of its
-	// own: the ground, with Picture's top and bottom fading into it, and
-	// Picture fading out toward its edges, laid so that the board lies on its
-	// stone, at Grid in Picture's pixels. Faded makes its picture when first
-	// asked; nil for Picture over Back.
-	Mist  ui.LinearGradient
-	Faded func() *ui.Bitmap
-	Grid  ui.Rect
+	Mode    Label      // the name of the mode, at the top
+	Wide    *ui.Bitmap // the picture of a wide window, nil for Picture
+	// Veil lies over the scene behind the pages of the editor and of a
+	// replay; without one those pages keep the plain ground.
+	Veil s.Color
 }
 
 // Side is the panel of a wide window's side column, over the scene.
 type Side struct {
 	Face, Edge s.Color
 	Text, Sub  s.Color // the game's status, and the line under it
+	Radius     float32
+
+	// Of a Stacked skin: the lines under the title and over the actions, those
+	// beside the status, and the actions, End ending the game.
+	Line, Rule  s.Color
+	Action, End Button
 }
 
 // Chat is the chat in a wide window's right column, on the Side panel.
@@ -113,8 +112,20 @@ type Table struct {
 	LegEdge   s.Color // the apron's too
 }
 
-// Board is the board without its lines, which are SkinColors.BoardLine.
+// Board is the board without its lines, which are SkinColors.BoardLine. The
+// sizes are in the units of theme.BoardPitch.
 type Board struct {
+	// From the outermost lines to the edges of its face, what is seen below
+	// that, and the shadow's drop.
+	Sides, Top, Bottom, Thickness, Drop float32
+
+	Numbers float32 // from the last line to the middle of the files' numbers
+	Radius  float32
+
+	// Porcelain is what the board of 海棠春晓 is drawn with, in place of the
+	// wood's Face to CornerLight; nil for a wooden one.
+	Porcelain *Porcelain
+
 	Face        ui.LinearGradient
 	Edge        s.Color
 	Highlight   s.Color // along the edge the light falls on
@@ -129,7 +140,22 @@ type Board struct {
 	Shadow      s.Color
 }
 
-// Piece is a piece of one side.
+// Porcelain is a glazed board in a crimson band between two gold lines.
+type Porcelain struct {
+	Base       s.Color           // seen below it
+	Gold       ui.LinearGradient // the two lines
+	Band       s.Color
+	Face       ui.RadialGradient
+	Frame      s.Color // the thin line inside
+	Blossom    s.Color // on the river, between 楚河 and 漢界
+	BlossomEye s.Color
+	// Of the half board of a handicap: the veil on a piece given, its badge
+	// and the badge's text.
+	Veil, Badge, Mark s.Color
+}
+
+// Piece is a piece of one side. One without a Rim is porcelain, whose face
+// is the whole piece.
 type Piece struct {
 	Thickness  float32 // of the radius: the side below the face
 	Foot       float32 // of the radius: the dark foot of the side, 0 for none
@@ -148,6 +174,12 @@ type Piece struct {
 	Text       s.Color
 	TextLight  s.Color // the light below the character
 	Shadow     s.BoxShadow
+
+	// Of porcelain alone: the line around the face and the side, the light
+	// at the upper left, and on a dark one the blossom over its light.
+	Line                  s.Color
+	Sheen                 s.Color
+	Blossom, BlossomLight s.Color
 }
 
 // Hold is how the piece selected is held over the board.
@@ -155,7 +187,8 @@ type Hold struct {
 	Lift             float32
 	Scale            float32
 	ShadowX, ShadowY float32 // of the shadow that stays on the board
-	Ring             float32 // the width of its ring, on the edge of its face
+	Ring             float32 // the width of its ring
+	RingAt           float32 // from the piece's middle to the ring's
 }
 
 // Marks are drawn over the board and the pieces.
@@ -169,8 +202,10 @@ type Marks struct {
 
 // Plate is a player's name plate.
 type Plate struct {
+	Long       bool // the plate of 海棠春晓: lower, with larger names and clocks
 	Face       ui.LinearGradient
 	Edge       s.Color
+	Base       s.Color // the thickness, below
 	Glow       s.Color // around the plate
 	Avatar     s.Color // the ring around the avatar
 	AvatarEdge s.Color
@@ -181,7 +216,8 @@ type Plate struct {
 	Rank       s.Color // a level in words
 	Clock      Label
 	Step       s.Color // the time for the move
-	Stamp      Label   // 走
+	Turn       Label   // 走, on the plate of the player to move
+	Line       s.Color // over the clocks of a Card
 }
 
 // Label is a small face with text.
@@ -193,11 +229,14 @@ type Label struct {
 
 // Button is a button or a key.
 type Button struct {
-	Face  ui.LinearGradient
-	Edge  s.Color
-	Base  s.Color // the thickness, below
-	Inner s.Color // the thin frame inside
-	Ink   s.Color // text and icon
+	Face   ui.LinearGradient
+	Edge   s.Color
+	Base   s.Color // the thickness, below
+	Inner  s.Color // the thin frame inside
+	Ink    s.Color // text and icon
+	Label  s.Color // text when not Ink
+	Depth  float32 // how much of Base is seen, 0 for theme.ToolBase
+	Radius float32 // 0 for theme.RadiusSm
 }
 
 // Result is how a game ended, on the scene under the board, or on the Side
@@ -220,6 +259,14 @@ type Overlay struct {
 	Face  s.Color
 	Edge  s.Color
 	Text  s.Color
+
+	// The rest is of a skin whose panels have a look of their own; zero for
+	// the app's, and then only Scrim and what the sandbox reads count.
+	Own                        bool
+	Sub                        s.Color
+	Line                       s.Color
+	Primary, Secondary, Danger Button
+	Won, Drawn, Lost           s.Color // the player card's record
 }
 
 // Of gives the look of the skin with the id the core gives. An id without one,
@@ -233,48 +280,11 @@ func Of(id string) *Skin {
 
 var skins = map[string]*Skin{
 	settings.SkinPavilion: pavilion(),
-	settings.SkinQingxi:   qingxi(),
+	settings.SkinChunxiao: chunxiao(),
 }
 
 // resultDanger is 退出 in a result: red on a light ground in both skins.
-var resultDanger = Button{Face: flat(theme.ResultDanger), Edge: theme.ResultDangerEdge, Ink: theme.ResultDangerInk}
-
-var scenePavilion, sceneQingxi = scene(assets.ScenePavilion), scene(assets.SceneQingxi)
-
-// fadedQingxi is 青溪石枰's picture fading out toward its four edges, for a
-// wide window, where the stone and the water around it lie on a plain ground.
-// Made from the picture when a wide window first shows, so that no second
-// file is carried.
-var fadedQingxi = sync.OnceValue(func() *ui.Bitmap {
-	img, err := jpeg.Decode(bytes.NewReader(assets.SceneQingxi))
-	if err != nil {
-		panic("skin: " + err.Error())
-	}
-	b := img.Bounds()
-	out := image.NewNRGBA(b)
-	draw.Draw(out, b, img, b.Min, draw.Src)
-	for y := 0; y < b.Dy(); y++ {
-		for x := 0; x < b.Dx(); x++ {
-			out.Pix[out.PixOffset(b.Min.X+x, b.Min.Y+y)+3] = uint8(fadeAlpha(float32(x)/float32(b.Dx()), float32(y)/float32(b.Dy()))*255 + 0.5)
-		}
-	}
-	return ui.NewBitmap(out)
-})
-
-// fadeAlpha is how much of the faded picture shows at x and y, each from 0 to
-// 1 across it: all of it in the middle, less toward the edges.
-func fadeAlpha(x, y float32) float32 {
-	ramp := func(at float32, stops ...[2]float32) float32 {
-		for i := 1; i < len(stops); i++ {
-			if a, b := stops[i-1], stops[i]; at <= b[0] {
-				return a[1] + (b[1]-a[1])*(at-a[0])/(b[0]-a[0])
-			}
-		}
-		return stops[len(stops)-1][1]
-	}
-	return ramp(x, [2]float32{0, 0}, [2]float32{0.08, 1}, [2]float32{0.945, 1}, [2]float32{1, 0}) *
-		ramp(y, [2]float32{0, 0}, [2]float32{0.10, 0.18}, [2]float32{0.154, 1}, [2]float32{0.843, 1}, [2]float32{1, 0})
-}
+var resultDanger = Button{Face: flat(theme.GameResultDangerBg), Edge: theme.GameResultDangerBorder, Ink: theme.GameResultDangerText}
 
 func scene(picture []byte) *ui.Bitmap {
 	b, err := ui.DecodeBitmap(picture)

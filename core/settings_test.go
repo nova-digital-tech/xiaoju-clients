@@ -32,11 +32,11 @@ func TestSettingsSurviveRebuild(t *testing.T) {
 	}
 
 	c, r := build()
-	c.SetSkin(settings.SkinQingxi)
+	c.SetSkin(settings.SkinChunxiao)
 	c.SetMoveSound(false)
 	c.SetCoordinates(false)
 	c.Sync()
-	if r.last == nil || r.last.Skin != settings.SkinQingxi || r.last.MoveSound || r.last.Coordinates {
+	if r.last == nil || r.last.Skin != settings.SkinChunxiao || r.last.MoveSound || r.last.Coordinates {
 		t.Fatalf("snapshot after change: %+v", r.last)
 	}
 	if data, err := st.Load("settings/u1"); err != nil || len(data) == 0 {

@@ -17,6 +17,8 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/mode"
 	"github.com/nova-digital-tech/xiaoju-clients/core/online"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
+	"github.com/nova-digital-tech/xiaoju-clients/core/room"
+	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 )
 
 // onlineGame is a game at the start, the user Red, Red to move: a free
@@ -308,10 +310,10 @@ func TestOnlineGameReconnect(t *testing.T) {
 	// 退出 asks; its confirmation waits for the connection, which a quit needs.
 	click(t, tt, "连接中断，正在重新连接…")
 	click(t, tt, "退出")
-	wantText(t, tt, "退出后本局判负。")
+	wantText(t, tt, "确定退出棋局？")
 	wantText(t, tt, "连接恢复后才能确认")
 	click(t, tt, "确认退出")
-	if len(f.calls) > 0 || !tt.HasText("退出后本局判负。") {
+	if len(f.calls) > 0 || !tt.HasText("确定退出棋局？") {
 		t.Fatalf("a quit while offline: %q %q", f.calls, tt.Texts())
 	}
 	// The server's game after the reconnect: Black to move, other clocks.
@@ -342,26 +344,44 @@ func TestOnlineGameReconnect(t *testing.T) {
 	wantText(t, tt, "对方已断线，30 秒内未连回判负")
 }
 
-// Leaving a game under way asks first, then quits it; the result follows
-// from the server and 返回 closes it.
+// Leaving a game under way asks first, then quits it once; the game stands
+// until the server answers, and the core goes back without the result.
 func TestOnlineGameLeave(t *testing.T) {
 	g := onlineGame()
 	f, a, tt := openOnline(t, g)
 	tt.Key(0, ui.KeyBack)
 	tt.Advance(time.Second)
-	wantText(t, tt, "退出后本局判负。")
-	if len(f.calls) > 0 {
-		t.Fatalf("leaving did not ask: %q", f.calls)
+	wantText(t, tt, "确定退出棋局？")
+	tt.Key(0, ui.KeyEnter) // 继续对局 has the focus
+	tt.Advance(time.Second)
+	if len(f.calls) > 0 || tt.HasText("确定退出棋局？") {
+		t.Fatalf("继续对局: calls %q, %q", f.calls, tt.Texts())
 	}
+	tt.Key(0, ui.KeyBack)
+	tt.Advance(time.Second)
 	click(t, tt, "确认退出")
 	if !slices.Equal(f.calls, []string{"online leave"}) {
 		t.Fatalf("calls %q", f.calls)
 	}
 	wantPath(t, a, "/game/g1")
-	g.Over, g.Final = true, true
-	g.Result = online.Result{Winner: rules.Black, Reason: "quit"}
+	g.Quitting = true
 	publishOnline(f, tt, g)
-	wantText(t, tt, "黑方胜 · 主动退出")
+	tt.Key(0, ui.KeyBack) // nothing is asked or sent again
+	tt.Advance(time.Second)
+	if tt.HasText("确定退出棋局？") || len(f.calls) != 1 {
+		t.Fatalf("while quitting: calls %q, %q", f.calls, tt.Texts())
+	}
+	g.Over = true
+	g.Result = online.Result{Winner: rules.Black, Reason: online.ReasonQuit}
+	publishOnline(f, tt, g)
+	if hasLabel(tt, "再来一局") {
+		t.Errorf("the user's own quit shows a result: %q", tt.Texts())
+	}
+	// Refused, or lost to another end: the game as it is, with its result.
+	g.Quitting, g.Final = false, true
+	g.Result = online.Result{Winner: rules.Red, Reason: "resign"}
+	publishOnline(f, tt, g)
+	wantText(t, tt, "红方胜 · 认输")
 	click(t, tt, "退出")
 	if !slices.Equal(f.calls, []string{"online leave", "online leave"}) {
 		t.Fatalf("calls %q", f.calls)
@@ -369,14 +389,112 @@ func TestOnlineGameLeave(t *testing.T) {
 	wantPath(t, a, "/mode/xiangqi/free")
 }
 
-// In a rated game leaving warns of the rating.
-func TestOnlineGameLeaveRated(t *testing.T) {
+// The questions say what is at stake: that a rated game counts, and what
+// becomes of a friend's room, for the host and the guest.
+func TestOnlineGameQuestions(t *testing.T) {
+	const counts, too, kept = "本局结果计入测评。", "你将同时离开房间。", "房间保留，你将返回房间。"
+	for _, c := range []struct {
+		name, mode string
+		room       room.Snapshot
+		want       []string
+	}{
+		{"free", "free", room.Snapshot{}, nil},
+		{"rated", "rated", room.Snapshot{}, []string{counts}},
+		{"host", "friend", room.Snapshot{Room: aRoom(nil), Host: true}, []string{kept}},
+		{"guest", "friend", room.Snapshot{Room: aRoom(nil)}, []string{too}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			for _, id := range []string{settings.SkinPavilion, settings.SkinChunxiao} {
+				for _, w := range []float32{360, 640, 1280} {
+					g := onlineGame()
+					g.Mode = c.mode
+					f, _, tt := openOnline(t, g)
+					f.l.Snapshot(c.room)
+					publishSettings(f, tt, settings.Snapshot{Skin: id})
+					tt.Resize(w, 800)
+					tt.Frame()
+					ask := func(wide, item string) string {
+						t.Helper()
+						label := wide
+						if w < 1280 {
+							click(t, tt, "棋局菜单")
+							label = item
+						}
+						click(t, tt, label)
+						tt.Advance(time.Second)
+						shown := strings.Join(tt.Texts(), "\n")
+						tt.Key(0, ui.KeyEscape)
+						tt.Advance(time.Second)
+						return shown
+					}
+					leaving, resigning := ask("退出棋局", "退出"), ask("认输", "认输")
+					for _, line := range []string{counts, too, kept} {
+						if want := slices.Contains(c.want, line); strings.Contains(leaving, line) != want {
+							t.Errorf("%s %v, leaving: %q is not %v in %q", id, w, line, want, leaving)
+						}
+					}
+					if !strings.Contains(leaving, "退出视为认输") || !strings.Contains(resigning, "确认后查看结算") ||
+						strings.Contains(resigning, counts) != (c.mode == "rated") {
+						t.Errorf("%s %v: %q, %q", id, w, leaving, resigning)
+					}
+					if len(f.calls) > 0 {
+						t.Errorf("%s %v: calls %q", id, w, f.calls)
+					}
+				}
+			}
+		})
+	}
+}
+
+// Resigning is confirmed and stays for the result.
+func TestOnlineGameResignWide(t *testing.T) {
 	g := onlineGame()
-	g.Mode = "rated"
-	_, _, tt := openOnline(t, g)
-	click(t, tt, "棋局菜单")
-	click(t, tt, "退出")
-	wantText(t, tt, "退出后本局判负，测评分将会变化。")
+	f, a, tt := openOnline(t, g)
+	tt.Resize(1280, 800)
+	tt.Frame()
+	click(t, tt, "认输")
+	tt.Advance(time.Second)
+	click(t, tt, "确认认输")
+	if !slices.Equal(f.calls, []string{"online resign"}) {
+		t.Fatalf("calls %q", f.calls)
+	}
+	g.Over, g.Final = true, true
+	g.Result = online.Result{Winner: rules.Black, Reason: "resign"}
+	publishOnline(f, tt, g)
+	wantPath(t, a, "/game/g1")
+	wantText(t, tt, "黑方胜 · 认输")
+	if hasLabel(tt, "退出棋局") {
+		t.Error("the arrow stays beside the result's own 退出")
+	}
+}
+
+// The window's close button asks while the game is under way, in any
+// connection, and neither answer sends anything.
+func TestOnlineGameWindowClose(t *testing.T) {
+	quits := catchQuit(t)
+	g := onlineGame()
+	f, a, tt := openOnline(t, g)
+	for _, w := range []float32{360, 640, 1280} {
+		tt.Resize(w, 800)
+		tt.Frame()
+		if a.MayClose() {
+			t.Fatal("the window closes on a game under way")
+		}
+		tt.Advance(time.Second)
+		wantText(t, tt, "退出应用后将断开连接，棋钟继续走。\n未及时重连或用时耗尽将判负。")
+		click(t, tt, "继续对局")
+		tt.Advance(time.Second)
+	}
+	g.Reconnecting = true
+	publishOnline(f, tt, g)
+	if a.MayClose() {
+		t.Fatal("the window closes while reconnecting")
+	}
+	tt.Advance(time.Second)
+	click(t, tt, "退出应用")
+	if *quits != 1 || !a.MayClose() || len(f.calls) > 0 {
+		t.Errorf("quits %d, calls %q", *quits, f.calls)
+	}
 }
 
 // An accepted draw ends as a draw; 再来一局 matches again in the same mode
@@ -549,16 +667,18 @@ func TestResultPutAway(t *testing.T) {
 	if slices.Contains(f.calls, "online leave") {
 		t.Fatalf("复盘 left the game: %q", f.calls)
 	}
-	if a.MayClose() { // the window's close button goes back, as Back does
-		t.Fatal("the window closes on the replay")
+	if !a.MayClose() { // the window's close button quits the app
+		t.Fatal("the window asks on the replay")
 	}
+	wantPath(t, a, "/records/7")
+	tt.Key(0, ui.KeyBack)
 	tt.Advance(time.Second)
 	wantPath(t, a, "/game/g1")
 	if !hasLabel(tt, "再来一局") && !hasLabel(tt, "回到结算") {
 		t.Errorf("back from the replay: %q", tt.Texts())
 	}
-	// On the finished game it leaves the game, and the window stays.
-	if a.MayClose() || !slices.Contains(f.calls, "online leave") {
+	// So does it on the finished game, which it does not leave.
+	if !a.MayClose() || slices.Contains(f.calls, "online leave") {
 		t.Fatalf("closing on the finished game: calls %q", f.calls)
 	}
 

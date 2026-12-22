@@ -33,14 +33,6 @@ const (
 	resultInfo     = 320 * time.Millisecond
 )
 
-// How much of a portrait window's height a game's page takes beside its board,
-// and a simulated game's: the page's padding, the label, the plates, the taken
-// pieces, the tools and the bottom keys, with the gaps between.
-var (
-	portraitSimulation = theme.Space8 + theme.Space16 + theme.Title12.LineHeight + theme.ToolKey + theme.ToolHeight + 3*theme.Space8
-	portraitGame       = portraitSimulation + theme.PlateHeight + theme.CapturedPiece + 2*theme.Space8
-)
-
 var resultEase = ui.CubicBezier(0.2, 0.75, 0.24, 1)
 
 // ending is how a game page shows its game's end, in the page itself (P21):
@@ -151,19 +143,40 @@ type resultParts struct {
 	review  *resultKey // beside 回到结算; nil for none
 }
 
+// boardWidth is how wide the board of a portrait window is during a game, where
+// the page's other parts take rows of the height.
+func (r *ending) boardWidth(e Env, rows float32) float32 {
+	v, in := r.c.Size().Get(), r.c.SafeArea().Get()
+	return max(0, min(v.Width-in.Left-in.Right-2*theme.Space8, component.BoardAspect(e.Skin.Get())*(v.Height-in.Top-in.Bottom-rows)))
+}
+
 // boardArea is the board, which content makes, in the middle of its parent, with
 // above, when not nil, over it while the game goes on. rows is how much of a
 // portrait window's height the page's other parts take during a game: the
-// result's board is a part of the size that leaves.
-func (r *ending) boardArea(e Env, layout func() int, rows float32, p resultParts, above, content func()) {
-	window, safe := r.c.Size(), r.c.SafeArea()
-	ui.Column().Style(s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+// result's board is a part of the size that leaves. In a wide window it is nil.
+func (r *ending) boardArea(e Env, layout func() int, rows func() float32, p resultParts, above, content func()) {
+	stacked := func() bool { return rows != nil && r.stacked(e) }
+	ui.Column().Style(s.Width(s.Fill), s.Dynamic(func() s.Attr {
+		if stacked() {
+			return s.Height(s.Auto)
+		}
+		return s.Height(s.Fill)
+	}), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 		if above != nil {
 			ui.Show(func() bool { return !r.ended() }, func() {
-				ui.Box().Style(s.Width(s.Fill), s.NoShrink(true), s.MarginBottom(theme.Space8)).Children(above)
+				ui.Box().Style(s.Width(s.Fill), s.NoShrink(true), s.Dynamic(func() s.Attr {
+					if stacked() {
+						return s.MarginBottom(theme.StackAbove)
+					}
+					return s.MarginBottom(theme.Space8)
+				})).Children(above)
 			})
 		}
 		ui.Box().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Dynamic(func() s.Attr {
+			if stacked() {
+				w := r.boardWidth(e, rows())
+				return s.Of(s.Grow(0), s.NoShrink(true), s.Height(w/component.BoardAspect(e.Skin.Get())))
+			}
 			if !r.ended() {
 				return s.Of()
 			}
@@ -179,12 +192,11 @@ func (r *ending) boardArea(e Env, layout func() int, rows float32, p resultParts
 				}
 				return s.Of(s.Width(s.Percent(part)), s.MaxHeight(s.Percent(part)), move)
 			}
-			v, in := window.Get(), safe.Get()
-			w := min(v.Width-in.Left-in.Right-2*theme.Space8, component.BoardAspect*(v.Height-in.Top-in.Bottom-rows))
+			w := r.boardWidth(e, rows())
 			if r.showing.Get() {
 				w *= theme.ResultBoard
 			}
-			return s.Of(s.Width(w), s.MaxHeight(w/component.BoardAspect), move)
+			return s.Of(s.Width(w), s.MaxHeight(w/component.BoardAspect(e.Skin.Get())), move)
 		})).Children(func() {
 			content()
 			ui.Show(r.ended, func() {
@@ -210,8 +222,8 @@ func (r *ending) boardArea(e Env, layout func() int, rows float32, p resultParts
 
 // hold shows row, height high, while the game goes on, and keeps its place
 // after.
-func (r *ending) hold(height float32, row func()) {
-	ui.Show(func() bool { return !r.ended() }, row, func() { ui.Box().Style(s.Height(height), s.NoShrink(true)) })
+func (r *ending) hold(height func() float32, row func()) {
+	ui.Show(func() bool { return !r.ended() }, row, func() { ui.Box().Style(s.Dynamic(func() s.Attr { return s.Height(height()) }), s.NoShrink(true)) })
 }
 
 // seal is the seal of how the game ended for the user (seal.html), at the lower
@@ -220,15 +232,24 @@ func (r *ending) seal(e Env, layout func() int, p resultParts) {
 	window, safe := r.c.Size(), r.c.SafeArea()
 	type look struct {
 		sealLook
+		skin        *skin.Skin
 		size, right float32
-		low, table  bool
+		low         bool
+		reach       float32 // how far beside the board it may go in a wide window, 0 elsewhere
 	}
 	el := ui.Box().Label(func() string { return sealText[p.outcome()]() }).Style(s.Position(s.Absolute), s.Insets(0))
 	paint(el, func() look {
 		k, o, b := e.Skin.Get(), p.outcome(), p.board()
 		corner := board.FromView(8, 9, b.Flipped)
-		return look{sealLook{k.Seals[o], k.Seal, o}, theme.ResultSeals[layout()], window.Get().Width - safe.Get().Right,
-			!b.Squares[corner].Empty() || b.HasLast && b.LastMove.From == corner, layout() == bandWide && len(k.Table.Top.Stops) > 0}
+		reach := float32(0)
+		if layout() == bandWide { // the chat is beside it, or the table's edge
+			reach = theme.Space32
+			if len(k.Table.Top.Stops) > 0 {
+				reach = theme.Space16
+			}
+		}
+		return look{sealLook{k.Seals[o], k.Seal, o}, k, theme.ResultSeals[layout()], window.Get().Width - safe.Get().Right,
+			!b.Squares[corner].Empty() || b.HasLast && b.LastMove.From == corner, reach}
 	}, func(p *ui.Painter, box ui.Rect, l look) {
 		scale, turn, alpha := float32(1), float32(0), float32(1)
 		if e := r.age(p.Now()) - resultSealAt; e < resultSeal && !p.ReduceMotion() {
@@ -245,13 +266,13 @@ func (r *ending) seal(e Env, layout func() int, p resultParts) {
 				scale = 0.94 + 0.06*resultEase((t-down)/(1-down))
 			}
 		}
-		g, row := component.BoardGrid(box), float32(theme.ResultSealRow)
+		g, row := component.BoardGrid(l.skin, box), float32(theme.ResultSealRow)
 		pitch := g.W / 8
 		if l.low {
 			row = theme.ResultSealRowLow
 		}
-		if l.table { // the board fills the table, and the chat is beside it
-			l.right = box.X + box.W + theme.Space16
+		if l.reach > 0 {
+			l.right = box.X + box.W + l.reach
 		}
 		x, y := min(g.X+theme.ResultSealCol*pitch, l.right-l.size/2), g.Y+row*pitch
 		l.face, l.paper = l.face.Alpha(alpha), l.paper.Alpha(alpha)

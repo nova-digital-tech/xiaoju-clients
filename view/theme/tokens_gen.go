@@ -32,7 +32,7 @@ var (
 	Danger = style.Hex("#b23a2e")
 	// 木褐：木质元素的线条。
 	WoodLine = style.Hex("#6e4f2c")
-	// 遮罩：#10241f，45%。所有弹层、弹框、菜单统一使用。青溪石枰对局页的遮罩是淡纸色，不用这个。
+	// 遮罩：#10241f，45%。所有弹层、弹框、菜单统一使用。海棠春晓对局页的遮罩是浅青色，不用这个。
 	Scrim = style.Hex("#10241f73")
 	// 主按钮、危险按钮上的文字，印章里的字。在 ink 上对比度 10.09。
 	BtnText = style.Hex("#f8efdc")
@@ -94,7 +94,7 @@ var (
 	ToolNoteBg = style.Hex("#e4ddc9")
 	// 浮在棋盘上的面板（沙盘）的描边。底用 paper。
 	PanelBorder = style.Hex("#bdb59c")
-	// 弹框、弹层的描边，底用 paper。青溪石枰对局页的弹框和弹层用 qingxi-ink 的墨线边，不用这个。
+	// 弹框、弹层的描边，底用 paper。海棠春晓对局页的弹框和弹层用 chunxiao-ink，不用这个。
 	DialogBorder = style.Hex("#cdbf9c")
 	// 山亭夜弈棋盘：浅黄杨木板渐变的亮端。
 	BoardWoodLight = style.Hex("#f0dcae")
@@ -122,8 +122,32 @@ var (
 	BoardShantingBrassEdge = style.Hex("#2a1a0b")
 	// 山亭夜弈棋盘（黄杨木板）：对局页棋盘包角上的亮线，80% 透明度。
 	BoardShantingBrassHighlight = style.Hex("#c9a05a")
-	// 青溪石枰棋盘：别的页面里那块石头的底色。也是让子角标下面的淡罩。对局页的石头是场景图的一部分。
-	BoardQingxiStone = style.Hex("#eceae0")
+	// 海棠春晓：棋盘底下露出的厚度。
+	BoardChunxiaoBase = style.Hex("#854351")
+	// 海棠春晓：棋盘的深海棠色窄边。
+	BoardChunxiaoBand = style.Hex("#79344b")
+	// 海棠春晓：窄边内外两道浅金线的渐变，左上起第 1 段。
+	BoardChunxiaoRim1 = style.Hex("#ffe7a8")
+	// 海棠春晓：同上，第 2 段（45%）。
+	BoardChunxiaoRim2 = style.Hex("#b46c53")
+	// 海棠春晓：同上，第 3 段（72%）。
+	BoardChunxiaoRim3 = style.Hex("#ffdc94")
+	// 海棠春晓：同上，末端。
+	BoardChunxiaoRim4 = style.Hex("#bb7757")
+	// 海棠春晓：瓷面渐变的中心。
+	BoardChunxiaoFaceCenter = style.Hex("#fffdf5")
+	// 海棠春晓：瓷面渐变的中段（70%）。
+	BoardChunxiaoFaceMid = style.Hex("#fff4e6")
+	// 海棠春晓：瓷面渐变的边缘。
+	BoardChunxiaoFaceEdge = style.Hex("#f9dcc9")
+	// 海棠春晓：瓷面里的一道细线，70% 粗。
+	BoardChunxiaoFrame = style.Hex("#bd8569")
+	// 海棠春晓：楚河和漢界之间的五瓣海棠。读秒时不画。
+	BoardChunxiaoBlossom = style.Hex("#bc626b")
+	// 海棠春晓：海棠的花心。
+	BoardChunxiaoBlossomEye = style.Hex("#ffcf80")
+	// 海棠春晓：让子角标下面的淡罩，60% 透明度。
+	BoardChunxiaoVeil = style.Hex("#eceae0")
 	// 山亭夜弈揭棋暗子：黑方的三道粗线圈。红方暗子用 piece-red。
 	PieceHiddenBlack = style.Hex("#1f3a36")
 	// 山亭夜弈棋子（木质）：子下的影子，22% 透明度。
@@ -158,18 +182,28 @@ var (
 	PieceShantingRingBlack = style.Hex("#6b4a33")
 	// 山亭夜弈棋子（木质）：字下面的一层亮字，让字像刻进去的，55% 透明度。
 	PieceShantingEmboss = style.Hex("#fff6e2")
-	// 青溪石枰棋子（平面圆片）：子下的淡墨影子，22% 透明度。
-	PieceQingxiShadow = style.Hex("#2a2620")
-	// 青溪石枰棋子（平面圆片）：红子渐变的中心。中段用 piece-red。
-	PieceQingxiRedCenter = style.Hex("#c8452f")
-	// 青溪石枰棋子（平面圆片）：红子渐变的边缘。
-	PieceQingxiRedEdge = style.Hex("#8f2415")
-	// 青溪石枰棋子（平面圆片）：黑子渐变的中心。
-	PieceQingxiBlackCenter = style.Hex("#3d3a36")
-	// 青溪石枰棋子（平面圆片）：黑子渐变的中段。
-	PieceQingxiBlackMid = style.Hex("#262421")
-	// 青溪石枰棋子（平面圆片）：黑子渐变的边缘。
-	PieceQingxiBlackEdge = style.Hex("#141311")
+	// 海棠春晓：子下的淡影，18% 透明度。
+	PieceChunxiaoShadow = style.Hex("#56252c")
+	// 海棠春晓：红子子面渐变的中心，在左上。
+	PieceChunxiaoRedCenter = style.Hex("#fff8f5")
+	// 海棠春晓：红子子面渐变的中段（64%）。
+	PieceChunxiaoRedMid = style.Hex("#ffe2e5")
+	// 海棠春晓：红子子面渐变的边缘。
+	PieceChunxiaoRedEdge = style.Hex("#f6b9c3")
+	// 海棠春晓：红子侧面；暗子中间的圆点也用它。
+	PieceChunxiaoRedSide = style.Hex("#d99ba4")
+	// 海棠春晓：红子字外的一道细圈。
+	PieceChunxiaoRedRing = style.Hex("#d98292")
+	// 海棠春晓：黑子子面渐变的中心，在左上。
+	PieceChunxiaoBlackCenter = style.Hex("#f8fffb")
+	// 海棠春晓：黑子子面渐变的中段（64%）。
+	PieceChunxiaoBlackMid = style.Hex("#d9eee9")
+	// 海棠春晓：黑子子面渐变的边缘。
+	PieceChunxiaoBlackEdge = style.Hex("#afd9d2")
+	// 海棠春晓：黑子侧面；暗子中间的圆点也用它。
+	PieceChunxiaoBlackSide = style.Hex("#8ebdb4")
+	// 海棠春晓：黑子字外的一道细圈。
+	PieceChunxiaoBlackRing = style.Hex("#74aaa2")
 	// 山亭夜弈对局页：棋子落在棋盘和木桌上的影子，40% 透明度（提起的子 25%）。
 	GameShantingPieceShadow = style.Hex("#000")
 	// 别的页面的棋盘：上一步的起点，一个小空心圈。
@@ -266,6 +300,12 @@ var (
 	GameShantingTableLegDark = style.Hex("#170f0c")
 	// 山亭夜弈场景的木桌：桌腿上的一道亮线，55% 透明度。
 	GameShantingTableLegHighlight = style.Hex("#8a6248")
+	// 对局结果：「退出」的底，两个皮肤相同。
+	GameResultDangerBg = style.Hex("#fff1e7")
+	// 对局结果：「退出」的边，两个皮肤相同。
+	GameResultDangerBorder = style.Hex("#ca7561")
+	// 对局结果：「退出」的字，两个皮肤相同。
+	GameResultDangerText = style.Hex("#a42b1d")
 	// 山亭夜弈模式牌：金色细边。牌面用深漆渐变 game-shanting-lacquer-…。
 	GameShantingTitleBorder = style.Hex("#d9b56a")
 	// 山亭夜弈气泡：影子，30% 透明度。
@@ -282,27 +322,81 @@ var (
 	GameShantingToolInner = style.Hex("#c9a45a")
 	// 山亭夜弈道具键：影子，45% 透明度。
 	GameShantingToolShadow = style.Hex("#000")
-	// 青溪石枰：墨。线框、文字、主按钮底、负印。在 qingxi-paper 上对比度 14 以上。
-	QingxiInk = style.Hex("#23211e")
-	// 青溪石枰：朱砂。危险按钮底、「走」印、上一步角标、将军圈、聊天未读点。等级徽章第 5 档「绯红」同值。
-	QingxiCinnabar = style.Hex("#b3321f")
-	// 青溪石枰：危险按钮的描边，底用 qingxi-cinnabar。
-	QingxiCinnabarEdge = style.Hex("#8a2415")
-	// 青溪石枰：纸。弹层、确认框、结算卡的底，雾状遮罩的颜色。
-	QingxiPaper = style.Hex("#f4f0e3")
-	// 青溪石枰：墨底、朱砂底、石青底上的白字，例如「走」印和等级牌里的字。
-	QingxiWhite = style.Hex("#f7f2e4")
-	// 青溪石枰：面板、菜单底托、按钮的纸面，比 qingxi-paper 略亮。配 qingxi-ink 的墨线边。
-	QingxiPanel = style.Hex("#f7f3e7")
-	// 青溪石枰：淡墨，资料卡战绩里「负」的数字。
-	QingxiInkMuted = style.Hex("#8a857a")
+	// 海棠春晓：名牌渐变的左端。
+	GameChunxiaoPlateLeft = style.Hex("#fffff9")
+	// 海棠春晓：名牌渐变的右端。
+	GameChunxiaoPlateRight = style.Hex("#e1f6f1")
+	// 海棠春晓：名牌的边和下沿的厚度，对方的聊天气泡、面板的边也用它。
+	GameChunxiaoPlateBorder = style.Hex("#93bfb6")
+	// 海棠春晓：轮到这一方时名牌渐变的左端；沙盘键同。
+	GameChunxiaoPlateLeftTurn = style.Hex("#fff9ec")
+	// 海棠春晓：轮到这一方时名牌渐变的右端；沙盘键同。
+	GameChunxiaoPlateRightTurn = style.Hex("#ffd3cd")
+	// 海棠春晓：轮到这一方时名牌的边。
+	GameChunxiaoPlateBorderTurn = style.Hex("#cb6772")
+	// 海棠春晓：沙盘键的文字。
+	GameChunxiaoToolText = style.Hex("#8a3045")
+	// 海棠春晓：沙盘键下的影子，55% 透明度。
+	GameChunxiaoToolShadow = style.Hex("#b67965")
+	// 海棠春晓：横屏名牌：轮到这一方时的边。
+	GameChunxiaoCardBorderTurn = style.Hex("#de9090")
+	// 海棠春晓：横屏名牌：轮到这一方时的等级、局时和步时。
+	GameChunxiaoCardTextTurn = style.Hex("#962447")
+	// 海棠春晓：横屏名牌：中间的分隔线。
+	GameChunxiaoCardLine = style.Hex("#b3d9d2")
+	// 海棠春晓：横屏名牌：轮到这一方时中间的分隔线。
+	GameChunxiaoCardLineTurn = style.Hex("#eab6a8")
+	// 海棠春晓：横屏名牌：「走」印的底。
+	GameChunxiaoCardStamp = style.Hex("#aa2849")
+	// 海棠春晓：横屏左栏：标题下和按钮上的分隔线。
+	GameChunxiaoSideLine = style.Hex("#c6dcd3")
+	// 海棠春晓：横屏左栏：对局状态两侧的短线。
+	GameChunxiaoSideRule = style.Hex("#cbad93")
+	// 海棠春晓：横屏左栏：求和、悔棋等按钮的底，字用 chunxiao-ink。
+	GameChunxiaoActionBg = style.Hex("#e2f4ef")
+	// 海棠春晓：横屏左栏：求和、悔棋等按钮的边。
+	GameChunxiaoActionBorder = style.Hex("#82b8ad")
+	// 海棠春晓：横屏左栏：认输按钮的底，字用 chunxiao-crimson-deep。
+	GameChunxiaoResignBg = style.Hex("#fff5ef")
+	// 海棠春晓：横屏左栏：认输按钮的边。
+	GameChunxiaoResignBorder = style.Hex("#cc8890")
+	// 海棠春晓：角键：键下的厚度。
+	GameChunxiaoKeyShadow = style.Hex("#79a99c")
+	// 海棠春晓：聊天面板：对方的气泡。
+	GameChunxiaoChatTheirs = style.Hex("#d3eee9")
+	// 海棠春晓：聊天面板：自己的气泡里的字；底用 game-bubble-bg-me。
+	GameChunxiaoChatMineText = style.Hex("#812541")
+	// 海棠春晓：横屏聊天栏：正文。
+	GameChunxiaoChatText = style.Hex("#26302d")
+	// 海棠春晓：横屏聊天栏：发送键、快捷语的边；菜单的次数角标、让子角标也用它。
+	GameChunxiaoChatAccent = style.Hex("#3f7f86")
+	// 海棠春晓：横屏聊天栏：输入框的底。
+	GameChunxiaoChatInput = style.Hex("#fbf8ef")
+	// 海棠春晓：深青。文字、主按钮底、面板的边、负印。
+	ChunxiaoInk = style.Hex("#274f53")
+	// 海棠春晓：次要文字，战绩里「负」的数字。
+	ChunxiaoInkMuted = style.Hex("#5d6b67")
+	// 海棠春晓：海棠红。胜印、將軍和絕殺的墨章、上一步角标、将军圈、未读点。
+	ChunxiaoCrimson = style.Hex("#b52d50")
+	// 海棠春晓：深海棠红。「走」印、危险按钮和结果主按钮的底。
+	ChunxiaoCrimsonDeep = style.Hex("#a32547")
+	// 海棠春晓：危险按钮的描边。
+	ChunxiaoCrimsonEdge = style.Hex("#8a2415")
+	// 海棠春晓：瓷白。弹层、面板、吃子盘的底。
+	ChunxiaoPorcelain = style.Hex("#fffdf5")
+	// 海棠春晓：浅青。遮罩（70%）、角键。
+	ChunxiaoMint = style.Hex("#e1f6f1")
+	// 海棠春晓：深色底上的白字。
+	ChunxiaoWhite = style.Hex("#f7f2e4")
 	// 等级徽章第 1 档底色：麻褐（童生 / 士卒）。只用在徽章里。
 	Rank1 = style.Hex("#a08a6a")
 	// 等级徽章第 3 档底色：松绿（举人 / 什长）。第 2 档用 azure 的山亭值 #4f7f86。
 	Rank3 = style.Hex("#4f7a55")
 	// 等级徽章第 4 档底色：靛蓝（贡士 / 校尉）。
 	Rank4 = style.Hex("#2f4f7a")
-	// 等级徽章第 6 档底色：紫（探花 / 将军）。第 5 档用 qingxi-cinnabar 的值 #b3321f。
+	// 等级徽章第 5 档底色：绯红。只用在徽章里。
+	Rank5 = style.Hex("#b3321f")
+	// 等级徽章第 6 档底色：紫（探花 / 将军）。
 	Rank6 = style.Hex("#6a3f7a")
 	// 等级徽章第 7 档底色：琥珀（榜眼 / 大将军）。第 8 档用 seal-red。
 	Rank7 = style.Hex("#c47a2c")
@@ -318,19 +412,19 @@ var (
 
 // SkinColors are the colours that differ between skins.
 type SkinColors struct {
-	// 石青：和局印、等级徽章第 2 档底色。青溪石枰里还用于选中圈、可走点、次数角标。只用于印、线、圈、点，不用于小字。
+	// 石青：和局印、等级徽章第 2 档底色（徽章固定用山亭夜弈的值）。海棠春晓里是深绿，用于选中圈、可走点。只用于印、线、圈、点，不用于小字。
 	Azure style.Color
-	// 石青色的文字：战绩里「和」的数字。山亭夜弈在 宣纸 paper、页面底 page、浅底 surface-soft 上 5.19 / 4.92 / 4.53；青溪石枰在纸 #f4f0e3 上 4.65。
+	// 石青色的文字：战绩里「和」的数字。山亭夜弈在 宣纸 paper、页面底 page、浅底 surface-soft 上 5.19 / 4.92 / 4.53。海棠春晓写在 chunxiao-porcelain 上。
 	AzureText style.Color
-	// 棋盘线。山亭夜弈是刻在木板上的墨色线，青溪石枰是画在石面上的墨线。
+	// 棋盘线。山亭夜弈是刻在木板上的墨色线，海棠春晓是瓷面上的细线。
 	BoardLine style.Color
-	// 棋盘上「楚河 漢界」四个字。青溪石枰 50% 透明度。
+	// 棋盘上「楚河 漢界」四个字。
 	BoardRiver style.Color
-	// 对局页棋盘下沿的路标（九八七…一）。山亭夜弈写在木桌上，青溪石枰写在画上。
+	// 对局页棋盘下沿的路标（九八七…一）。山亭夜弈写在木桌上，海棠春晓写在棋盘下边沿里。
 	BoardCoord style.Color
-	// 红方棋子。山亭夜弈是木面上的朱字，青溪石枰是朱砂色圆片（配白字）。
+	// 红方棋子上的字。山亭夜弈是木面上的朱字，海棠春晓是浅粉瓷面上的深海棠红字。
 	PieceRed style.Color
-	// 黑方棋子。山亭夜弈是木面上的墨字，青溪石枰是浓墨色圆片（配白字）。
+	// 黑方棋子上的字。山亭夜弈是木面上的墨字，海棠春晓是浅青瓷面上的深青字。
 	PieceBlack style.Color
 	// 别的页面的棋盘：选中圈、可走点、可吃子的虚线圈。
 	MarkSelect style.Color
@@ -348,11 +442,11 @@ type SkinColors struct {
 	GameMarkDot style.Color
 	// 对局页棋盘：可走点的描边。
 	GameMarkDotEdge style.Color
-	// 对局页名牌：昵称。山亭夜弈写在深漆牌上；青溪石枰直接写在画上。
+	// 对局页名牌：昵称。山亭夜弈写在深漆牌上；海棠春晓写在浅色瓷牌上。
 	GamePlateName style.Color
-	// 对局页名牌：轮到这一方时的昵称。山亭夜弈的牌面变亮，字改深色；青溪石枰不变。
+	// 对局页名牌：轮到这一方时的昵称。山亭夜弈的牌面变亮，字改深色；海棠春晓不变。
 	GamePlateNameTurn style.Color
-	// 对局页名牌：次要文字。山亭夜弈是人机对手的难度文字；青溪石枰是等级名和「局」「步」两个小字（小字 75% 透明度）。
+	// 对局页名牌：次要文字，例如等级名、「局」「步」、人机对手的难度。
 	GamePlateSub style.Color
 	// 对局页名牌：轮到这一方时的次要文字。
 	GamePlateSubTurn style.Color
@@ -362,17 +456,39 @@ type SkinColors struct {
 	GamePlateClockTurn style.Color
 	// 对局页名牌：步时。
 	GamePlateStep style.Color
-	// 对局页名牌：轮到这一方时的步时。青溪石枰变成朱砂色。
+	// 对局页名牌：轮到这一方时的步时。海棠春晓变成海棠红。
 	GamePlateStepTurn style.Color
-	// 对局页名牌：头像的环。山亭夜弈是金属环的环身；青溪石枰是墨圈。
+	// 对局页名牌：头像的环。
 	GamePlateRing style.Color
-	// 对局页名牌：轮到这一方时头像的环。青溪石枰颜色不变，墨圈加粗。
+	// 对局页名牌：轮到这一方时头像的环。海棠春晓不变。
 	GamePlateRingTurn style.Color
-	// 对局页：系统状态栏（时间、信号、电量）的颜色。山亭夜弈的背景深，用浅色；青溪石枰的背景浅，用深色。
+	// 对局页：系统状态栏（时间、信号、电量）的颜色。山亭夜弈的背景深，用浅色；海棠春晓的背景浅，用深色。
 	GameStatusbar style.Color
-	// 对局页：结算卡下面的淡遮罩。山亭夜弈 16%，青溪石枰 45%，比别的弹层淡，看得见终局的棋盘。
-	GameResultScrim style.Color
-	// 对局页模式牌：模式名。山亭夜弈写在深漆小牌上；青溪石枰是一行小字，70% 透明度。
+	// 对局结果：棋盘下方衬字的底色，从透明渐变到 86% 再到 46%。
+	GameResultWash style.Color
+	// 对局结果：标题、等级名和次按钮的字。
+	GameResultText style.Color
+	// 对局结果：次要文字，例如「距 X 还差 n 分」。
+	GameResultSub style.Color
+	// 对局结果：测评分的变化。
+	GameResultAccent style.Color
+	// 对局结果：标题两侧的花饰线、主按钮的边。
+	GameResultEdge style.Color
+	// 对局结果：进度条的底。
+	GameResultTrack style.Color
+	// 对局结果：进度条已有的一段。
+	GameResultBar style.Color
+	// 对局结果：主按钮渐变的上端；海棠春晓是纯色，上下两端同值。
+	GameResultPrimaryTop style.Color
+	// 对局结果：主按钮渐变的下端。
+	GameResultPrimaryBottom style.Color
+	// 对局结果：主按钮的字。
+	GameResultPrimaryText style.Color
+	// 对局结果：次按钮的底。
+	GameResultKeyBg style.Color
+	// 对局结果：次按钮的边。
+	GameResultKeyBorder style.Color
+	// 对局页模式牌：模式名。山亭夜弈写在深漆小牌上；海棠春晓是一行 14 号半粗的字，没有牌子。
 	GameTitleText style.Color
 	// 对局页气泡：对手说的话的底。
 	GameBubbleBg style.Color
@@ -380,19 +496,19 @@ type SkinColors struct {
 	GameBubbleBorder style.Color
 	// 对局页气泡：对手的气泡里的字。
 	GameBubbleText style.Color
-	// 对局页气泡：自己说的话的底。山亭夜弈用深色底区分；青溪石枰和对手的一样，靠左右位置区分。
+	// 对局页气泡：自己说的话的底。山亭夜弈用深色底区分；海棠春晓对方浅青、自己浅粉。
 	GameBubbleBgMe style.Color
 	// 对局页气泡：自己的气泡的边。
 	GameBubbleBorderMe style.Color
 	// 对局页气泡：自己的气泡里的字。
 	GameBubbleTextMe style.Color
-	// 对局页角键（菜单键、聊天键）：键面。青溪石枰 60% 透明度。
+	// 对局页角键（菜单键、聊天键）：键面。
 	GameKeyBg style.Color
-	// 对局页角键：边。山亭夜弈是金色细边；青溪石枰是墨线框（菜单键方、聊天键圆）。
+	// 对局页角键：边。山亭夜弈是金色细边；海棠春晓两个键都是圆的。
 	GameKeyBorder style.Color
 	// 对局页角键：图标。山亭夜弈键面里的细内框线也用它，30% 透明度。
 	GameKeyIcon style.Color
-	// 对局页角键：面板打开时的键面。青溪石枰变成墨底；山亭夜弈颜色不变，去掉金边。
+	// 对局页角键：面板打开时的键面。海棠春晓变成深青底；山亭夜弈颜色不变，去掉金边。
 	GameKeyBgOpen style.Color
 	// 对局页角键：面板打开时的图标（菜单键变成叉）。
 	GameKeyIconOpen style.Color
@@ -400,9 +516,9 @@ type SkinColors struct {
 	GameKeyDot style.Color
 	// 对局页聊天键：未读红点的描边。
 	GameKeyDotEdge style.Color
-	// 对局页道具键（支招、分析、沙盘）：边。青溪石枰是墨线小圆圈。
+	// 对局页道具键（沙盘）：边。海棠春晓是浅桃色的圆角方键。
 	GameToolBorder style.Color
-	// 对局页道具键：图标和文字。
+	// 对局页道具键：图标和文字。海棠春晓里文字用 game-chunxiao-tool-text。
 	GameToolInk style.Color
 }
 
@@ -410,95 +526,117 @@ type SkinColors struct {
 var Skins = map[string]SkinColors{
 	// 山亭夜弈
 	"shanting": {
-		Azure:              style.Hex("#4f7f86"),
-		AzureText:          style.Hex("#446d73"),
-		BoardLine:          style.Hex("#3b2a1a"),
-		BoardRiver:         style.Hex("#4a3520"),
-		BoardCoord:         style.Hex("#fbeecb"),
-		PieceRed:           style.Hex("#b8321f"),
-		PieceBlack:         style.Hex("#2a211b"),
-		MarkSelect:         style.Hex("#8f6a3e"),
-		GameMarkLast:       style.Hex("#b23a2e"),
-		GameMarkSelect:     style.Hex("#ffd98a"),
-		GameMarkCheck:      style.Hex("#ff5a44"),
-		GameMarkCheckBg:    style.Hex("#c8382a"),
-		GameMarkCheckText:  style.Hex("#fff3d6"),
-		GameMarkDot:        style.Hex("#233e3a"),
-		GameMarkDotEdge:    style.Hex("#ffe9b8"),
-		GamePlateName:      style.Hex("#f6e7c1"),
-		GamePlateNameTurn:  style.Hex("#10241f"),
-		GamePlateSub:       style.Hex("#a9b8a8"),
-		GamePlateSubTurn:   style.Hex("#5c6b5a"),
-		GamePlateClock:     style.Hex("#cfd8cc"),
-		GamePlateClockTurn: style.Hex("#ffe9b8"),
-		GamePlateStep:      style.Hex("#a9b8a8"),
-		GamePlateStepTurn:  style.Hex("#8a5a1e"),
-		GamePlateRing:      style.Hex("#8a6b33"),
-		GamePlateRingTurn:  style.Hex("#e9c26c"),
-		GameStatusbar:      style.Hex("#f6e7c1"),
-		GameResultScrim:    style.Hex("#132b22"),
-		GameTitleText:      style.Hex("#f6e7c1"),
-		GameBubbleBg:       style.Hex("#fbf6e6"),
-		GameBubbleBorder:   style.Hex("#c9a45a"),
-		GameBubbleText:     style.Hex("#233e3a"),
-		GameBubbleBgMe:     style.Hex("#233e3a"),
-		GameBubbleBorderMe: style.Hex("#d9b56a"),
-		GameBubbleTextMe:   style.Hex("#f6e7c1"),
-		GameKeyBg:          style.Hex("#233e3a"),
-		GameKeyBorder:      style.Hex("#d9b56a"),
-		GameKeyIcon:        style.Hex("#f6e7c1"),
-		GameKeyBgOpen:      style.Hex("#233e3a"),
-		GameKeyIconOpen:    style.Hex("#f8efdc"),
-		GameKeyDot:         style.Hex("#c8382a"),
-		GameKeyDotEdge:     style.Hex("#fff3d6"),
-		GameToolBorder:     style.Hex("#b89a5c"),
-		GameToolInk:        style.Hex("#233e3a"),
+		Azure:                   style.Hex("#4f7f86"),
+		AzureText:               style.Hex("#446d73"),
+		BoardLine:               style.Hex("#3b2a1a"),
+		BoardRiver:              style.Hex("#4a3520"),
+		BoardCoord:              style.Hex("#fbeecb"),
+		PieceRed:                style.Hex("#b8321f"),
+		PieceBlack:              style.Hex("#2a211b"),
+		MarkSelect:              style.Hex("#8f6a3e"),
+		GameMarkLast:            style.Hex("#b23a2e"),
+		GameMarkSelect:          style.Hex("#ffd98a"),
+		GameMarkCheck:           style.Hex("#ff5a44"),
+		GameMarkCheckBg:         style.Hex("#c8382a"),
+		GameMarkCheckText:       style.Hex("#fff3d6"),
+		GameMarkDot:             style.Hex("#233e3a"),
+		GameMarkDotEdge:         style.Hex("#ffe9b8"),
+		GamePlateName:           style.Hex("#f6e7c1"),
+		GamePlateNameTurn:       style.Hex("#10241f"),
+		GamePlateSub:            style.Hex("#a9b8a8"),
+		GamePlateSubTurn:        style.Hex("#5c6b5a"),
+		GamePlateClock:          style.Hex("#cfd8cc"),
+		GamePlateClockTurn:      style.Hex("#ffe9b8"),
+		GamePlateStep:           style.Hex("#a9b8a8"),
+		GamePlateStepTurn:       style.Hex("#8a5a1e"),
+		GamePlateRing:           style.Hex("#8a6b33"),
+		GamePlateRingTurn:       style.Hex("#e9c26c"),
+		GameStatusbar:           style.Hex("#f6e7c1"),
+		GameResultWash:          style.Hex("#211e18"),
+		GameResultText:          style.Hex("#fff3d5"),
+		GameResultSub:           style.Hex("#e8dabe"),
+		GameResultAccent:        style.Hex("#ebce91"),
+		GameResultEdge:          style.Hex("#bd985b"),
+		GameResultTrack:         style.Hex("#625438"),
+		GameResultBar:           style.Hex("#e9c87e"),
+		GameResultPrimaryTop:    style.Hex("#fdf9ec"),
+		GameResultPrimaryBottom: style.Hex("#ecd19a"),
+		GameResultPrimaryText:   style.Hex("#1e322a"),
+		GameResultKeyBg:         style.Hex("#243d37"),
+		GameResultKeyBorder:     style.Hex("#b5935a"),
+		GameTitleText:           style.Hex("#f6e7c1"),
+		GameBubbleBg:            style.Hex("#fbf6e6"),
+		GameBubbleBorder:        style.Hex("#c9a45a"),
+		GameBubbleText:          style.Hex("#233e3a"),
+		GameBubbleBgMe:          style.Hex("#233e3a"),
+		GameBubbleBorderMe:      style.Hex("#d9b56a"),
+		GameBubbleTextMe:        style.Hex("#f6e7c1"),
+		GameKeyBg:               style.Hex("#233e3a"),
+		GameKeyBorder:           style.Hex("#d9b56a"),
+		GameKeyIcon:             style.Hex("#f6e7c1"),
+		GameKeyBgOpen:           style.Hex("#233e3a"),
+		GameKeyIconOpen:         style.Hex("#f8efdc"),
+		GameKeyDot:              style.Hex("#c8382a"),
+		GameKeyDotEdge:          style.Hex("#fff3d6"),
+		GameToolBorder:          style.Hex("#b89a5c"),
+		GameToolInk:             style.Hex("#233e3a"),
 	},
-	// 青溪石枰
-	"qingxi": {
-		Azure:              style.Hex("#3f7f86"),
-		AzureText:          style.Hex("#3a747b"),
-		BoardLine:          style.Hex("#23211e"),
-		BoardRiver:         style.Hex("#23211e"),
-		BoardCoord:         style.Hex("#23211e"),
-		PieceRed:           style.Hex("#b3321f"),
-		PieceBlack:         style.Hex("#23211e"),
-		MarkSelect:         style.Hex("#3f7f86"),
-		GameMarkLast:       style.Hex("#b3321f"),
-		GameMarkSelect:     style.Hex("#3f7f86"),
-		GameMarkCheck:      style.Hex("#b3321f"),
-		GameMarkCheckBg:    style.Hex("#b3321f"),
-		GameMarkCheckText:  style.Hex("#f7f2e4"),
-		GameMarkDot:        style.Hex("#3f7f86"),
-		GameMarkDotEdge:    style.Hex("#f7f2e4"),
-		GamePlateName:      style.Hex("#23211e"),
-		GamePlateNameTurn:  style.Hex("#23211e"),
-		GamePlateSub:       style.Hex("#23211e"),
-		GamePlateSubTurn:   style.Hex("#23211e"),
-		GamePlateClock:     style.Hex("#23211e"),
-		GamePlateClockTurn: style.Hex("#23211e"),
-		GamePlateStep:      style.Hex("#23211e"),
-		GamePlateStepTurn:  style.Hex("#b3321f"),
-		GamePlateRing:      style.Hex("#23211e"),
-		GamePlateRingTurn:  style.Hex("#23211e"),
-		GameStatusbar:      style.Hex("#233e3a"),
-		GameResultScrim:    style.Hex("#f4f0e3"),
-		GameTitleText:      style.Hex("#23211e"),
-		GameBubbleBg:       style.Hex("#f4f0e3"),
-		GameBubbleBorder:   style.Hex("#23211e"),
-		GameBubbleText:     style.Hex("#23211e"),
-		GameBubbleBgMe:     style.Hex("#f4f0e3"),
-		GameBubbleBorderMe: style.Hex("#23211e"),
-		GameBubbleTextMe:   style.Hex("#23211e"),
-		GameKeyBg:          style.Hex("#f4f0e3"),
-		GameKeyBorder:      style.Hex("#23211e"),
-		GameKeyIcon:        style.Hex("#23211e"),
-		GameKeyBgOpen:      style.Hex("#23211e"),
-		GameKeyIconOpen:    style.Hex("#f7f2e4"),
-		GameKeyDot:         style.Hex("#b3321f"),
-		GameKeyDotEdge:     style.Hex("#f4f0e3"),
-		GameToolBorder:     style.Hex("#23211e"),
-		GameToolInk:        style.Hex("#23211e"),
+	// 海棠春晓
+	"chunxiao": {
+		Azure:                   style.Hex("#00716e"),
+		AzureText:               style.Hex("#00716e"),
+		BoardLine:               style.Hex("#885b59"),
+		BoardRiver:              style.Hex("#92545b"),
+		BoardCoord:              style.Hex("#703d48"),
+		PieceRed:                style.Hex("#b52d50"),
+		PieceBlack:              style.Hex("#24575a"),
+		MarkSelect:              style.Hex("#00716e"),
+		GameMarkLast:            style.Hex("#b52d50"),
+		GameMarkSelect:          style.Hex("#00716e"),
+		GameMarkCheck:           style.Hex("#b52d50"),
+		GameMarkCheckBg:         style.Hex("#b52d50"),
+		GameMarkCheckText:       style.Hex("#fffdf5"),
+		GameMarkDot:             style.Hex("#00716e"),
+		GameMarkDotEdge:         style.Hex("#f8f0dc"),
+		GamePlateName:           style.Hex("#274f53"),
+		GamePlateNameTurn:       style.Hex("#274f53"),
+		GamePlateSub:            style.Hex("#274f53"),
+		GamePlateSubTurn:        style.Hex("#274f53"),
+		GamePlateClock:          style.Hex("#274f53"),
+		GamePlateClockTurn:      style.Hex("#b52d50"),
+		GamePlateStep:           style.Hex("#274f53"),
+		GamePlateStepTurn:       style.Hex("#b52d50"),
+		GamePlateRing:           style.Hex("#efc491"),
+		GamePlateRingTurn:       style.Hex("#efc491"),
+		GameStatusbar:           style.Hex("#274f53"),
+		GameResultWash:          style.Hex("#fcfbf2"),
+		GameResultText:          style.Hex("#183e37"),
+		GameResultSub:           style.Hex("#455f56"),
+		GameResultAccent:        style.Hex("#a23823"),
+		GameResultEdge:          style.Hex("#95b5a9"),
+		GameResultTrack:         style.Hex("#dbe3d9"),
+		GameResultBar:           style.Hex("#35796d"),
+		GameResultPrimaryTop:    style.Hex("#a32547"),
+		GameResultPrimaryBottom: style.Hex("#a32547"),
+		GameResultPrimaryText:   style.Hex("#fbf8ed"),
+		GameResultKeyBg:         style.Hex("#faf7eb"),
+		GameResultKeyBorder:     style.Hex("#c4c8b6"),
+		GameTitleText:           style.Hex("#274f53"),
+		GameBubbleBg:            style.Hex("#e1f6f1"),
+		GameBubbleBorder:        style.Hex("#93bfb6"),
+		GameBubbleText:          style.Hex("#274f53"),
+		GameBubbleBgMe:          style.Hex("#ffdad4"),
+		GameBubbleBorderMe:      style.Hex("#93bfb6"),
+		GameBubbleTextMe:        style.Hex("#274f53"),
+		GameKeyBg:               style.Hex("#e1f6f1"),
+		GameKeyBorder:           style.Hex("#91b5a9"),
+		GameKeyIcon:             style.Hex("#b52d50"),
+		GameKeyBgOpen:           style.Hex("#274f53"),
+		GameKeyIconOpen:         style.Hex("#fffdf5"),
+		GameKeyDot:              style.Hex("#b52d50"),
+		GameKeyDotEdge:          style.Hex("#fffdf5"),
+		GameToolBorder:          style.Hex("#c48171"),
+		GameToolInk:             style.Hex("#a32547"),
 	},
 }
 
@@ -540,13 +678,13 @@ var (
 	Numeral36 = TextStyle{Family: "song", Size: 36, LineHeight: 44, Weight: 400, Italic: false}
 )
 
-// 楷体 · 棋谚、青溪石枰的昵称和快捷语
+// 楷体 · 棋谚、快捷语
 var (
-	// 青溪石枰气泡里的快捷语、工具键下的小字。
+	// 对局页气泡里的快捷语。
 	Kai12 = TextStyle{Family: "kai", Size: 12, LineHeight: 18, Weight: 400, Italic: false}
 	// 棋谚，灰青，字距 3。
 	Kai16 = TextStyle{Family: "kai", Size: 16, LineHeight: 24, Weight: 400, Italic: false}
-	// 青溪石枰对局页的昵称。昵称里有一个字不在楷体子集里，整个昵称改用黑体。
+	// 楷体 18 号。昵称等用户输入的文字不用楷体，一律用系统黑体。
 	Kai18 = TextStyle{Family: "kai", Size: 18, LineHeight: 26, Weight: 400, Italic: false}
 )
 

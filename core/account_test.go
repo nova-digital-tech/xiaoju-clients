@@ -291,7 +291,7 @@ func TestTokenOnlyInSecureStorage(t *testing.T) {
 	c, rec, e := signedInCore(t)
 	e.http.set("PATCH /v1/me", testMe)
 	c.SetName("小J")
-	c.SetSkin("qingxi")
+	c.SetSkin("chunxiao")
 	c.Sync()
 	all := strings.Join(append(e.storage.saved, rec.log...), "\n")
 	if strings.Contains(all, testToken) {

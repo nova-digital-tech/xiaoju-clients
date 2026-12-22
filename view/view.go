@@ -64,6 +64,7 @@ type App struct {
 
 	beforeClose func() bool // of the page shown, nil when it lets the window close
 	closePath   string      // that page's: it may still be there, going, after the route left it
+	quitting    bool        // the user said yes to it: the window closes without asking
 
 	desk *desk // the desktop window, nil on a phone
 
@@ -105,6 +106,7 @@ func New(c Core) *App {
 		Starting: ui.NewSignal(false), Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false), JoinFailed: ui.NewSignal(""),
 		Language: language.chosen, SetLanguage: language.set,
 		BeforeClose: func(ask func() bool) { a.beforeClose, a.closePath = ask, ui.Untrack(a.Router.Path) },
+		Quit:        func() { a.quitting = true; quit() },
 		Open: func(to core.Page, arg string) {
 			if to == core.PageLogin && arg == "" {
 				a.resume = "" // a log-in of its own, after which home is the place
@@ -219,18 +221,17 @@ func (a *App) buzz() {
 	}
 }
 
-// MayClose says whether the window may close now. On a page with a board it
-// does not: the close button leaves that page, which may ask the user first,
-// and the window goes back to the page before. Call it on the main thread.
+// quit ends the app. Tests replace it.
+var quit = func() { mygo.App.Quit() }
+
+// MayClose says whether the window may close now, which quits the app: at once
+// but on a page with a game under way, which asks the user first. It never
+// goes back, resigns or leaves a game. Call it on the main thread.
 func (a *App) MayClose() bool {
-	switch {
-	case a.beforeClose != nil && a.closePath == a.Router.Path():
-		return a.beforeClose()
-	case boardPath(a.Router.Path()):
-		a.Router.Back()
-		return false
+	if a.quitting || a.beforeClose == nil || a.closePath != a.Router.Path() {
+		return true
 	}
-	return true
+	return a.beforeClose()
 }
 
 // attach gives the app its window and hands it what the core sent so far.

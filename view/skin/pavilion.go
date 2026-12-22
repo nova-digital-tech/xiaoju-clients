@@ -4,6 +4,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/nova-digital-tech/xiaoju-clients/assets"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
@@ -44,10 +45,10 @@ func pavilion() *Skin {
 	return &Skin{
 		SkinColors: colors,
 		Scene: Scene{
-			Picture: scenePavilion,
+			Picture: scene(assets.ScenePavilion),
 			Mode:    Label{Face: lacquer, Edge: theme.PlaqueGold, Text: theme.PlaqueText},
 		},
-		Side: Side{Face: theme.GameShantingTableSide.Alpha(0.86), Edge: theme.PlaqueGold, Text: theme.PlaqueText, Sub: colors.GamePlateSub},
+		Side: Side{Face: theme.GameShantingTableSide.Alpha(0.86), Edge: theme.PlaqueGold, Text: theme.PlaqueText, Sub: colors.GamePlateSub, Radius: theme.RadiusMd},
 		Chat: Chat{Text: theme.PlaqueText, Sub: colors.GamePlateSub, Line: theme.PlaqueGold.Alpha(0.3),
 			Theirs: theme.GameShantingTableApronBottom, Mine: theme.GameShantingPlateRingEdge, MineText: theme.GameShantingTableSide,
 			Phrase: theme.GameShantingTableSide.Alpha(0), PhraseEdge: theme.PlaqueGold.Alpha(0.8)},
@@ -64,6 +65,9 @@ func pavilion() *Skin {
 			LegEdge:   theme.GameShantingTableOutline,
 		},
 		Board: Board{
+			Sides: theme.BoardSides, Top: theme.BoardTop, Bottom: theme.BoardBottom, Thickness: theme.BoardThickness, Drop: theme.BoardShadowDrop,
+			Numbers: theme.BoardBottom + theme.BoardThickness/2, Radius: theme.BoardRadius,
+
 			Face:        ui.LinearGradient{From: theme.BoardWoodLight, To: theme.BoardWoodDark, Angle: 135},
 			Edge:        theme.BoardShantingEdge,
 			Highlight:   theme.BoardShantingHighlight.Alpha(0.7),
@@ -79,7 +83,7 @@ func pavilion() *Skin {
 		},
 		Red:   piece(colors.PieceRed, colors.PieceRed, colors.PieceRed),
 		Black: piece(colors.PieceBlack, theme.PieceShantingRingBlack, theme.PieceHiddenBlack),
-		Hold:  Hold{Lift: theme.PieceHold, Scale: theme.PieceHoldScale, ShadowX: theme.PieceHoldShadowX, ShadowY: theme.PieceHoldShadowY, Ring: theme.MarkHeldWidth},
+		Hold:  Hold{Lift: theme.PieceHold, Scale: theme.PieceHoldScale, ShadowX: theme.PieceHoldShadowX, ShadowY: theme.PieceHoldShadowY, Ring: theme.MarkHeldWidth, RingAt: theme.PieceRadius - theme.MarkHeldWidth/2.0},
 		Marks: Marks{
 			Last:       theme.Danger,
 			Selected:   colors.GameMarkSelect,
@@ -99,17 +103,17 @@ func pavilion() *Skin {
 			Name: theme.BtnEdge, Rank: colors.GamePlateSubTurn, Step: colors.GamePlateStepTurn,
 			Clock: Label{Face: flat(theme.BtnEdge), Edge: theme.GameShantingPlateClockBorderTurn, Text: colors.GamePlateClockTurn},
 		},
-		Mine:   Label{Face: flat(theme.Ink), Edge: theme.PlaqueGold, Text: theme.PlaqueText},
-		Theirs: Label{Face: flat(colors.GameBubbleBg), Edge: colors.GameBubbleBorder, Text: theme.Ink},
+		Mine:   Label{Face: flat(theme.Ink), Edge: theme.Ink, Text: theme.Paper},
+		Theirs: Label{Face: flat(theme.Paper), Edge: theme.Gold, Text: theme.Ink},
 		Tool:   tool, ToolOn: tool,
-		Key: key, KeyOn: key,
-		Unread:  Label{Face: flat(theme.SealRed), Edge: colors.GameKeyDotEdge},
+		Key: key, KeyOn: key, KeySize: theme.ToolHeight,
+		Unread:  Label{Face: flat(theme.Danger), Edge: theme.Paper},
 		Overlay: Overlay{Scrim: theme.Scrim, Face: theme.Paper, Edge: theme.DialogBorder, Text: theme.Ink},
 		Result: Result{
-			Wash: theme.ResultShantingWash, Text: theme.ResultShantingText, Sub: theme.ResultShantingSub, Score: theme.ResultShantingAccent,
-			Edge: theme.ResultShantingEdge, Track: theme.ResultShantingTrack, Bar: theme.ResultShantingBar,
-			Primary:   Button{Face: down(theme.ResultShantingSilkTop, theme.ResultShantingSilk), Edge: theme.ResultShantingEdge, Ink: theme.ResultShantingSilkInk},
-			Secondary: Button{Face: flat(theme.ResultShantingKey), Edge: theme.ResultShantingKeyEdge, Ink: theme.ResultShantingText},
+			Wash: colors.GameResultWash, Text: colors.GameResultText, Sub: colors.GameResultSub, Score: colors.GameResultAccent,
+			Edge: colors.GameResultEdge, Track: colors.GameResultTrack, Bar: colors.GameResultBar,
+			Primary:   Button{Face: down(colors.GameResultPrimaryTop, colors.GameResultPrimaryBottom), Edge: colors.GameResultEdge, Ink: colors.GameResultPrimaryText},
+			Secondary: Button{Face: flat(colors.GameResultKeyBg), Edge: colors.GameResultKeyBorder, Ink: colors.GameResultText},
 			Danger:    resultDanger, Radius: 6,
 		},
 		Menu: ToolMenu{

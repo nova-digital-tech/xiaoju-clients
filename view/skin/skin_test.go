@@ -1,6 +1,8 @@
 package skin
 
 import (
+	"os"
+	"strings"
 	"testing"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
@@ -28,28 +30,31 @@ func TestOf(t *testing.T) {
 			t.Errorf("Of(%q) is another skin", c.ID)
 		}
 	}
-	for _, id := range []string{settings.SkinPavilion, settings.SkinQingxi} {
+	for _, id := range []string{settings.SkinPavilion, settings.SkinChunxiao} {
 		if Of(id).Scene.Picture == nil {
 			t.Errorf("%s has no picture of the scene", id)
 		}
 	}
-	for _, id := range []string{"", "gone"} {
+	if k := Of(settings.SkinChunxiao).Scene; k.Wide == nil || k.Wide == k.Picture {
+		t.Error("海棠春晓 has no picture of its own for a wide window")
+	}
+	for _, id := range []string{"", "gone", "qingxi"} {
 		if Of(id) != skins[settings.DefaultSkin] {
 			t.Errorf("Of(%q) is not the default skin", id)
 		}
 	}
 }
 
-// The faded picture is as large as the picture, and shows all of it in the
-// middle and none at the edges.
-func TestFadedPicture(t *testing.T) {
-	w, h := sceneQingxi.Size()
-	if fw, fh := fadedQingxi().Size(); fw != w || fh != h {
-		t.Errorf("the faded picture is %dx%d, the picture %dx%d", fw, fh, w, h)
+// Only the pictures of the two skins are packed.
+func TestScenesPacked(t *testing.T) {
+	files, err := os.ReadDir("../../assets")
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, c := range []struct{ x, y, want float32 }{{0.5, 0.5, 1}, {0, 0.5, 0}, {0.5, 0, 0}, {1, 1, 0}, {0.04, 0.5, 0.5}, {0.5, 0.1, 0.18}} {
-		if got := fadeAlpha(c.x, c.y); got < c.want-0.01 || got > c.want+0.01 {
-			t.Errorf("at %v, %v the picture shows %.2f of itself, want %.2f", c.x, c.y, got, c.want)
+	want := map[string]bool{"bg-game-pavilion.jpg": true, "bg-game-chunxiao.jpg": true, "bg-game-chunxiao-wide.jpg": true}
+	for _, f := range files {
+		if n := f.Name(); !want[n] && (strings.HasPrefix(n, "bg-") || strings.Contains(n, "backup")) {
+			t.Errorf("%s is no skin's", n)
 		}
 	}
 }

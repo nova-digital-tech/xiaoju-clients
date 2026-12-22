@@ -9,6 +9,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
@@ -19,6 +20,7 @@ const (
 	Normal ButtonSize = iota // 44 high
 	Small                    // 36 high: copy, get a code, invite
 	Step                     // 40 high, no letter spacing: the step keys of a replay
+	Tight                    // 44 high, no letter spacing: several in a side panel
 )
 
 // buttonEdge is the height of the solid edge below a button. It lies outside
@@ -30,7 +32,18 @@ type buttonLook struct {
 	face s.Attr
 	// inner says the face has the light frame inside, while enabled.
 	inner bool
+	// skin, when not nil, gives the look of a skin's own panels, if it has one.
+	skin func() (skin.Button, bool)
 }
+
+// ButtonKind says which of the three buttons SkinButton makes.
+type ButtonKind int
+
+const (
+	Primary ButtonKind = iota
+	Secondary
+	Danger
+)
 
 var (
 	primaryLook = buttonLook{inner: true, face: s.Of(
@@ -73,6 +86,17 @@ func SecondaryButton[T ui.StringValue](size ButtonSize, label T, onClick func())
 	return button(secondaryLook, size, label, onClick)
 }
 
+// SkinButton is a button on a game's page or panel: of the kind's own look,
+// or of what look, which reads signals, gives for it.
+func SkinButton[T ui.StringValue](look func() skin.Overlay, kind ButtonKind, size ButtonSize, label T, onClick func()) ui.Element {
+	base := [...]buttonLook{Primary: primaryLook, Secondary: secondaryLook, Danger: dangerLook}[kind]
+	base.skin = func() (skin.Button, bool) {
+		o := look()
+		return [...]skin.Button{Primary: o.Primary, Secondary: o.Secondary, Danger: o.Danger}[kind], o.Own
+	}
+	return button(base, size, label, onClick)
+}
+
 func button[T ui.StringValue](look buttonLook, size ButtonSize, label T, onClick func()) ui.Element {
 	height, text, spacing := float32(44), theme.Text16, float32(2)
 	if size == Small {
@@ -81,12 +105,27 @@ func button[T ui.StringValue](look buttonLook, size ButtonSize, label T, onClick
 	if size == Step {
 		height, text, spacing = 40, theme.Text14, 0
 	}
+	pad := float32(theme.Space12)
+	if size == Tight {
+		spacing, pad = 0, theme.Space4
+	}
 	return Pressable(onClick).Style(s.Height(height)).Children(func() {
-		face := ui.Row().Style(look.face, Sink, s.Grow(1), s.Height(s.Fill), s.PaddingX(theme.Space12),
+		face := ui.Row().Style(look.face, Sink, s.Grow(1), s.Height(s.Fill), s.PaddingX(pad),
 			s.Align(s.Center), s.Justify(s.Center), s.Radius(theme.RadiusSm))
+		own := false
+		if look.skin != nil {
+			face.Style(s.Dynamic(func() s.Attr {
+				b, ok := look.skin()
+				if own = ok; !ok {
+					return s.Of()
+				}
+				flat := s.Of(s.Background(b.Face.From), s.TextColor(b.Ink), s.BorderWidth(1), s.BorderColor(b.Edge), s.Radius(b.Radius), s.Shadow(s.BoxShadow{}))
+				return s.Of(flat, s.Disabled(flat, s.Opacity(theme.ResultKeyOff)))
+			}))
+		}
 		if look.inner {
 			face.Draw(func(p *ui.Painter, r ui.Rect) {
-				if !p.Disabled() {
+				if !p.Disabled() && !own {
 					const in = 3.5
 					p.Border(ui.Rect{X: r.X + in, Y: r.Y + in, W: r.W - 2*in, H: r.H - 2*in}, theme.BtnInnerLine, 1, theme.RadiusSm/2)
 				}

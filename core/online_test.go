@@ -425,22 +425,3 @@ func TestOnlineRequestsPresenceAndSettlement(t *testing.T) {
 		t.Fatalf("leave: active=%v sent=%v", s.Active, sentTypes(sc))
 	}
 }
-
-func TestOnlineLeaveQuitsGameInProgress(t *testing.T) {
-	c, gs, server, _ := onlineCore(t, serverGame(t, "black"))
-	gs.on = func(sc *mock.ServerConn, typ, id string) {
-		winner, reason := "red", "quit"
-		st := protocol.Status{Over: true, Winner: &winner, Reason: &reason}
-		push(sc, protocol.GameEnd{Head: protocol.Head{Type: protocol.TypeGameEnd, Re: id}, GameID: "g_1", Winner: &winner, Reason: reason,
-			Digest: online.Digest("g_1", 0, rules.StartFEN, st)})
-	}
-	if s := onlineSnap(c); !s.Board.Flipped || s.Board.CanMove || s.You != rules.Black {
-		t.Fatalf("black's board: flipped=%v canMove=%v", s.Board.Flipped, s.Board.CanMove)
-	}
-	c.OnlineLeave()
-	c.Sync()
-	s := onlineSnap(c)
-	if want := (online.Result{Winner: rules.Red, Reason: "quit"}); !s.Over || s.Result != want || !slices.Equal(sentTypes(server.Last()), []string{"quit"}) {
-		t.Fatalf("over=%v result=%+v sent=%v", s.Over, s.Result, sentTypes(server.Last()))
-	}
-}

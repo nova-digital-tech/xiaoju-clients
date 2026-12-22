@@ -90,7 +90,7 @@ func TestComputerSettingsHandicapAndTime(t *testing.T) {
 	g.wantClock(true, "4:50", "步时 0:20")
 	// Both values show in full beside the notes, in either skin and in each
 	// language.
-	for _, id := range []string{settings.SkinPavilion, settings.SkinQingxi} {
+	for _, id := range []string{settings.SkinPavilion, settings.SkinChunxiao} {
 		for lang, step := range map[string]string{"zh-Hans": "步时 0:", "zh-Hant": "步時 0:", "en": "move 0:"} {
 			g.a.Skin.Set(skin.Of(id))
 			g.SetLocale(lang)

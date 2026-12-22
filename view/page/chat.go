@@ -56,12 +56,12 @@ func said(m chat.Message) string {
 // gameChat is the chat of an online game (P35) and the player card: the chat
 // key with its unread mark, the chat sheet, a bubble at the sender's plate
 // for each new message, the report sheet and the card. key puts the chat key
-// in its place; bubble puts a side's bubble below its plate. card opens the
+// in its place; bubble puts a side's bubble below its plate, or in a row beside it. card opens the
 // card of a side.
 type gameChat struct {
 	key    func()
 	panel  func() // the chat in place, for the right column of a wide window
-	bubble func(side func() rules.Color)
+	bubble func(side func() rules.Color, inRow bool)
 	card   func(side rules.Color)
 }
 
@@ -116,7 +116,7 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot], wide func() bool) game
 		}
 		first = false
 	})
-	component.Sheet(reporting, locales.ReportTitle, func() {
+	component.SkinSheet(reporting, e.overlay, locales.ReportTitle, func() {
 		ui.Column().Children(func() {
 			for _, code := range reasonCodes {
 				component.ListRow(component.Row{Label: func() string { return codeName("reason_", code) }}, func() {
@@ -145,8 +145,8 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot], wide func() bool) game
 		return locales.Report()
 	}
 
-	component.Sheet(open, func() string { return locales.ChatTitle(shownName(opponent().Name, opponent().Guest)) }, func() {
-		chatBody(e, open, sheetChat, muteText(locales.Mute), reportText, mute, report)
+	component.SkinSheet(open, e.overlay, func() string { return locales.ChatTitle(shownName(opponent().Name, opponent().Guest)) }, func() {
+		chatBody(e, open, func() skin.Chat { return sheetChat(e) }, muteText(locales.Mute), reportText, mute, report)
 	})
 	playerCard(e, game, muteText(locales.MuteMessages), reportText, mute, report)
 
@@ -154,8 +154,11 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot], wide func() bool) game
 	g.panel = func() {
 		// The same panel as the left column's, in the skin's colours.
 		look := func() skin.Chat { return e.Skin.Get().Chat }
-		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space12, theme.Space16, theme.Space16), s.Radius(theme.RadiusMd), s.BorderWidth(1),
-			s.Dynamic(func() s.Attr { k := e.Skin.Get().Side; return s.Of(s.Background(k.Face), s.BorderColor(k.Edge)) })).Children(func() {
+		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space12, theme.Space16, theme.Space16), s.BorderWidth(1),
+			s.Dynamic(func() s.Attr {
+				k := e.Skin.Get().Side
+				return s.Of(s.Background(k.Face), s.BorderColor(k.Edge), s.Radius(k.Radius))
+			})).Children(func() {
 			text(func() string { return locales.ChatTitle(shownName(opponent().Name, opponent().Guest)) }, theme.Title18, theme.Ink).
 				Style(s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Text) }))
 			chatBody(e, nil, look, muteText(locales.Mute), reportText, mute, report)
@@ -169,7 +172,7 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot], wide func() bool) game
 				}
 				return locales.Chat()
 			}
-			menuKey(func() skin.Button {
+			menuKey(e, func() skin.Button {
 				if open.Get() {
 					return e.Skin.Get().KeyOn
 				}
@@ -177,14 +180,20 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot], wide func() bool) game
 			}, chatIcon, label, func() { open.Set(true) })
 			ui.Show(func() bool { return cs().Unread > 0 }, func() {
 				ui.Box().AccessHidden(true).Style(s.Position(s.Absolute), s.Top(theme.Space4), s.Right(theme.Space4),
-					s.Size(s.Px(theme.ChatUnreadDot), s.Px(theme.ChatUnreadDot)), s.Radius(theme.RadiusFull), s.Background(theme.Danger),
-					s.BorderWidth(1), s.BorderColor(theme.Paper))
+					s.Size(s.Px(theme.ChatUnreadDot), s.Px(theme.ChatUnreadDot)), s.Radius(theme.RadiusFull), s.BorderWidth(1),
+					s.Dynamic(func() s.Attr { l := e.Skin.Get().Unread; return s.Of(s.Background(l.Face.From), s.BorderColor(l.Edge)) }))
 			})
 		})
 	}
-	g.bubble = func(side func() rules.Color) {
+	g.bubble = func(side func() rules.Color, inRow bool) {
 		text := func() string { return said(bubbles[side()].Get()) }
 		mine := func() bool { return side() == game.Get().You }
+		look := func() skin.Label {
+			if mine() {
+				return e.Skin.Get().Mine
+			}
+			return e.Skin.Get().Theirs
+		}
 		ui.Show(func() bool { return text() != "" }, func() {
 			cut := func() string {
 				r := []rune(text())
@@ -193,20 +202,19 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot], wide func() bool) game
 				}
 				return string(r)
 			}
-			ui.Row().Role(ui.RoleStatus).Label(text).Style(s.Position(s.Absolute), s.Top(theme.PlateHeight+theme.ChatBubbleRise),
-				s.Height(theme.ChatBubbleHeight), s.PaddingX(theme.Space12), s.Align(s.Center), s.Radius(theme.RadiusFull), s.BorderWidth(1), s.Shadow(theme.ShadowDialog),
+			ui.Row().Role(ui.RoleStatus).Label(text).Style(s.NoShrink(true), s.Height(theme.ChatBubbleHeight), s.PaddingX(theme.Space12), s.Align(s.Center), s.Radius(theme.RadiusFull), s.BorderWidth(1), s.Shadow(theme.ShadowDialog),
 				s.Dynamic(func() s.Attr {
-					if mine() {
-						return s.Of(s.Right(0), s.Background(theme.Ink), s.BorderColor(theme.Ink))
+					l := look()
+					colors := s.Of(s.Background(l.Face.From), s.BorderColor(l.Edge))
+					switch {
+					case inRow:
+						return colors
+					case mine():
+						return s.Of(colors, s.Position(s.Absolute), s.Top(theme.PlateHeight+theme.ChatBubbleRise), s.Right(0))
 					}
-					return s.Of(s.Left(0), s.Background(theme.Paper), s.BorderColor(theme.Gold))
+					return s.Of(colors, s.Position(s.Absolute), s.Top(theme.PlateHeight+theme.ChatBubbleRise), s.Left(0))
 				})).Children(func() {
-				ui.Text(cut).AccessHidden(true).Style(component.TextStyle(theme.Text12), s.NoWrap(true), s.Dynamic(func() s.Attr {
-					if mine() {
-						return s.TextColor(theme.Paper)
-					}
-					return s.TextColor(theme.Ink)
-				}))
+				ui.Text(cut).AccessHidden(true).Style(component.TextStyle(theme.Text12), s.NoWrap(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Text) }))
 			})
 		})
 	}
@@ -214,8 +222,12 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot], wide func() bool) game
 	return g
 }
 
-// sheetChat is the chat's colours on the paper sheet.
-func sheetChat() skin.Chat {
+// sheetChat is the chat's colours on the sheet: on paper, unless the skin's
+// panels have a look of their own.
+func sheetChat(e Env) skin.Chat {
+	if e.overlay().Own {
+		return e.Skin.Get().Chat
+	}
 	return skin.Chat{Text: theme.Ink, Sub: theme.InkMuted, Line: theme.LineCard, Theirs: theme.SurfaceSoft,
 		Mine: theme.Ink, MineText: theme.Paper, Phrase: theme.SurfaceSoft, PhraseEdge: theme.Line}
 }
@@ -258,9 +270,9 @@ func chatBody(e Env, open *ui.Signal[bool], look func() skin.Chat, muteText, rep
 			text(locales.Muted, theme.Text12, theme.InkMuted).Hidden(func() bool { return !cs().Muted }).Style(s.Grow(1), sub)
 			ui.Box().Style(s.Grow(1)).Hidden(func() bool { return cs().Muted })
 			ui.Show(func() bool { return cs().CanReport }, func() {
-				component.SecondaryButton(component.Small, reportText, report).Disabled(func() bool { v := cs(); return v.Reporting || v.Reported })
+				component.SkinButton(e.overlay, component.Secondary, component.Small, reportText, report).Disabled(func() bool { v := cs(); return v.Reporting || v.Reported })
 			})
-			component.SecondaryButton(component.Small, muteText, mute)
+			component.SkinButton(e.overlay, component.Secondary, component.Small, muteText, mute)
 		})
 
 		// The messages, each refused text after the message it followed.
@@ -292,7 +304,12 @@ func chatBody(e Env, open *ui.Signal[bool], look func() skin.Chat, muteText, rep
 				})
 				ui.For(items, func(it item) string { return it.key }, func(it item) {
 					if it.refused != nil {
-						refused(*it.refused)
+						refused(*it.refused, func() skin.Chat {
+							if e.overlay().Own {
+								return look()
+							}
+							return sheetChat(e)
+						})
 						return
 					}
 					message(it.m, look)
@@ -329,7 +346,7 @@ func chatBody(e Env, open *ui.Signal[bool], look func() skin.Chat, muteText, rep
 							return s.TextColor(theme.InkMuted)
 						}))
 				})
-				component.PrimaryButton(component.Normal, locales.Send, sendText).KeepFocus().Disabled(func() bool {
+				component.SkinButton(e.overlay, component.Primary, component.Normal, locales.Send, sendText).KeepFocus().Disabled(func() bool {
 					return strings.TrimSpace(draft.Get()) == "" || count() > chat.MaxText
 				})
 			})
@@ -361,11 +378,11 @@ func message(m chat.Message, look func() skin.Chat) {
 
 // refused is a text of the user's the filter refused: on the right, faded,
 // with why it was not sent below it in red.
-func refused(r chat.Refusal) {
+func refused(r chat.Refusal, look func() skin.Chat) {
 	ui.Column().Style(s.Width(s.Fill), s.Align(s.End), s.Gap(theme.Space4)).Children(func() {
 		ui.Row().Style(s.MinHeight(theme.ChatMessage), s.MaxWidth(s.Percent(80)), s.Padding(theme.Space4, theme.Space12), s.Align(s.Center),
-			s.Radius(theme.ChatMessage/2), s.Background(theme.Ink), s.Opacity(theme.ChatRefused)).Children(func() {
-			text(r.Text, theme.Text14, theme.Paper)
+			s.Radius(theme.ChatMessage/2), s.Dynamic(func() s.Attr { return s.Background(look().Mine) }), s.Opacity(theme.ChatRefused)).Children(func() {
+			text(r.Text, theme.Text14, theme.Paper).Style(s.Dynamic(func() s.Attr { return s.TextColor(look().MineText) }))
 		})
 		text(func() string { return codeName("code_", r.Code) }, theme.Text10, theme.Danger)
 	})
@@ -409,7 +426,7 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], muteText, reportText fu
 		c := card()
 		return player().Guest || c != nil && c.Profile != nil && c.Profile.Guest
 	}
-	component.Sheet(open, locales.PlayerCard, func() {
+	component.SkinSheet(open, e.overlay, locales.PlayerCard, func() {
 		ui.Column().Style(s.Gap(theme.Space16), s.PaddingTop(theme.Space16)).Children(func() {
 			ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
 				component.Avatar(theme.CardAvatar, func() *string { a := player().Avatar; return &a })
@@ -440,11 +457,12 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], muteText, reportText fu
 					label func() string
 					value func(r *protocol.PublicRating) int
 					color s.Color
+					own   func(skin.Overlay) s.Color
 				}{
-					{locales.CardGames, func(r *protocol.PublicRating) int { return r.Games }, theme.Ink},
-					{locales.CardWins, func(r *protocol.PublicRating) int { return r.Wins }, theme.Danger},
-					{locales.CardDraws, func(r *protocol.PublicRating) int { return r.Draws }, theme.Gold},
-					{locales.CardLosses, func(r *protocol.PublicRating) int { return r.Losses }, theme.InkMuted},
+					{locales.CardGames, func(r *protocol.PublicRating) int { return r.Games }, theme.Ink, func(o skin.Overlay) s.Color { return o.Text }},
+					{locales.CardWins, func(r *protocol.PublicRating) int { return r.Wins }, theme.Danger, func(o skin.Overlay) s.Color { return o.Won }},
+					{locales.CardDraws, func(r *protocol.PublicRating) int { return r.Draws }, theme.Gold, func(o skin.Overlay) s.Color { return o.Drawn }},
+					{locales.CardLosses, func(r *protocol.PublicRating) int { return r.Losses }, theme.InkMuted, func(o skin.Overlay) s.Color { return o.Lost }},
 				}
 				for _, st := range stats {
 					ui.Column().Style(s.Grow(1), s.Basis(0), s.Align(s.Center), s.Gap(theme.Space4)).Children(func() {
@@ -453,16 +471,21 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], muteText, reportText fu
 								return strconv.Itoa(st.value(r))
 							}
 							return "–"
-						}, theme.Title22, st.color)
+						}, theme.Title22, st.color).Style(s.Dynamic(func() s.Attr {
+							if o := e.overlay(); o.Own {
+								return s.TextColor(st.own(o))
+							}
+							return s.TextColor(st.color)
+						}))
 						text(st.label, theme.Text12, theme.InkMuted)
 					})
 				}
 			})
 			ui.Show(func() bool { return !mine() }, func() {
 				ui.Row().Style(s.Gap(theme.Space12)).Children(func() {
-					component.SecondaryButton(component.Normal, muteText, mute).Style(s.Grow(1), s.Basis(0))
+					component.SkinButton(e.overlay, component.Secondary, component.Normal, muteText, mute).Style(s.Grow(1), s.Basis(0))
 					ui.Show(func() bool { return e.Chat.Get().CanReport }, func() {
-						component.SecondaryButton(component.Normal, reportText, func() { open.Set(false); report() }).
+						component.SkinButton(e.overlay, component.Secondary, component.Normal, reportText, func() { open.Set(false); report() }).
 							Disabled(func() bool { v := e.Chat.Get(); return v.Reporting || v.Reported }).Style(s.Grow(1), s.Basis(0))
 					})
 				})

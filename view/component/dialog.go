@@ -6,6 +6,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
@@ -29,6 +30,11 @@ type Confirm struct {
 	// its own.
 	Dismiss bool
 
+	// Look is the skin's, for a dialog over a game; nil for the app's own.
+	Look func() skin.Overlay
+
+	// Cancel comes first in the dialog, so it has the focus as it opens.
+
 	// Each runs once, after the dialog closed itself. Escape, which is
 	// also Android's Back, cancels. Either may be nil.
 	OnCancel, OnConfirm func()
@@ -38,12 +44,25 @@ const dialogWidth = 300
 
 var dialogLook = s.Of(
 	s.Width(dialogWidth), s.Padding(theme.Space32, theme.Space20, theme.Space24+buttonEdge), s.Align(s.Center),
-	s.Radius(theme.RadiusSm), s.Background(theme.Paper), s.BorderWidth(1), s.BorderColor(theme.LineCard), s.Shadow(theme.ShadowDialog),
+	s.Radius(theme.RadiusSm), s.Shadow(theme.ShadowDialog),
 )
 
 // ConfirmDialog asks a question over the window while open is true. A press
 // outside it does nothing: the question needs an answer.
 func ConfirmDialog(open *ui.Signal[bool], d Confirm) {
+	look := d.Look
+	if look == nil {
+		look = AppOverlay
+	}
+	ink := func(c s.Color, of func(skin.Overlay) s.Color) s.Attr {
+		return s.Dynamic(func() s.Attr {
+			if o := look(); o.Own {
+				return s.TextColor(of(o))
+			}
+			return s.TextColor(c)
+		})
+	}
+	sub := ink(theme.InkMuted, func(o skin.Overlay) s.Color { return o.Sub })
 	answer := func(then func()) func() {
 		return func() {
 			if !open.Peek() {
@@ -74,21 +93,40 @@ func ConfirmDialog(open *ui.Signal[bool], d Confirm) {
 		if d.Dismiss {
 			panel.OverlayShortcut(0, ui.KeyBack, escape)
 		}
-		panel.Style(s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Background(theme.Scrim),
+		panel.Style(s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Dynamic(func() s.Attr {
+			if o := look(); o.Own {
+				return s.Background(o.Scrim)
+			}
+			return s.Background(theme.Scrim)
+		}),
 			ui.Animate(&ui.Transition{Opacity: true, Animation: ui.Animation{Duration: 240 * time.Millisecond}}),
 			s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)))
 		if d.Text != nil {
 			panel.Description(d.Text)
 		}
-		ui.Column().Style(dialogLook).Draw(drawFrame).Children(func() {
-			ui.Text(d.Title).Style(TextStyle(theme.Title18), s.TextColor(theme.Ink), s.LetterSpacing(1), s.TextAlign(s.Center))
-			ui.Box().Style(s.Size(s.Px(104), s.Px(8)), s.Margin(theme.Space12, 0, 0)).Draw(drawDivider)
+		own := func() bool { return look().Own }
+		box := ui.Column().Style(dialogLook, s.Dynamic(func() s.Attr {
+			if o := look(); o.Own {
+				return s.Of(s.Background(o.Face), s.BorderWidth(theme.OverlayEdge), s.BorderColor(o.Edge), s.Radius(theme.RadiusMd))
+			}
+			return s.Of(s.Background(theme.Paper), s.BorderWidth(1), s.BorderColor(theme.LineCard))
+		}))
+		framed := func(draw func(*ui.Painter, ui.Rect)) func(*ui.Painter, ui.Rect) {
+			return func(p *ui.Painter, r ui.Rect) {
+				if !ui.Untrack(own) {
+					draw(p, r)
+				}
+			}
+		}
+		box.Draw(framed(drawFrame)).Children(func() {
+			ui.Text(d.Title).Style(TextStyle(theme.Title18), ink(theme.Ink, func(o skin.Overlay) s.Color { return o.Text }), s.LetterSpacing(1), s.TextAlign(s.Center))
+			ui.Box().Style(s.Size(s.Px(104), s.Px(8)), s.Margin(theme.Space12, 0, 0)).Draw(framed(drawDivider))
 			if d.Text != nil {
-				ui.Text(d.Text).Style(TextStyle(theme.Text14), s.TextColor(theme.InkMuted), s.TextAlign(s.Center), s.MarginTop(theme.Space16))
+				ui.Text(d.Text).Style(TextStyle(theme.Text14), sub, s.TextAlign(s.Center), s.MarginTop(theme.Space16))
 			}
 			if d.Note != nil {
 				ui.Show(func() bool { return d.Note() != "" }, func() {
-					ui.Text(d.Note).Style(TextStyle(theme.Text12), s.TextColor(theme.InkMuted), s.TextAlign(s.Center), s.MarginTop(theme.Space8))
+					ui.Text(d.Note).Style(TextStyle(theme.Text12), sub, s.TextAlign(s.Center), s.MarginTop(theme.Space8))
 				})
 			}
 			// Labels too long to stand side by side, as English ones may be, wrap
@@ -96,13 +134,13 @@ func ConfirmDialog(open *ui.Signal[bool], d Confirm) {
 			// the other its share of the room left is next to nothing.
 			ui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.GapX(theme.Space12), s.GapY(theme.Space12+buttonEdge), s.MarginTop(theme.Space20)).Children(func() {
 				if d.Cancel != nil {
-					SecondaryButton(Normal, d.Cancel, cancel).Style(s.MinWidth(92), s.MaxWidth(s.Fill), s.Basis(s.Auto), s.Grow(1))
+					SkinButton(look, Secondary, Normal, d.Cancel, cancel).Style(s.MinWidth(92), s.MaxWidth(s.Fill), s.Basis(s.Auto), s.Grow(1))
 				}
-				look := primaryLook
+				kind := Primary
 				if d.Danger {
-					look = dangerLook
+					kind = Danger
 				}
-				b := button(look, Normal, d.Confirm, confirm).Style(s.MaxWidth(s.Fill), s.Basis(s.Auto), s.Grow(10000))
+				b := SkinButton(look, kind, Normal, d.Confirm, confirm).Style(s.MaxWidth(s.Fill), s.Basis(s.Auto), s.Grow(10000))
 				if d.Disabled != nil {
 					b.Disabled(d.Disabled)
 				}

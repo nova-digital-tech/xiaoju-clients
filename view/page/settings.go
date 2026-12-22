@@ -111,8 +111,8 @@ func skinText(k settings.Skin) (title, note func() string) {
 	switch k.ID {
 	case settings.SkinPavilion:
 		return locales.SkinPavilion, locales.SkinPavilionNote
-	case settings.SkinQingxi:
-		return locales.SkinQingxi, locales.SkinQingxiNote
+	case settings.SkinChunxiao:
+		return locales.SkinChunxiao, locales.SkinChunxiaoNote
 	}
 	return func() string { return k.Name }, func() string { return "" }
 }

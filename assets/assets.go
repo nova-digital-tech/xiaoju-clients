@@ -7,10 +7,7 @@
 //	sips -Z 288 logo/png/logo-square-512.png   (shows at 92)
 //	sips -Z 352 -s formatOptions 85 avatar-*.jpg   (shows at up to 110)
 //
-// bg-game-pavilion.jpg is the original; bg-game-qingxi.jpg keeps its size and
-// is encoded again:
-//
-//	sips -s format jpeg -s formatOptions 70 bg-game-qingxi.jpg
+// bg-game-*.jpg are the originals.
 //
 // Make them again from the originals when a picture is shown larger.
 //
@@ -60,8 +57,10 @@ var (
 	AvatarBot []byte
 	//go:embed bg-game-pavilion.jpg
 	ScenePavilion []byte
-	//go:embed bg-game-qingxi.jpg
-	SceneQingxi []byte
+	//go:embed bg-game-chunxiao.jpg
+	SceneChunxiao []byte
+	//go:embed bg-game-chunxiao-wide.jpg
+	SceneChunxiaoWide []byte // for a window of three columns
 	//go:embed logo/png/logo-square-512.png
 	Logo []byte
 	//go:embed logo/svg/wordmark.svg

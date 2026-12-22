@@ -20,7 +20,7 @@ func Home(e Env) {
 	guest := func() bool { return e.me().Guest }
 	menu := ui.NewSignal(false)
 	savedLogin := ui.NewSignal(false)
-	savedGuestSheet(savedLogin, func() { e.LogIn(core.PageSavedGames) })
+	savedGuestSheet(savedLogin, component.AppOverlay, func() { e.LogIn(core.PageSavedGames) })
 
 	scroll(func() {
 		ui.Column().Style(s.Grow(1), s.Padding(theme.Space12, theme.Space20, theme.Space16)).Children(func() {

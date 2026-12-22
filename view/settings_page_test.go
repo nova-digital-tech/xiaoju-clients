@@ -25,19 +25,19 @@ func TestSettings(t *testing.T) {
 	f, a, tt := openPage(t, core.PageSettings, signedIn(ratedMe("小橘", "f")))
 	publishSettings(f, tt, settings.Snapshot{Skin: settings.SkinPavilion, MoveSound: true, Coordinates: true})
 	for _, text := range []string{"系统设置", "落子音效", "棋盘坐标", "棋盘皮肤", "当前：山亭夜弈", "山亭夜弈", "暮色亭台 · 木桌木盘", "使用中",
-		"青溪石枰", "青绿山水 · 河边石盘", "使用", "界面语言", "跟随系统"} {
+		"海棠春晓", "春日湖景 · 花瓷玉子", "使用", "界面语言", "跟随系统"} {
 		wantText(t, tt, text)
 	}
 	click(t, tt, "关闭")
 	click(t, tt, "开启") // already on: nothing
 	click(t, tt, "隐藏")
-	click(t, tt, "青溪石枰")
-	wantCalls(t, f, "sound false", "coordinates false", "skin qingxi")
+	click(t, tt, "海棠春晓")
+	wantCalls(t, f, "sound false", "coordinates false", "skin chunxiao")
 
-	publishSettings(f, tt, settings.Snapshot{Skin: settings.SkinQingxi, MoveSound: false, Coordinates: false})
-	wantText(t, tt, "当前：青溪石枰")
-	if got := a.Skin.Peek(); got != skin.Of(settings.SkinQingxi) {
-		t.Error("the game's skin is not 青溪石枰")
+	publishSettings(f, tt, settings.Snapshot{Skin: settings.SkinChunxiao, MoveSound: false, Coordinates: false})
+	wantText(t, tt, "当前：海棠春晓")
+	if got := a.Skin.Peek(); got != skin.Of(settings.SkinChunxiao) {
+		t.Error("the game's skin is not 海棠春晓")
 	}
 	click(t, tt, "开启")
 	click(t, tt, "显示")
@@ -47,7 +47,7 @@ func TestSettings(t *testing.T) {
 		t.Fatal("no card 山亭夜弈")
 	}
 	tt.ClickAt(ui.Point{X: r.X + 40, Y: r.Y + r.H/2})
-	wantCalls(t, f, "sound false", "coordinates false", "skin qingxi", "sound true", "coordinates true", "skin pavilion")
+	wantCalls(t, f, "sound false", "coordinates false", "skin chunxiao", "sound true", "coordinates true", "skin pavilion")
 	wantPath(t, a, "/settings")
 	checkReads(t, tt)
 }

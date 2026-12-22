@@ -28,6 +28,24 @@ const (
 	BoardCornerWidth = 6
 	BoardCornerEdge  = 0.8
 
+	// The porcelain board of 海棠春晓, drawn 36 apart in the draft: its edges
+	// from the outermost lines, with the files' numbers inside the lower one,
+	// and what is seen below it.
+	PorcelainSides   = 28 * BoardPitch / 36.0
+	PorcelainBottom  = 41 * BoardPitch / 36.0
+	PorcelainBase    = 4 * BoardPitch / 36.0
+	PorcelainNumbers = 23.5 * BoardPitch / 36.0
+	PorcelainRadius  = 16.5
+	// Inwards from its edge: the gold line, the crimson band, the second gold
+	// line, the face; and the thin frame on the face.
+	PorcelainGold      = 2
+	PorcelainBand      = 4.1
+	PorcelainFace      = 5.7
+	PorcelainFrame     = 8.4
+	PorcelainFrameLine = 0.7
+	PorcelainBlossom   = 0.68 // the blossom on the river, of a pitch
+	PorcelainRiverText = 0.46 * BoardPitch
+
 	BoardOutlineGap = 4 // between the outermost lines and the line around them
 	BoardOutline    = 1.4
 	BoardLineWidth  = 1
@@ -44,12 +62,16 @@ const (
 	PieceText      = 1.1  // of the radius
 	PieceThickness = 0.23 // of the radius: the side below the face
 	PieceSideEdge  = 0.07 // of the radius: the dark foot of the side
-	PieceThinSide  = 0.1  // of the radius: the side of a piece of one colour, without a foot
+	PorcelainSide  = 0.15 // of the radius: the side of a porcelain piece, without a foot
+	PorcelainText  = 1.2  // of the radius
+	PorcelainEdge  = 0.7  // the line around its face and its side
+	PorcelainDot   = 0.14 // of the radius, in the middle of a dark porcelain piece
+	PieceBlossom   = 1.37 // of the radius: the blossom on a dark one, across
 	PieceRimEdge   = 0.6
 	PieceFaceEdge  = 0.7
 	PieceBevel     = 0.8 // the shade and the light that sink the face
 	PieceTextLight = 0.7 // below the character
-	PieceDot       = 0.2 // of the radius, in the middle of a dark piece without a rim
+	PieceDot       = 0.2 // of the radius, in the middle of a dark piece
 	PieceLift      = 4   // when selected or moving
 
 	MarkFromRadius    = 5 // where the last move started
@@ -90,10 +112,11 @@ const (
 	PieceHoldShadowY = 9
 	// its ring lies on the edge of the face, clear of the side and the shadow
 	MarkHeldWidth = 2.2
-	// The thin piece of one colour is held lower, at its own size.
-	PieceThinHold        = 4
-	PieceThinHoldShadowX = 3.2
-	PieceThinHoldShadowY = 5.6
+	// The porcelain piece is held lower, at its own size, its ring around it.
+	PorcelainHold        = 2.9
+	PorcelainHoldShadowY = 3.4
+	PorcelainHoldRing    = 15.8 // the middle of the ring from the piece's
+	PorcelainHoldWidth   = 2.5
 
 	// The text of a move refused for the king, on the river.
 	RefusalWidth   = 132
@@ -123,5 +146,5 @@ type PieceRing struct{ Radius, Width, Dash, Gap, Opacity float32 }
 var (
 	PieceRings     = []PieceRing{{0.92, 0.5, 0, 0, 0.6}, {0.84, 1.3, 0.5, 1.2, 0.45}, {0.76, 0.5, 0, 0, 0.6}}
 	PieceDarkRings = []PieceRing{{0.93, 1.28, 0, 0, 0.85}, {0.83, 1.6, 0.64, 1.28, 0.7}, {0.73, 0.96, 0, 0, 0.8}}
-	PieceFlatRings = []PieceRing{{0.8, 0.9, 0, 0, 1}} // of a piece without a rim, dark or not
+	PorcelainRings = []PieceRing{{0.84, 0.7, 0, 0, 1}} // of a porcelain piece, dark or not
 )

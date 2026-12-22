@@ -57,7 +57,7 @@ func EditorBoard(data func() Setup, look func() *skin.Skin, coordinates func() b
 		picked: ui.NewSignal(nothing),
 		lifted: ui.NewSignal(board.NoSquare),
 		hot:    ui.NewSignal(false),
-		draw:   &boardView{names: map[string]*ui.TextLayout{}},
+		draw:   &boardView{names: names{}},
 	}
 	// A pick goes when its piece does: the last of its kind placed, or the
 	// board changed under it.
@@ -184,7 +184,7 @@ func (v *editorView) tray(c rules.Color, look func() *skin.Skin) {
 			p := rules.Piece{Kind: k, Color: c}
 			left := func() int { return v.data().Remaining[c][k] }
 			name := func() string { return side() + string(pieceNames[c][k-rules.King]) }
-			draw := &boardView{names: map[string]*ui.TextLayout{}}
+			draw := &boardView{names: names{}}
 			var picked bool
 			var n int
 			slot := ui.Box().Label(func() string {
@@ -238,7 +238,7 @@ func (v *editorView) at(pt ui.Point) (sq rules.Square, tray rules.Piece, removal
 			}
 		}
 	}
-	g := fit(v.board.Bounds())
+	g := fit(v.draw.skin, v.board.Bounds())
 	if g.k > 0 && v.board.Bounds().Contains(pt) {
 		col, row := g.place(pt.X, pt.Y)
 		sq = board.FromView(int(math.Round(float64(col))), int(math.Round(float64(row))), v.data().Flipped)
@@ -331,13 +331,16 @@ func (v *editorView) pointer(ev ui.PointerEvent) {
 // drawOver rings the pieces of the last failed start, and draws the piece
 // dragged with a ring on the point it would land on.
 func (v *editorView) drawOver(p *ui.Painter, _ ui.Rect) {
-	g := fit(v.board.Bounds())
-	if g.k <= 0 || v.draw.skin == nil {
+	if v.draw.skin == nil {
+		return
+	}
+	g := fit(v.draw.skin, v.board.Bounds())
+	if g.k <= 0 {
 		return
 	}
 	k, marks := g.k, v.draw.skin.Marks
 	if k != v.draw.nameScale {
-		v.draw.names, v.draw.nameScale = map[string]*ui.TextLayout{}, k
+		v.draw.names, v.draw.nameScale = names{}, k
 	}
 	point := func(sq rules.Square) (x, y float32) {
 		col, row := board.ToView(sq, v.now.Flipped)
