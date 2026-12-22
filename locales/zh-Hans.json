@@ -1053,7 +1053,7 @@
     }
   },
   "noSavedGames": "暂无棋谱",
-  "noSavedGamesNote": "结算或回放时可录入棋谱",
+  "noSavedGamesNote": "可从右上角导入，也可在回放时录入",
   "seeRecords": "查看对局记录",
   "savedGameTitle": "棋谱详情",
   "rename": "修改名称",
@@ -1138,5 +1138,103 @@
         "type": "int"
       }
     }
-  }
+  },
+  "importGame": "导入",
+  "importTitle": "导入棋谱",
+  "importName": "棋谱名称",
+  "importNameLong": "名称最多 {max} 个字",
+  "@importNameLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "importStart": "起始局面",
+  "importSummary": "{side}先行  ·  共 {plies} 步",
+  "@importSummary": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      },
+      "plies": {
+        "type": "int"
+      }
+    }
+  },
+  "importSource": "源文件　{file}",
+  "@importSource": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "importMainOnly": "含评注或变着，仅保存主线",
+  "importSave": "保存到我的棋谱",
+  "importSaveMain": "仅保存主线",
+  "importFailed": "无法导入棋谱",
+  "nothingImported": "未保存任何棋谱。",
+  "pickAgain": "重新选择",
+  "importUnreadable": "文件无法读取。",
+  "importNotPgn": "请选择 .pgn 文件。",
+  "importEmpty": "文件是空的。",
+  "importTooLarge": "文件过大，最多 1 MB。",
+  "importEncoding": "文件编码无法识别，请使用 UTF-8 或 GB18030。",
+  "importUnknown": "文件中没有可识别的棋谱。",
+  "importSyntax": "文件格式有误，标签或括号不完整。",
+  "importMany": "文件含有多局棋谱，请选择单局文件。",
+  "importOtherGame": "仅支持中国象棋棋谱。",
+  "importNotation": "仅支持中文纵线或 ICCS 坐标记谱。",
+  "importResult": "棋谱结果与正文不一致。",
+  "importNumber": "第 {ply} 步的回合号不连续。",
+  "@importNumber": {
+    "placeholders": {
+      "ply": {
+        "type": "int"
+      }
+    }
+  },
+  "importMove": "第 {ply} 步不符合走棋规则。",
+  "@importMove": {
+    "placeholders": {
+      "ply": {
+        "type": "int"
+      }
+    }
+  },
+  "importAmbiguous": "第 {ply} 步无法确定是哪枚棋子。",
+  "@importAmbiguous": {
+    "placeholders": {
+      "ply": {
+        "type": "int"
+      }
+    }
+  },
+  "importOver": "第 {ply} 步之前对局已经结束。",
+  "@importOver": {
+    "placeholders": {
+      "ply": {
+        "type": "int"
+      }
+    }
+  },
+  "pastePosition": "粘贴局面",
+  "clipboardPosition": "剪贴板中的局面",
+  "replaceWarning": "替换后，当前摆好的局面将被覆盖",
+  "replacePosition": "替换当前局面",
+  "pasteFailed": "无法粘贴局面",
+  "positionKept": "当前局面已保留。",
+  "pasteAgain": "重新粘贴",
+  "clipboardNoFen": "剪贴板中没有 FEN 文本，或未允许读取剪贴板。",
+  "pasteBadFen": "请检查 FEN 格式和先行方。",
+  "gameLength": "共 {plies} 步",
+  "@gameLength": {
+    "placeholders": {
+      "plies": {
+        "type": "int"
+      }
+    }
+  },
+  "endgame": "残局"
 }

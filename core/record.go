@@ -39,6 +39,9 @@ func (c *Core) SaveLocalGame(name string) {
 	})
 }
 
+// SaveImportedGame keeps a game read from a file (record.Import) on the server.
+func (c *Core) SaveImportedGame(in protocol.RecordInput) { c.post(func() { c.records.Save(in) }) }
+
 // ListSavedGames fetches the first page of the saved games; MoreSavedGames
 // the next one.
 func (c *Core) ListSavedGames() { c.post(c.records.List) }

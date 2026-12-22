@@ -899,7 +899,12 @@ func (p *replay) length() string {
 		ms = p.game().PlayedAt
 	}
 	r := p.e.Replay.Get()
-	if r.Active && r.Total == 0 {
+	switch endgame := r.Active && r.Total == 0; {
+	case ms == 0 && endgame: // an imported game can have no date
+		return locales.Endgame()
+	case ms == 0:
+		return locales.GameLength(r.Total)
+	case endgame:
 		return locales.EndgameDate(playedAt(ms))
 	}
 	return locales.ReplayDate(playedAt(ms), r.Total)

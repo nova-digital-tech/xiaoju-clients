@@ -22,9 +22,10 @@ import (
 // fakeCore lets a test send what the core would publish, and records what the
 // pages call.
 type fakeCore struct {
-	l       core.Listener
-	calls   []string
-	started []local.Config // by StartLocalGame
+	imported protocol.RecordInput // the game last sent by SaveImportedGame
+	l        core.Listener
+	calls    []string
+	started  []local.Config // by StartLocalGame
 }
 
 func (f *fakeCore) Subscribe(l core.Listener) func() { f.l = l; return func() {} }
@@ -88,6 +89,7 @@ func (f *fakeCore) EditorRemove(sq rules.Square) { f.calls = append(f.calls, "re
 func (f *fakeCore) EditorSetSide(c rules.Color)  { f.calls = append(f.calls, "side "+c.String()) }
 func (f *fakeCore) EditorStandard()              { f.calls = append(f.calls, "standard") }
 func (f *fakeCore) EditorClear()                 { f.calls = append(f.calls, "clear") }
+func (f *fakeCore) EditorReplace(fen string)     { f.calls = append(f.calls, "editor replace "+fen) }
 func (f *fakeCore) EditorFlip()                  { f.calls = append(f.calls, "editor flip") }
 func (f *fakeCore) EditorStart()                 { f.calls = append(f.calls, "editor start") }
 func (f *fakeCore) CloseEditor()                 { f.calls = append(f.calls, "close editor") }
@@ -112,7 +114,11 @@ func (f *fakeCore) CloseReplay()        { f.calls = append(f.calls, "close repla
 func (f *fakeCore) SaveRecord(id int, name string) {
 	f.calls = append(f.calls, fmt.Sprintf("save record %d %s", id, name))
 }
-func (f *fakeCore) SaveLocalGame(name string)  { f.calls = append(f.calls, "save local "+name) }
+func (f *fakeCore) SaveLocalGame(name string) { f.calls = append(f.calls, "save local "+name) }
+func (f *fakeCore) SaveImportedGame(in protocol.RecordInput) {
+	f.imported = in
+	f.calls = append(f.calls, "save import "+in.Name)
+}
 func (f *fakeCore) SaveOnlineGame(name string) { f.calls = append(f.calls, "save online "+name) }
 func (f *fakeCore) ListSavedGames()            { f.calls = append(f.calls, "saved list") }
 func (f *fakeCore) MoreSavedGames()            { f.calls = append(f.calls, "saved more") }

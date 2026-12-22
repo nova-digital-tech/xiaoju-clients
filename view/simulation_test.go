@@ -310,7 +310,6 @@ func TestEditorCopyPosition(t *testing.T) {
 		before := g.editor()
 		g.SetClipboard("")
 		click(t, g.Tester, "更多操作")
-		wantText(t, g.Tester, "FEN")
 		click(t, g.Tester, "复制局面")
 		wantText(t, g.Tester, "已复制局面（FEN）")
 		if got := g.Clipboard(); got != want {

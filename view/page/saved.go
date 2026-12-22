@@ -220,8 +220,9 @@ func savedList(e Env) {
 		r := snap.Get()
 		return answered.Get() && !r.Listing && !r.ListFailed && len(r.Saved) == 0
 	}
+	pick := importGame(e)
 	ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
-		component.Header(locales.PageSavedGames, e.Router.Back, nil)
+		component.Header(locales.PageSavedGames, e.Router.Back, func() { importKey(pick) })
 		ui.Show(none, func() {
 			ui.Column().Style(s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space8), s.PaddingX(theme.Space20)).Children(func() {
 				ui.Icon(bookIcon).Style(s.Size(s.Px(theme.RowIcon), s.Px(theme.RowIcon)), s.TextColor(theme.InkMuted))
@@ -262,7 +263,11 @@ func savedRow(e Env, r protocol.RecordSummary) {
 		ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
 			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(theme.Space4)).Children(func() {
 				text(r.Name, theme.Text16, theme.Ink).Style(s.FontWeight(s.Semibold), s.SingleLine(true))
-				text(locales.SavedLine(playedAt(r.PlayedAt), sourceTitle(r.Source)), theme.Text12, theme.InkMuted).Style(s.SingleLine(true))
+				line := sourceTitle(r.Source)
+				if r.PlayedAt != 0 { // an imported game can have no date
+					line = locales.SavedLine(playedAt(r.PlayedAt), line)
+				}
+				text(line, theme.Text12, theme.InkMuted).Style(s.SingleLine(true))
 			})
 			ui.Icon(nextIcon).Style(s.Size(s.Px(theme.RowArrow), s.Px(theme.RowArrow)), s.TextColor(theme.InkMuted), s.NoShrink(true))
 		})

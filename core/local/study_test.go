@@ -436,3 +436,40 @@ func TestReplayTrial(t *testing.T) {
 		t.Fatal("the trial changed the replay")
 	}
 }
+
+// A position pasted keeps the board's turn; one refused, or only read, changes
+// nothing.
+func TestReplacePosition(t *testing.T) {
+	e := NewEditor()
+	e.Flip()
+	if _, err := e.Start(); err == nil {
+		t.Fatal("the kings face each other")
+	}
+	was := e.Snapshot()
+	for text, code := range map[string]SetupCode{
+		"": SetupFEN, "hello": SetupFEN, "4k4/9/9/9/9/9/4R4/9/9/4K4 x": SetupFEN, "4k4/9/9/9/9/9/4R4/9/9/4K4": SetupFEN,
+		"4k4/9/9/9/9/9/9/9/9/4K4 w - - 0 1":   SetupKingsFacing,
+		"4k4/9/9/9/9/9/4R4/9/9/4K4 w - - 0 1": SetupOpponentInCheck,
+		"4k4/9/9/9/9/9/9/9/9/9 w - - 0 1":     SetupKingCount,
+		"3k5/9/9/9/9/9/9/9/A8/4K4 w - - 0 1":  SetupAdvisorPlace,
+	} {
+		_, err := ReadPosition(text)
+		var se *SetupError
+		if !errors.As(err, &se) || se.Code != code {
+			t.Errorf("%q: %v, want %s", text, err, code)
+		}
+	}
+	p, err := ReadPosition(" 4k4/9/9/9/9/9/4R4/9/9/4K4 b\n")
+	if err != nil || p.FEN() != "4k4/9/9/9/9/9/4R4/9/9/4K4 b - - 0 1" {
+		t.Fatalf("read %s, %v", p.FEN(), err)
+	}
+	if !reflect.DeepEqual(e.Snapshot(), was) || e.Replace("x") == nil || !reflect.DeepEqual(e.Snapshot(), was) {
+		t.Error("changed without a position")
+	}
+	if err := e.Replace(p.FEN()); err != nil {
+		t.Fatal(err)
+	}
+	if s := e.Snapshot(); s.FEN() != p.FEN() || !s.Flipped || s.Error != nil || s.Remaining[rules.Red][rules.Rook] != 1 {
+		t.Errorf("replaced: %+v", s)
+	}
+}

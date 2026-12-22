@@ -71,6 +71,7 @@ type Core interface {
 	EditorStandard()
 	EditorClear()
 	EditorFlip()
+	EditorReplace(fen string)
 	EditorStart()
 	CloseEditor()
 
@@ -94,6 +95,7 @@ type Core interface {
 
 	SaveRecord(id int, name string)
 	SaveLocalGame(name string)
+	SaveImportedGame(in protocol.RecordInput)
 	SaveOnlineGame(name string)
 	ListSavedGames()
 	MoreSavedGames()
@@ -178,6 +180,10 @@ type Env struct {
 	// system's own dialog; then hears on the UI thread whether it was saved,
 	// false with no error when the user canceled.
 	SaveFile func(name string, data []byte, then func(saved bool, err error))
+	// PickGame has the user choose a PGN file, by the system's own dialog, and
+	// reads it; then hears on the UI thread of the game or of why there is
+	// none (record.Import), of neither when the user canceled.
+	PickGame func(then func(g *record.Imported, err error))
 
 	// Landed is called as a moved piece comes down on the board: it plays the
 	// move sound while the switch is on, and with the piece voice on one line

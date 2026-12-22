@@ -50,6 +50,12 @@ func (c *Core) EditorStandard() { c.onEditor((*local.Editor).Standard) }
 // EditorClear removes every piece but the kings.
 func (c *Core) EditorClear() { c.onEditor((*local.Editor).Clear) }
 
+// EditorReplace sets up the position fen, one of local.ReadPosition, in place
+// of the editor's.
+func (c *Core) EditorReplace(fen string) {
+	c.onEditor(func(e *local.Editor) { _ = e.Replace(fen) })
+}
+
 // EditorFlip turns the editor's board round.
 func (c *Core) EditorFlip() { c.onEditor((*local.Editor).Flip) }
 

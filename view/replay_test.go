@@ -716,8 +716,8 @@ func TestSavedGameFits(t *testing.T) {
 	}
 }
 
-// Moves tried from a saved game, and the editor opened from it, leave its
-// record as it was.
+// Moves tried from a saved game, and the editor opened from it, one pasted into
+// included, leave its record and its place as they were.
 func TestSavedGameStaysAsItWas(t *testing.T) {
 	g := bookPage(t, 360, 700, "pavilion", "车兵残局", longGame...)
 	g.press("末步")
@@ -734,6 +734,19 @@ func TestSavedGameStaysAsItWas(t *testing.T) {
 	if p := g.a.Router.Path(); p != "/game/editor" {
 		t.Fatalf("at %s", p)
 	}
+	g.SetClipboard(pasteFEN)
+	g.press("更多操作")
+	g.pass(time.Second)
+	g.press("粘贴局面")
+	g.pass(time.Second)
+	g.press("替换当前局面")
+	g.pass(time.Second)
+	if fen := g.a.Editor.Peek().FEN(); fen != pasteFEN {
+		t.Errorf("the editor holds %s", fen)
+	}
+	g.press("返回")
+	g.pass(time.Second)
+	g.wantPly(len(longGame) - 1)
 	d := g.a.Record.Peek().Detail
 	if d.StartFEN != rules.StartFEN || strings.Join(d.Moves, " ") != strings.Join(longGame, " ") {
 		t.Errorf("the saved game changed: %+v", d)

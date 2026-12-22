@@ -6385,13 +6385,13 @@ func (msgs Messages) NoSavedGames() string {
 	return Catalog.Format(msgs.locale, "noSavedGames", nil)
 }
 
-// NoSavedGamesNote says "结算或回放时可录入棋谱"
+// NoSavedGamesNote says "可从右上角导入，也可在回放时录入"
 // in the language the app shows.
 func NoSavedGamesNote() string {
 	return Catalog.Say("noSavedGamesNote", nil)
 }
 
-// NoSavedGamesNote says "结算或回放时可录入棋谱"
+// NoSavedGamesNote says "可从右上角导入，也可在回放时录入"
 // in the language of msgs.
 func (msgs Messages) NoSavedGamesNote() string {
 	return Catalog.Format(msgs.locale, "noSavedGamesNote", nil)
@@ -6791,4 +6791,472 @@ func TakebacksUnlimited() string {
 // in the language of msgs.
 func (msgs Messages) TakebacksUnlimited() string {
 	return Catalog.Format(msgs.locale, "takebacksUnlimited", nil)
+}
+
+// ImportGame says "导入"
+// in the language the app shows.
+func ImportGame() string {
+	return Catalog.Say("importGame", nil)
+}
+
+// ImportGame says "导入"
+// in the language of msgs.
+func (msgs Messages) ImportGame() string {
+	return Catalog.Format(msgs.locale, "importGame", nil)
+}
+
+// ImportTitle says "导入棋谱"
+// in the language the app shows.
+func ImportTitle() string {
+	return Catalog.Say("importTitle", nil)
+}
+
+// ImportTitle says "导入棋谱"
+// in the language of msgs.
+func (msgs Messages) ImportTitle() string {
+	return Catalog.Format(msgs.locale, "importTitle", nil)
+}
+
+// ImportName says "棋谱名称"
+// in the language the app shows.
+func ImportName() string {
+	return Catalog.Say("importName", nil)
+}
+
+// ImportName says "棋谱名称"
+// in the language of msgs.
+func (msgs Messages) ImportName() string {
+	return Catalog.Format(msgs.locale, "importName", nil)
+}
+
+// ImportNameLong says "名称最多 {max} 个字"
+// in the language the app shows.
+func ImportNameLong(max int) string {
+	return Catalog.Say("importNameLong", map[string]any{"max": max})
+}
+
+// ImportNameLong says "名称最多 {max} 个字"
+// in the language of msgs.
+func (msgs Messages) ImportNameLong(max int) string {
+	return Catalog.Format(msgs.locale, "importNameLong", map[string]any{"max": max})
+}
+
+// ImportStart says "起始局面"
+// in the language the app shows.
+func ImportStart() string {
+	return Catalog.Say("importStart", nil)
+}
+
+// ImportStart says "起始局面"
+// in the language of msgs.
+func (msgs Messages) ImportStart() string {
+	return Catalog.Format(msgs.locale, "importStart", nil)
+}
+
+// ImportSummary says "{side}先行  ·  共 {plies} 步"
+// in the language the app shows.
+func ImportSummary(side string, plies int) string {
+	return Catalog.Say("importSummary", map[string]any{"side": side, "plies": plies})
+}
+
+// ImportSummary says "{side}先行  ·  共 {plies} 步"
+// in the language of msgs.
+func (msgs Messages) ImportSummary(side string, plies int) string {
+	return Catalog.Format(msgs.locale, "importSummary", map[string]any{"side": side, "plies": plies})
+}
+
+// ImportSource says "源文件\u3000{file}"
+// in the language the app shows.
+func ImportSource(file string) string {
+	return Catalog.Say("importSource", map[string]any{"file": file})
+}
+
+// ImportSource says "源文件\u3000{file}"
+// in the language of msgs.
+func (msgs Messages) ImportSource(file string) string {
+	return Catalog.Format(msgs.locale, "importSource", map[string]any{"file": file})
+}
+
+// ImportMainOnly says "含评注或变着，仅保存主线"
+// in the language the app shows.
+func ImportMainOnly() string {
+	return Catalog.Say("importMainOnly", nil)
+}
+
+// ImportMainOnly says "含评注或变着，仅保存主线"
+// in the language of msgs.
+func (msgs Messages) ImportMainOnly() string {
+	return Catalog.Format(msgs.locale, "importMainOnly", nil)
+}
+
+// ImportSave says "保存到我的棋谱"
+// in the language the app shows.
+func ImportSave() string {
+	return Catalog.Say("importSave", nil)
+}
+
+// ImportSave says "保存到我的棋谱"
+// in the language of msgs.
+func (msgs Messages) ImportSave() string {
+	return Catalog.Format(msgs.locale, "importSave", nil)
+}
+
+// ImportSaveMain says "仅保存主线"
+// in the language the app shows.
+func ImportSaveMain() string {
+	return Catalog.Say("importSaveMain", nil)
+}
+
+// ImportSaveMain says "仅保存主线"
+// in the language of msgs.
+func (msgs Messages) ImportSaveMain() string {
+	return Catalog.Format(msgs.locale, "importSaveMain", nil)
+}
+
+// ImportFailed says "无法导入棋谱"
+// in the language the app shows.
+func ImportFailed() string {
+	return Catalog.Say("importFailed", nil)
+}
+
+// ImportFailed says "无法导入棋谱"
+// in the language of msgs.
+func (msgs Messages) ImportFailed() string {
+	return Catalog.Format(msgs.locale, "importFailed", nil)
+}
+
+// NothingImported says "未保存任何棋谱。"
+// in the language the app shows.
+func NothingImported() string {
+	return Catalog.Say("nothingImported", nil)
+}
+
+// NothingImported says "未保存任何棋谱。"
+// in the language of msgs.
+func (msgs Messages) NothingImported() string {
+	return Catalog.Format(msgs.locale, "nothingImported", nil)
+}
+
+// PickAgain says "重新选择"
+// in the language the app shows.
+func PickAgain() string {
+	return Catalog.Say("pickAgain", nil)
+}
+
+// PickAgain says "重新选择"
+// in the language of msgs.
+func (msgs Messages) PickAgain() string {
+	return Catalog.Format(msgs.locale, "pickAgain", nil)
+}
+
+// ImportUnreadable says "文件无法读取。"
+// in the language the app shows.
+func ImportUnreadable() string {
+	return Catalog.Say("importUnreadable", nil)
+}
+
+// ImportUnreadable says "文件无法读取。"
+// in the language of msgs.
+func (msgs Messages) ImportUnreadable() string {
+	return Catalog.Format(msgs.locale, "importUnreadable", nil)
+}
+
+// ImportNotPgn says "请选择 .pgn 文件。"
+// in the language the app shows.
+func ImportNotPgn() string {
+	return Catalog.Say("importNotPgn", nil)
+}
+
+// ImportNotPgn says "请选择 .pgn 文件。"
+// in the language of msgs.
+func (msgs Messages) ImportNotPgn() string {
+	return Catalog.Format(msgs.locale, "importNotPgn", nil)
+}
+
+// ImportEmpty says "文件是空的。"
+// in the language the app shows.
+func ImportEmpty() string {
+	return Catalog.Say("importEmpty", nil)
+}
+
+// ImportEmpty says "文件是空的。"
+// in the language of msgs.
+func (msgs Messages) ImportEmpty() string {
+	return Catalog.Format(msgs.locale, "importEmpty", nil)
+}
+
+// ImportTooLarge says "文件过大，最多 1 MB。"
+// in the language the app shows.
+func ImportTooLarge() string {
+	return Catalog.Say("importTooLarge", nil)
+}
+
+// ImportTooLarge says "文件过大，最多 1 MB。"
+// in the language of msgs.
+func (msgs Messages) ImportTooLarge() string {
+	return Catalog.Format(msgs.locale, "importTooLarge", nil)
+}
+
+// ImportEncoding says "文件编码无法识别，请使用 UTF-8 或 GB18030。"
+// in the language the app shows.
+func ImportEncoding() string {
+	return Catalog.Say("importEncoding", nil)
+}
+
+// ImportEncoding says "文件编码无法识别，请使用 UTF-8 或 GB18030。"
+// in the language of msgs.
+func (msgs Messages) ImportEncoding() string {
+	return Catalog.Format(msgs.locale, "importEncoding", nil)
+}
+
+// ImportUnknown says "文件中没有可识别的棋谱。"
+// in the language the app shows.
+func ImportUnknown() string {
+	return Catalog.Say("importUnknown", nil)
+}
+
+// ImportUnknown says "文件中没有可识别的棋谱。"
+// in the language of msgs.
+func (msgs Messages) ImportUnknown() string {
+	return Catalog.Format(msgs.locale, "importUnknown", nil)
+}
+
+// ImportSyntax says "文件格式有误，标签或括号不完整。"
+// in the language the app shows.
+func ImportSyntax() string {
+	return Catalog.Say("importSyntax", nil)
+}
+
+// ImportSyntax says "文件格式有误，标签或括号不完整。"
+// in the language of msgs.
+func (msgs Messages) ImportSyntax() string {
+	return Catalog.Format(msgs.locale, "importSyntax", nil)
+}
+
+// ImportMany says "文件含有多局棋谱，请选择单局文件。"
+// in the language the app shows.
+func ImportMany() string {
+	return Catalog.Say("importMany", nil)
+}
+
+// ImportMany says "文件含有多局棋谱，请选择单局文件。"
+// in the language of msgs.
+func (msgs Messages) ImportMany() string {
+	return Catalog.Format(msgs.locale, "importMany", nil)
+}
+
+// ImportOtherGame says "仅支持中国象棋棋谱。"
+// in the language the app shows.
+func ImportOtherGame() string {
+	return Catalog.Say("importOtherGame", nil)
+}
+
+// ImportOtherGame says "仅支持中国象棋棋谱。"
+// in the language of msgs.
+func (msgs Messages) ImportOtherGame() string {
+	return Catalog.Format(msgs.locale, "importOtherGame", nil)
+}
+
+// ImportNotation says "仅支持中文纵线或 ICCS 坐标记谱。"
+// in the language the app shows.
+func ImportNotation() string {
+	return Catalog.Say("importNotation", nil)
+}
+
+// ImportNotation says "仅支持中文纵线或 ICCS 坐标记谱。"
+// in the language of msgs.
+func (msgs Messages) ImportNotation() string {
+	return Catalog.Format(msgs.locale, "importNotation", nil)
+}
+
+// ImportResult says "棋谱结果与正文不一致。"
+// in the language the app shows.
+func ImportResult() string {
+	return Catalog.Say("importResult", nil)
+}
+
+// ImportResult says "棋谱结果与正文不一致。"
+// in the language of msgs.
+func (msgs Messages) ImportResult() string {
+	return Catalog.Format(msgs.locale, "importResult", nil)
+}
+
+// ImportNumber says "第 {ply} 步的回合号不连续。"
+// in the language the app shows.
+func ImportNumber(ply int) string {
+	return Catalog.Say("importNumber", map[string]any{"ply": ply})
+}
+
+// ImportNumber says "第 {ply} 步的回合号不连续。"
+// in the language of msgs.
+func (msgs Messages) ImportNumber(ply int) string {
+	return Catalog.Format(msgs.locale, "importNumber", map[string]any{"ply": ply})
+}
+
+// ImportMove says "第 {ply} 步不符合走棋规则。"
+// in the language the app shows.
+func ImportMove(ply int) string {
+	return Catalog.Say("importMove", map[string]any{"ply": ply})
+}
+
+// ImportMove says "第 {ply} 步不符合走棋规则。"
+// in the language of msgs.
+func (msgs Messages) ImportMove(ply int) string {
+	return Catalog.Format(msgs.locale, "importMove", map[string]any{"ply": ply})
+}
+
+// ImportAmbiguous says "第 {ply} 步无法确定是哪枚棋子。"
+// in the language the app shows.
+func ImportAmbiguous(ply int) string {
+	return Catalog.Say("importAmbiguous", map[string]any{"ply": ply})
+}
+
+// ImportAmbiguous says "第 {ply} 步无法确定是哪枚棋子。"
+// in the language of msgs.
+func (msgs Messages) ImportAmbiguous(ply int) string {
+	return Catalog.Format(msgs.locale, "importAmbiguous", map[string]any{"ply": ply})
+}
+
+// ImportOver says "第 {ply} 步之前对局已经结束。"
+// in the language the app shows.
+func ImportOver(ply int) string {
+	return Catalog.Say("importOver", map[string]any{"ply": ply})
+}
+
+// ImportOver says "第 {ply} 步之前对局已经结束。"
+// in the language of msgs.
+func (msgs Messages) ImportOver(ply int) string {
+	return Catalog.Format(msgs.locale, "importOver", map[string]any{"ply": ply})
+}
+
+// PastePosition says "粘贴局面"
+// in the language the app shows.
+func PastePosition() string {
+	return Catalog.Say("pastePosition", nil)
+}
+
+// PastePosition says "粘贴局面"
+// in the language of msgs.
+func (msgs Messages) PastePosition() string {
+	return Catalog.Format(msgs.locale, "pastePosition", nil)
+}
+
+// ClipboardPosition says "剪贴板中的局面"
+// in the language the app shows.
+func ClipboardPosition() string {
+	return Catalog.Say("clipboardPosition", nil)
+}
+
+// ClipboardPosition says "剪贴板中的局面"
+// in the language of msgs.
+func (msgs Messages) ClipboardPosition() string {
+	return Catalog.Format(msgs.locale, "clipboardPosition", nil)
+}
+
+// ReplaceWarning says "替换后，当前摆好的局面将被覆盖"
+// in the language the app shows.
+func ReplaceWarning() string {
+	return Catalog.Say("replaceWarning", nil)
+}
+
+// ReplaceWarning says "替换后，当前摆好的局面将被覆盖"
+// in the language of msgs.
+func (msgs Messages) ReplaceWarning() string {
+	return Catalog.Format(msgs.locale, "replaceWarning", nil)
+}
+
+// ReplacePosition says "替换当前局面"
+// in the language the app shows.
+func ReplacePosition() string {
+	return Catalog.Say("replacePosition", nil)
+}
+
+// ReplacePosition says "替换当前局面"
+// in the language of msgs.
+func (msgs Messages) ReplacePosition() string {
+	return Catalog.Format(msgs.locale, "replacePosition", nil)
+}
+
+// PasteFailed says "无法粘贴局面"
+// in the language the app shows.
+func PasteFailed() string {
+	return Catalog.Say("pasteFailed", nil)
+}
+
+// PasteFailed says "无法粘贴局面"
+// in the language of msgs.
+func (msgs Messages) PasteFailed() string {
+	return Catalog.Format(msgs.locale, "pasteFailed", nil)
+}
+
+// PositionKept says "当前局面已保留。"
+// in the language the app shows.
+func PositionKept() string {
+	return Catalog.Say("positionKept", nil)
+}
+
+// PositionKept says "当前局面已保留。"
+// in the language of msgs.
+func (msgs Messages) PositionKept() string {
+	return Catalog.Format(msgs.locale, "positionKept", nil)
+}
+
+// PasteAgain says "重新粘贴"
+// in the language the app shows.
+func PasteAgain() string {
+	return Catalog.Say("pasteAgain", nil)
+}
+
+// PasteAgain says "重新粘贴"
+// in the language of msgs.
+func (msgs Messages) PasteAgain() string {
+	return Catalog.Format(msgs.locale, "pasteAgain", nil)
+}
+
+// ClipboardNoFen says "剪贴板中没有 FEN 文本，或未允许读取剪贴板。"
+// in the language the app shows.
+func ClipboardNoFen() string {
+	return Catalog.Say("clipboardNoFen", nil)
+}
+
+// ClipboardNoFen says "剪贴板中没有 FEN 文本，或未允许读取剪贴板。"
+// in the language of msgs.
+func (msgs Messages) ClipboardNoFen() string {
+	return Catalog.Format(msgs.locale, "clipboardNoFen", nil)
+}
+
+// PasteBadFen says "请检查 FEN 格式和先行方。"
+// in the language the app shows.
+func PasteBadFen() string {
+	return Catalog.Say("pasteBadFen", nil)
+}
+
+// PasteBadFen says "请检查 FEN 格式和先行方。"
+// in the language of msgs.
+func (msgs Messages) PasteBadFen() string {
+	return Catalog.Format(msgs.locale, "pasteBadFen", nil)
+}
+
+// GameLength says "共 {plies} 步"
+// in the language the app shows.
+func GameLength(plies int) string {
+	return Catalog.Say("gameLength", map[string]any{"plies": plies})
+}
+
+// GameLength says "共 {plies} 步"
+// in the language of msgs.
+func (msgs Messages) GameLength(plies int) string {
+	return Catalog.Format(msgs.locale, "gameLength", map[string]any{"plies": plies})
+}
+
+// Endgame says "残局"
+// in the language the app shows.
+func Endgame() string {
+	return Catalog.Say("endgame", nil)
+}
+
+// Endgame says "残局"
+// in the language of msgs.
+func (msgs Messages) Endgame() string {
+	return Catalog.Format(msgs.locale, "endgame", nil)
 }

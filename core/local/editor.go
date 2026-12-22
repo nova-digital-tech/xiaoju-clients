@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 )
 
@@ -107,6 +108,27 @@ func EditorFrom(fen string) (*Editor, error) {
 	return e, nil
 }
 
+// maxFEN is far above the length of any FEN: a clipboard can hold a book.
+const maxFEN = 512
+
+// ReadPosition reads the FEN someone copied, here or in another program, into
+// the snapshot of an editor holding it. The error is a *SetupError: a game must
+// be able to start from the position.
+func ReadPosition(text string) (EditorSnapshot, error) {
+	if len(text) > maxFEN {
+		return EditorSnapshot{}, &SetupError{Code: SetupFEN}
+	}
+	fen := board.CleanFEN(text)
+	if err := rules.ValidateSetup(fen); err != nil {
+		return EditorSnapshot{}, &SetupError{Code: SetupCodeOf(err)}
+	}
+	e, err := EditorFrom(fen)
+	if err != nil {
+		return EditorSnapshot{}, err
+	}
+	return e.Snapshot(), nil
+}
+
 func (e *Editor) remaining(p rules.Piece) int {
 	n := setCount[p.Kind]
 	for _, q := range e.board {
@@ -163,6 +185,17 @@ func (e *Editor) Standard() {
 	s, _ := EditorFrom(rules.StartFEN)
 	e.board, e.side = s.board, s.side
 	e.changed()
+}
+
+// Replace sets up the position fen in place of the editor's, on the board
+// turned as it is. It returns the error of rules.ParseFEN, changing nothing.
+func (e *Editor) Replace(fen string) error {
+	n, err := EditorFrom(fen)
+	if err == nil {
+		e.board, e.side = n.board, n.side
+		e.changed()
+	}
+	return err
 }
 
 // Clear removes every piece but the kings, which stay where they are.
@@ -241,6 +274,23 @@ func ownRank(s rules.Square, c rules.Color) int {
 	return s.Rank()
 }
 
+// SetupCodeOf is the code of a reason of rules.ValidateSetup.
+func SetupCodeOf(err error) SetupCode {
+	for _, r := range []struct {
+		err  error
+		code SetupCode
+	}{
+		{rules.ErrKingCount, SetupKingCount}, {rules.ErrKingPlace, SetupKingPlace}, {rules.ErrPieceCount, SetupPieceCount},
+		{rules.ErrAdvisorPlace, SetupAdvisorPlace}, {rules.ErrBishopPlace, SetupBishopPlace}, {rules.ErrPawnPlace, SetupPawnPlace},
+		{rules.ErrKingsFacing, SetupKingsFacing}, {rules.ErrOpponentInCheck, SetupOpponentInCheck},
+	} {
+		if errors.Is(err, r.err) {
+			return r.code
+		}
+	}
+	return SetupFEN
+}
+
 // setupError validates b with side to move and names the squares behind the
 // reason. Which squares a piece can reach stays the rule package's
 // knowledge: a piece is marked when a board with only it and the kings is
@@ -279,29 +329,23 @@ func setupError(b [rules.Squares]rules.Piece, side rules.Color) *SetupError {
 	for _, p := range b {
 		count[p.Color][p.Kind]++
 	}
-	e := &SetupError{}
-	switch {
-	case errors.Is(err, rules.ErrKingCount):
-		e.Code = SetupKingCount
+	e := &SetupError{Code: SetupCodeOf(err)}
+	switch e.Code {
+	case SetupKingCount:
 		e.Squares = pieces(func(_ rules.Square, p rules.Piece) bool {
 			return p.Kind == rules.King && count[p.Color][rules.King] > 1
 		})
-	case errors.Is(err, rules.ErrKingPlace):
-		e.Code = SetupKingPlace
+	case SetupKingPlace:
 		e.Squares = pieces(func(s rules.Square, p rules.Piece) bool {
 			return p.Kind == rules.King && (s.File() < 3 || s.File() > 5 || ownRank(s, p.Color) > 2)
 		})
-	case errors.Is(err, rules.ErrPieceCount):
-		e.Code = SetupPieceCount
+	case SetupPieceCount:
 		e.Squares = pieces(func(_ rules.Square, p rules.Piece) bool { return count[p.Color][p.Kind] > setCount[p.Kind] })
-	case errors.Is(err, rules.ErrAdvisorPlace):
-		e.Code = SetupAdvisorPlace
+	case SetupAdvisorPlace:
 		e.Squares = pieces(func(s rules.Square, p rules.Piece) bool { return p.Kind == rules.Advisor && alone(s, p) })
-	case errors.Is(err, rules.ErrBishopPlace):
-		e.Code = SetupBishopPlace
+	case SetupBishopPlace:
 		e.Squares = pieces(func(s rules.Square, p rules.Piece) bool { return p.Kind == rules.Bishop && alone(s, p) })
-	case errors.Is(err, rules.ErrPawnPlace):
-		e.Code = SetupPawnPlace
+	case SetupPawnPlace:
 		// A pawn before the river must be alone on its file among its side's.
 		home := func(s rules.Square, p rules.Piece) bool { return p.Kind == rules.Pawn && ownRank(s, p.Color) <= 4 }
 		e.Squares = pieces(func(s rules.Square, p rules.Piece) bool {
@@ -315,13 +359,10 @@ func setupError(b [rules.Squares]rules.Piece, side rules.Color) *SetupError {
 				return t != s && q == p && t.File() == s.File() && home(t, q)
 			})) > 0
 		})
-	case errors.Is(err, rules.ErrKingsFacing):
-		e.Code, e.Squares = SetupKingsFacing, kings
-	case errors.Is(err, rules.ErrOpponentInCheck):
-		e.Code = SetupOpponentInCheck
+	case SetupKingsFacing:
+		e.Squares = kings
+	case SetupOpponentInCheck:
 		e.Squares = pieces(func(_ rules.Square, q rules.Piece) bool { return q.Kind == rules.King && q.Color != side })
-	default:
-		e.Code = SetupFEN
 	}
 	return e
 }

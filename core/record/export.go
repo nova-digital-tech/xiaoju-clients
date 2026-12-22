@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strings"
 	"time"
-	"unicode"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-core/rules"
@@ -26,7 +25,7 @@ func Export(r protocol.Record) ([]byte, error) {
 		return nil, err
 	}
 	date := "????.??.??"
-	if r.PlayedAt > 0 {
+	if r.PlayedAt != 0 {
 		date = time.UnixMilli(r.PlayedAt).Format("2006.01.02")
 	}
 	result := pgnResult(r.Result)
@@ -84,13 +83,7 @@ func pgnResult(r protocol.RecordResult) string {
 
 // pgnValue is text as the value of a tag, on one line.
 func pgnValue(text string) string {
-	text = strings.TrimSpace(strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) || r == '\u2028' || r == '\u2029' {
-			return ' '
-		}
-		return r
-	}, text))
-	if text == "" {
+	if text = plain(text); text == "" {
 		return "?"
 	}
 	return strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(text)

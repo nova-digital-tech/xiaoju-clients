@@ -124,6 +124,16 @@ func New(c Core) *App {
 				a.post(func() { then(saved, err) })
 			}()
 		},
+		PickGame: func(then func(*record.Imported, error)) {
+			go func() {
+				var g *record.Imported
+				name, data, err := openFile()
+				if err == nil && name != "" {
+					g, err = record.Import(name, data)
+				}
+				a.post(func() { then(g, err) })
+			}()
+		},
 		Landed: func(check bool) {
 			if check {
 				a.buzz() // the seal of a check or a checkmate comes down with the piece

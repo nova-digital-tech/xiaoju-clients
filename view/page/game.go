@@ -104,8 +104,6 @@ type menuItem struct {
 	// always usable. An item that cannot be used is grey, its reason beside it.
 	off func() string
 	do  func()
-	// note is a word beside an item that can be used.
-	note string
 	// gone is whether the game never has the item (a takeback in a rated
 	// game): the menu shows it grey, a wide window's row of keys leaves it out.
 	gone func() bool
@@ -214,12 +212,6 @@ func toolKey(look func() skin.ToolMenu, it menuItem, onClick func()) ui.Element 
 		return k().Ink
 	}
 	key := component.Pressable(onClick).Label(it.label).Style(s.Height(theme.ToolKey), s.MinWidth(theme.ToolKey), s.NoShrink(true))
-	note := func() string {
-		if off() {
-			return it.off()
-		}
-		return it.note
-	}
 	if it.off != nil {
 		key.Disabled(off)
 	}
@@ -230,16 +222,16 @@ func toolKey(look func() skin.ToolMenu, it menuItem, onClick func()) ui.Element 
 			ui.Icon(it.icon).Style(s.Size(s.Px(theme.ToolKeyIcon), s.Px(theme.ToolKeyIcon)), s.Dynamic(func() s.Attr { return s.TextColor(ink()) }))
 			ui.Text(it.label).AccessHidden(true).Style(component.TextStyle(theme.Text10), s.FontWeight(s.Semibold), s.NoWrap(true), s.Dynamic(func() s.Attr { return s.TextColor(ink()) }))
 		})
-		if it.off == nil && it.note == "" {
+		if it.off == nil {
 			return
 		}
-		ui.Show(func() bool { return note() != "" }, func() {
+		ui.Show(off, func() {
 			tag := ui.Row().Style(s.Position(s.Absolute), s.Top(-theme.ToolNoteRise), s.Right(-theme.Space4), s.Height(theme.ToolNoteHeight),
 				s.PaddingX(theme.Space4), s.Align(s.Center), s.Radius(theme.RadiusFull), s.BorderWidth(1),
 				s.Dynamic(func() s.Attr { return s.BorderColor(look().Note.Edge) }))
 			paint(tag, func() skin.Label { return look().Note }, func(p *ui.Painter, r ui.Rect, l skin.Label) { p.FillGradient(r, l.Face, r.H/2) })
 			tag.Children(func() {
-				ui.Text(note).Style(component.TextStyle(theme.Text10), s.NoWrap(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Note.Text) }))
+				ui.Text(it.off).Style(component.TextStyle(theme.Text10), s.NoWrap(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Note.Text) }))
 			})
 		})
 	})
