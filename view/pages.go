@@ -92,6 +92,9 @@ func (a *App) page(r *ui.Route) {
 			continue
 		}
 		r.Title(p.title)
+		// The settings hold the pictures of every skin, for the previews: they
+		// go with the page once it is out of sight.
+		r.KeepAlive(p.path != pages[core.PageSettings].path)
 		if p.view != nil {
 			p.view(a, r.Param("arg"))
 			return

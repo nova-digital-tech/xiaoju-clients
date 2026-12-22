@@ -2,8 +2,11 @@ package skin
 
 import (
 	"os"
+	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/egoist/mygo/ui"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
@@ -41,6 +44,36 @@ func TestOf(t *testing.T) {
 	for _, id := range []string{"", "gone", "qingxi"} {
 		if Of(id) != skins[settings.DefaultSkin] {
 			t.Errorf("Of(%q) is not the default skin", id)
+		}
+	}
+}
+
+// Building the skins decodes nothing. A picture is decoded as it first shows,
+// once for as long as something keeps it, and again after nothing did.
+func TestPicture(t *testing.T) {
+	n, decode := 0, Decode
+	Decode = func(data []byte) (*ui.Bitmap, error) { n++; return decode(data) }
+	t.Cleanup(func() { Decode = decode })
+	scenes := []Scene{pavilion().Scene, chunxiao().Scene}
+	if n != 0 {
+		t.Fatalf("building the skins decoded %d pictures", n)
+	}
+	for _, p := range []*Picture{scenes[0].Picture, scenes[1].Picture, scenes[1].Wide} {
+		n = 0
+		b := p.Bitmap()
+		w, h := b.Size()
+		runtime.GC()
+		if p.Bitmap() != b || n != 1 {
+			t.Fatalf("%d×%d: decoded %d times while it was kept", w, h, n)
+		}
+		runtime.KeepAlive(b)
+		b = nil
+		runtime.GC()
+		if p.decoded.Value() != nil {
+			t.Fatalf("%d×%d: still in memory with nothing keeping it", w, h)
+		}
+		if w2, h2 := p.Bitmap().Size(); n != 2 || w2 != w || h2 != h {
+			t.Errorf("decoded %d times to %d×%d, want twice to %d×%d", n, w2, h2, w, h)
 		}
 	}
 }

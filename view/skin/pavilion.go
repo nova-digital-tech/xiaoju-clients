@@ -45,7 +45,7 @@ func pavilion() *Skin {
 	return &Skin{
 		SkinColors: colors,
 		Scene: Scene{
-			Picture: scene(assets.ScenePavilion),
+			Picture: &Picture{data: assets.ScenePavilion},
 			Mode:    Label{Face: lacquer, Edge: theme.PlaqueGold, Text: theme.PlaqueText},
 		},
 		Side: Side{Face: theme.GameShantingTableSide.Alpha(0.86), Edge: theme.PlaqueGold, Text: theme.PlaqueText, Sub: colors.GamePlateSub, Radius: theme.RadiusMd},

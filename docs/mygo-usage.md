@@ -96,7 +96,7 @@ ui.Column().Style(s.Grow(1), s.Gap(theme.Space8)).Children(func() {
 | 字阶 | `component.TextStyle(theme.Text14)`；页面里用 `text(文字, 字阶, 颜色)` |
 | 整页可滚动的内容 | `page` 包的 `scroll(func() { … })` |
 | 线条图标 | `page` 包的 `icon("路径")`，用 `ui.Icon(图标).Style(s.Size(…), s.TextColor(…))` 显示，颜色跟 `TextColor` |
-| 图片 | 素材嵌入在 `assets` 包；`ui.DecodeBitmap(字节)` 或 `ui.MustParseSVG(字节)` 在包级变量里解一次，`ui.Image(图)` 显示 |
+| 图片 | 素材嵌入在 `assets` 包；`ui.DecodeBitmap(字节)` 或 `ui.MustParseSVG(字节)` 在包级变量里解一次，`ui.Image(图)` 显示。皮肤的场景图例外，按需解码，见第 8 节「皮肤的场景图」 |
 
 没有外观的底层部件名字以 `Base` 结尾（`ui.ButtonBase`、`ui.TextInputBase`、`ui.CheckboxBase`、`ui.DialogBase`、`ui.ToastViewportBase`）。本应用的外观都从它们做起，不用 MyGo 带外观的成品部件。
 
@@ -166,6 +166,14 @@ p.Text(l, cx-l.Width/2, cy-l.Height/2, 颜色)                        // 居中
 - 在样式里用：`s.Dynamic(func() s.Attr { return s.Background(sk.Get().Overlay.Face) })`。
 - `Draw` 里读信号不登记依赖，换肤不会自己重画。里面用 `Peek()`，另写一个 `ui.Effect(func() { sk.Get(); board.Repaint() })`。例子见 `view/skin_test.go`。
 - 背景要画到手机的状态栏和底部横条下面：绝对定位的盒子，四边取 `SafeArea` 的负值（见 `page.scene`）。
+
+**皮肤的场景图**
+
+- `skin.Picture` 只留着嵌入的 JPEG，要画时才调用 `Bitmap()` 解码，不在启动时解。它自己只有弱引用：谁显示谁持有，没人持有后由垃圾回收收走，再用时重新解码。
+- 对局类页面共用 `page` 包里的 `scenes`，只留当前皮肤显示过的图（竖版、横版）。页面自己不要留：路由会缓存离开的页面。设置页的预览同时持有两套皮肤的图，所以设置页用 `r.KeepAlive(false)`，离开后整页丢掉。
+- 图缩到一半以下显示时，画面里只有缩小的那一份，不会替你留住原图，要自己存一个 `*ui.Bitmap`。
+- 不对场景图用 `ReleasePixels`：MyGo 在窗口静止 2 秒后会放掉显卡里的纹理，像素也没有了的话，之后每次重画都要先重新解码，走子会卡一下。
+- 手机内存不足时 `main.go` 的 `OnMemoryWarning` 调用 `page.ForgetScenes`。
 
 **画图片和投影**
 

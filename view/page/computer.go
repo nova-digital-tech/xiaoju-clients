@@ -523,23 +523,47 @@ func toScreenEdges() s.Attr {
 	}))
 }
 
+// sceneView is what a page's scene is drawn from.
+type sceneView struct {
+	skin.Scene
+	band int
+}
+
+// scenes are the pictures of the skin in use, those shown so far. They stay
+// decoded between games and as a window is resized back and forth. A page keeps
+// none of its own: the router keeps pages the user left.
+var scenes struct {
+	of            *skin.Picture // the skin's upright picture, telling whose they are
+	upright, wide *ui.Bitmap
+}
+
+// ForgetScenes lets go of the pictures no page shows, when the system is short
+// of memory. The next game decodes its own again.
+func ForgetScenes() { scenes.of, scenes.upright, scenes.wide = nil, nil, nil }
+
+// picture is the picture of the scene in the page's layout.
+func (v sceneView) picture() *ui.Bitmap {
+	if scenes.of != v.Picture {
+		ForgetScenes()
+		scenes.of = v.Picture
+	}
+	from, kept := v.Picture, &scenes.upright
+	if v.Wide != nil && v.band == bandWide {
+		from, kept = v.Wide, &scenes.wide
+	}
+	if *kept == nil {
+		*kept = from.Bitmap()
+	}
+	return *kept
+}
+
 // scene is what lies behind the game, and behind its end once res shows it.
 func scene(e Env, band func() int, res *ending) {
 	back := ui.Box().AccessHidden(true).Style(toScreenEdges())
-	type view struct {
-		picture *ui.Bitmap
-		back    ui.LinearGradient
-	}
-	paint(back, func() view {
-		k := e.Skin.Get().Scene
-		if k.Wide != nil && band() == bandWide {
-			return view{k.Wide, k.Back}
-		}
-		return view{k.Picture, k.Back}
-	}, func(p *ui.Painter, r ui.Rect, look view) {
+	paint(back, func() sceneView { return sceneView{e.Skin.Get().Scene, band()} }, func(p *ui.Painter, r ui.Rect, look sceneView) {
 		res.still = p.ReduceMotion()
-		p.FillGradient(r, look.back, 0)
-		p.Image(look.picture, r, ui.Cover)
+		p.FillGradient(r, look.Back, 0)
+		p.Image(look.picture(), r, ui.Cover)
 	})
 	res.wash(e, band)
 }
@@ -548,16 +572,10 @@ func scene(e Env, band func() int, res *ending) {
 // calmed, or nothing in a skin that keeps the plain ground there.
 func veil(e Env) {
 	layout := band()
-	paint(ui.Box().AccessHidden(true).Style(toScreenEdges()), func() skin.Scene {
-		k := e.Skin.Get().Scene
-		if k.Wide != nil && layout() == bandWide {
-			k.Picture = k.Wide
-		}
-		return k
-	}, func(p *ui.Painter, r ui.Rect, k skin.Scene) {
-		if k.Veil.A > 0 {
-			p.Image(k.Picture, r, ui.Cover)
-			p.Fill(r, k.Veil, 0)
+	paint(ui.Box().AccessHidden(true).Style(toScreenEdges()), func() sceneView { return sceneView{e.Skin.Get().Scene, layout()} }, func(p *ui.Painter, r ui.Rect, look sceneView) {
+		if look.Veil.A > 0 {
+			p.Image(look.picture(), r, ui.Cover)
+			p.Fill(r, look.Veil, 0)
 		}
 	})
 }

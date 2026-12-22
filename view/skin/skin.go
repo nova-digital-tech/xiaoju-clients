@@ -70,10 +70,10 @@ type ToolMenu struct {
 
 // Scene is what lies behind everything.
 type Scene struct {
-	Picture *ui.Bitmap // drawn over Back, when the skin has one
+	Picture *Picture // drawn over Back, when the skin has one
 	Back    ui.LinearGradient
-	Mode    Label      // the name of the mode, at the top
-	Wide    *ui.Bitmap // the picture of a wide window, nil for Picture
+	Mode    Label    // the name of the mode, at the top
+	Wide    *Picture // the picture of a wide window, nil for Picture
 	// Veil lies over the scene behind the pages of the editor and of a
 	// replay; without one those pages keep the plain ground.
 	Veil s.Color
@@ -285,14 +285,6 @@ var skins = map[string]*Skin{
 
 // resultDanger is 退出 in a result: red on a light ground in both skins.
 var resultDanger = Button{Face: flat(theme.GameResultDangerBg), Edge: theme.GameResultDangerBorder, Ink: theme.GameResultDangerText}
-
-func scene(picture []byte) *ui.Bitmap {
-	b, err := ui.DecodeBitmap(picture)
-	if err != nil {
-		panic(err) // an embedded file
-	}
-	return b
-}
 
 func flat(c s.Color) ui.LinearGradient { return ui.LinearGradient{From: c, To: c} }
 

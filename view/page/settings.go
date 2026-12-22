@@ -91,11 +91,16 @@ var startBoard = func() board.Snapshot {
 
 // skinPreview is the top of a board at the start, on its scene, in look.
 func skinPreview(look *skin.Skin, coordinates func() bool) {
+	// Kept here: what a frame shows is a smaller copy, not the picture itself.
+	var picture *ui.Bitmap
 	ui.Box().Style(s.Size(s.Px(theme.SkinPreviewWidth), s.Px(theme.SkinPreviewHeight)), s.Radius(theme.RadiusSm), s.Overflow(s.Clip)).
 		Draw(func(p *ui.Painter, r ui.Rect) {
 			p.FillGradient(r, look.Scene.Back, 0)
 			if look.Scene.Picture != nil {
-				p.Image(look.Scene.Picture, r, ui.Cover)
+				if picture == nil {
+					picture = look.Scene.Picture.Bitmap()
+				}
+				p.Image(picture, r, ui.Cover)
 			}
 		}).Children(func() {
 		ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(-theme.SkinPreviewRise), s.Height(theme.SkinPreviewBoard)).Children(func() {
