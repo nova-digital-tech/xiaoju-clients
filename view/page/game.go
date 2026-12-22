@@ -37,9 +37,6 @@ type menuItem struct {
 	// gone is whether the game never has the item (a takeback in a rated
 	// game): the menu shows it grey, a wide window's row of keys leaves it out.
 	gone func() bool
-	// left is how many times more the item can be used (剩 3 次), under its
-	// key in a wide window's row; nil for an item without a count.
-	left func() string
 }
 
 // gameMenu is the menu key at the lower left of a game and the column of tool
@@ -58,7 +55,7 @@ func toolMenu(e Env, open *ui.Signal[bool], glyph *ui.SVG, label func() string, 
 	fade := ui.Animate(&ui.Transition{Opacity: true, Pose: true, Animation: ui.Animation{Duration: 160 * time.Millisecond}})
 	ui.DialogBase(open, func(backdrop, dialog ui.Element) {
 		shut := func() { open.Set(false) }
-		backdrop.Style(s.Dynamic(func() s.Attr { return s.Background(e.Skin.Get().Overlay.Scrim) }), fade, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)))
+		backdrop.Style(s.Background(theme.Scrim), fade, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)))
 		backdrop.OnPointer(func(ev ui.PointerEvent) {
 			if ev.Kind == ui.PointerPress {
 				shut()
@@ -69,12 +66,11 @@ func toolMenu(e Env, open *ui.Signal[bool], glyph *ui.SVG, label func() string, 
 		ui.AttachTo(key, ui.Placement{Side: ui.SideTop, Align: s.Start, Offset: -theme.ToolHeight, EdgeMargin: -1}, func(panel ui.Element) {
 			panel.Role(ui.RoleGroup).Label(label).Style(s.Gap(theme.Space4), s.Align(s.Start))
 			tray := ui.Column().Style(s.Padding(theme.ToolTrayPadding), s.Gap(theme.ToolKeyGap), s.Align(s.Stretch), fade, s.Enter(s.Opacity(0), s.Y(theme.MenuRise)), s.Exit(s.Opacity(0)))
-			paint(tray, e.Skin.Get, func(p *ui.Painter, r ui.Rect, skin *skin.Skin) {
-				k, corner := skin.Menu, skin.Corner
-				p.Shadow(r, corner, 0, theme.Space4, theme.Space8, 0, theme.ToolShadow.Alpha(0.35))
-				p.Fill(r, k.Tray, corner)
-				p.Border(r, k.TrayEdge, 1, corner)
-				p.Line(r.X+corner, r.Y+1.5, r.X+r.W-corner, r.Y+1.5, 1, k.Line)
+			paint(tray, look, func(p *ui.Painter, r ui.Rect, k skin.ToolMenu) {
+				p.Shadow(r, theme.RadiusMd, 0, theme.Space4, theme.Space8, 0, theme.ToolShadow.Alpha(0.35))
+				p.Fill(r, k.Tray, theme.RadiusMd)
+				p.Border(r, k.TrayEdge, 1, theme.RadiusMd)
+				p.Line(r.X+theme.Space8, r.Y+1.5, r.X+r.W-theme.Space8, r.Y+1.5, 1, k.Line)
 			})
 			tray.Children(func() {
 				for i, it := range items {
@@ -112,15 +108,10 @@ func menuKey(k func() skin.Button, glyph *ui.SVG, label func() string, onClick f
 // drawKey draws a raised key: its base below, its face, its edge and the thin
 // line inside. A look without a face draws nothing.
 func drawKey(p *ui.Painter, r ui.Rect, k skin.Button) {
-	radius, inner := float32(theme.RadiusSm), float32(theme.RadiusSm)/2
-	if k.Round {
-		r = grow(r, -theme.RoundKeyInset)
-		radius, inner = r.H/2, r.H/2-theme.ToolInset
-	}
-	p.Fill(ui.Rect{X: r.X, Y: r.Y + theme.ToolBase, W: r.W, H: r.H}, k.Base, radius)
-	p.FillGradient(r, k.Face, radius)
-	p.Border(r, k.Edge, 1, radius)
-	p.Border(grow(r, -theme.ToolInset), k.Inner, 1, inner)
+	p.Fill(ui.Rect{X: r.X, Y: r.Y + theme.ToolBase, W: r.W, H: r.H}, k.Base, theme.RadiusSm)
+	p.FillGradient(r, k.Face, theme.RadiusSm)
+	p.Border(r, k.Edge, 1, theme.RadiusSm)
+	p.Border(grow(r, -theme.ToolInset), k.Inner, 1, theme.RadiusSm/2)
 }
 
 // toolKey is a key of the menu: its icon above its label. A key that cannot
@@ -189,37 +180,9 @@ func boardPrefs(e Env) {
 // boardSettings is the sheet 棋盘设置 over a game while open. A change shows at
 // once, and the game goes on below it.
 func boardSettings(e Env, open *ui.Signal[bool]) {
-	component.SkinSheet(e.Skin.Get, open, locales.BoardSettings, func() {
+	component.Sheet(open, locales.BoardSettings, func() {
 		ui.Column().Children(func() { boardPrefs(e) })
 	})
-}
-
-// The kinds of button over a game.
-const (
-	primary = iota
-	secondary
-	danger
-)
-
-// gameButton is a button over a game: the skin's own where the skin has its
-// own overlays, the app's otherwise.
-//
-// shortcut: which of the two is decided when the page is built, so a skin
-// changed during a game shows here on the next page.
-func gameButton[T ui.StringValue](e Env, kind int, size component.ButtonSize, label T, onClick func()) ui.Element {
-	if e.Skin.Peek().Overlay.Own {
-		return component.SkinButton(func() skin.Button {
-			k := e.Skin.Get()
-			return [...]skin.Button{primary: k.Primary, secondary: k.Secondary, danger: k.Danger}[kind]
-		}, size, label, onClick)
-	}
-	switch kind {
-	case secondary:
-		return component.SecondaryButton(size, label, onClick)
-	case danger:
-		return component.DangerButton(size, label, onClick)
-	}
-	return component.PrimaryButton(size, label, onClick)
 }
 
 // The ways a game ends for the user, which index skin.Skin.Seals.
@@ -254,7 +217,7 @@ func resultCard(e Env, res *ending, outcome func() int, result func() string, de
 		if detail != nil {
 			detail()
 		}
-		gameButton(e, primary, component.Normal, locales.PlayAgain, again).Style(s.Width(s.Fill), s.MarginTop(theme.Space8))
+		component.PrimaryButton(component.Normal, locales.PlayAgain, again).Style(s.Width(s.Fill), s.MarginTop(theme.Space8))
 		if more != nil {
 			more()
 		}
@@ -286,10 +249,8 @@ func resultFrame(e Env, open *ui.Signal[bool], label func() string, back, peek f
 			ui.Animate(&ui.Transition{Opacity: true, Animation: ui.Animation{Duration: 240 * time.Millisecond}}),
 			s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)))
 		ui.Column().Style(s.Width(theme.ResultCard), s.MaxWidth(s.Fill), s.Padding(theme.Space24, theme.Space20, theme.Space16), s.Align(s.Center), s.Gap(theme.Space12),
-			s.BorderWidth(1), s.Shadow(theme.ShadowDialog),
-			s.Dynamic(func() s.Attr {
-				return s.Of(s.Radius(e.Skin.Get().Corner), s.Background(o().Face), s.BorderColor(o().Edge))
-			})).Children(func() {
+			s.Radius(theme.RadiusMd), s.BorderWidth(1), s.Shadow(theme.ShadowDialog),
+			s.Dynamic(func() s.Attr { return s.Of(s.Background(o().Face), s.BorderColor(o().Edge)) })).Children(func() {
 			body()
 			if peek == nil {
 				return
@@ -329,12 +290,9 @@ func afterSeal(show func(bool)) func(now bool, st rules.Status) {
 
 // ending is a game page's result card: shown once the game is over, or put
 // away to look at the final board (看棋盘) until 回到结算 brings it back.
-type ending struct {
-	e                Env
-	showing, peeking *ui.Signal[bool]
-}
+type ending struct{ showing, peeking *ui.Signal[bool] }
 
-func newEnding(e Env) *ending { return &ending{e, ui.NewSignal(false), ui.NewSignal(false)} }
+func newEnding() *ending { return &ending{ui.NewSignal(false), ui.NewSignal(false)} }
 
 // over follows the game: the card shows when it ends and goes with it.
 func (r *ending) over(now bool) {
@@ -363,7 +321,7 @@ func (r *ending) orBack(leave func()) func() {
 
 // key is 回到结算, there while the card is put away.
 func (r *ending) key() {
-	ui.Show(r.peeking.Get, func() { gameButton(r.e, primary, component.Small, locales.BackToResult, r.back) })
+	ui.Show(r.peeking.Get, func() { component.PrimaryButton(component.Small, locales.BackToResult, r.back) })
 }
 
 // endingKey puts 回到结算 in the middle of a portrait page's bottom row,
@@ -385,10 +343,10 @@ func (r *ending) reviewKey(e Env, can func() bool, review func()) {
 }
 
 // saveAndReview is the row of 录入棋谱 and 复盘 on a xiangqi result card.
-func saveAndReview(e Env, save *saveGame, saveOff, reviewOff func() bool, review func()) {
+func saveAndReview(save *saveGame, saveOff, reviewOff func() bool, review func()) {
 	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space8)).Children(func() {
 		save.button(component.Small).Style(s.Grow(1), s.Basis(0)).Disabled(saveOff)
-		gameButton(e, secondary, component.Small, locales.Review, review).Style(s.Grow(1), s.Basis(0)).Disabled(reviewOff)
+		component.SecondaryButton(component.Small, locales.Review, review).Style(s.Grow(1), s.Basis(0)).Disabled(reviewOff)
 	})
 }
 

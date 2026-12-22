@@ -23,7 +23,7 @@ const boardAspect = 0.9
 
 func bandOf(w, h float32) int {
 	switch {
-	case w >= theme.WideWidth:
+	case w >= theme.WideWidth && w >= boardAspect*h+2*theme.SideColumn:
 		return bandWide
 	case w >= theme.MediumWidth:
 		return bandMedium
@@ -58,55 +58,17 @@ func plateBox(band func() int, plate func()) {
 	})).Children(plate)
 }
 
-// topRows are what a portrait page has over its board: the game's name, the
-// two plates, and in a skin with a status strip the round with whose turn it
-// is, or the newest message (said, nil for none). In a skin with a wide look
-// a window of the middle band has the name, the round and the status
-// between its two plates instead. round is "" once the game is over.
-func topRows(e Env, layout func() int, title func() string, theirs, mine func(), round, status, said func() string) {
-	look := func() skin.Wide { return wideLook(e) }
-	ui.Show(func() bool { return layout() == bandMedium && e.Skin.Get().Wide != nil }, func() {
-		ui.Row().Style(s.NoShrink(true), s.Align(s.Start), s.Gap(theme.Space8), s.PaddingX(theme.Space16), s.PaddingTop(theme.Space8)).Children(func() {
-			ui.Column().Style(s.Width(theme.MidPlateWidth), s.NoShrink(true)).Children(theirs)
-			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Align(s.Center), s.Gap(theme.Space4)).Children(func() {
-				ink := func(of func(skin.Wide) s.Color) s.Attr {
-					return s.Dynamic(func() s.Attr { return s.TextColor(of(look())) })
-				}
-				text := ink(func(k skin.Wide) s.Color { return k.Text })
-				ui.Text(title).Style(component.TextStyle(theme.Kai18), s.FontSize(theme.MidTitle), s.FontWeight(s.Semibold), s.SingleLine(true), text)
-				ui.Text(round).Style(component.TextStyle(theme.Kai16), s.FontSize(theme.Text14.Size), s.SingleLine(true), ink(func(k skin.Wide) s.Color { return k.Sub }))
-				ui.Text(status).Style(component.TextStyle(theme.Kai18), s.FontSize(theme.MidStatus), s.FontWeight(s.Semibold), s.LetterSpacing(2), s.SingleLine(true), text)
-			})
-			ui.Column().Style(s.Width(theme.MidPlateWidth), s.NoShrink(true)).Children(mine)
-		})
-	}, func() {
-		modeLabel(e, title)
-		plateRow(layout, func() {
-			plateBox(layout, theirs)
-			plateBox(layout, mine)
-		})
-		statusStrip(e, func() string {
-			if r := round(); r != "" {
-				return r + " · " + status()
-			}
-			return status()
-		}, said)
-	})
-}
-
 // columns are the three columns of a wide window: the game's label with the
 // settings key, then top, the status and bottom in the left one; the board in
 // the middle, as high as the window, with above over it and below under it
 // (the captured pieces and the board's tools); right in the last, which
 // stays empty when right is nil, so that the board keeps the middle.
-// The left column is a panel of the skin; a skin with a wide look of its own
-// (skin.Wide) has wideColumns in their place.
+// The left column is a panel of the skin.
 type columns struct {
 	title       func() string
 	setting     func()
 	top, bottom func()
 	status      func() string // nil for none
-	round       func() string // the game's round, over status in a skin with a wide look; nil for none
 	note        func() string // the smaller line under status, nil for none
 	board       func()
 	above       func() // nil for none
@@ -115,11 +77,6 @@ type columns struct {
 }
 
 func threeColumns(e Env, c columns) {
-	ui.Show(func() bool { return e.Skin.Get().Wide != nil }, func() { wideColumns(e, c) }, func() { panelColumns(e, c) })
-}
-
-// panelColumns are the columns with the skin's panel at the left.
-func panelColumns(e Env, c columns) {
 	size := ui.Current().Size()
 	// Each side column takes what the board at full height leaves.
 	side := func() s.Attr {
@@ -156,19 +113,18 @@ func panelColumns(e Env, c columns) {
 		// As wide as the board comes out at the height the rows around it
 		// leave, so that those rows end where the board does.
 		// The board, with the rows around it, lies on the skin's table.
-		rows := float32(2 * theme.Space16)
+		const pad = theme.Space12
+		rows := float32(2*theme.Space16 + 2*pad)
 		if c.above != nil {
 			rows += theme.CapturedPiece + theme.Space8
 		}
 		if c.below != nil {
 			rows += theme.ToolKey + theme.Space8
 		}
-		const pad = theme.Space12
 		table := ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space8), s.Padding(pad), s.Dynamic(func() s.Attr {
-			return s.MaxWidth(component.BoardAspect*(size.Get().Height-rows-2*pad) + 2*pad)
+			return s.MaxWidth(component.BoardAspect*(size.Get().Height-rows) + 2*pad)
 		}))
-		paint(table, e.Skin.Get, func(p *ui.Painter, r ui.Rect, k *skin.Skin) {
-			t := k.Table
+		paint(table, func() skin.Table { return e.Skin.Get().Table }, func(p *ui.Painter, r ui.Rect, t skin.Table) {
 			if len(t.Top.Stops) == 0 {
 				return // a skin without a table: the board lies on the scene
 			}
@@ -193,55 +149,22 @@ func panelColumns(e Env, c columns) {
 	})
 }
 
-// onStone holds a portrait page's board with the rows over and under it,
-// which rows makes. Where the scene has a stone for the board
-// (skin.Scene.Grid) they keep theme.StoneMargin of the page's width free at
-// each side, so that the stone's banks and the water show.
-func onStone(e Env, rows func()) {
-	size := ui.Current().Size()
-	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Gap(theme.Space8), s.Dynamic(func() s.Attr {
-		if e.Skin.Get().Scene.Grid.W == 0 {
-			return s.Of()
-		}
-		return s.PaddingX(max(0, size.Get().Width*theme.StoneMargin-theme.Space8))
-	})).Children(rows)
-}
-
-// boardSkin is the skin a game's board is drawn in: bare where the scene has
-// a stone for it.
-func boardSkin(e Env, _ func() int) func() *skin.Skin {
-	return func() *skin.Skin {
-		if k := e.Skin.Get(); k.OnStone != nil {
-			return k.OnStone
-		} else {
-			return k
-		}
-	}
-}
-
 // actionRow shows a game menu's items as buttons in a row, for a wide
 // window: all but the settings, which have their key at the top, leaving,
 // which closing the window or the result's 退出 does there, and those gone.
 // The ones that end the game are in the danger colour.
-func actionRow(e Env, items []menuItem) {
+func actionRow(items []menuItem) {
 	ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space8)).Children(func() {
 		for _, it := range items {
 			if it.icon == gearIcon || it.icon == logOutIcon {
 				continue
 			}
 			key := func() {
-				if e.Skin.Peek().Wide != nil { // shortcut: the look is taken when the page is built
-					wideKey(e, it)
-					return
-				}
-				// In a skin with its own buttons only what ends the game stands out.
-				kind := primary
+				make := component.PrimaryButton[func() string]
 				if it.danger {
-					kind = danger
-				} else if e.Skin.Peek().Overlay.Own {
-					kind = secondary
+					make = component.DangerButton[func() string]
 				}
-				b := gameButton(e, kind, component.Normal, it.label, it.do).Style(s.Grow(1), s.Basis(s.Auto))
+				b := make(component.Normal, it.label, it.do).Style(s.Grow(1), s.Basis(s.Auto))
 				if it.off != nil {
 					b.Disabled(func() bool { return it.off() != "" })
 				}

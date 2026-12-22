@@ -336,13 +336,6 @@ func fit(r ui.Rect) grid {
 	return grid{k, r.X + (r.W-boardWidth*k)/2 + theme.BoardSides*k, r.Y + (r.H-boardHeight*k)/2 + theme.BoardTop*k}
 }
 
-// BoardGrid is where the lines of a Board whose element is r lie: from the
-// first line to the last, each way.
-func BoardGrid(r ui.Rect) ui.Rect {
-	g := fit(r)
-	return ui.Rect{X: g.x, Y: g.y, W: (rules.Files - 1) * theme.BoardPitch * g.k, H: (rules.Ranks - 1) * theme.BoardPitch * g.k}
-}
-
 // point is where a column and a row cross.
 func (g grid) point(col, row float32) (x, y float32) {
 	return g.x + col*theme.BoardPitch*g.k, g.y + row*theme.BoardPitch*g.k
@@ -413,16 +406,6 @@ func (b *boardView) drawSlab(p *ui.Painter, g grid) {
 		p.Border(side, look.Edge, k, theme.BoardSideRadius*k)
 	}
 	p.FillGradient(face, look.Face, radius)
-	if look.Stone != nil {
-		src := look.StoneAt
-		if cut := src.H * face.W / face.H; cut < src.W {
-			src.X, src.W = src.X+(src.W-cut)/2, cut
-		} else {
-			cut := src.W * face.H / face.W
-			src.Y, src.H = src.Y+(src.H-cut)/2, cut
-		}
-		p.Clip(face, radius, func() { p.ImageRegion(look.Stone, src, face) })
-	}
 	p.Border(face, look.Edge, theme.BoardEdge*k, radius)
 	p.Fill(g.rect(x+5, y+1.2, w-10, theme.BoardHighlight), look.Highlight, 0)
 	p.Fill(g.rect(x+1.2, y+5, theme.BoardHighlight, h-10), look.Highlight, 0)
@@ -459,11 +442,10 @@ func (b *boardView) drawLines(p *ui.Painter, g grid) {
 	line := func(x0, y0, x1, y1, width float32) {
 		draw := func(dy float32, c s.Color) {
 			x0, y0, x1, y1 := g.x+x0*g.k, g.y+(y0+dy)*g.k, g.x+x1*g.k, g.y+(y1+dy)*g.k
-			// A line thinner than a pixel may not be drawn at all.
-			if w := max(1, width*g.k); x0 == x1 || y0 == y1 {
-				p.Line(x0, y0, x1, y1, w, c)
+			if x0 == x1 || y0 == y1 {
+				p.Line(x0, y0, x1, y1, width*g.k, c)
 			} else {
-				p.StrokePolyline([][2]float32{{x0, y0}, {x1, y1}}, w, c)
+				p.StrokePolyline([][2]float32{{x0, y0}, {x1, y1}}, width*g.k, c)
 			}
 		}
 		draw(0.8, b.skin.Board.LineLight)
@@ -793,12 +775,7 @@ func Captured(label func() string, cells func() []board.Cell, look func() *skin.
 		}
 		return string(text)
 	}).Style(s.Width(s.Fill), s.Height(theme.CapturedPiece), s.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
-		const d = theme.CapturedPiece
-		step := float32(d - theme.CapturedOverlap)
-		if b.skin.CapturedApart && len(now) > 1 {
-			// Side by side; a row too long closes up evenly.
-			step = min(theme.CapturedStep, (r.W-d)/float32(len(now)-1))
-		}
+		const d, step = theme.CapturedPiece, theme.CapturedPiece - theme.CapturedOverlap
 		for i, c := range now {
 			// A dark piece is shown face up to the side that took it, which
 			// alone is told what it was (product doc §6).

@@ -296,90 +296,6 @@ var (
 	QingxiPanel = style.Hex("#f7f3e7")
 	// 青溪石枰：淡墨，资料卡战绩里「负」的数字。
 	QingxiInkMuted = style.Hex("#8a857a")
-	// 青溪石枰（新稿）：深青。界面的文字、图标、圆键的边；菜单打开时菜单键的底。
-	QingxiTeal = style.Hex("#163f39")
-	// 青溪石枰（新稿）：次要文字，名牌里的「局」「步」和身份。
-	QingxiTealMuted = style.Hex("#50615b")
-	// 青溪石枰（新稿）：青绿。主按钮底、自己的聊天气泡、分段选择的选中段、发送键。
-	QingxiGreen = style.Hex("#27665c")
-	// 青溪石枰（新稿）：青绿底上的字。
-	QingxiGreenText = style.Hex("#fffdf5")
-	// 青溪石枰（新稿）：面板、弹层、次按钮、分段选择的细边。
-	QingxiLine = style.Hex("#93b6a6")
-	// 青溪石枰（新稿）：面板里标题下面的分隔线。
-	QingxiRule = style.Hex("#c3d7cc")
-	// 青溪石枰（新稿）：面板、弹层、确认框、结算卡、菜单底托的底。
-	QingxiSurface = style.Hex("#f7faf1")
-	// 青溪石枰（新稿）：次按钮和危险按钮的底。
-	QingxiButton = style.Hex("#f4f9ef")
-	// 青溪石枰（新稿）：危险按钮（认输、退出）的字和边。
-	QingxiDanger = style.Hex("#ab3625")
-	// 青溪石枰（新稿）：弹层后面的遮罩，22% 不透明。
-	QingxiScrim = style.Hex("#123e36")
-	// 青溪石枰（新稿）：淡青。对方的聊天气泡、竖屏场景上沿的罩色（64%）、小棋盘的衬底。
-	QingxiMist = style.Hex("#e2eee5")
-	// 青溪石枰（新稿）：竖屏场景下沿的罩色（58%）。
-	QingxiMistDeep = style.Hex("#c3d9ce")
-	// 青溪石枰（新稿）：回放、棋谱、摆棋三页的底色。
-	QingxiPage = style.Hex("#ecf2e9")
-	// 青溪石枰（新稿）：小棋盘石面外面的细边。
-	QingxiStoneEdge = style.Hex("#9fb6aa")
-	// 青溪石枰（新稿）：名牌下方状态条的底，78% 不透明。
-	QingxiStrip = style.Hex("#fcfcf2")
-	// 青溪石枰（新稿）：圆形菜单键、聊天键的底。
-	QingxiKey = style.Hex("#faf9f0")
-	// 青溪石枰（新稿）：聊天键上表示有草稿的圆点。
-	QingxiDraft = style.Hex("#28796f")
-	// 青溪石枰名牌（竖屏）：红方卡片的底。
-	GameQingxiPlateRedBg = style.Hex("#f6e5d4")
-	// 青溪石枰名牌（竖屏）：红方卡片的边。
-	GameQingxiPlateRedBorder = style.Hex("#c58a6a")
-	// 青溪石枰名牌（竖屏）：红方头像外的细圈。
-	GameQingxiPlateRedRing = style.Hex("#bb4930")
-	// 青溪石枰名牌（竖屏）：好友局里红方的身份文字。
-	GameQingxiPlateRedText = style.Hex("#a33724")
-	// 青溪石枰名牌（竖屏）：黑方卡片的底。
-	GameQingxiPlateBlackBg = style.Hex("#f6faf0")
-	// 青溪石枰名牌（竖屏）：黑方卡片的边。
-	GameQingxiPlateBlackBorder = style.Hex("#96ac9f")
-	// 青溪石枰名牌（竖屏）：黑方头像外的细圈。
-	GameQingxiPlateBlackRing = style.Hex("#998355")
-	// 青溪石枰横屏和中屏：场景底色渐变的上端。
-	GameQingxiWideMistTop = style.Hex("#e6ebe1")
-	// 青溪石枰横屏和中屏：场景底色渐变的中段（52% 处）。
-	GameQingxiWideMistMid = style.Hex("#f2efe2")
-	// 青溪石枰横屏和中屏：场景底色渐变的下端。
-	GameQingxiWideMistBottom = style.Hex("#bfd4c8")
-	// 青溪石枰横屏和中屏：名牌和操作键的丝绢底，渐变的上端（98%）。
-	GameQingxiWideSilkTop = style.Hex("#fffff5")
-	// 青溪石枰横屏和中屏：丝绢底渐变的下端（89%）。
-	GameQingxiWideSilkBottom = style.Hex("#e1f3e8")
-	// 青溪石枰横屏：右栏聊天的底，上下实（86%、96%）、中间透（8%）。
-	GameQingxiWideVeil = style.Hex("#f6faed")
-	// 青溪石枰横屏和中屏：次要文字（身份、步时局时的小字、回合、快捷语标题）。
-	GameQingxiWideSub = style.Hex("#385953")
-	// 青溪石枰横屏和中屏：名牌里的分隔线。
-	GameQingxiWideRule = style.Hex("#b8cdc1")
-	// 青溪石枰横屏和中屏：自己名牌的边。
-	GameQingxiWidePlateMeBorder = style.Hex("#c38b6f")
-	// 青溪石枰横屏和中屏：对手头像外的细圈。
-	GameQingxiWideRingOpp = style.Hex("#966b36")
-	// 青溪石枰横屏和中屏：名牌上「红」小标的底。
-	GameQingxiWideTagRed = style.Hex("#ac3928")
-	// 青溪石枰横屏和中屏：名牌上「黑」小标的底。
-	GameQingxiWideTagBlack = style.Hex("#283230")
-	// 青溪石枰横屏和中屏：红黑小标里的字。
-	GameQingxiWideTagText = style.Hex("#fff5df")
-	// 青溪石枰横屏：对局状态后面的墨圈，15% 不透明。
-	GameQingxiWideEnso = style.Hex("#225849")
-	// 青溪石枰横屏：对局状态后面的光晕，从中心向外淡出。
-	GameQingxiWideFoam = style.Hex("#fffcf1")
-	// 青溪石枰横屏：聊天里对方的气泡。
-	GameQingxiWideBubble = style.Hex("#f8fcf4")
-	// 青溪石枰横屏：快捷语胶囊的底。
-	GameQingxiWideQuick = style.Hex("#f6faef")
-	// 青溪石枰横屏：输入框的底。
-	GameQingxiWideInput = style.Hex("#fffdf6")
 	// 等级徽章第 1 档底色：麻褐（童生 / 士卒）。只用在徽章里。
 	Rank1 = style.Hex("#a08a6a")
 	// 等级徽章第 3 档底色：松绿（举人 / 什长）。第 2 档用 azure 的山亭值 #4f7f86。
@@ -555,29 +471,29 @@ var Skins = map[string]SkinColors{
 		GameMarkCheckText:  style.Hex("#f7f2e4"),
 		GameMarkDot:        style.Hex("#3f7f86"),
 		GameMarkDotEdge:    style.Hex("#f7f2e4"),
-		GamePlateName:      style.Hex("#163f39"),
-		GamePlateNameTurn:  style.Hex("#163f39"),
-		GamePlateSub:       style.Hex("#50615b"),
-		GamePlateSubTurn:   style.Hex("#50615b"),
-		GamePlateClock:     style.Hex("#163f39"),
-		GamePlateClockTurn: style.Hex("#163f39"),
-		GamePlateStep:      style.Hex("#163f39"),
-		GamePlateStepTurn:  style.Hex("#163f39"),
+		GamePlateName:      style.Hex("#23211e"),
+		GamePlateNameTurn:  style.Hex("#23211e"),
+		GamePlateSub:       style.Hex("#23211e"),
+		GamePlateSubTurn:   style.Hex("#23211e"),
+		GamePlateClock:     style.Hex("#23211e"),
+		GamePlateClockTurn: style.Hex("#23211e"),
+		GamePlateStep:      style.Hex("#23211e"),
+		GamePlateStepTurn:  style.Hex("#b3321f"),
 		GamePlateRing:      style.Hex("#23211e"),
 		GamePlateRingTurn:  style.Hex("#23211e"),
 		GameStatusbar:      style.Hex("#233e3a"),
 		GameResultScrim:    style.Hex("#f4f0e3"),
-		GameTitleText:      style.Hex("#163f39"),
+		GameTitleText:      style.Hex("#23211e"),
 		GameBubbleBg:       style.Hex("#f4f0e3"),
 		GameBubbleBorder:   style.Hex("#23211e"),
 		GameBubbleText:     style.Hex("#23211e"),
 		GameBubbleBgMe:     style.Hex("#f4f0e3"),
 		GameBubbleBorderMe: style.Hex("#23211e"),
 		GameBubbleTextMe:   style.Hex("#23211e"),
-		GameKeyBg:          style.Hex("#faf9f0"),
-		GameKeyBorder:      style.Hex("#163f39"),
-		GameKeyIcon:        style.Hex("#163f39"),
-		GameKeyBgOpen:      style.Hex("#163f39"),
+		GameKeyBg:          style.Hex("#f4f0e3"),
+		GameKeyBorder:      style.Hex("#23211e"),
+		GameKeyIcon:        style.Hex("#23211e"),
+		GameKeyBgOpen:      style.Hex("#23211e"),
 		GameKeyIconOpen:    style.Hex("#f7f2e4"),
 		GameKeyDot:         style.Hex("#b3321f"),
 		GameKeyDotEdge:     style.Hex("#f4f0e3"),
@@ -630,7 +546,7 @@ var (
 	Kai12 = TextStyle{Family: "kai", Size: 12, LineHeight: 18, Weight: 400, Italic: false}
 	// 棋谚，灰青，字距 3。
 	Kai16 = TextStyle{Family: "kai", Size: 16, LineHeight: 24, Weight: 400, Italic: false}
-	// 楷体 18 号。昵称等用户输入的文字不用楷体，一律用系统黑体。
+	// 青溪石枰对局页的昵称。昵称里有一个字不在楷体子集里，整个昵称改用黑体。
 	Kai18 = TextStyle{Family: "kai", Size: 18, LineHeight: 26, Weight: 400, Italic: false}
 )
 

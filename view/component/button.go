@@ -9,7 +9,6 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
@@ -74,42 +73,14 @@ func SecondaryButton[T ui.StringValue](size ButtonSize, label T, onClick func())
 	return button(secondaryLook, size, label, onClick)
 }
 
-// SkinButton is a flat button in a skin's own look, which look gives: its
-// face, its edge and its ink. One that cannot be used is fainter.
-func SkinButton[T ui.StringValue](look func() skin.Button, size ButtonSize, label T, onClick func()) ui.Element {
-	height, text, _ := size.metrics()
-	// The face, not the button, fades: a state style on the button itself
-	// does not take.
-	return Pressable(onClick).Style(s.Height(height)).Children(func() {
-		face := ui.Row().Style(Sink, s.Grow(1), s.Height(s.Fill), s.PaddingX(theme.Space12), s.Align(s.Center), s.Justify(s.Center), s.Disabled(s.Opacity(theme.SkinButtonOff)))
-		var now skin.Button
-		face.Draw(func(p *ui.Painter, r ui.Rect) {
-			p.FillGradient(r, now.Face, now.Radius)
-			p.Border(r, now.Edge, 1, now.Radius)
-		})
-		ui.Effect(func() {
-			now = look()
-			face.Repaint()
-		})
-		face.Children(func() {
-			ui.Text(label).Style(TextStyle(text), s.FontWeight(s.Semibold), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Ink) }))
-		})
-	})
-}
-
-// metrics are a size's height, text and letter spacing.
-func (size ButtonSize) metrics() (height float32, text theme.TextStyle, spacing float32) {
-	switch size {
-	case Small:
-		return 36, theme.Text14, 1
-	case Step:
-		return 40, theme.Text14, 0
-	}
-	return 44, theme.Text16, 2
-}
-
 func button[T ui.StringValue](look buttonLook, size ButtonSize, label T, onClick func()) ui.Element {
-	height, text, spacing := size.metrics()
+	height, text, spacing := float32(44), theme.Text16, float32(2)
+	if size == Small {
+		height, text, spacing = 36, theme.Text14, 1
+	}
+	if size == Step {
+		height, text, spacing = 40, theme.Text14, 0
+	}
 	return Pressable(onClick).Style(s.Height(height)).Children(func() {
 		face := ui.Row().Style(look.face, Sink, s.Grow(1), s.Height(s.Fill), s.PaddingX(theme.Space12),
 			s.Align(s.Center), s.Justify(s.Center), s.Radius(theme.RadiusSm))

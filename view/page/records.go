@@ -205,7 +205,6 @@ func Replay(e Env, id int) {
 		return locales.SavedSummary(recordTitle(g), len(g.Moves))
 	}, func(name string) { e.Core.SaveRecord(id, name) }, func() { e.LogIn(core.PageRecords) })
 	ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
-		pageScene(e)
 		component.Header(locales.ReplayTitle, e.Router.Back, nil)
 		ui.Column().Style(narrowColumn(), s.Grow(1), s.MinHeight(0), s.Padding(0, theme.Space16, theme.Space16), s.Gap(theme.Space8)).Children(func() {
 			text(func() string {
@@ -220,7 +219,7 @@ func Replay(e Env, id int) {
 			toolRow(func() {
 				ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
 					save.button(component.Small)
-					gameButton(e, secondary, component.Small, locales.ToEditor, toEditor).Disabled(func() bool { return !e.Replay.Get().Active })
+					component.SecondaryButton(component.Small, locales.ToEditor, toEditor).Disabled(func() bool { return !e.Replay.Get().Active })
 					text(func() string { r := e.Replay.Get(); return locales.ReplayPly(r.Ply, r.Total) }, theme.Text12, theme.InkMuted).Style(s.NoWrap(true))
 				})
 			}, sandboxKey)

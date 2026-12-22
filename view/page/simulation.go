@@ -128,7 +128,6 @@ func editor(e Env, start, leave func()) {
 		return ed.Squares == standardSquares && ed.Side == rules.Red
 	}
 	ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
-		pageScene(e)
 		component.Header(locales.EditorTitle, leave, nil)
 		ui.Column().Style(narrowColumn(), s.Grow(1), s.MinHeight(0), s.Padding(0, theme.Space16, theme.Space16), s.Gap(theme.Space8)).Children(func() {
 			ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
@@ -180,12 +179,12 @@ func editor(e Env, start, leave func()) {
 						}
 					}},
 				}, 2)
-				gameButton(e, primary, component.Normal, locales.StartSimulation, start).Style(s.Grow(1))
+				component.PrimaryButton(component.Normal, locales.StartSimulation, start).Style(s.Grow(1))
 			})
 		})
 	})
-	component.ConfirmDialog(clearing, component.Confirm{Skin: e.Skin.Peek, Title: locales.ClearTitle, Text: locales.ClearText, Cancel: locales.Cancel, Confirm: locales.ClearBoard, Danger: true, OnConfirm: e.Core.EditorClear})
-	component.ConfirmDialog(standard, component.Confirm{Skin: e.Skin.Peek, Title: locales.StandardTitle, Text: locales.StandardText, Cancel: locales.Cancel, Confirm: locales.StandardConfirm, OnConfirm: e.Core.EditorStandard})
+	component.ConfirmDialog(clearing, component.Confirm{Title: locales.ClearTitle, Text: locales.ClearText, Cancel: locales.Cancel, Confirm: locales.ClearBoard, Danger: true, OnConfirm: e.Core.EditorClear})
+	component.ConfirmDialog(standard, component.Confirm{Title: locales.StandardTitle, Text: locales.StandardText, Cancel: locales.Cancel, Confirm: locales.StandardConfirm, OnConfirm: e.Core.EditorStandard})
 }
 
 // simulated is the game on the position set up, both sides the user's, with
@@ -220,13 +219,11 @@ func simulated(e Env, reedit, home func()) {
 		showResult(now, game.Peek().Status)
 	})
 
-	layout := band()
 	sandboxKey := sandbox(e, e.Core.LocalToSandbox, over, nil)
 
-	var boardAt ui.Element // for the scene to lie under it
 	theBoard := func() {
 		ui.Show(func() bool { return game.Get().Active }, func() {
-			boardAt = component.Board(func() board.Snapshot { return game.Get().Board }, boardSkin(e, layout),
+			component.Board(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
 				func() bool { return e.Settings.Get().Coordinates }, e.Core.LocalTap, e.Lifted, e.Landed, e.Refused)
 		})
 	}
@@ -247,7 +244,7 @@ func simulated(e Env, reedit, home func()) {
 	// played again once the last is shown.
 	steps := func() {
 		step := func(label func() string, to func(g local.Snapshot) int, off func(g local.Snapshot) bool) {
-			gameButton(e, secondary, component.Small, label, func() { e.Core.LocalReview(to(game.Peek())) }).
+			component.SecondaryButton(component.Small, label, func() { e.Core.LocalReview(to(game.Peek())) }).
 				Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Disabled(func() bool { return off(game.Get()) })
 		}
 		atStart := func(g local.Snapshot) bool { return g.Shown == 0 }
@@ -256,21 +253,20 @@ func simulated(e Env, reedit, home func()) {
 		step(locales.ReviewNext, func(g local.Snapshot) int { return g.Shown + 1 }, func(g local.Snapshot) bool { return g.Shown >= g.Plies })
 	}
 
-	scene(e, layout, &boardAt)
+	layout := band()
+	scene(e)
 	ui.Show(func() bool { return layout() == bandWide }, func() {
 		threeColumns(e, columns{title: locales.Simulation, setting: func() { setting.Set(true) }, top: func() {},
 			bottom: func() {
 				ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space8)).Children(steps)
-				actionRow(e, items)
+				actionRow(items)
 			},
 			board: theBoard, below: func() { toolRow(func() {}, sandboxKey) }})
 	}, func() {
 		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
 			modeLabel(e, locales.Simulation)
-			onStone(e, func() {
-				ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(theBoard)
-				toolRow(func() {}, sandboxKey)
-			})
+			ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(theBoard)
+			toolRow(func() {}, sandboxKey)
 			ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
 				gameMenu(e, menu, items, 4)
 				steps()
@@ -287,8 +283,8 @@ func simulated(e Env, reedit, home func()) {
 		ui.Text(func() string {
 			return locales.SimulationSummary(game.Get().Plies, sideName(e.Editor.Get().Side))
 		}).Style(component.TextStyle(theme.Text14), s.TextAlign(s.Center), s.Dynamic(look))
-		gameButton(e, primary, component.Normal, save.label, whileOpen(showing, save.press)).Style(s.Width(s.Fill), s.MarginTop(theme.Space8)).Disabled(save.done.Get)
-		gameButton(e, secondary, component.Normal, locales.Reedit, whileOpen(showing, reedit)).Style(s.Width(s.Fill))
+		component.PrimaryButton(component.Normal, save.label, whileOpen(showing, save.press)).Style(s.Width(s.Fill), s.MarginTop(theme.Space8)).Disabled(save.done.Get)
+		component.SecondaryButton(component.Normal, locales.Reedit, whileOpen(showing, reedit)).Style(s.Width(s.Fill))
 		resultLink(e, locales.Leave, whileOpen(showing, home))
 	})
 }

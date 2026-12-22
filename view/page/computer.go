@@ -3,7 +3,6 @@ package page
 import (
 	"fmt"
 	"strconv"
-	"strings"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -256,7 +255,7 @@ func ComputerGame(e Env) {
 			}
 		}
 		if g.MoveLimit > 0 {
-			step = clockString(stepMs)
+			step = locales.MoveClock(clockString(stepMs))
 		}
 		return clockString(mainMs), step, low
 	}
@@ -292,7 +291,7 @@ func ComputerGame(e Env) {
 	e.BeforeClose(func() bool { leave(); return false })
 	ui.OnCleanup(func() { e.BeforeClose(nil) })
 	ask := func(open *ui.Signal[bool], title, text, confirm func() string, danger bool, then func()) {
-		component.ConfirmDialog(open, component.Confirm{Title: title, Text: text, Cancel: locales.Cancel, Confirm: confirm, Danger: danger, OnConfirm: then, Skin: e.Skin.Peek})
+		component.ConfirmDialog(open, component.Confirm{Title: title, Text: text, Cancel: locales.Cancel, Confirm: confirm, Danger: danger, OnConfirm: then})
 	}
 	ask(leaving, locales.LeaveTitle, locales.LeaveText, locales.LeaveConfirm, true, e.Core.LocalResign)
 	ask(resigning, locales.ResignTitle, locales.ResignText, locales.Resign, true, e.Core.LocalResign)
@@ -300,7 +299,7 @@ func ComputerGame(e Env) {
 	setting := ui.NewSignal(false)
 	// The result shows over the final board, until a new game or the user
 	// leaves.
-	res, menu := newEnding(e), ui.NewSignal(false)
+	res, menu := newEnding(), ui.NewSignal(false)
 	save := newSaveGame(e, func() string { return savedName("", locales.ComputerGame(), c.Now().UnixMilli()) }, func() string {
 		return locales.SavedSummary(locales.ComputerGame(), game.Get().Plies)
 	}, e.Core.SaveLocalGame, func() { e.Open(core.PageLogin, "") })
@@ -348,11 +347,10 @@ func ComputerGame(e Env) {
 	theirs := func() {
 		plate(e, turn(computer), func() *string { return &bot }, locales.Computer, func() string {
 			return sideName(computer()) + " · " + levelName(game.Get().Level)
-		}, func() (string, string, int) { return clock(computer()) }, nil, func() bool { return computer() == rules.Red }, false,
-			plateMore{who: func() string { return levelName(game.Get().Level) }})
+		}, func() (string, string, int) { return clock(computer()) }, nil)
 	}
 	mine := func() {
-		plate(e, turn(user), func() *string { return e.me().Avatar }, func() string { return shownName(e.me().Name, e.me().Guest) }, func() string { return sideName(user()) }, func() (string, string, int) { return clock(user()) }, nil, func() bool { return user() == rules.Red }, true, plateMore{who: locales.WhoYou})
+		plate(e, turn(user), func() *string { return e.me().Avatar }, func() string { return shownName(e.me().Name, e.me().Guest) }, func() string { return sideName(user()) }, func() (string, string, int) { return clock(user()) }, nil)
 	}
 	// Each side's captures by its plate: those of the computer above the
 	// board, the user's below it.
@@ -369,10 +367,9 @@ func ComputerGame(e Env) {
 			}, e.Skin.Get)
 		})
 	}
-	var boardAt ui.Element // for the scene to lie under it
 	theBoard := func() {
 		ui.Show(func() bool { return game.Get().Active }, func() {
-			boardAt = component.Board(func() board.Snapshot { return game.Get().Board }, boardSkin(e, layout),
+			component.Board(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
 				func() bool { return e.Settings.Get().Coordinates }, e.Core.LocalTap, e.Lifted, e.Landed, e.Refused)
 			component.BoardGlow(urgent)
 		})
@@ -384,7 +381,7 @@ func ComputerGame(e Env) {
 		return ""
 	}
 	items := []menuItem{
-		{icon: undoIcon, label: locales.Undo, do: e.Core.LocalUndo, left: locales.AsksUnlimited, off: func() string {
+		{icon: undoIcon, label: locales.Undo, do: e.Core.LocalUndo, off: func() string {
 			if g := game.Get(); g.CanUndo {
 				return ""
 			} else if g.Board.Status.Over {
@@ -404,7 +401,7 @@ func ComputerGame(e Env) {
 		{icon: logOutIcon, label: locales.Leave, danger: true, do: leave},
 	}
 
-	scene(e, layout, &boardAt)
+	scene(e)
 	ui.Show(func() bool { return layout() == bandWide }, func() {
 		threeColumns(e, columns{title: locales.ComputerGame, setting: func() { setting.Set(true) },
 			top: theirs,
@@ -424,34 +421,21 @@ func ComputerGame(e Env) {
 				}
 				return ""
 			},
-			round: func() string { return locales.RoundNumber(game.Get().Plies/2 + 1) },
 			bottom: func() {
-				ui.Show(res.peeking.Get, res.key, func() { actionRow(e, items) })
+				ui.Show(res.peeking.Get, res.key, func() { actionRow(items) })
 				mine()
 			},
 			board: theBoard, above: func() { captured(computer) }, below: func() { toolRow(func() { captured(user) }, tools) }})
 	}, func() {
 		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space8, theme.Space8, theme.Space16), s.Gap(theme.Space8)).Children(func() {
-			topRows(e, layout, locales.ComputerGame, theirs, mine, func() string {
-				if g := game.Get(); !g.Board.Status.Over {
-					return locales.RoundNumber(g.Plies/2 + 1)
-				}
-				return ""
-			}, func() string {
-				g := game.Get()
-				switch {
-				case g.Board.Status.Over:
-					return locales.GameEnded()
-				case g.Board.Turn == user():
-					return locales.YourTurn()
-				}
-				return locales.TheirTurn()
-			}, nil)
-			onStone(e, func() {
-				captured(computer)
-				ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(theBoard)
-				toolRow(func() { captured(user) }, tools)
+			modeLabel(e, locales.ComputerGame)
+			plateRow(layout, func() {
+				plateBox(layout, theirs)
+				plateBox(layout, mine)
 			})
+			captured(computer)
+			ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(theBoard)
+			toolRow(func() { captured(user) }, tools)
 			ui.Row().Style(s.NoShrink(true), s.PaddingX(theme.Space4), s.Align(s.Center)).Children(func() {
 				gameMenu(e, menu, items, 3)
 				endingKey(res, true)
@@ -469,7 +453,7 @@ func ComputerGame(e Env) {
 		}
 		return lost
 	}, func() string { return result(game.Get().Board.Status) }, nil, func() {
-		saveAndReview(e, save, save.done.Get, func() bool { return !kept() }, review)
+		saveAndReview(save, save.done.Get, func() bool { return !kept() }, review)
 	}, e.Core.LocalRestart, leave)
 }
 
@@ -492,15 +476,6 @@ func clockString(ms int64) string {
 	return fmt.Sprintf("%d:%02d", sec/60, sec%60)
 }
 
-// twoDigits writes a time of clockString with two digits of minutes, as the
-// cards and the wide plates show it: 9:42 as 09:42.
-func twoDigits(t string) string {
-	if i := strings.IndexByte(t, ':'); i == 1 {
-		return "0" + t
-	}
-	return t
-}
-
 func sideName(c rules.Color) string {
 	if c == rules.Red {
 		return locales.SideRed()
@@ -516,13 +491,7 @@ func modeLabel(e Env, title func() string) {
 		p.Border(r, l.Edge, 1, r.H/2)
 	})
 	mode.Children(func() {
-		ui.Text(title).Style(s.Dynamic(func() s.Attr {
-			k := e.Skin.Get().Scene
-			if k.ModeKai {
-				return s.Of(component.TextStyle(theme.Kai16), s.FontSize(theme.ModeKaiText), s.FontWeight(s.Semibold), s.LetterSpacing(theme.ModeSpacing), s.TextColor(k.Mode.Text))
-			}
-			return s.Of(component.TextStyle(theme.Title12), s.TextColor(k.Mode.Text))
-		}))
+		ui.Text(title).Style(component.TextStyle(theme.Title12), s.Dynamic(func() s.Attr { return s.TextColor(e.Skin.Get().Scene.Mode.Text) }))
 	})
 }
 
@@ -541,115 +510,19 @@ func grow(r ui.Rect, d float32) ui.Rect {
 	return ui.Rect{X: r.X - d, Y: r.Y - d, W: r.W + 2*d, H: r.H + 2*d}
 }
 
-// scene is what lies behind the game, up to the edges of the screen: the
-// skin's picture, and its veils over the picture's top and bottom. A picture
-// with a place for the board (skin.Scene.Grid) is laid so that board, the
-// game's, lies there, and no smaller than fills the screen.
-func scene(e Env, band func() int, board *ui.Element) {
+// scene is what lies behind the game, up to the edges of the screen.
+func scene(e Env) {
 	safe := ui.Current().SafeArea()
 	back := ui.Box().AccessHidden(true).Style(s.Position(s.Absolute), s.Dynamic(func() s.Attr {
 		in := safe.Get()
 		return s.Insets(-in.Top, -in.Right, -in.Bottom, -in.Left)
 	}))
-	type view struct {
-		skin.Scene
-		wide bool
-	}
-	paint(back, func() view { k := e.Skin.Get().Scene; return view{k, k.Faded != nil && band() == bandWide} }, func(p *ui.Painter, r ui.Rect, look view) {
-		if look.wide {
-			wideScene(p, r, look.Scene, board.Bounds())
-			return
-		}
+	paint(back, func() skin.Scene { return e.Skin.Get().Scene }, func(p *ui.Painter, r ui.Rect, look skin.Scene) {
 		p.FillGradient(r, look.Back, 0)
-		if at := board.Bounds(); look.Grid.W > 0 && at.W > 0 {
-			g, to := component.BoardGrid(at), look.Grid
-			k := g.W / to.W
-			// About the middle of the board, as much larger as covers r.
-			cx, cy := g.X+g.W/2, g.Y+g.H/2
-			w, h := look.Picture.Size()
-			left, top := (to.X+to.W/2)*k, (to.Y+to.H/2)*k
-			f := max(1, (cx-r.X)/left, (r.X+r.W-cx)/(float32(w)*k-left), (cy-r.Y)/top, (r.Y+r.H-cy)/(float32(h)*k-top))
-			k *= f
-			p.Image(look.Picture, ui.Rect{X: cx - (to.X+to.W/2)*k, Y: cy - (to.Y+to.H/2)*k, W: float32(w) * k, H: float32(h) * k}, ui.Cover)
-		} else if look.Picture != nil {
+		if look.Picture != nil {
 			p.Image(look.Picture, r, ui.Cover)
 		}
-		h := r.H * theme.SceneVeil
-		if c := look.Veil[0]; c.A > 0 {
-			p.FillGradient(ui.Rect{X: r.X, Y: r.Y, W: r.W, H: h}, ui.LinearGradient{Angle: 180, From: c, To: c.Alpha(0)}, 0)
-		}
-		if c := look.Veil[1]; c.A > 0 {
-			p.FillGradient(ui.Rect{X: r.X, Y: r.Y + r.H - h, W: r.W, H: h}, ui.LinearGradient{Angle: 180, From: c.Alpha(0), To: c}, 0)
-		}
 	})
-}
-
-// sceneEnds draws picture's top and bottom over r, as wide as r, each fading
-// toward the middle into the ground under it, whose colour at y ground gives.
-func sceneEnds(p *ui.Painter, r ui.Rect, picture *ui.Bitmap, ground func(y float32) s.Color) {
-	w, h := picture.Size()
-	k := r.W / float32(w)
-	part := func(top bool, height, alpha float32) {
-		dst := ui.Rect{X: r.X, Y: r.Y, W: r.W, H: min(r.H/2, r.W*height)}
-		src := ui.Rect{W: float32(w), H: dst.H / k}
-		fade := ui.Rect{X: r.X, W: r.W, H: dst.H * theme.SceneFade}
-		if top {
-			fade.Y = dst.Y + dst.H - fade.H
-		} else {
-			dst.Y, src.Y = r.Y+r.H-dst.H, float32(h)-src.H
-			fade.Y = dst.Y
-		}
-		p.ImageRegion(picture, src, dst, ui.ImageOptions{Tint: theme.Untinted.Alpha(alpha)})
-		from, to := ground(fade.Y), ground(fade.Y+fade.H)
-		if top {
-			from = from.Alpha(0)
-		} else {
-			to = to.Alpha(0)
-		}
-		p.FillGradient(fade, ui.LinearGradient{Angle: 180, From: from, To: to}, 0)
-	}
-	part(true, theme.SceneHills, theme.SceneHillsAlpha)
-	part(false, theme.SceneWater, theme.SceneWaterAlpha)
-}
-
-// pageScene lies behind a page with a board but without the scene, up to the
-// edges of the screen, in a skin with a ground for such pages (skin.Page):
-// that ground, the scene's picture showing at its top and bottom.
-func pageScene(e Env) {
-	safe := ui.Current().SafeArea()
-	back := ui.Box().AccessHidden(true).Style(s.Position(s.Absolute), s.Dynamic(func() s.Attr {
-		in := safe.Get()
-		return s.Insets(-in.Top, -in.Right, -in.Bottom, -in.Left)
-	}))
-	paint(back, e.Skin.Get, func(p *ui.Painter, r ui.Rect, k *skin.Skin) {
-		if k.Page.A == 0 {
-			return
-		}
-		p.Fill(r, k.Page, 0)
-		sceneEnds(p, r, k.Scene.Picture, func(float32) s.Color { return k.Page })
-	})
-}
-
-// wideScene draws a wide window's scene over r, for a board at at: the
-// ground, the picture's top and bottom, as wide as r, fading into it, and
-// the faded picture under the board.
-func wideScene(p *ui.Painter, r ui.Rect, look skin.Scene, at ui.Rect) {
-	p.FillGradient(r, look.Mist, 0)
-	sceneEnds(p, r, look.Picture, func(y float32) s.Color {
-		t, stops := (y-r.Y)/r.H, look.Mist.Stops
-		for i := 1; i < len(stops); i++ {
-			if a, b := stops[i-1], stops[i]; t <= b.At {
-				return a.Color.Mix(b.Color, (t-a.At)/(b.At-a.At))
-			}
-		}
-		return stops[len(stops)-1].Color
-	})
-	w, h := look.Picture.Size()
-	if at.W > 0 {
-		g, to := component.BoardGrid(at), look.Grid
-		k := g.W / to.W
-		p.Image(look.Faded(), ui.Rect{X: g.X - to.X*k, Y: g.Y - to.Y*k, W: float32(w) * k, H: float32(h) * k}, ui.Cover)
-	}
 }
 
 // lastSeconds is how many whole seconds of ms are left, counted up, while a
@@ -679,77 +552,27 @@ func countdown(e Env, clock func() (main, step string, low int)) func() int {
 // none; they keep their room, and the name and note give way. low, above
 // zero, is how many of the player's last ten seconds are left: the times are
 // red then.
-func plate(e Env, turn func() bool, avatar func() *string, name, note func() string, clock func() (main, step string, low int), onAvatar func(), red func() bool, mine bool, more plateMore) {
-	layout := band()
-	// kind: a card, or with a wide look the plate of the middle or the wide band.
-	kind := func() int {
-		if e.Skin.Get().Wide == nil {
-			return bandNarrow
-		}
-		return layout()
-	}
-	ui.Show(func() bool { return kind() == bandWide }, func() {
-		widePlate(e, avatar, name, more, clock, onAvatar, red, mine, false)
-	}, func() {
-		ui.Show(func() bool { return kind() == bandMedium }, func() {
-			widePlate(e, avatar, name, more, clock, onAvatar, red, mine, true)
-		}, func() {
-			cardPlate(e, turn, avatar, name, note, clock, onAvatar, red, mine, more)
-		})
-	})
-}
-
-// cardPlate is the plate of the portrait layouts, and of a wide window in a
-// skin without a wide look.
-func cardPlate(e Env, turn func() bool, avatar func() *string, name, note func() string, clock func() (main, step string, low int), onAvatar func(), red func() bool, mine bool, more plateMore) {
+func plate(e Env, turn func() bool, avatar func() *string, name, note func() string, clock func() (main, step string, low int), onAvatar func()) {
 	look := func() skin.Plate {
-		k := e.Skin.Get()
-		switch {
-		case k.PlateRed != nil && red():
-			return *k.PlateRed
-		case k.PlateRed == nil && turn():
-			return k.PlateTurn
+		if turn() {
+			return e.Skin.Get().PlateTurn
 		}
-		return k.Plate
+		return e.Skin.Get().Plate
 	}
 	box := ui.Row().Label(func() string {
 		if turn() {
 			return name() + " " + locales.ToMove()
 		}
 		return name()
-	}).Style(s.NoShrink(true), s.Align(s.Center), s.Gap(theme.Space8), s.Dynamic(func() s.Attr {
-		if look().Card {
-			return s.Of(s.Height(theme.PlateCardHeight), s.PaddingX(theme.Space8))
-		}
-		return s.Of(s.Height(theme.PlateHeight), s.Padding(0, theme.Space8, 0, theme.Space4))
-	}))
+	}).Style(s.NoShrink(true), s.Height(theme.PlateHeight), s.Padding(0, theme.Space8, 0, theme.Space4), s.Align(s.Center), s.Gap(theme.Space8))
 	paint(box, look, func(p *ui.Painter, r ui.Rect, k skin.Plate) {
 		if k.Glow.A > 0 {
-			p.Shadow(r, k.Radius, 0, 0, theme.Space8, 0, k.Glow)
+			p.Shadow(r, theme.RadiusMd, 0, 0, theme.Space8, 0, k.Glow)
 		}
-		p.FillGradient(r, k.Face, k.Radius)
-		p.Border(r, k.Edge, 1, k.Radius)
+		p.FillGradient(r, k.Face, theme.RadiusMd)
+		p.Border(r, k.Edge, 1, theme.RadiusMd)
 	})
-	// A skin whose plates do not light up marks the turn with a stamp.
-	stamp := func() {
-		ui.Show(func() bool { return look().Stamp.Text.A > 0 }, func() {
-			stamp := ui.Row().AccessHidden(true).Style(s.NoShrink(true), s.PaddingX(theme.Space4), s.Radius(theme.RadiusSm))
-			paint(stamp, func() skin.Label { return look().Stamp }, func(p *ui.Painter, r ui.Rect, l skin.Label) { p.FillGradient(r, l.Face, theme.RadiusSm) })
-			stamp.Children(func() {
-				ui.Text(locales.TurnStamp).Style(component.TextStyle(theme.Kai12), s.Dynamic(func() s.Attr { return s.TextColor(look().Stamp.Text) }))
-			})
-		})
-	}
-	// ink is a time's colour: the plate's own, red in the last seconds.
-	ink := func(own func() s.Color) s.Attr {
-		return s.Dynamic(func() s.Attr {
-			if _, _, low := clock(); low > 0 {
-				return s.TextColor(e.Skin.Get().Marks.Check)
-			}
-			return s.TextColor(own())
-		})
-	}
-	face := func() {
+	box.Children(func() {
 		ring := ui.Box().Style(s.NoShrink(true), s.Dynamic(func() s.Attr { return s.Padding(look().AvatarRing) }))
 		paint(ring, look, func(p *ui.Painter, r ui.Rect, k skin.Plate) {
 			p.Fill(r, k.Avatar, r.H/2)
@@ -763,105 +586,32 @@ func cardPlate(e Env, turn func() bool, avatar func() *string, name, note func()
 				component.Pressable(onAvatar).Label(func() string { return locales.PlayerOf(name()) }).Style(s.Position(s.Absolute), s.Insets(0))
 			}
 		})
-	}
-	// card is the plate of a skin whose plates are cards.
-	card := func() {
-		mark := func(of func() string) {
-			ui.Text(of).Style(component.TextStyle(theme.Kai12), s.FontSize(theme.PlateCardMark), s.NoWrap(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Rank) }))
-		}
-		words := func() {
-			end := s.Align(s.Start)
-			if mine {
-				end = s.Align(s.End)
-			}
-			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), end).Children(func() {
-				ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space4), s.MaxWidth(s.Fill)).Children(func() {
-					ui.Text(name).Style(component.TextStyle(theme.Text16), s.FontSize(theme.PlateCardName), s.FontWeight(s.Bold), s.SingleLine(true), s.MinWidth(0), s.Dynamic(func() s.Attr { return s.TextColor(look().Name) }))
-					// A friend game's card says who the player is and the side.
-					identity := func() string {
-						if more.identity != nil {
-							return more.identity()
-						}
-						return ""
-					}
-					ui.Text(func() string {
-						if id := identity(); id != "" {
-							return id
-						}
-						return note()
-					}).Style(component.TextStyle(theme.Text10), s.NoWrap(true), s.NoShrink(true), s.Dynamic(func() s.Attr {
-						if k := look(); identity() != "" && k.Who.A > 0 {
-							return s.TextColor(k.Who)
-						} else {
-							return s.TextColor(k.Rank)
-						}
-					}))
-				})
-				ui.Show(func() bool { main, _, _ := clock(); return main != "" }, func() {
-					ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space4)).Children(func() {
-						mark(locales.ClockGame)
-						ui.Text(func() string { main, _, _ := clock(); return twoDigits(main) }).Style(component.TextStyle(theme.Numeral14), s.FontSize(theme.Text12.Size), s.NoWrap(true), s.MarginRight(theme.Space4), ink(func() s.Color { return look().Clock.Text }))
-						ui.Show(func() bool { _, step, _ := clock(); return step != "" }, func() {
-							mark(locales.ClockMove)
-							ui.Text(func() string { _, step, _ := clock(); return twoDigits(step) }).Style(component.TextStyle(theme.Numeral14), s.FontSize(theme.Text12.Size), s.NoWrap(true), ink(func() s.Color { return look().Step }))
-						})
-					})
-				})
-			})
-		}
-		if mine {
-			words()
-			face()
-		} else {
-			face()
-			words()
-		}
-	}
-	box.Children(func() {
-		ui.Show(func() bool { return e.Skin.Get().Plate.Card }, card, func() {
-			face()
-			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
-				ui.Text(name).Style(component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Name) }))
-				ui.Text(note).Style(component.TextStyle(theme.Text10), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Rank) }))
-			})
-			ui.Show(func() bool { main, _, _ := clock(); return main != "" }, func() {
-				ui.Column().Style(s.NoShrink(true), s.Align(s.End)).Children(func() {
-					ui.Text(func() string { main, _, _ := clock(); return main }).Style(component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.NoWrap(true), ink(func() s.Color { return look().Name }))
-					ui.Text(func() string {
-						if _, step, _ := clock(); step != "" {
-							return locales.MoveClock(step)
-						}
-						return ""
-					}).Style(component.TextStyle(theme.Text10), s.NoWrap(true), ink(func() s.Color { return look().Rank }))
-				})
-			})
-			stamp()
+		ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
+			ui.Text(name).Style(component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Name) }))
+			ui.Text(note).Style(component.TextStyle(theme.Text10), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Rank) }))
 		})
-	})
-}
-
-// statusStrip is the strip under the plates of a skin that has one: status,
-// whose move it is, and for bubbleTime each new message, which said gives
-// while it shows ("" otherwise; nil in a game without a chat).
-func statusStrip(e Env, status, said func() string) {
-	look := func() skin.Label { return e.Skin.Get().Status }
-	line := func() string {
-		if said != nil {
-			if r := []rune(said()); len(r) > theme.ChatBubbleChars+1 {
-				return string(r[:theme.ChatBubbleChars]) + "…"
-			} else if len(r) > 0 {
-				return string(r)
-			}
+		// ink is a time's colour: the plate's own, red in the last seconds.
+		ink := func(own func() s.Color) s.Attr {
+			return s.Dynamic(func() s.Attr {
+				if _, _, low := clock(); low > 0 {
+					return s.TextColor(e.Skin.Get().Marks.Check)
+				}
+				return s.TextColor(own())
+			})
 		}
-		return status()
-	}
-	ui.Show(func() bool { return look().Text.A > 0 }, func() {
-		strip := ui.Row().Role(ui.RoleStatus).Label(line).Style(s.AlignSelf(s.Center), s.NoShrink(true), s.MinWidth(theme.StatusStripWidth), s.Height(theme.StatusStripHeight),
-			s.PaddingX(theme.Space12), s.Align(s.Center), s.Justify(s.Center))
-		paint(strip, look, func(p *ui.Painter, r ui.Rect, l skin.Label) { p.FillGradient(r, l.Face, r.H/2) })
-		strip.Children(func() {
-			ui.Text(line).AccessHidden(true).Style(component.TextStyle(theme.Kai12), s.FontSize(theme.StatusStripText), s.FontWeight(s.Bold), s.NoWrap(true),
-				s.Dynamic(func() s.Attr { return s.TextColor(look().Text) }))
+		ui.Show(func() bool { main, _, _ := clock(); return main != "" }, func() {
+			ui.Column().Style(s.NoShrink(true), s.Align(s.End)).Children(func() {
+				ui.Text(func() string { main, _, _ := clock(); return main }).Style(component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.NoWrap(true), ink(func() s.Color { return look().Name }))
+				ui.Text(func() string { _, step, _ := clock(); return step }).Style(component.TextStyle(theme.Text10), s.NoWrap(true), ink(func() s.Color { return look().Rank }))
+			})
+		})
+		// A skin whose plates do not light up marks the turn with a stamp.
+		ui.Show(func() bool { return look().Stamp.Text.A > 0 }, func() {
+			stamp := ui.Row().AccessHidden(true).Style(s.NoShrink(true), s.PaddingX(theme.Space4), s.Radius(theme.RadiusSm))
+			paint(stamp, func() skin.Label { return look().Stamp }, func(p *ui.Painter, r ui.Rect, l skin.Label) { p.FillGradient(r, l.Face, theme.RadiusSm) })
+			stamp.Children(func() {
+				ui.Text(locales.TurnStamp).Style(component.TextStyle(theme.Kai12), s.Dynamic(func() s.Attr { return s.TextColor(look().Stamp.Text) }))
+			})
 		})
 	})
 }

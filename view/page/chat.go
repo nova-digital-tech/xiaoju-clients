@@ -62,7 +62,6 @@ type gameChat struct {
 	key    func()
 	panel  func() // the chat in place, for the right column of a wide window
 	bubble func(side func() rules.Color)
-	said   func() string // the newest message while it shows, for a skin's status strip
 	card   func(side rules.Color)
 }
 
@@ -117,7 +116,7 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot], wide func() bool) game
 		}
 		first = false
 	})
-	component.SkinSheet(e.Skin.Get, reporting, locales.ReportTitle, func() {
+	component.Sheet(reporting, locales.ReportTitle, func() {
 		ui.Column().Children(func() {
 			for _, code := range reasonCodes {
 				component.ListRow(component.Row{Label: func() string { return codeName("reason_", code) }}, func() {
@@ -146,71 +145,20 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot], wide func() bool) game
 		return locales.Report()
 	}
 
-	// What is written and not sent, the same in the sheet and in place.
-	draft := ui.NewSignal("")
-	component.SkinSheet(e.Skin.Get, open, func() string { return locales.ChatTitle(shownName(opponent().Name, opponent().Guest)) }, func() {
-		chatBody(e, open, draft, func() skin.Chat {
-			if k := e.Skin.Get(); k.Overlay.Own {
-				return k.Chat
-			}
-			return sheetChat()
-		}, muteText(locales.Mute), reportText, mute, report)
+	component.Sheet(open, func() string { return locales.ChatTitle(shownName(opponent().Name, opponent().Guest)) }, func() {
+		chatBody(e, open, sheetChat, muteText(locales.Mute), reportText, mute, report)
 	})
 	playerCard(e, game, muteText(locales.MuteMessages), reportText, mute, report)
 
 	g := gameChat{}
 	g.panel = func() {
 		// The same panel as the left column's, in the skin's colours.
-		// In a skin with a wide look the chat lies on a veil, the opponent's
-		// messages in that look's colour.
-		look := func() skin.Chat {
-			k := e.Skin.Get()
-			if k.Wide != nil {
-				k.Chat.Theirs = k.Wide.Bubble
-			}
-			return k.Chat
-		}
-		panel := ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space12, theme.Space16, theme.Space16))
-		paint(panel, e.Skin.Get, func(p *ui.Painter, r ui.Rect, k *skin.Skin) {
-			if k.Wide != nil {
-				p.FillGradient(r, k.Wide.Veil, theme.WidePanelRadius)
-				return
-			}
-			p.Fill(r, k.Side.Face, theme.RadiusMd)
-			p.Border(r, k.Side.Edge, 1, theme.RadiusMd)
-		})
-		panel.Children(func() {
-			// The title, and at its right the key of what is done about the opponent.
-			more := ui.NewSignal(false)
-			ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space8), s.NoShrink(true)).Children(func() {
-				name := func() string { return shownName(opponent().Name, opponent().Guest) }
-				ui.Show(func() bool { return e.Skin.Get().Wide != nil }, func() {
-					ui.Text(locales.Chat).Style(component.TextStyle(theme.Kai18), s.FontSize(theme.WideTitle), s.FontWeight(s.Semibold), s.Grow(1), s.Basis(0), s.MinWidth(0), s.SingleLine(true),
-						s.Dynamic(func() s.Attr { return s.TextColor(look().Text) }))
-					ui.Text(func() string {
-						if game.Get().Mode == "friend" {
-							return locales.WhoFriend() + " · " + name()
-						}
-						return locales.WhoOpponent() + " · " + name()
-					}).Style(component.TextStyle(theme.Kai16), s.FontSize(theme.WidePlateWho), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Sub) }))
-				}, func() {
-					text(func() string { return locales.ChatTitle(name()) }, theme.Title18, theme.Ink).
-						Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Text) }))
-				})
-				key := menuKey(func() skin.Button { return e.Skin.Get().Key }, moreIcon, locales.EditorMore, func() { more.Set(true) })
-				component.Menu(key, more, locales.EditorMore, func() {
-					ui.Show(func() bool { return cs().CanReport }, func() {
-						component.ListRow(component.Row{Label: reportText}, func() {
-							if v := cs(); !v.Reporting && !v.Reported {
-								more.Set(false)
-								report()
-							}
-						})
-					})
-					component.ListRow(component.Row{Label: muteText(locales.Mute)}, func() { more.Set(false); mute() })
-				})
-			})
-			chatBody(e, nil, draft, look, muteText(locales.Mute), reportText, mute, report)
+		look := func() skin.Chat { return e.Skin.Get().Chat }
+		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space12, theme.Space16, theme.Space16), s.Radius(theme.RadiusMd), s.BorderWidth(1),
+			s.Dynamic(func() s.Attr { k := e.Skin.Get().Side; return s.Of(s.Background(k.Face), s.BorderColor(k.Edge)) })).Children(func() {
+			text(func() string { return locales.ChatTitle(shownName(opponent().Name, opponent().Guest)) }, theme.Title18, theme.Ink).
+				Style(s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Text) }))
+			chatBody(e, nil, look, muteText(locales.Mute), reportText, mute, report)
 		})
 	}
 	g.key = func() {
@@ -232,23 +180,12 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot], wide func() bool) game
 					s.Size(s.Px(theme.ChatUnreadDot), s.Px(theme.ChatUnreadDot)), s.Radius(theme.RadiusFull), s.Background(theme.Danger),
 					s.BorderWidth(1), s.BorderColor(theme.Paper))
 			})
-			// The dot of a text not sent, under that of the unread.
-			ui.Show(func() bool { return e.Skin.Get().Draft.A > 0 && strings.TrimSpace(draft.Get()) != "" }, func() {
-				ui.Box().AccessHidden(true).Style(s.Position(s.Absolute), s.Right(theme.Space4), s.Size(s.Px(theme.ChatUnreadDot), s.Px(theme.ChatUnreadDot)), s.Radius(theme.RadiusFull),
-					s.BorderWidth(1), s.Dynamic(func() s.Attr {
-						k, top := e.Skin.Get(), float32(theme.Space4)
-						if cs().Unread > 0 {
-							top += theme.ChatUnreadDot + 1
-						}
-						return s.Of(s.Top(top), s.Background(k.Draft), s.BorderColor(k.Unread.Edge))
-					}))
-			})
 		})
 	}
 	g.bubble = func(side func() rules.Color) {
 		text := func() string { return said(bubbles[side()].Get()) }
 		mine := func() bool { return side() == game.Get().You }
-		ui.Show(func() bool { return text() != "" && e.Skin.Get().Status.Text.A == 0 }, func() {
+		ui.Show(func() bool { return text() != "" }, func() {
 			cut := func() string {
 				r := []rune(text())
 				if len(r) > theme.ChatBubbleChars {
@@ -273,13 +210,6 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot], wide func() bool) game
 			})
 		})
 	}
-	g.said = func() string {
-		you := game.Get().You
-		if t := said(bubbles[you.Opponent()].Get()); t != "" {
-			return t
-		}
-		return said(bubbles[you].Get())
-	}
 	g.card = func(side rules.Color) { e.Core.ShowPlayer(game.Peek().Players[side].ID) }
 	return g
 }
@@ -290,10 +220,6 @@ func sheetChat() skin.Chat {
 		Mine: theme.Ink, MineText: theme.Paper, Phrase: theme.SurfaceSoft, PhraseEdge: theme.Line}
 }
 
-// chatPhrasesFirst is how many quick phrases a wide look's chat shows beside
-// a place to write, before 更多.
-const chatPhrasesFirst = 4
-
 // chatBody is what the chat sheet holds: blocking and, in a matched game,
 // reporting; the messages; the quick phrases; and in a friend game a line of
 // text with its count. A quick phrase sent closes the sheet, as the draft
@@ -301,7 +227,7 @@ const chatPhrasesFirst = 4
 // apart from the messages, with why it was not sent.
 // A nil open is the chat in place: nothing closes, and the messages take the
 // room there is. look gives the colours: the sheet's, or a skin's panel's.
-func chatBody(e Env, open *ui.Signal[bool], draft *ui.Signal[string], look func() skin.Chat, muteText, reportText func() string, mute, report func()) {
+func chatBody(e Env, open *ui.Signal[bool], look func() skin.Chat, muteText, reportText func() string, mute, report func()) {
 	ink := func(c func(skin.Chat) s.Color) s.Attr {
 		return s.Dynamic(func() s.Attr { return s.TextColor(c(look())) })
 	}
@@ -315,6 +241,7 @@ func chatBody(e Env, open *ui.Signal[bool], draft *ui.Signal[string], look func(
 			e.Core.SendChat(chat.KindQuick, code)
 		}
 	}
+	draft := ui.NewSignal("")
 	count := func() int { return utf8.RuneCountInString(draft.Get()) }
 	sendText := func() {
 		if t := strings.TrimSpace(draft.Peek()); t != "" && utf8.RuneCountInString(draft.Peek()) <= chat.MaxText {
@@ -330,13 +257,10 @@ func chatBody(e Env, open *ui.Signal[bool], draft *ui.Signal[string], look func(
 		ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
 			text(locales.Muted, theme.Text12, theme.InkMuted).Hidden(func() bool { return !cs().Muted }).Style(s.Grow(1), sub)
 			ui.Box().Style(s.Grow(1)).Hidden(func() bool { return cs().Muted })
-			if open == nil {
-				return // in place the two are under the title's key
-			}
 			ui.Show(func() bool { return cs().CanReport }, func() {
-				gameButton(e, secondary, component.Small, reportText, report).Disabled(func() bool { v := cs(); return v.Reporting || v.Reported })
+				component.SecondaryButton(component.Small, reportText, report).Disabled(func() bool { v := cs(); return v.Reporting || v.Reported })
 			})
-			gameButton(e, secondary, component.Small, muteText, mute)
+			component.SecondaryButton(component.Small, muteText, mute)
 		})
 
 		// The messages, each refused text after the message it followed.
@@ -376,82 +300,27 @@ func chatBody(e Env, open *ui.Signal[bool], draft *ui.Signal[string], look func(
 			})
 		})
 
-		// wide: in place, in a skin with a wide look.
-		// shortcut: the look is taken when the page is built
-		wide := open == nil && e.Skin.Peek().Wide != nil
-		// There, beside a place to write, only the first phrases show until
-		// 更多 is pressed.
-		all := ui.NewSignal(false)
-		if wide {
-			ui.Row().Style(s.Align(s.Center)).Children(func() {
-				text(locales.QuickPhrases, theme.Text12, theme.InkMuted).Style(s.Grow(1), sub)
-				ui.Show(func() bool { return cs().Text && !all.Get() }, func() {
-					component.Pressable(func() { all.Set(true) }).Label(locales.ChatMore).Children(func() {
-						text(func() string { return locales.ChatMore() + " ›" }, theme.Text12, theme.InkMuted).AccessHidden(true).Style(sub)
+		ui.Box().Style(s.Height(1), s.Dynamic(func() s.Attr { return s.Background(look().Line) }))
+		text(locales.QuickPhrases, theme.Text12, theme.InkMuted).Hidden(func() bool { return cs().Text }).Style(sub)
+		ui.Row().Style(s.Wrap(true), s.Gap(theme.Space8)).Children(func() {
+			for _, code := range quickCodes {
+				label := func() string { return codeName("quick_", code) }
+				component.Pressable(func() { sendQuick(code) }).Label(label).Children(func() {
+					ui.Row().Style(component.Sink, s.Height(theme.ChatMessage+2), s.PaddingX(theme.Space12), s.Align(s.Center),
+						s.Radius(theme.RadiusFull), s.BorderWidth(1),
+						s.Dynamic(func() s.Attr { k := look(); return s.Of(s.BorderColor(k.PhraseEdge), s.Background(k.Phrase)) })).Children(func() {
+						text(label, theme.Text14, theme.Ink).AccessHidden(true).Style(main)
 					})
 				})
-			})
-		} else {
-			ui.Box().Style(s.Height(1), s.Dynamic(func() s.Attr { return s.Background(look().Line) }))
-			text(locales.QuickPhrases, theme.Text12, theme.InkMuted).Hidden(func() bool { return cs().Text }).Style(sub)
-		}
-		// In place a phrase fills half the column, so its text is smaller.
-		pad, size := s.PaddingX(theme.Space12), theme.Text14
-		if open == nil {
-			pad, size = s.Of(s.PaddingX(theme.Space4), s.Width(s.Fill)), theme.Text12
-		}
-		phrase := func(code string, fill s.Attr) {
-			label := func() string { return codeName("quick_", code) }
-			component.Pressable(func() { sendQuick(code) }).Label(label).Style(fill).Children(func() {
-				ui.Row().Style(component.Sink, s.Height(theme.ChatMessage+2), pad, s.Align(s.Center), s.Justify(s.Center),
-					s.Radius(theme.RadiusFull), s.BorderWidth(1),
-					s.Dynamic(func() s.Attr { k := look(); return s.Of(s.BorderColor(k.PhraseEdge), s.Background(k.Phrase)) })).Children(func() {
-					text(label, size, theme.Ink).AccessHidden(true).Style(main, s.NoWrap(true))
-				})
-			})
-		}
-		if open == nil { // in place: two columns of the same width
-			for i := 0; i < len(quickCodes); i += 2 {
-				row := ui.Row().Style(s.Gap(theme.Space8))
-				if wide && i >= chatPhrasesFirst {
-					row.Hidden(func() bool { return cs().Text && !all.Get() })
-				}
-				row.Children(func() {
-					for _, code := range quickCodes[i:min(i+2, len(quickCodes))] {
-						phrase(code, s.Of(s.Grow(1), s.Basis(0), s.MinWidth(0)))
-					}
-				})
 			}
-		} else {
-			ui.Row().Style(s.Wrap(true), s.Gap(theme.Space8)).Children(func() {
-				for _, code := range quickCodes {
-					phrase(code, s.Of())
-				}
-			})
-		}
+		})
 		ui.Show(func() bool { return !cs().Text }, func() {
 			text(locales.QuickOnly, theme.Text12, theme.InkMuted).Style(s.AlignSelf(s.Center), sub)
 		})
 		ui.Show(func() bool { return cs().Text }, func() {
-			write := ui.Row().Style(s.Align(s.Start), s.Gap(theme.Space8))
-			if wide { // the place to write, then what Enter does and the key
-				write = ui.Column().Style(s.Gap(theme.Space8))
-			}
-			write.Children(func() {
-				box := s.Of(s.Grow(1), s.Basis(0), s.MinWidth(0))
-				if wide {
-					box = s.Of()
-				}
-				ui.Box().Style(box).Children(func() {
-					if !wide {
-						component.TextInput(draft, locales.ChatPlaceholder, nil, sendText).Label(locales.ChatInput)
-					} else {
-						in := component.TextArea(draft, locales.ChatPlaceholder, 2, sendText).Label(locales.ChatInput)
-						in.Style(s.Radius(theme.ButtonQingxiRadius), s.Dynamic(func() s.Attr {
-							k := wideLook(e)
-							return s.Of(s.Background(k.Input), s.BorderColor(k.Edge), s.TextColor(k.Text))
-						}))
-					}
+			ui.Row().Style(s.Align(s.Start), s.Gap(theme.Space8)).Children(func() {
+				ui.Box().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
+					component.TextInput(draft, locales.ChatPlaceholder, nil, sendText).Label(locales.ChatInput)
 					ui.Text(func() string { return locales.ChatCount(count()) }).Style(component.TextStyle(theme.Text10), s.Position(s.Absolute), s.Right(theme.Space8), s.Bottom(theme.Space4),
 						s.Width(theme.ChatCount), s.TextAlign(s.End), s.Dynamic(func() s.Attr {
 							if count() > chat.MaxText {
@@ -460,15 +329,9 @@ func chatBody(e Env, open *ui.Signal[bool], draft *ui.Signal[string], look func(
 							return s.TextColor(theme.InkMuted)
 						}))
 				})
-				off := func() bool { return strings.TrimSpace(draft.Get()) == "" || count() > chat.MaxText }
-				if wide {
-					ui.Row().Style(s.Align(s.Center)).Children(func() {
-						text(locales.ChatHint, theme.Text10, theme.InkMuted).Style(s.Grow(1), sub)
-						gameButton(e, primary, component.Small, locales.Send, sendText).KeepFocus().Disabled(off).Style(s.Radius(theme.RadiusFull))
-					})
-					return
-				}
-				gameButton(e, primary, component.Normal, locales.Send, sendText).KeepFocus().Disabled(off)
+				component.PrimaryButton(component.Normal, locales.Send, sendText).KeepFocus().Disabled(func() bool {
+					return strings.TrimSpace(draft.Get()) == "" || count() > chat.MaxText
+				})
 			})
 		})
 	})
@@ -546,7 +409,7 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], muteText, reportText fu
 		c := card()
 		return player().Guest || c != nil && c.Profile != nil && c.Profile.Guest
 	}
-	component.SkinSheet(e.Skin.Get, open, locales.PlayerCard, func() {
+	component.Sheet(open, locales.PlayerCard, func() {
 		ui.Column().Style(s.Gap(theme.Space16), s.PaddingTop(theme.Space16)).Children(func() {
 			ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
 				component.Avatar(theme.CardAvatar, func() *string { a := player().Avatar; return &a })
@@ -597,9 +460,9 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], muteText, reportText fu
 			})
 			ui.Show(func() bool { return !mine() }, func() {
 				ui.Row().Style(s.Gap(theme.Space12)).Children(func() {
-					gameButton(e, secondary, component.Normal, muteText, mute).Style(s.Grow(1), s.Basis(0))
+					component.SecondaryButton(component.Normal, muteText, mute).Style(s.Grow(1), s.Basis(0))
 					ui.Show(func() bool { return e.Chat.Get().CanReport }, func() {
-						gameButton(e, secondary, component.Normal, reportText, func() { open.Set(false); report() }).
+						component.SecondaryButton(component.Normal, reportText, func() { open.Set(false); report() }).
 							Disabled(func() bool { v := e.Chat.Get(); return v.Reporting || v.Reported }).Style(s.Grow(1), s.Basis(0))
 					})
 				})

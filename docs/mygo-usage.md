@@ -169,7 +169,6 @@ p.Text(l, cx-l.Width/2, cy-l.Height/2, 颜色)                        // 居中
 **画图片和投影**
 
 - `p.Image(图, 矩形, ui.Cover)` 画位图或 SVG。
-- `p.ImageRegion(位图, 源矩形（像素）, 目标矩形, ui.ImageOptions{Tint: …})` 只画位图的一块；`Tint` 的透明度让这一块变淡（不变色用 `theme.Untinted.Alpha(…)`）。要圆角就包在 `p.Clip` 里。画的一头要淡入底色时，在上面盖一层从透明到底色的渐变（`view/page` 的 `wideScene`）；四边都要淡出就在运行时从原图算一张带透明度的位图（`ui.NewBitmap`，`view/skin` 的 `fadedQingxi`，用到时才算一次）。
 - `p.Shadow(矩形, 圆角, x, y, 模糊, 扩散, 颜色)`，和 CSS 的 box-shadow 一样，只画在矩形外面。
 - 径向渐变的圆心：`ui.RadialGradient{…, Center: ui.Point{X: 0.38, Y: 0.34}}`，是矩形内的比例。
 
