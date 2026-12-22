@@ -7,7 +7,7 @@
 //	sips -Z 288 logo/png/logo-square-512.png   (shows at 92)
 //	sips -Z 352 -s formatOptions 85 avatar-*.jpg   (shows at up to 110)
 //
-// bg-game-*.jpg are the originals.
+// bg-game-*.jpg are the originals at their full size, compressed without loss.
 //
 // Make them again from the originals when a picture is shown larger.
 //
