@@ -11,14 +11,18 @@ import (
 
 // The desktop window (product doc §19): a fixed portrait window for the pages
 // without a board; on a page with one the user may resize, maximize and
-// full-screen it, and it opens wide enough for three columns.
+// full-screen it, and it opens at the size of the wide layout, which is zoomed
+// with the window.
 const (
 	WindowWidth     = 430
 	WindowHeight    = 900 // at most; less on a display without the room
 	WindowMinWidth  = theme.MinWidth
 	WindowMinHeight = 560
 	windowMargin    = 60 // left of the work area's height, for the title bar
-	windowKey       = "window"
+	// Less on a page with a board, so that a display 768 high has room for the
+	// wide layout.
+	boardMargin = 40
+	windowKey   = "window"
 )
 
 // FixedWindow is the size of the fixed window on a display with a work area
@@ -59,7 +63,7 @@ func (d *desk) show(board bool) {
 	fw, fh := FixedWindow(workH)
 	if board {
 		d.w.SetResizable(true)
-		d.w.SetContentSize(d.boardSize(fh))
+		d.w.SetContentSize(d.boardSize())
 		return
 	}
 	// Out of full screen first: the window cannot take a size while it fills
@@ -80,16 +84,15 @@ func (d *desk) show(board bool) {
 }
 
 // boardSize is the size a page with a board opens at: the one the user left
-// it at, else as high as the fixed window and wide enough for three columns;
-// never more than the display has.
-func (d *desk) boardSize(height int) (int, int) {
+// it at, else the wide layout's; never more than the display has.
+func (d *desk) boardSize() (int, int) {
 	workW, workH := d.w.WorkArea()
-	size := windowSize{int(0.9*float32(height)) + 2*theme.SideMax, height}
+	size := windowSize{theme.WideWidth, theme.WideHeight}
 	if data, err := d.store.Load(windowKey); err == nil {
 		var kept windowSize
 		if json.Unmarshal(data, &kept) == nil && kept.W >= WindowMinWidth && kept.H >= WindowMinHeight {
 			size = kept
 		}
 	}
-	return min(size.W, workW-windowMargin), min(size.H, workH-windowMargin)
+	return min(size.W, workW-windowMargin), min(size.H, workH-boardMargin)
 }

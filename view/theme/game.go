@@ -61,14 +61,17 @@ const (
 
 // How a page with a board is laid out for the window's size (product doc §19,
 // the visual draft's 桌面窗口与横屏三栏): from MediumWidth on the portrait
-// layout spreads; a window that holds the board at full height between two
-// columns SideColumn wide has three columns.
+// layout spreads; a window wider than high that holds the draft's wide window,
+// WideWidth by WideHeight, at WideLeast of its size or more has three columns,
+// scaled with the window up to WideMost.
 const (
 	MinWidth    = 360 // the narrowest window the pages are laid out for
 	MediumWidth = 600
-	WideWidth   = 840
-	SideColumn  = 260
-	SideMax     = 340 // a side column grows up to this
+	WideWidth   = 1280
+	WideHeight  = 800
+	WideLeast   = 0.85
+	WideMost    = 1.5
+	SideColumn  = 260 // the least a side column has
 	PlateMax    = 210 // a plate's width from MediumWidth on
 	BoardColumn = 720 // the most a page without the scene gives its board and controls
 	SandboxMax  = 480

@@ -186,6 +186,17 @@ func (a *App) View() {
 	component.Toasts()
 	ui.Watch(a.Router.Path, a.leftReplay)
 	ui.Watch(func() bool { return boardPath(a.Router.Path()) }, func(now, _ bool) { a.desk.show(now) })
+	ui.Effect(func() {
+		zoom := float32(1)
+		if w, h := page.WindowSize(c); boardPath(a.Router.Path()) && a.desk != nil {
+			zoom = page.WideZoom(w, h)
+		}
+		// Within a thousandth it is right already; setting it again for a
+		// rounding error would run this effect forever.
+		if r := zoom / ui.Untrack(c.Zoom); r < 0.999 || r > 1.001 || zoom == 1 {
+			c.SetZoom(zoom)
+		}
+	})
 	ui.Column().Style(s.Grow(1)).Children(func() {
 		a.Router.View(a.page)
 		// The app has no "forward": without these, a page the user or the core

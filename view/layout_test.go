@@ -9,8 +9,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
-// A window that holds the board at full height between two side columns
-// shows an online game in three columns: the menu's items as keys (without a
+// A window that holds the wide layout shows an online game in three columns: the menu's items as keys (without a
 // takeback the game never has), the settings key, and the chat in place. A
 // narrower one goes back to the portrait layout, its plates at the two ends.
 func TestGameLayoutBySize(t *testing.T) {

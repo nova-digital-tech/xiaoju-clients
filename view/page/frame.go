@@ -1,6 +1,8 @@
 package page
 
 import (
+	"math"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -23,7 +25,7 @@ const boardAspect = 0.9
 
 func bandOf(w, h float32) int {
 	switch {
-	case w >= theme.WideWidth && w >= boardAspect*h+2*theme.SideColumn:
+	case w > h && wideFit(w, h) >= theme.WideLeast:
 		return bandWide
 	case w >= theme.MediumWidth:
 		return bandMedium
@@ -31,10 +33,34 @@ func bandOf(w, h float32) int {
 	return bandNarrow
 }
 
+// wideFit is how many times its size the wide layout fits in a window.
+func wideFit(w, h float32) float32 {
+	return min(w/theme.WideWidth, h/theme.WideHeight)
+}
+
+// WideZoom is the zoom of a page with a board in a desktop window w by h: the
+// wide layout grows and shrinks with the window, the others keep their size.
+func WideZoom(w, h float32) float32 {
+	if bandOf(w, h) != bandWide {
+		return 1
+	}
+	return min(wideFit(w, h), theme.WideMost)
+}
+
+// WindowSize is the window's own size, whatever its zoom: Size is in zoomed
+// units. It is rounded, or a window right at a limit would come out on its
+// other side once zoomed, and the layout would change back and forth.
+func WindowSize(c *ui.Context) (w, h float32) {
+	v := c.Size().Get() // changes with the zoom too
+	z := float64(ui.Untrack(c.Zoom))
+	round := func(n float32) float32 { return float32(math.Round(float64(n)*z*100) / 100) }
+	return round(v.Width), round(v.Height)
+}
+
 // band follows the window's size.
 func band() func() int {
-	size := ui.Current().Size()
-	return ui.NewMemo(func() int { v := size.Get(); return bandOf(v.Width, v.Height) }).Get
+	c := ui.Current()
+	return ui.NewMemo(func() int { return bandOf(WindowSize(c)) }).Get
 }
 
 // plateRow holds the two plates of a game: half the row each, and from
@@ -77,13 +103,24 @@ type columns struct {
 }
 
 func threeColumns(e Env, c columns) {
-	size := ui.Current().Size()
+	window := ui.Current().Size()
+	// The columns take the draft's window at most, in the middle; the scene
+	// fills the rest.
+	size := ui.NewMemo(func() ui.Size {
+		v := window.Get()
+		return ui.Size{Width: min(v.Width, theme.WideWidth), Height: min(v.Height, theme.WideHeight)}
+	})
 	// Each side column takes what the board at full height leaves.
 	side := func() s.Attr {
 		v := size.Get()
-		return s.Width(min(theme.SideMax, max(theme.SideColumn, (v.Width-boardAspect*v.Height)/2-theme.Space16)))
+		return s.Width(max(theme.SideColumn, (v.Width-boardAspect*v.Height)/2-theme.Space16))
 	}
-	ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Padding(theme.Space16), s.Gap(theme.Space16), s.Justify(s.Center), s.Align(s.Stretch)).Children(func() {
+	stage := ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Justify(s.Center), s.Align(s.Center))
+	stage.Children(func() { columnRow(e, c, size.Get, side) })
+}
+
+func columnRow(e Env, c columns, size func() ui.Size, side func() s.Attr) {
+	ui.Row().Style(s.Width(s.Fill), s.MaxWidth(theme.WideWidth), s.MaxHeight(theme.WideHeight), s.Grow(1), s.MinHeight(0), s.Padding(theme.Space16), s.Gap(theme.Space16), s.Justify(s.Center), s.Align(s.Stretch)).Children(func() {
 		ui.Column().Style(s.NoShrink(true), s.Gap(theme.Space8), s.Padding(theme.Space12), s.Radius(theme.RadiusMd), s.BorderWidth(1), s.Dynamic(side), s.Dynamic(func() s.Attr {
 			k := e.Skin.Get().Side
 			return s.Of(s.Background(k.Face), s.BorderColor(k.Edge))
@@ -122,7 +159,7 @@ func threeColumns(e Env, c columns) {
 			rows += theme.ToolKey + theme.Space8
 		}
 		table := ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space8), s.Padding(pad), s.Dynamic(func() s.Attr {
-			v := size.Get()
+			v := size()
 			most := component.BoardAspect * (v.Height - rows)
 			if e.Skin.Get().Scene.Faded != nil {
 				// The whole stone of the faded picture shows, at most
