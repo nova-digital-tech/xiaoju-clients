@@ -6,12 +6,13 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
 // DrawAvatarFrame draws what is under the picture of an avatar on a plate, in
 // the frame's square r: its shadow, and its face with the outer ring.
-func DrawAvatarFrame(p *ui.Painter, r ui.Rect, c theme.PlateAvatarColors) {
+func DrawAvatarFrame(p *ui.Painter, r ui.Rect, c skin.PlateAvatar) {
 	p.Fill(ui.Rect{X: r.X, Y: r.Y + theme.PlateAvatarDrop, W: r.W, H: r.H}, c.Shadow, r.H/2)
 	p.Fill(r, c.Face, r.H/2)
 	p.Border(r, c.Edge, theme.PlateAvatarEdge, r.H/2)
@@ -19,7 +20,7 @@ func DrawAvatarFrame(p *ui.Painter, r ui.Rect, c theme.PlateAvatarColors) {
 
 // DrawAvatarLight draws what is over the picture: the inner ring and the
 // light on the frame's upper edge.
-func DrawAvatarLight(p *ui.Painter, r ui.Rect, c theme.PlateAvatarColors) {
+func DrawAvatarLight(p *ui.Painter, r ui.Rect, c skin.PlateAvatar) {
 	x, y, out := r.X+r.W/2, r.Y+r.H/2, r.W/2
 	ring(p, x, y, out-theme.PlateAvatarIn, theme.PlateAvatarEdge, c.Inner)
 	const from, to, steps = 220.5 * math.Pi / 180, 311.5 * math.Pi / 180, 24
@@ -33,7 +34,7 @@ func DrawAvatarLight(p *ui.Painter, r ui.Rect, c theme.PlateAvatarColors) {
 
 // DrawInfoBadge draws the round badge with an i around x, y: the player's
 // card can be opened.
-func DrawInfoBadge(p *ui.Painter, x, y, radius float32, c theme.PlateAvatarColors) {
+func DrawInfoBadge(p *ui.Painter, x, y, radius float32, c skin.PlateAvatar) {
 	p.Fill(disc(x, y+1, radius+0.85), c.Shadow, radius+0.85)
 	p.Fill(disc(x, y, radius), c.Badge, radius)
 	ring(p, x, y, radius+0.6, 1.15, c.BadgeEdge)
@@ -49,11 +50,11 @@ var cut = [2]float32{float32(math.NaN()), float32(math.NaN())}
 // DrawPlayerCard draws the face of the player card in r: its two lines, and
 // the frets in three corners where the skin has no crab apple. The close key
 // is in the fourth.
-func DrawPlayerCard(p *ui.Painter, r ui.Rect, c theme.PlayerCardColors) {
+func DrawPlayerCard(p *ui.Painter, r ui.Rect, c skin.PlayerCard) {
 	p.FillGradient(r, ui.LinearGradient{From: c.From, To: c.To, Angle: 167}, c.Radius)
 	p.Border(r, c.Edge, 1.4, c.Radius)
 	const in = 5
-	p.Border(ui.Rect{X: r.X + in, Y: r.Y + in, W: r.W - 2*in, H: r.H - 2*in}, c.Inner, 1, c.InnerRadius)
+	p.Border(ui.Rect{X: r.X + in, Y: r.Y + in, W: r.W - 2*in, H: r.H - 2*in}, c.Inner, 1, c.Radius-theme.PlayerCardInnerInset)
 	if c.Branch.A > 0 {
 		return
 	}
@@ -91,7 +92,7 @@ func mirrored(look, d string) (out [2]*ui.SVG) {
 
 // DrawCardAvatar draws the frame of the player card's avatar, radius across
 // from x, y, and the ornaments at its sides.
-func DrawCardAvatar(p *ui.Painter, x, y, radius float32, c theme.PlayerCardColors) {
+func DrawCardAvatar(p *ui.Painter, x, y, radius float32, c skin.PlayerCard) {
 	p.Fill(disc(x, y, radius), c.Frame, radius)
 	ring(p, x, y, radius, 1.3, c.Edge)
 	if c.Branch.A > 0 {
@@ -116,7 +117,7 @@ func DrawCardAvatar(p *ui.Painter, x, y, radius float32, c theme.PlayerCardColor
 }
 
 // DrawCardRing draws the ring at the edge of the avatar's picture.
-func DrawCardRing(p *ui.Painter, r ui.Rect, c theme.PlayerCardColors) {
+func DrawCardRing(p *ui.Painter, r ui.Rect, c skin.PlayerCard) {
 	p.Border(grownBy(r, 0.75), c.Ring, 1.5, r.H/2+0.75)
 }
 
@@ -126,7 +127,7 @@ func grownBy(r ui.Rect, d float32) ui.Rect {
 
 // DrawCardRule draws the line under the player's rank, with a small lozenge
 // in its middle.
-func DrawCardRule(p *ui.Painter, r ui.Rect, c theme.PlayerCardColors) {
+func DrawCardRule(p *ui.Painter, r ui.Rect, c skin.PlayerCard) {
 	x, y := r.X+r.W/2, r.Y+r.H/2
 	p.Line(r.X, y, x-9, y, 1, c.Line)
 	p.Line(x+9, y, r.X+r.W, y, 1, c.Line)

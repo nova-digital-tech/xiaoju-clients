@@ -222,6 +222,8 @@ var (
 	PlaqueGold = style.Hex("#d9b56a")
 	// 山亭夜弈对局页：深漆名牌上的昵称和文字。只用在深漆底上。
 	PlaqueText = style.Hex("#f6e7c1")
+	// 对局页名牌：头像圆框下面的影子（32%）。
+	GamePlateAvatarShadow = style.Hex("#101b1e52")
 	// 山亭夜弈对局页：深漆渐变的上端。名牌和模式牌的底。
 	GameShantingLacquerTop = style.Hex("#27413c")
 	// 山亭夜弈对局页：深漆渐变的下端。
@@ -234,16 +236,6 @@ var (
 	GameShantingPlateBorder = style.Hex("#d9b56a")
 	// 山亭夜弈名牌：轮到这一方时的细边。
 	GameShantingPlateBorderTurn = style.Hex("#b98f3e")
-	// 山亭夜弈名牌：头像环的外沿。
-	GameShantingPlateRingEdge = style.Hex("#c9a45a")
-	// 山亭夜弈名牌：轮到这一方时头像环的外沿。
-	GameShantingPlateRingEdgeTurn = style.Hex("#fff3cf")
-	// 山亭夜弈名牌：头像下面的衬底。
-	GameShantingPlateAvatarBg = style.Hex("#d9d0b6")
-	// 山亭夜弈名牌：轮到这一方时头像的衬底。
-	GameShantingPlateAvatarBgTurn = style.Hex("#f5ecd2")
-	// 山亭夜弈名牌：头像衬底的描边。
-	GameShantingPlateAvatarEdge = style.Hex("#5d4a24")
 	// 山亭夜弈名牌：局时的底。
 	GameShantingPlateClockBg = style.Hex("#0d1c1b")
 	// 山亭夜弈名牌：轮到这一方时局时的底。
@@ -398,6 +390,14 @@ var (
 	ReplayListScrim = style.Hex("#091b1a70")
 	// 对局回放、棋谱详情：棋谱管理和修改名称的遮罩。
 	ReplayManageScrim = style.Hex("#081b1b88")
+	// 海棠春晓：棋手名片头像两侧花枝的枝。
+	PlayerCardChunxiaoBranch = style.Hex("#bc9676")
+	// 海棠春晓：棋手名片花枝的叶。
+	PlayerCardChunxiaoLeaf = style.Hex("#91bab0")
+	// 海棠春晓：棋手名片花枝上的大花。
+	PlayerCardChunxiaoPetal = style.Hex("#dc8994")
+	// 海棠春晓：棋手名片花枝上的小花。
+	PlayerCardChunxiaoPetalLight = style.Hex("#ebb4a7")
 	// 等级徽章第 1 档底色：麻褐（童生 / 士卒）。只用在徽章里。
 	Rank1 = style.Hex("#a08a6a")
 	// 等级徽章第 3 档底色：松绿（举人 / 什长）。第 2 档用 azure 的山亭值 #4f7f86。
@@ -468,10 +468,20 @@ type SkinColors struct {
 	GamePlateStep style.Color
 	// 对局页名牌：轮到这一方时的步时。海棠春晓变成海棠红。
 	GamePlateStepTurn style.Color
-	// 对局页名牌：头像的环。
-	GamePlateRing style.Color
-	// 对局页名牌：轮到这一方时头像的环。海棠春晓不变。
-	GamePlateRingTurn style.Color
+	// 对局页名牌：头像圆框的底。
+	GamePlateAvatarFace style.Color
+	// 对局页名牌：头像圆框的外圈。
+	GamePlateAvatarEdge style.Color
+	// 对局页名牌：头像圆框的内圈。
+	GamePlateAvatarInner style.Color
+	// 对局页名牌：头像圆框上沿的高光；鼠标悬停时以 12% 盖在头像上。
+	GamePlateAvatarLight style.Color
+	// 对局页名牌：头像右下角信息角标的底。
+	GamePlateBadge style.Color
+	// 对局页名牌：信息角标的边。
+	GamePlateBadgeEdge style.Color
+	// 对局页名牌：信息角标里的 i。
+	GamePlateBadgeInk style.Color
 	// 对局页：系统状态栏（时间、信号、电量）的颜色。山亭夜弈的背景深，用浅色；海棠春晓的背景浅，用深色。
 	GameStatusbar style.Color
 	// 对局结果：棋盘下方衬字的底色，从透明渐变到 86% 再到 46%。
@@ -554,6 +564,44 @@ type SkinColors struct {
 	ReplayRed style.Color
 	// 对局回放、棋谱详情：盖在场景图上的一层。海棠春晓没有。
 	ReplayVeil style.Color
+	// 棋手名片：竖版和中档窗口里名片后面的遮罩；横屏三栏没有遮罩。
+	PlayerCardScrim style.Color
+	// 棋手名片：牌面渐变的上端。
+	PlayerCardTop style.Color
+	// 棋手名片：牌面渐变的下端。
+	PlayerCardBottom style.Color
+	// 棋手名片：外圈的线、回纹和头像两侧的饰线、分隔线中间的菱形。
+	PlayerCardEdge style.Color
+	// 棋手名片：里面的一圈细线。
+	PlayerCardInner style.Color
+	// 棋手名片：昵称、总局数、屏蔽键的字。
+	PlayerCardText style.Color
+	// 棋手名片：负的数字、数字下面的名称、关闭键的叉。
+	PlayerCardSub style.Color
+	// 棋手名片：等级名。
+	PlayerCardRank style.Color
+	// 棋手名片：分隔线和四列之间的竖线。
+	PlayerCardLine style.Color
+	// 棋手名片：胜的数字。
+	PlayerCardWon style.Color
+	// 棋手名片：和的数字。
+	PlayerCardDrawn style.Color
+	// 棋手名片：头像外框的底。
+	PlayerCardFrame style.Color
+	// 棋手名片：头像照片边上的圈。
+	PlayerCardRing style.Color
+	// 棋手名片：关闭键的圆圈。
+	PlayerCardClose style.Color
+	// 棋手名片：屏蔽键的底。
+	PlayerCardMute style.Color
+	// 棋手名片：屏蔽键的边。
+	PlayerCardMuteEdge style.Color
+	// 棋手名片：举报键的底。
+	PlayerCardReport style.Color
+	// 棋手名片：举报键的边。
+	PlayerCardReportEdge style.Color
+	// 棋手名片：举报键的字。
+	PlayerCardReportText style.Color
 }
 
 // Skins maps a skin id to that skin's colours.
@@ -583,8 +631,13 @@ var Skins = map[string]SkinColors{
 		GamePlateClockTurn:      style.Hex("#ffe9b8"),
 		GamePlateStep:           style.Hex("#a9b8a8"),
 		GamePlateStepTurn:       style.Hex("#8a5a1e"),
-		GamePlateRing:           style.Hex("#8a6b33"),
-		GamePlateRingTurn:       style.Hex("#e9c26c"),
+		GamePlateAvatarFace:     style.Hex("#5a4025"),
+		GamePlateAvatarEdge:     style.Hex("#f3d58e"),
+		GamePlateAvatarInner:    style.Hex("#d1a563"),
+		GamePlateAvatarLight:    style.Hex("#fff2be"),
+		GamePlateBadge:          style.Hex("#123634"),
+		GamePlateBadgeEdge:      style.Hex("#f6d383"),
+		GamePlateBadgeInk:       style.Hex("#ffe6a3"),
 		GameStatusbar:           style.Hex("#f6e7c1"),
 		GameResultWash:          style.Hex("#211e18"),
 		GameResultText:          style.Hex("#fff3d5"),
@@ -626,6 +679,25 @@ var Skins = map[string]SkinColors{
 		ReplayOnPrimary:         style.Hex("#28352d"),
 		ReplayRed:               style.Hex("#ffa891"),
 		ReplayVeil:              style.Hex("#071f2147"),
+		PlayerCardScrim:         style.Hex("#05121188"),
+		PlayerCardTop:           style.Hex("#23413e"),
+		PlayerCardBottom:        style.Hex("#102423"),
+		PlayerCardEdge:          style.Hex("#d6b278"),
+		PlayerCardInner:         style.Hex("#978864"),
+		PlayerCardText:          style.Hex("#fff0d1"),
+		PlayerCardSub:           style.Hex("#bacec0"),
+		PlayerCardRank:          style.Hex("#f7d18c"),
+		PlayerCardLine:          style.Hex("#6a7058"),
+		PlayerCardWon:           style.Hex("#ffab94"),
+		PlayerCardDrawn:         style.Hex("#90d6c5"),
+		PlayerCardFrame:         style.Hex("#152723"),
+		PlayerCardRing:          style.Hex("#efcf91"),
+		PlayerCardClose:         style.Hex("#889e8f"),
+		PlayerCardMute:          style.Hex("#233e3a"),
+		PlayerCardMuteEdge:      style.Hex("#819a89"),
+		PlayerCardReport:        style.Hex("#372e2a"),
+		PlayerCardReportEdge:    style.Hex("#986258"),
+		PlayerCardReportText:    style.Hex("#ffb09b"),
 	},
 	// 海棠春晓
 	"chunxiao": {
@@ -652,8 +724,13 @@ var Skins = map[string]SkinColors{
 		GamePlateClockTurn:      style.Hex("#b52d50"),
 		GamePlateStep:           style.Hex("#274f53"),
 		GamePlateStepTurn:       style.Hex("#b52d50"),
-		GamePlateRing:           style.Hex("#efc491"),
-		GamePlateRingTurn:       style.Hex("#efc491"),
+		GamePlateAvatarFace:     style.Hex("#fafff8"),
+		GamePlateAvatarEdge:     style.Hex("#267270"),
+		GamePlateAvatarInner:    style.Hex("#7bb4a9"),
+		GamePlateAvatarLight:    style.Hex("#f9ffff"),
+		GamePlateBadge:          style.Hex("#fffef4"),
+		GamePlateBadgeEdge:      style.Hex("#317775"),
+		GamePlateBadgeInk:       style.Hex("#17605d"),
 		GameStatusbar:           style.Hex("#274f53"),
 		GameResultWash:          style.Hex("#fcfbf2"),
 		GameResultText:          style.Hex("#183e37"),
@@ -695,6 +772,25 @@ var Skins = map[string]SkinColors{
 		ReplayOnPrimary:         style.Hex("#fffdf5"),
 		ReplayRed:               style.Hex("#ac324e"),
 		ReplayVeil:              style.Hex("#071f2100"),
+		PlayerCardScrim:         style.Hex("#183c3d63"),
+		PlayerCardTop:           style.Hex("#fffdf6"),
+		PlayerCardBottom:        style.Hex("#fcf9ec"),
+		PlayerCardEdge:          style.Hex("#8dbbb4"),
+		PlayerCardInner:         style.Hex("#d6e6d8"),
+		PlayerCardText:          style.Hex("#214a4c"),
+		PlayerCardSub:           style.Hex("#547774"),
+		PlayerCardRank:          style.Hex("#a73754"),
+		PlayerCardLine:          style.Hex("#bcd6cb"),
+		PlayerCardWon:           style.Hex("#b0334b"),
+		PlayerCardDrawn:         style.Hex("#267970"),
+		PlayerCardFrame:         style.Hex("#f2edd8"),
+		PlayerCardRing:          style.Hex("#83b6af"),
+		PlayerCardClose:         style.Hex("#afcfc3"),
+		PlayerCardMute:          style.Hex("#edf6ef"),
+		PlayerCardMuteEdge:      style.Hex("#8dbbb4"),
+		PlayerCardReport:        style.Hex("#fff7f0"),
+		PlayerCardReportEdge:    style.Hex("#dfaaa4"),
+		PlayerCardReportText:    style.Hex("#a93650"),
 	},
 }
 
@@ -798,4 +894,6 @@ var (
 	ShadowDialog = style.BoxShadow{X: 0, Y: 12, Blur: 14, Color: style.Hex("#0b1c1866")}
 	// 底部弹层向上的投影（35%）。
 	ShadowSheet = style.BoxShadow{X: 0, Y: -4, Blur: 12, Color: style.Hex("#0b1c1859")}
+	// 棋手名片的投影（40%）。
+	ShadowPlayerCard = style.BoxShadow{X: 0, Y: 7, Blur: 16, Color: style.Hex("#06151466")}
 )

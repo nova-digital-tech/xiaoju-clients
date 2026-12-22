@@ -58,7 +58,7 @@ type Skin struct {
 	Seals [3]s.Color
 	Seal  s.Color // its character and inner frame
 
-	PlayerCard theme.PlayerCardColors
+	PlayerCard PlayerCard
 }
 
 // ToolMenu is the column of tool keys that rises from the menu key (工具键菜单,
@@ -210,7 +210,7 @@ type Plate struct {
 	Edge       s.Color
 	Base       s.Color // the thickness, below
 	Glow       s.Color // around the plate
-	Avatar     theme.PlateAvatarColors
+	Avatar     PlateAvatar
 	AvatarSize float32 // its diameter, with the frame
 	AvatarRing float32 // how wide the frame is
 	Badge      ui.Rect // the badge that the player's card can be opened: its middle from the avatar's, and its size
@@ -315,4 +315,47 @@ func even(colours []s.Color) []ui.GradientStop {
 // lit is the face of a piece, lit from the upper left.
 func lit(stops ...ui.GradientStop) ui.RadialGradient {
 	return ui.RadialGradient{Center: ui.Point{X: 0.42, Y: 0.38}, Stops: stops}
+}
+
+// PlateAvatar are the colours of the framed avatar on a plate, and of its
+// badge.
+type PlateAvatar struct {
+	Face, Edge, Inner, Light, Shadow s.Color
+	Badge, BadgeEdge, BadgeInk       s.Color
+}
+
+// PlayerCard is the player card over a game. Branch, Leaf, Petal, PetalLight
+// and Eye are the crab apple beside the avatar; a skin without them has frets
+// there, in the colour of Edge.
+type PlayerCard struct {
+	Scrim                           s.Color
+	From, To, Edge, Inner           s.Color // the face, and its two lines
+	Text, Sub, Rank, Line           s.Color
+	Won, Drawn                      s.Color
+	Frame, Ring, Close              s.Color // behind and around the avatar; the close key's ring
+	Mute, MuteEdge                  s.Color
+	Report, ReportEdge, ReportInk   s.Color
+	Branch, Leaf, Petal, PetalLight s.Color
+	Eye                             s.Color
+	Radius, ButtonRadius            float32
+}
+
+func plateAvatar(c theme.SkinColors) PlateAvatar {
+	return PlateAvatar{
+		Face: c.GamePlateAvatarFace, Edge: c.GamePlateAvatarEdge, Inner: c.GamePlateAvatarInner, Light: c.GamePlateAvatarLight, Shadow: theme.GamePlateAvatarShadow,
+		Badge: c.GamePlateBadge, BadgeEdge: c.GamePlateBadgeEdge, BadgeInk: c.GamePlateBadgeInk,
+	}
+}
+
+func playerCard(c theme.SkinColors, radius, buttonRadius float32) PlayerCard {
+	return PlayerCard{
+		Scrim: c.PlayerCardScrim,
+		From:  c.PlayerCardTop, To: c.PlayerCardBottom, Edge: c.PlayerCardEdge, Inner: c.PlayerCardInner,
+		Text: c.PlayerCardText, Sub: c.PlayerCardSub, Rank: c.PlayerCardRank, Line: c.PlayerCardLine,
+		Won: c.PlayerCardWon, Drawn: c.PlayerCardDrawn,
+		Frame: c.PlayerCardFrame, Ring: c.PlayerCardRing, Close: c.PlayerCardClose,
+		Mute: c.PlayerCardMute, MuteEdge: c.PlayerCardMuteEdge,
+		Report: c.PlayerCardReport, ReportEdge: c.PlayerCardReportEdge, ReportInk: c.PlayerCardReportText,
+		Radius: radius, ButtonRadius: buttonRadius,
+	}
 }

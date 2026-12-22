@@ -51,7 +51,7 @@ func pavilion() *Skin {
 		},
 		Side: Side{Face: theme.GameShantingTableSide.Alpha(0.86), Edge: theme.PlaqueGold, Text: theme.PlaqueText, Sub: colors.GamePlateSub, Radius: theme.RadiusMd},
 		Chat: Chat{Text: theme.PlaqueText, Sub: colors.GamePlateSub, Line: theme.PlaqueGold.Alpha(0.3),
-			Theirs: theme.GameShantingTableApronBottom, Mine: theme.GameShantingPlateRingEdge, MineText: theme.GameShantingTableSide,
+			Theirs: theme.GameShantingTableApronBottom, Mine: colors.GameBubbleBorder, MineText: theme.GameShantingTableSide,
 			Phrase: theme.GameShantingTableSide.Alpha(0), PhraseEdge: theme.PlaqueGold.Alpha(0.8)},
 		Table: Table{
 			Top: down(theme.GameShantingTableTopEdge, theme.GameShantingTableTopMid, theme.GameShantingTableTopEdge),
@@ -94,13 +94,13 @@ func pavilion() *Skin {
 		},
 		Plate: Plate{
 			Face: lacquer, Edge: theme.PlaqueGold,
-			Avatar: theme.PlateAvatarShantingColors, Badge: badge, AvatarSize: theme.PlateAvatarShanting, AvatarRing: theme.PlateAvatarRingShanting,
+			Avatar: plateAvatar(colors), Badge: badge, AvatarSize: theme.PlateAvatarShanting, AvatarRing: theme.PlateAvatarRingShanting,
 			Name: theme.PlaqueText, Rank: colors.GamePlateSub, Step: colors.GamePlateStep,
 			Clock: Label{Face: flat(theme.GameShantingPlateClockBg), Edge: theme.GameShantingPlateClockBorder, Text: colors.GamePlateClock},
 		},
 		PlateTurn: Plate{
 			Face: down(theme.GameShantingPlateBgTurnTop, theme.GameShantingPlateBgTurnBottom), Edge: theme.GameShantingPlateBorderTurn, Glow: theme.GameShantingPlateGlow.Alpha(0.5),
-			Avatar: theme.PlateAvatarShantingColors, Badge: badge, AvatarSize: theme.PlateAvatarShanting, AvatarRing: theme.PlateAvatarRingShanting, Halo: theme.GameShantingPlateHalo.Alpha(0.9),
+			Avatar: plateAvatar(colors), Badge: badge, AvatarSize: theme.PlateAvatarShanting, AvatarRing: theme.PlateAvatarRingShanting, Halo: theme.GameShantingPlateHalo.Alpha(0.9),
 			Name: theme.BtnEdge, Rank: colors.GamePlateSubTurn, Step: colors.GamePlateStepTurn,
 			Clock: Label{Face: flat(theme.BtnEdge), Edge: theme.GameShantingPlateClockBorderTurn, Text: colors.GamePlateClockTurn},
 		},
@@ -130,6 +130,6 @@ func pavilion() *Skin {
 		Seals: [3]s.Color{theme.SealRed, theme.Ink, colors.Azure},
 		Seal:  theme.Paper,
 
-		PlayerCard: theme.PlayerCardShanting,
+		PlayerCard: playerCard(colors, theme.PlayerCardRadius, theme.PlayerCardButtonRadius),
 	}
 }

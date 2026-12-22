@@ -52,8 +52,8 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], wide func() bool, slot 
 	})
 	ui.OnCleanup(hide)
 
-	look := func() theme.PlayerCardColors { return e.Skin.Get().PlayerCard }
-	ink := func(of func(theme.PlayerCardColors) s.Color) s.Attr {
+	look := func() skin.PlayerCard { return e.Skin.Get().PlayerCard }
+	ink := func(of func(skin.PlayerCard) s.Color) s.Attr {
 		return s.Dynamic(func() s.Attr { return s.TextColor(of(look())) })
 	}
 	stacked := func() bool { return wide() && e.Skin.Get().Stacked }
@@ -109,7 +109,7 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], wide func() bool, slot 
 
 	avatar := func() {
 		row := ui.Row().Style(s.NoShrink(true), s.Justify(s.Center), s.Align(s.Center), s.Dynamic(func() s.Attr { return s.Height(frame()) }))
-		paint(row, func() theme.PlayerCardColors { frame(); return look() }, func(p *ui.Painter, r ui.Rect, k theme.PlayerCardColors) {
+		paint(row, func() skin.PlayerCard { frame(); return look() }, func(p *ui.Painter, r ui.Rect, k skin.PlayerCard) {
 			component.DrawCardAvatar(p, r.X+r.W/2, r.Y+r.H/2, r.H/2, k)
 		})
 		row.Children(func() {
@@ -122,7 +122,7 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], wide func() bool, slot 
 	rank := func() {
 		ui.Row().Style(s.NoShrink(true), s.Height(theme.PlayerCardRank), s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space4)).Children(func() {
 			say := func(what func() string) {
-				ui.Text(what).Style(component.TextStyle(theme.PlayerCardRankText), s.SingleLine(true), ink(func(k theme.PlayerCardColors) s.Color { return k.Rank }))
+				ui.Text(what).Style(component.TextStyle(theme.PlayerCardRankText), s.SingleLine(true), ink(func(k skin.PlayerCard) s.Color { return k.Rank }))
 			}
 			ui.Show(guest, func() { say(locales.Guest) }, func() {
 				component.RankBadge(ui.Untrack(func() string { return game.Get().Game }), func() *int {
@@ -142,7 +142,7 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], wide func() bool, slot 
 	}
 	counts := func() {
 		row := ui.Row().Style(s.NoShrink(true), s.Height(theme.PlayerCardCounts), s.PaddingX(theme.PlayerCardColumns))
-		paint(row, look, func(p *ui.Painter, r ui.Rect, k theme.PlayerCardColors) {
+		paint(row, look, func(p *ui.Painter, r ui.Rect, k skin.PlayerCard) {
 			for i := 1; i < 4; i++ {
 				x := r.X + theme.PlayerCardColumns + (r.W-2*theme.PlayerCardColumns)*float32(i)/4
 				p.Line(x, r.Y+theme.Space4, x, r.Y+theme.Space4+theme.PlayerCardCountRule, 1, k.Line)
@@ -152,12 +152,12 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], wide func() bool, slot 
 			for _, n := range []struct {
 				label func() string
 				value func(*protocol.PublicRating) int
-				color func(theme.PlayerCardColors) s.Color
+				color func(skin.PlayerCard) s.Color
 			}{
-				{locales.CardGames, func(r *protocol.PublicRating) int { return r.Games }, func(k theme.PlayerCardColors) s.Color { return k.Text }},
-				{locales.CardWins, func(r *protocol.PublicRating) int { return r.Wins }, func(k theme.PlayerCardColors) s.Color { return k.Won }},
-				{locales.CardDraws, func(r *protocol.PublicRating) int { return r.Draws }, func(k theme.PlayerCardColors) s.Color { return k.Drawn }},
-				{locales.CardLosses, func(r *protocol.PublicRating) int { return r.Losses }, func(k theme.PlayerCardColors) s.Color { return k.Lost }},
+				{locales.CardGames, func(r *protocol.PublicRating) int { return r.Games }, func(k skin.PlayerCard) s.Color { return k.Text }},
+				{locales.CardWins, func(r *protocol.PublicRating) int { return r.Wins }, func(k skin.PlayerCard) s.Color { return k.Won }},
+				{locales.CardDraws, func(r *protocol.PublicRating) int { return r.Draws }, func(k skin.PlayerCard) s.Color { return k.Drawn }},
+				{locales.CardLosses, func(r *protocol.PublicRating) int { return r.Losses }, func(k skin.PlayerCard) s.Color { return k.Sub }},
 			} {
 				value := func() string {
 					if r := rating(); r != nil {
@@ -172,7 +172,7 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], wide func() bool, slot 
 						}
 						return component.TextStyle(theme.PlayerCardCount)
 					}))
-					ui.Text(n.label).Style(component.TextStyle(theme.Text12), s.NoWrap(true), ink(func(k theme.PlayerCardColors) s.Color { return k.Sub }))
+					ui.Text(n.label).Style(component.TextStyle(theme.Text12), s.NoWrap(true), ink(func(k skin.PlayerCard) s.Color { return k.Sub }))
 				})
 			}
 		})
@@ -227,9 +227,9 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], wide func() bool, slot 
 			s.Size(s.Px(theme.SideKey), s.Px(theme.SideKey)), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 			const d = 2 * theme.PlayerCardClose
 			key := ui.Row().Style(component.Sink, s.Size(s.Px(d), s.Px(d)), s.Align(s.Center), s.Justify(s.Center))
-			paint(key, look, func(p *ui.Painter, r ui.Rect, k theme.PlayerCardColors) { p.Border(r, k.Close, 1, r.H/2) })
+			paint(key, look, func(p *ui.Painter, r ui.Rect, k skin.PlayerCard) { p.Border(r, k.Close, 1, r.H/2) })
 			key.Children(func() {
-				ui.Icon(closeIcon).Style(s.Size(s.Px(18), s.Px(18)), ink(func(k theme.PlayerCardColors) s.Color { return k.Sub }))
+				ui.Icon(closeIcon).Style(s.Size(s.Px(18), s.Px(18)), ink(func(k skin.PlayerCard) s.Color { return k.Sub }))
 			})
 		})
 		ui.ScrollView().Style(s.Shrink(1), s.MinHeight(0)).Children(func() {
@@ -247,7 +247,7 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], wide func() bool, slot 
 				avatar()
 				gap(theme.Space8, theme.Space4)
 				ui.Text(func() string { return shownName(player().Name, player().Guest) }).Style(component.TextStyle(theme.PlayerCardNameText), s.NoShrink(true), s.SingleLine(true), s.TextAlign(s.Center),
-					s.MarginX(theme.PlayerCardInset), ink(func(k theme.PlayerCardColors) s.Color { return k.Text }))
+					s.MarginX(theme.PlayerCardInset), ink(func(k skin.PlayerCard) s.Color { return k.Text }))
 				rank()
 				gap(5, 0)
 				paint(ui.Box().AccessHidden(true).Style(s.NoShrink(true), s.Height(theme.PlayerCardRule), s.MarginX(theme.PlayerCardInset)), look, component.DrawCardRule)
