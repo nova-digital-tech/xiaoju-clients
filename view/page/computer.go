@@ -350,12 +350,12 @@ func ComputerGame(e Env) {
 	}
 	bot := component.AvatarComputer
 	theirs := func(form plateForm) {
-		plate(e, form, turn(computer), func() *string { return &bot }, locales.Computer, func() string {
+		plate(e, form, nil, turn(computer), func() *string { return &bot }, locales.Computer, func() string {
 			return sideName(computer()) + " · " + levelName(game.Get().Level)
 		}, func() (string, string, int) { return clock(computer()) }, nil)
 	}
 	mine := func(form plateForm) {
-		plate(e, form, turn(user), func() *string { return e.me().Avatar }, func() string { return shownName(e.me().Name, e.me().Guest) }, func() string { return sideName(user()) }, func() (string, string, int) { return clock(user()) }, nil)
+		plate(e, form, nil, turn(user), func() *string { return e.me().Avatar }, func() string { return shownName(e.me().Name, e.me().Guest) }, func() string { return sideName(user()) }, func() (string, string, int) { return clock(user()) }, nil)
 	}
 	// Each side's captures by its plate: those of the computer above the
 	// board, the user's below it.
@@ -616,9 +616,13 @@ const (
 // clock gives the main time and the move time shown at its right, "" for
 // none; they keep their room, and the name and note give way. low, above
 // zero, is how many of the player's last ten seconds are left: the times are
-// red then.
-func plate(e Env, form plateForm, turn func() bool, avatar func() *string, name, note func() string, clock func() (main, step string, low int), onAvatar func()) {
+// red then. onAvatar, which may be nil, opens the player's card: the avatar,
+// the name and the note are then one button, with a badge that says so. tight,
+// nil for never, lowers a plateCard to one row while a card is open.
+func plate(e Env, form plateForm, tight, turn func() bool, avatar func() *string, name, note func() string, clock func() (main, step string, low int), onAvatar func()) {
+	tightly := func() bool { return tight != nil && tight() }
 	look := func() skin.Plate {
+		tightly() // what is drawn changes with it
 		k := e.Skin.Get()
 		switch {
 		case form == plateCard && turn():
@@ -679,32 +683,55 @@ func plate(e Env, form plateForm, turn func() bool, avatar func() *string, name,
 		p.Fill(ui.Rect{X: r.X, Y: r.Y + theme.PlateBaseLong, W: r.W, H: r.H}, k.Base, radius)
 		p.FillGradient(r, k.Face, radius)
 		p.Border(r, k.Edge, 1, radius)
-		if form == plateCard && mainTime() != "" {
+		if form == plateCard && !tightly() && mainTime() != "" {
 			y := r.Y + theme.PlateCardHead
 			p.Line(r.X+theme.Space16, y, r.X+r.W-theme.Space16, y, 1, k.Line)
 		}
 	})
 	face := func() {
+		frame := func(r ui.Rect) ui.Rect { return grow(r, theme.PlateAvatarOut) }
 		ring := ui.Box().Style(s.NoShrink(true), s.Dynamic(func() s.Attr { return s.Padding(look().AvatarRing) }))
+		if onAvatar != nil {
+			ring.Style(s.GroupPressed(s.Scale(theme.PlateAvatarDown)))
+		}
 		paint(ring, look, func(p *ui.Painter, r ui.Rect, k skin.Plate) {
-			p.Fill(r, k.Avatar, r.H/2)
-			p.Border(r, k.AvatarEdge, 1, r.H/2)
+			component.DrawAvatarFrame(p, frame(r), k.Avatar)
 			halo := grow(r, theme.PlateHaloGap)
 			p.Border(halo, k.Halo, theme.PlateHalo, halo.H/2)
 		})
+		over := s.Of(s.Position(s.Absolute), s.Insets(0))
 		ring.Children(func() {
 			component.AvatarSized(func() float32 { return look().AvatarSize - 2*look().AvatarRing }, avatar)
-			if onAvatar != nil { // a press on the avatar opens the player card
-				component.Pressable(onAvatar).Label(func() string { return locales.PlayerOf(name()) }).Style(s.Position(s.Absolute), s.Insets(0))
+			if onAvatar != nil {
+				ui.Box().AccessHidden(true).Style(over, s.Radius(theme.RadiusFull), s.Opacity(0), s.GroupHover(s.Opacity(1)),
+					s.Dynamic(func() s.Attr { return s.Background(look().Avatar.Light.Alpha(theme.PlateAvatarHint)) }))
 			}
+			paint(ui.Box().AccessHidden(true).Style(over), look, func(p *ui.Painter, r ui.Rect, k skin.Plate) {
+				component.DrawAvatarLight(p, frame(r), k.Avatar)
+				if onAvatar != nil {
+					component.DrawInfoBadge(p, r.X+r.W/2+k.Badge.X, r.Y+r.H/2+k.Badge.Y, k.Badge.W/2, k.Avatar)
+				}
+			})
+		})
+	}
+	// identity is the avatar with names beside it: one button where a press
+	// opens the player's card. It is no wider than what it shows.
+	identity := func(gap float32, names func()) {
+		who := ui.Row()
+		if onAvatar != nil {
+			who = component.Pressable(onAvatar).Label(func() string { return locales.PlayerOf(name()) }).Style(s.Cursor(s.CursorPointer), s.MinHeight(theme.SideKey), s.Radius(theme.RadiusMd))
+		}
+		who.Style(s.NoShrink(false), s.Shrink(1), s.MinWidth(0), s.Align(s.Center), s.Justify(s.Start), s.Gap(gap)).Children(func() {
+			face()
+			ui.Column().Style(s.Shrink(1), s.MinWidth(0)).Children(names)
 		})
 	}
 	// stamp marks the turn on a plate that does not light up.
-	stamp := func(w, h float32) {
+	stamp := func(w, h float32, size theme.TextStyle) {
 		mark := ui.Row().AccessHidden(true).Style(s.NoShrink(true), s.Size(s.Px(w), s.Px(h)), s.Align(s.Center), s.Justify(s.Center))
 		paint(mark, func() skin.Label { return look().Turn }, func(p *ui.Painter, r ui.Rect, l skin.Label) { p.FillGradient(r, l.Face, r.H/2) })
 		mark.Children(func() {
-			ui.Text(locales.TurnStamp).Style(component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.Dynamic(func() s.Attr { return s.TextColor(look().Turn.Text) }))
+			ui.Text(locales.TurnStamp).Style(component.TextStyle(size), s.FontWeight(s.Semibold), s.Dynamic(func() s.Attr { return s.TextColor(look().Turn.Text) }))
 		})
 	}
 
@@ -715,29 +742,52 @@ func plate(e Env, form plateForm, turn func() bool, avatar func() *string, name,
 			return component.TextStyle(t)
 		}
 		serif := s.Of(component.Font(theme.FamilyVs), s.NoWrap(true))
-		box.Style(s.NoShrink(true), s.Height(theme.PlateCardHeight), s.PaddingX(theme.Space16))
+		// The same button stays as a card opens and closes, and has the focus again.
+		box.Style(s.NoShrink(true), s.Dynamic(func() s.Attr {
+			if tightly() {
+				return s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Height(theme.PlateTight), s.Padding(0, 19, 0, theme.Space12), s.Gap(theme.Space4))
+			}
+			return s.Of(s.Direction(s.Vertical), s.Height(theme.PlateCardHeight), s.PaddingX(theme.Space16))
+		}))
+		label := func(text func() string) {
+			// The times keep their room; in a narrow column this gives way.
+			ui.Text(text).Style(component.TextStyle(theme.Text12), s.SingleLine(true), s.MinWidth(0), s.Shrink(1), s.Dynamic(rank))
+		}
+		own := func() s.Color { return look().Clock.Text }
 		box.Children(func() {
-			ui.Row().Style(s.Grow(1), s.Align(s.Center), s.Gap(theme.Space12), s.MarginLeft(-2)).Children(func() {
-				face()
-				ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
+			ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Align(s.Center), s.MarginLeft(-2)).Children(func() {
+				identity(theme.Space12-2, func() {
 					ui.Text(name).Style(of(theme.Text14, theme.PlateNameLong), s.FontWeight(s.Semibold), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Name) }))
 					ui.Text(note).Style(component.TextStyle(theme.Text12), s.SingleLine(true), s.Dynamic(rank))
 				})
-				ui.Show(turn, func() { stamp(theme.PlateCardTurnWidth, theme.PlateCardTurnHeight) })
+				ui.Show(func() bool { return !tightly() }, func() { ui.Box().Style(s.Grow(1)) })
+				ui.Show(turn, func() {
+					ui.Show(tightly, func() {
+						ui.Box().Style(s.NoShrink(true), s.AlignSelf(s.Start), s.MarginLeft(theme.Space4)).Children(func() { stamp(theme.PlateTightTurn, theme.PlateTightTurn, theme.Text12) })
+					}, func() { stamp(theme.PlateCardTurnWidth, theme.PlateCardTurnHeight, theme.Text14) })
+				})
 			})
-			label := func(text func() string) {
-				// The times keep their room; in a narrow column this gives way.
-				ui.Text(text).Style(component.TextStyle(theme.Text12), s.SingleLine(true), s.MinWidth(0), s.Shrink(1), s.Dynamic(rank))
-			}
 			ui.Show(func() bool { return mainTime() != "" }, func() {
-				own := func() s.Color { return look().Clock.Text }
-				ui.Row().Style(s.NoShrink(true), s.Height(theme.PlateCardHeight-theme.PlateCardHead), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
-					label(locales.GameTime)
-					ui.Text(mainTime).Style(s.NoShrink(true), of(theme.Text14, theme.PlateCardClock), serif, s.FontWeight(s.Bold), ink(own))
-					ui.Box().Style(s.Grow(1))
-					ui.Show(func() bool { return stepTime() != "" }, func() {
-						label(locales.MoveTime)
-						ui.Text(stepTime).Style(s.NoShrink(true), of(theme.Text14, theme.PlateCardStep), serif, s.FontWeight(s.Semibold), ink(own))
+				ui.Show(tightly, func() {
+					line := func(what, time func() string, size float32, weight s.Weight) {
+						ui.Row().Style(s.Height(theme.PlateTightRow), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
+							label(what)
+							ui.Text(time).Style(s.NoShrink(true), of(theme.Text14, size), serif, s.FontWeight(weight), ink(own))
+						})
+					}
+					ui.Column().Style(s.NoShrink(true), s.Width(theme.PlateTightClocks)).Children(func() {
+						line(locales.GameTime, mainTime, theme.PlateTightClock, s.Bold)
+						ui.Show(func() bool { return stepTime() != "" }, func() { line(locales.MoveTime, stepTime, theme.PlateTightStep, s.Semibold) })
+					})
+				}, func() {
+					ui.Row().Style(s.NoShrink(true), s.Height(theme.PlateCardHeight-theme.PlateCardHead), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
+						label(locales.GameTime)
+						ui.Text(mainTime).Style(s.NoShrink(true), of(theme.Text14, theme.PlateCardClock), serif, s.FontWeight(s.Bold), ink(own))
+						ui.Box().Style(s.Grow(1))
+						ui.Show(func() bool { return stepTime() != "" }, func() {
+							label(locales.MoveTime)
+							ui.Text(stepTime).Style(s.NoShrink(true), of(theme.Text14, theme.PlateCardStep), serif, s.FontWeight(s.Semibold), ink(own))
+						})
 					})
 				})
 			})
@@ -752,12 +802,13 @@ func plate(e Env, form plateForm, turn func() bool, avatar func() *string, name,
 		return s.Of(s.Height(theme.PlateHeight), s.Padding(0, theme.Space8, 0, theme.Space4))
 	}))
 	box.Children(func() {
-		face()
-		ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
-			ui.Text(name).Style(size(theme.Text14, theme.PlateNameLong), s.FontWeight(s.Semibold), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Name) }))
-			ui.Text(note).Style(size(theme.Text10, theme.PlateNoteLong), s.SingleLine(true), s.Dynamic(rank))
+		ui.Row().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
+			identity(theme.Space8, func() {
+				ui.Text(name).Style(size(theme.Text14, theme.PlateNameLong), s.FontWeight(s.Semibold), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Name) }))
+				ui.Text(note).Style(size(theme.Text10, theme.PlateNoteLong), s.SingleLine(true), s.Dynamic(rank))
+			})
 		})
-		ui.Show(func() bool { return large() && look().Turn.Text.A > 0 }, func() { stamp(theme.PlateTurnWidth, theme.PlateTurnHeight) })
+		ui.Show(func() bool { return large() && look().Turn.Text.A > 0 }, func() { stamp(theme.PlateTurnWidth, theme.PlateTurnHeight, theme.Text14) })
 		ui.Show(func() bool { return mainTime() != "" }, func() {
 			ui.Column().Style(s.NoShrink(true), s.Align(s.End)).Children(func() {
 				ui.Text(mainTime).Style(size(theme.Text14, theme.PlateClockLong), s.FontWeight(s.Semibold), s.NoWrap(true), s.Dynamic(func() s.Attr {

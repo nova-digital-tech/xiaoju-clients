@@ -15,7 +15,6 @@ import (
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/chat"
 	"github.com/nova-digital-tech/xiaoju-clients/core/online"
-	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
 	"github.com/nova-digital-tech/xiaoju-clients/view/component"
 	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
@@ -55,7 +54,7 @@ func said(m chat.Message) string {
 
 // gameChat is the chat of an online game (P35) and the player card: the chat
 // key with its unread mark, the chat sheet, a bubble at the sender's plate
-// for each new message, the report sheet and the card. key puts the chat key
+// for each new message, the report sheet and the card (playercard.go). key puts the chat key
 // in its place; bubble puts a side's bubble below its plate, or in a row beside it. card opens the
 // card of a side.
 type gameChat struct {
@@ -63,6 +62,10 @@ type gameChat struct {
 	panel  func() // the chat in place, for the right column of a wide window
 	bubble func(side func() rules.Color, inRow bool)
 	card   func(side rules.Color)
+	// showing is whether a card is open; in a wide window it lies over slot,
+	// which the left column sets.
+	showing func() bool
+	slot    *ui.Element
 }
 
 func newGameChat(e Env, game *ui.Signal[online.Snapshot], wide func() bool) gameChat {
@@ -148,9 +151,8 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot], wide func() bool) game
 	component.FixedSheet(open, e.overlay, func() string { return locales.ChatTitle(shownName(opponent().Name, opponent().Guest)) }, func() {
 		chatBody(e, open, func() skin.Chat { return sheetChat(e) }, muteText(locales.Mute), reportText, mute, report)
 	})
-	playerCard(e, game, muteText(locales.MuteMessages), reportText, mute, report)
-
-	g := gameChat{}
+	g := gameChat{slot: new(ui.Element)}
+	g.showing = playerCard(e, game, wide, g.slot, muteText(locales.MuteMessages), reportText, mute, report)
 	g.panel = func() {
 		// The same panel as the left column's, in the skin's colours.
 		look := func() skin.Chat { return e.Skin.Get().Chat }
@@ -389,112 +391,5 @@ func refused(r chat.Refusal, look func() skin.Chat) {
 			text(r.Text, theme.Text14, theme.Paper).Style(s.Dynamic(func() s.Attr { return s.TextColor(look().MineText) }))
 		})
 		text(func() string { return codeName("code_", r.Code) }, theme.Text10, theme.Danger)
-	})
-}
-
-// playerCard is the sheet 棋手资料 while the core has a card open: the
-// player's avatar, nickname, rank with its badge (none for a guest), and the
-// record in this game's kind; on the opponent's card, blocking and, in a
-// matched game, reporting (product doc §11.1).
-func playerCard(e Env, game *ui.Signal[online.Snapshot], muteText, reportText func() string, mute, report func()) {
-	card := func() *chat.Card { return e.Chat.Get().Card }
-	open := ui.NewSignal(false)
-	ui.Watch(func() bool { return card() != nil }, func(now, _ bool) { open.Set(now) })
-	ui.Watch(open.Get, func(now, before bool) {
-		if !now && before && e.Chat.Peek().Card != nil {
-			e.Core.HidePlayer()
-		}
-	})
-	// who is the side the card is of; the game's picture of the player shows
-	// until the profile came.
-	who := func() rules.Color {
-		g := game.Get()
-		if c := card(); c != nil && g.Players[rules.Black].ID == c.ID {
-			return rules.Black
-		}
-		return rules.Red
-	}
-	player := func() online.Player { return game.Get().Players[who()] }
-	mine := func() bool { return who() == game.Get().You }
-	rating := func() *protocol.PublicRating {
-		c := card()
-		if c == nil || c.Profile == nil {
-			return nil
-		}
-		if game.Get().Game == online.GameJieqi {
-			return &c.Profile.Ratings.Jieqi
-		}
-		return &c.Profile.Ratings.Xiangqi
-	}
-	guest := func() bool {
-		c := card()
-		return player().Guest || c != nil && c.Profile != nil && c.Profile.Guest
-	}
-	component.SkinSheet(open, e.overlay, locales.PlayerCard, func() {
-		ui.Column().Style(s.Gap(theme.Space16), s.PaddingTop(theme.Space16)).Children(func() {
-			ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
-				component.Avatar(theme.CardAvatar, func() *string { a := player().Avatar; return &a })
-				ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(theme.Space4)).Children(func() {
-					text(func() string { return shownName(player().Name, player().Guest) }, theme.Title18, theme.Ink).Style(s.SingleLine(true))
-					ui.Show(func() bool { return !guest() }, func() {
-						ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
-							component.RankBadge(ui.Untrack(func() string { return game.Get().Game }), func() *int {
-								if l := player().Level; l > 0 {
-									return &l
-								}
-								return nil
-							}, theme.CardBadge)
-							text(func() string {
-								if l := player().Level; l > 0 {
-									return rankName(game.Get().Game, l)
-								}
-								return locales.Unrated()
-							}, theme.Text12, theme.InkMuted)
-						})
-					})
-					ui.Show(guest, func() { text(locales.Guest, theme.Text12, theme.InkMuted) })
-				})
-			})
-			ui.Box().Style(s.Height(1), s.Background(theme.LineCard))
-			ui.Row().Children(func() {
-				stats := []struct {
-					label func() string
-					value func(r *protocol.PublicRating) int
-					color s.Color
-					own   func(skin.Overlay) s.Color
-				}{
-					{locales.CardGames, func(r *protocol.PublicRating) int { return r.Games }, theme.Ink, func(o skin.Overlay) s.Color { return o.Text }},
-					{locales.CardWins, func(r *protocol.PublicRating) int { return r.Wins }, theme.Danger, func(o skin.Overlay) s.Color { return o.Won }},
-					{locales.CardDraws, func(r *protocol.PublicRating) int { return r.Draws }, theme.Gold, func(o skin.Overlay) s.Color { return o.Drawn }},
-					{locales.CardLosses, func(r *protocol.PublicRating) int { return r.Losses }, theme.InkMuted, func(o skin.Overlay) s.Color { return o.Lost }},
-				}
-				for _, st := range stats {
-					ui.Column().Style(s.Grow(1), s.Basis(0), s.Align(s.Center), s.Gap(theme.Space4)).Children(func() {
-						text(func() string {
-							if r := rating(); r != nil {
-								return strconv.Itoa(st.value(r))
-							}
-							return "–"
-						}, theme.Title22, st.color).Style(s.Dynamic(func() s.Attr {
-							if o := e.overlay(); o.Own {
-								return s.TextColor(st.own(o))
-							}
-							return s.TextColor(st.color)
-						}))
-						text(st.label, theme.Text12, theme.InkMuted)
-					})
-				}
-			})
-		})
-	}, func() {
-		ui.Show(func() bool { return !mine() }, func() {
-			ui.Row().Style(s.Gap(theme.Space12), s.MarginTop(theme.Space16)).Children(func() {
-				component.SkinButton(e.overlay, component.Secondary, component.Normal, muteText, mute).Style(s.Grow(1), s.Basis(0))
-				ui.Show(func() bool { return e.Chat.Get().CanReport }, func() {
-					component.SkinButton(e.overlay, component.Secondary, component.Normal, reportText, func() { open.Set(false); report() }).
-						Disabled(func() bool { v := e.Chat.Get(); return v.Reporting || v.Reported }).Style(s.Grow(1), s.Basis(0))
-				})
-			})
-		})
 	})
 }

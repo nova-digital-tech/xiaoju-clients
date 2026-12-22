@@ -35,8 +35,9 @@ func chunxiao() *Skin {
 	plate := Plate{
 		Long: true,
 		Face: mint, Edge: theme.GameChunxiaoPlateBorder, Base: theme.GameChunxiaoPlateBorder,
-		Avatar: colors.GamePlateRing, AvatarSize: theme.PlateAvatarLong, AvatarRing: theme.PlateAvatarRingLong,
-		Name: colors.GamePlateName, Rank: colors.GamePlateSub, Step: colors.GamePlateStep,
+		Avatar: theme.PlateAvatarChunxiaoColors, AvatarSize: theme.PlateAvatarLong, AvatarRing: theme.PlateAvatarRingLong,
+		Badge: ui.Rect{X: theme.PlateBadgeLongX, Y: theme.PlateBadgeLongY, W: 2 * theme.PlateBadgeLong, H: 2 * theme.PlateBadgeLong},
+		Name:  colors.GamePlateName, Rank: colors.GamePlateSub, Step: colors.GamePlateStep,
 		Clock: Label{Text: colors.GamePlateClock},
 	}
 	turn := plate
@@ -128,5 +129,7 @@ func chunxiao() *Skin {
 		},
 		Seals: [3]s.Color{crimson, ink, colors.Azure},
 		Seal:  porcelain,
+
+		PlayerCard: theme.PlayerCardChunxiao,
 	}
 }

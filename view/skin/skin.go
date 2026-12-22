@@ -57,6 +57,8 @@ type Skin struct {
 	// Seals are the colours of the result's seal: a win, a loss and a draw.
 	Seals [3]s.Color
 	Seal  s.Color // its character and inner frame
+
+	PlayerCard theme.PlayerCardColors
 }
 
 // ToolMenu is the column of tool keys that rises from the menu key (工具键菜单,
@@ -208,11 +210,11 @@ type Plate struct {
 	Edge       s.Color
 	Base       s.Color // the thickness, below
 	Glow       s.Color // around the plate
-	Avatar     s.Color // the ring around the avatar
-	AvatarEdge s.Color
-	AvatarSize float32 // its diameter, with the ring
-	AvatarRing float32 // how wide the ring is
-	Halo       s.Color // around that ring
+	Avatar     theme.PlateAvatarColors
+	AvatarSize float32 // its diameter, with the frame
+	AvatarRing float32 // how wide the frame is
+	Badge      ui.Rect // the badge that the player's card can be opened: its middle from the avatar's, and its size
+	Halo       s.Color // around the frame
 	Name       s.Color
 	Rank       s.Color // a level in words
 	Clock      Label

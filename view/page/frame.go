@@ -109,6 +109,10 @@ type columns struct {
 	// result; both nil for a page without one.
 	ended  func() bool
 	result func()
+	// The player card takes the place of the status while card is true: it is
+	// laid over slot, the middle of the left column. Both nil for none.
+	card func() bool
+	slot *ui.Element
 }
 
 func threeColumns(e Env, c columns) {
@@ -136,6 +140,20 @@ func columnRow(e Env, c columns, size func() ui.Size, side func() s.Attr) {
 	stacked := func() bool { return e.Skin.Get().Stacked }
 	playing := func() bool { return c.ended == nil || !c.ended() }
 	cards := func() bool { return stacked() && playing() }
+	carding := func() bool { return c.card != nil && c.card() }
+	// middle is the room of the status, empty while the card lies on it.
+	middle := func(look ...s.Attr) ui.Element {
+		el := ui.Column().Style(s.Justify(s.Center), s.Align(s.Center), s.Dynamic(func() s.Attr {
+			if carding() {
+				return s.Opacity(0)
+			}
+			return s.Of()
+		})).Style(look...)
+		if c.slot != nil {
+			el.Ref(c.slot)
+		}
+		return el
+	}
 	line := func(more ...s.Attr) {
 		ui.Box().AccessHidden(true).Style(s.NoShrink(true), s.Height(1), s.Dynamic(func() s.Attr { return s.Background(e.Skin.Get().Side.Line) })).Style(more...)
 	}
@@ -198,9 +216,18 @@ func columnRow(e Env, c columns, size func() ui.Size, side func() s.Attr) {
 			ui.Show(cards, func() {
 				// Where a window is lower than the draft's, the room gives way.
 				room := func(height float32) s.Attr { return s.Of(s.Height(height), s.MinHeight(0), s.Shrink(1)) }
-				ui.Box().Style(room(theme.PanelPlate))
+				// With the card open the plates are lower, and it has the room.
+				either := func(height, tight float32) s.Attr {
+					return s.Dynamic(func() s.Attr {
+						if carding() {
+							return room(tight)
+						}
+						return room(height)
+					})
+				}
+				ui.Box().Style(either(theme.PanelPlate, theme.PanelPlateTight))
 				plateAt(c.top, plateCard)
-				ui.Column().Style(room(theme.PanelStatus), s.Justify(s.Center), s.Align(s.Center), s.Gap(theme.Space4)).Children(func() { status(theme.StatusPanel) })
+				middle(either(theme.PanelStatus, theme.PanelCard), s.Gap(theme.Space4)).Children(func() { status(theme.StatusPanel) })
 				plateAt(c.bottom, plateCard)
 				ui.Box().Style(s.Grow(1)) // a second row of actions takes this room first
 				line()
@@ -208,7 +235,7 @@ func columnRow(e Env, c columns, size func() ui.Size, side func() s.Attr) {
 				ui.Column().Style(s.NoShrink(true), s.Gap(theme.Space8)).Children(c.actions)
 			}, func() {
 				plateAt(c.top, plateLong)
-				ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Justify(s.Center), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
+				middle(s.Grow(1), s.MinHeight(0), s.Gap(theme.Space8)).Children(func() {
 					ui.Show(playing, func() { status(theme.Text14) }, c.result)
 				})
 				ui.Show(playing, c.actions)

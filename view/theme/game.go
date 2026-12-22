@@ -9,14 +9,14 @@ const (
 
 	// An avatar's diameter with its ring, and how wide the ring is.
 	PlateAvatarShanting     = 55
-	PlateAvatarRingShanting = 4.5
+	PlateAvatarRingShanting = 3.5
 	// The wide plate of 海棠春晓, across the page or a side column.
 	PlateHeightLong     = 46
 	PlateRadiusLong     = 17
 	PlateInsetLong      = 6 // from the board's edges to its own
 	PlateBaseLong       = 1 // the thickness seen below it
 	PlateAvatarLong     = 42
-	PlateAvatarRingLong = 1.6
+	PlateAvatarRingLong = 3
 	PlateNameLong       = 17
 	PlateClockLong      = 21
 	PlateNoteLong       = 11
@@ -158,7 +158,7 @@ const (
 	PasteBoard  = 322 // that of the position to set up
 )
 
-// The chat (P35) and the player card, from the visual draft.
+// The chat (P35), from the visual draft.
 const (
 	ChatBubbleHeight = 26 // a message at its sender's plate
 	ChatBubbleChars  = 9  // a longer message is cut there; the chat has it in full
@@ -168,9 +168,6 @@ const (
 	ChatUnreadDot    = 9
 	ChatCount        = 50  // the width of the 0/50 count
 	ChatRefused      = 0.6 // the opacity of a text that was not sent
-
-	CardAvatar = 46
-	CardBadge  = 26
 )
 
 // ResultSeals are the sizes of the result's seal in a phone's window, a wider

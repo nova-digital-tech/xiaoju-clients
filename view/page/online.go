@@ -237,6 +237,9 @@ func OnlineGame(e Env) {
 		rank := note(side)
 		if form == plateCard { // it has the room to say of which kind the rank is
 			rank = func() string {
+				if talk.showing() {
+					return note(side)()
+				}
 				kind := "象"
 				if game.Get().Game == online.GameJieqi {
 					kind = "揭"
@@ -244,7 +247,7 @@ func OnlineGame(e Env) {
 				return kind + " · " + note(side)()
 			}
 		}
-		plate(e, form, turn(side), func() *string { a := player().Avatar; return &a }, func() string { return shownName(player().Name, player().Guest) }, rank,
+		plate(e, form, talk.showing, turn(side), func() *string { a := player().Avatar; return &a }, func() string { return shownName(player().Name, player().Guest) }, rank,
 			func() (string, string, int) { return clock(side()) }, func() { talk.card(side()) })
 		if bubble {
 			ui.Show(func() bool { return !stacked() }, func() { talk.bubble(side, false) })
@@ -396,7 +399,8 @@ func OnlineGame(e Env) {
 			board:   func() { res.boardArea(e, layout, nil, parts, nil, drawBoard) },
 			above:   func() { res.hold(e.capturedHeight, func() { captured(them) }) },
 			below:   func() { res.hold(toolHeight, func() { toolRow(func() { captured(you) }, tools) }) },
-			right:   talk.panel, ended: res.ended, result: panel})
+			card:    talk.showing, slot: talk.slot,
+			right: talk.panel, ended: res.ended, result: panel})
 	}, func() {
 		talking := func(side func() rules.Color) { ui.Show(stacked, func() { talk.bubble(side, true) }) }
 		portraitPage(e, layout, res, parts, portrait{title: title,

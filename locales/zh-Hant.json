@@ -612,7 +612,7 @@
       }
     }
   },
-  "cardGames": "局數",
+  "cardGames": "總局",
   "cardWins": "勝",
   "cardDraws": "和",
   "cardLosses": "負",

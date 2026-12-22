@@ -245,6 +245,7 @@ tt.SetLocale("zh-Hans")
 - 没有人处理的 Escape 不再让输入框失去焦点（beta.13 起）。要在 Escape 时收起键盘或失焦，在输入框的 `OnKey` 里自己处理。
 - 存成用户选的文件：先写到 `mygo.App.Path(mygo.PathCache)`，再调 `mygo.Dialog.SaveCopy(路径, 文件名)`，五个平台通用；它会一直等到用户选完，要放在 goroutine 里，取消时返回空路径（`view/savefile.go`）。
 - `ui.Popover`、`ui.PopoverBase` 和 `ui.MenuBase` 点外面关闭时，那一下会继续落到下面的页面上。要拦住它，在 `ui.DialogBase` 里用 `ui.AttachTo` 把面板挂到触发的元素旁（见 `component.Menu`）；点触发元素本身不算「外面」，要在背景上另外处理。
+- 弹窗要放到页面里某个元素的位置上时，用 `backdrop.Placer(…)` 自己摆 `panel`：`Place` 里读那个元素的 `LayoutBounds()`，窗口、皮肤等变化时在 `ui.Effect` 里调 `backdrop.Relayout()`。棋手名片在三栏窗口里就这样盖在左栏中间，点外面、Esc、焦点归还仍由 `ui.DialogBase` 管（`view/page/playercard.go`）。
 - 弹窗在关闭动画期间还能收到点击，回调里先看 `open.Peek()`。
 - 在 `ui.WatchFunc` 的 `apply` 里调用 `component.ShowToast`，窗口里还没有出现过提示时这条提示不显示。随核心快照变化的提示直接画在页面上（如自由摆棋校验失败的原因），不用提示。
 - `tt.FingerDown` 等发出的事件 `ev.Pointer` 不是 `ui.PointerTouch`（真机上是），按手指区分的画法在测试里走不到。

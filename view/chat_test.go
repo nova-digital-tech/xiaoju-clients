@@ -192,8 +192,11 @@ func TestPlayerCard(t *testing.T) {
 	p.Ratings.Xiangqi = protocol.PublicRating{Games: 32, Wins: 18, Draws: 3, Losses: 11}
 	c.Card = &chat.Card{ID: "u2", Profile: p}
 	publishChat(f, tt, c)
-	for _, want := range []string{"棋手资料", "32", "18", "3", "11", "局数", "屏蔽消息", "举报"} {
+	for _, want := range []string{"松风", "游客", "32", "18", "3", "11", "总局", "屏蔽消息", "举报"} {
 		wantText(t, tt, want)
+	}
+	if !hasLabel(tt, "棋手资料") {
+		t.Fatalf("the card has no name: %q", tt.Texts())
 	}
 	if tt.HasText("未定级") {
 		t.Fatalf("a guest's card shows a rank: %q", tt.Texts())
@@ -207,7 +210,7 @@ func TestPlayerCard(t *testing.T) {
 	wantCall(t, f, "player u1")
 	c.Card = &chat.Card{ID: "u1"}
 	publishChat(f, tt, c)
-	wantText(t, tt, "棋手资料")
+	wantText(t, tt, "总局")
 	if tt.HasText("屏蔽消息") {
 		t.Fatalf("the user's own card offers blocking: %q", tt.Texts())
 	}

@@ -37,6 +37,7 @@ func pavilion() *Skin {
 		Face: down(theme.GameShantingToolBgTop, theme.GameShantingToolBgBottom), Edge: colors.GameToolBorder, Base: theme.GameShantingToolShadow.Alpha(0.45),
 		Inner: theme.GameShantingToolInner.Alpha(0.7), Ink: theme.Ink,
 	}
+	badge := ui.Rect{X: theme.PlateBadgeX, Y: theme.PlateBadgeY, W: 2 * theme.PlateBadge, H: 2 * theme.PlateBadge}
 	key := Button{
 		Face: flat(theme.Ink), Edge: theme.PlaqueGold, Base: theme.GameShantingKeyShadow,
 		Inner: theme.PlaqueText.Alpha(0.3), Ink: theme.PlaqueText,
@@ -93,13 +94,13 @@ func pavilion() *Skin {
 		},
 		Plate: Plate{
 			Face: lacquer, Edge: theme.PlaqueGold,
-			Avatar: colors.GamePlateRing, AvatarEdge: theme.GameShantingPlateRingEdge, AvatarSize: theme.PlateAvatarShanting, AvatarRing: theme.PlateAvatarRingShanting,
+			Avatar: theme.PlateAvatarShantingColors, Badge: badge, AvatarSize: theme.PlateAvatarShanting, AvatarRing: theme.PlateAvatarRingShanting,
 			Name: theme.PlaqueText, Rank: colors.GamePlateSub, Step: colors.GamePlateStep,
 			Clock: Label{Face: flat(theme.GameShantingPlateClockBg), Edge: theme.GameShantingPlateClockBorder, Text: colors.GamePlateClock},
 		},
 		PlateTurn: Plate{
 			Face: down(theme.GameShantingPlateBgTurnTop, theme.GameShantingPlateBgTurnBottom), Edge: theme.GameShantingPlateBorderTurn, Glow: theme.GameShantingPlateGlow.Alpha(0.5),
-			Avatar: colors.GamePlateRingTurn, AvatarEdge: theme.GameShantingPlateRingEdgeTurn, AvatarSize: theme.PlateAvatarShanting, AvatarRing: theme.PlateAvatarRingShanting, Halo: theme.GameShantingPlateHalo.Alpha(0.9),
+			Avatar: theme.PlateAvatarShantingColors, Badge: badge, AvatarSize: theme.PlateAvatarShanting, AvatarRing: theme.PlateAvatarRingShanting, Halo: theme.GameShantingPlateHalo.Alpha(0.9),
 			Name: theme.BtnEdge, Rank: colors.GamePlateSubTurn, Step: colors.GamePlateStepTurn,
 			Clock: Label{Face: flat(theme.BtnEdge), Edge: theme.GameShantingPlateClockBorderTurn, Text: colors.GamePlateClockTurn},
 		},
@@ -128,5 +129,7 @@ func pavilion() *Skin {
 		},
 		Seals: [3]s.Color{theme.SealRed, theme.Ink, colors.Azure},
 		Seal:  theme.Paper,
+
+		PlayerCard: theme.PlayerCardShanting,
 	}
 }

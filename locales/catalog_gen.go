@@ -5041,13 +5041,13 @@ func (msgs Messages) PlayerOf(name string) string {
 	return Catalog.Format(msgs.locale, "playerOf", map[string]any{"name": name})
 }
 
-// CardGames says "局数"
+// CardGames says "总局"
 // in the language the app shows.
 func CardGames() string {
 	return Catalog.Say("cardGames", nil)
 }
 
-// CardGames says "局数"
+// CardGames says "总局"
 // in the language of msgs.
 func (msgs Messages) CardGames() string {
 	return Catalog.Format(msgs.locale, "cardGames", nil)

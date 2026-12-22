@@ -749,7 +749,7 @@
       }
     }
   },
-  "cardGames": "局数",
+  "cardGames": "总局",
   "cardWins": "胜",
   "cardDraws": "和",
   "cardLosses": "负",
