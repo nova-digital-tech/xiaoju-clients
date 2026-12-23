@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/egoist/mygo/ui"
+
 	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/platform"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
@@ -36,13 +38,15 @@ type desk struct {
 	w     platform.Window
 	store platform.Storage
 	board bool
+	shown bool // sized once
 }
 
-// SetWindow gives the app its desktop window, at its fixed size, and where
-// the size the user gave it on a page with a board is kept. Call it before
-// the view is made; a phone does not call it.
+// SetWindow gives the app its desktop window, sizes it for the page shown, and
+// says where the size the user gave it on a page with a board is kept. The
+// view is made with the window, before this; a phone does not call it.
 func (a *App) SetWindow(w platform.Window, store platform.Storage) {
 	a.desk = &desk{w: w, store: store}
+	a.desk.show(boardPath(ui.Untrack(a.Router.Path)))
 }
 
 // boardPath is whether a route shows a page with a board: a game, the editor
@@ -53,12 +57,15 @@ func boardPath(path string) bool {
 
 type windowSize struct{ W, H int }
 
-// show follows the page: board is whether it has a board.
+// show follows the page: board is whether it has a board. The first call sizes
+// the window whatever it is: mygo dev gives a new build the window the last one
+// had, a game's perhaps, while the app starts on the home page.
 func (d *desk) show(board bool) {
-	if d == nil || board == d.board {
+	if d == nil || d.shown && board == d.board {
 		return
 	}
-	d.board = board
+	first := !d.shown
+	d.shown, d.board = true, board
 	_, workH := d.w.WorkArea()
 	fw, fh := FixedWindow(workH)
 	if board {
@@ -68,7 +75,7 @@ func (d *desk) show(board bool) {
 	}
 	// Out of full screen first: the window cannot take a size while it fills
 	// the screen. The size kept is the one the user gave the window itself.
-	if !d.w.Zoomed() {
+	if !first && !d.w.Zoomed() {
 		w, h := d.w.ContentSize()
 		if data, err := json.Marshal(windowSize{w, h}); err == nil {
 			d.store.Save(windowKey, data)

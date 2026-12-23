@@ -138,4 +138,9 @@ func (d *deskWindow) Unzoom(then func()) {
 		then()
 	})
 	d.w.SetFullScreen(false)
+	// A window only due to go full screen, as at start, stays out of it at once
+	// and tells nothing. then may run again on the next leaving: it does no harm.
+	if !d.w.IsFullScreen() {
+		then()
+	}
 }

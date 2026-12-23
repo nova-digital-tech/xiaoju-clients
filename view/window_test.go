@@ -63,6 +63,26 @@ func TestDesktopWindow(t *testing.T) {
 	}
 }
 
+// A new build under mygo dev gets the window of the last one, a game's perhaps:
+// on the home page it goes back to the fixed one, and the size kept for games
+// stays.
+func TestDesktopWindowRestored(t *testing.T) {
+	for _, full := range []bool{false, true} {
+		store := mock.NewStorage()
+		kept := []byte(`{"W":1200,"H":700}`)
+		store.Save(windowKey, kept)
+		w := &mock.Window{WorkW: 1440, WorkH: 860, W: 1242, H: 713, Resizable: true, Full: full}
+		_, a, _ := start(t)
+		a.SetWindow(w, store) // after the view, as main does
+		if w.Full || w.Resizable || w.W != 430 || w.H != 800 {
+			t.Errorf("full %v: started with %+v, want the fixed window", full, w)
+		}
+		if data, _ := store.Load(windowKey); string(data) != string(kept) {
+			t.Errorf("full %v: the size kept for games became %s", full, data)
+		}
+	}
+}
+
 // On a page with a board the wide layout is zoomed with the desktop window and
 // stays in its middle; the other layouts, the other pages and a phone are not
 // zoomed. Right at a limit the layout holds still.
