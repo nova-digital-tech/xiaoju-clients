@@ -75,10 +75,17 @@ type Snapshot struct {
 	// last; 0 when it was not kept.
 	Local int
 
-	// Saved is the part of the saved-game list fetched so far, newest first;
-	// More says the server has further pages.
-	Saved []protocol.RecordSummary
-	More  bool
+	// Saved is the part of the saved-game list fetched so far, newest first.
+	// The pages after the first follow by themselves: More is true until all
+	// have come, and MoreFailed once one did not, until More asks again.
+	Saved      []protocol.RecordSummary
+	More       bool
+	MoreFailed bool
+	// Plies is how many moves the saved games read so far have, by id. The
+	// list itself does not say.
+	Plies map[string]int
+	// Job is the work on many saved games last asked for.
+	Job Job
 	// Detail is the saved game last opened; nil before any and once deleted.
 	Detail *protocol.Record
 	// OpenFailed is the saved game whose last Open failed, "" for none. It is
@@ -104,6 +111,8 @@ func (s Snapshot) Clone() Snapshot {
 	for i := range s.Games {
 		s.Games[i] = s.Games[i].clone()
 	}
+	s.Plies = maps.Clone(s.Plies)
+	s.Job.Duplicate, s.Job.Saved = slices.Clone(s.Job.Duplicate), slices.Clone(s.Job.Saved)
 	s.Saved = slices.Clone(s.Saved)
 	for i := range s.Saved {
 		s.Saved[i] = s.Saved[i].Clone()
@@ -145,6 +154,12 @@ type Records struct {
 
 	saved      []protocol.RecordSummary
 	cursor     *string
+	paging     bool // a page after the first is under way
+	moreFailed bool
+	lists      int                // counts the first pages, to drop later pages of an earlier list
+	contents   map[string]content // the saved games read so far, by id
+	deleted    map[string]bool    // not to come back with a page asked before
+	job        *job
 	detail     *protocol.Record
 	busy       bool
 	savedID    string
@@ -171,7 +186,8 @@ func New(cfg Config) *Records { return &Records{cfg: cfg} }
 func (m *Records) Load(account string, guest bool) {
 	fromGuest := m.guest && !guest && account != ""
 	old := m.games
-	*m = Records{cfg: m.cfg, account: account, guest: guest, gen: m.gen + 1, next: 1}
+	*m = Records{cfg: m.cfg, account: account, guest: guest, gen: m.gen + 1, next: 1,
+		contents: map[string]content{}, deleted: map[string]bool{}}
 	if account != "" {
 		m.read()
 	}
@@ -314,7 +330,7 @@ func (m *Records) Save(in protocol.RecordInput) {
 	var r protocol.Record
 	m.do("POST", "/v1/records", nil, in, &r, func() {
 		m.savedID = r.ID
-		m.saved = append([]protocol.RecordSummary{r.RecordSummary}, m.saved...)
+		m.added(r)
 	})
 }
 
@@ -326,44 +342,83 @@ func (m *Records) SaveLocal(id int, name string) {
 	}
 }
 
-// List fetches the first page of the saved games, replacing Saved. Asked
-// while another request is under way, it waits for that one.
+// List fetches the saved games anew: the first page replaces Saved, and the
+// others follow. Asked while another request is under way, it waits for that one.
 func (m *Records) List() {
 	if m.busy {
 		m.listQueued, m.listing, m.listFailed = true, true, true
 		m.publish()
 		return
 	}
-	m.fetch(nil)
-}
-
-// More fetches the next page of the saved games, if there is one.
-func (m *Records) More() {
-	if m.cursor != nil {
-		m.fetch(m.cursor)
-	}
-}
-
-func (m *Records) fetch(cursor *string) {
 	if !m.ready() {
 		return
 	}
-	var q url.Values
-	if cursor != nil {
-		q = url.Values{"cursor": {*cursor}}
-	} else {
-		m.listFailed = true // until the answer says otherwise
-		m.listing = true
-	}
+	m.listFailed = true // until the answer says otherwise
+	m.listing = true
 	var p protocol.RecordPage
-	m.do("GET", "/v1/records", q, nil, &p, func() {
-		if cursor == nil {
-			m.saved = nil
-			m.listFailed = false
-		}
-		m.saved = append(m.saved, p.Items...)
-		m.cursor = p.NextCursor
+	m.do("GET", "/v1/records", listQuery(nil), nil, &p, func() {
+		m.saved, m.listFailed = nil, false
+		m.lists++
+		m.paging = false
+		m.took(p)
 	})
+}
+
+// pageLimit is how many saved games a page has, the most the server gives.
+const pageLimit = "50"
+
+func listQuery(cursor *string) url.Values {
+	q := url.Values{"limit": {pageLimit}}
+	if cursor != nil {
+		q.Set("cursor", *cursor)
+	}
+	return q
+}
+
+// took adds a page to Saved and asks for the one after it.
+func (m *Records) took(p protocol.RecordPage) {
+	have := map[string]bool{}
+	for _, s := range m.saved {
+		have[s.ID] = true
+	}
+	for _, s := range p.Items {
+		if !have[s.ID] && !m.deleted[s.ID] {
+			have[s.ID] = true
+			m.saved = append(m.saved, s)
+		}
+	}
+	m.cursor, m.moreFailed = p.NextCursor, false
+	m.More()
+}
+
+// More fetches the next page of the saved games, if there is one, and those
+// after it. It does not make the module busy.
+func (m *Records) More() {
+	if m.cursor == nil || m.paging {
+		return
+	}
+	m.paging, m.moreFailed = true, false
+	gen, list, asked := m.gen, m.lists, *m.cursor
+	var p protocol.RecordPage
+	m.cfg.Do("GET", "/v1/records", listQuery(m.cursor), nil, &p, func(err error) {
+		if gen != m.gen || list != m.lists {
+			return
+		}
+		m.paging = false
+		if err != nil || p.NextCursor != nil && *p.NextCursor == asked { // the same page for ever
+			m.moreFailed = true
+		} else {
+			m.took(p)
+		}
+		m.step()
+		m.publish()
+	})
+}
+
+// added puts a game just saved at the head of Saved.
+func (m *Records) added(r protocol.Record) {
+	m.saved = append([]protocol.RecordSummary{r.RecordSummary}, m.saved...)
+	m.learn(r)
 }
 
 // Open fetches the saved game id, with its moves, into Detail; then, when not
@@ -386,6 +441,7 @@ func (m *Records) Open(id string, then func(protocol.Record) bool) {
 		}
 		m.openFailed = ""
 		m.detail = &r
+		m.learn(r)
 	})
 }
 
@@ -418,8 +474,15 @@ func (m *Records) Delete(id string) {
 		if m.detail != nil && m.detail.ID == id {
 			m.detail = nil
 		}
-		m.saved = slices.DeleteFunc(m.saved, func(s protocol.RecordSummary) bool { return s.ID == id })
+		m.forget(id)
 	})
+}
+
+// forget drops a saved game that is no longer on the server.
+func (m *Records) forget(id string) {
+	m.deleted[id] = true
+	delete(m.contents, id)
+	m.saved = slices.DeleteFunc(m.saved, func(s protocol.RecordSummary) bool { return s.ID == id })
 }
 
 func path(id string) string { return "/v1/records/" + url.PathEscape(id) }
@@ -468,8 +531,9 @@ func (m *Records) do(method, path string, query url.Values, in, out any, ok func
 		}
 		if m.listQueued { // deferred after q, so it runs first
 			m.listQueued = false
-			defer m.fetch(nil)
+			defer m.List()
 		}
+		m.step()
 		m.publish()
 		if code, ok := protocol.Shown(err); ok {
 			m.toastCode(code)
@@ -493,6 +557,14 @@ func (m *Records) publish() {
 			online[g.GameID] = g.ID
 		}
 	}
+	plies := make(map[string]int, len(m.contents))
+	for id, c := range m.contents {
+		plies[id] = len(c.moves)
+	}
+	var j Job
+	if m.job != nil {
+		j = m.job.Job
+	}
 	m.cfg.Publish(Snapshot{
 		Online:     online,
 		Local:      m.local,
@@ -502,6 +574,9 @@ func (m *Records) publish() {
 		Total:      len(m.games),
 		Saved:      m.saved,
 		More:       m.cursor != nil,
+		MoreFailed: m.moreFailed,
+		Plies:      plies,
+		Job:        j,
 		Detail:     m.detail,
 		OpenFailed: m.openFailed,
 		Busy:       m.busy,

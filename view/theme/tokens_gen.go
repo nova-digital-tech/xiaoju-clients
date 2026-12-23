@@ -64,6 +64,10 @@ var (
 	Toast = style.Hex("#18332feb")
 	// 只靠边框识别的控件（输入框、开关）的边框，在宣纸上不低于 3:1。也可以用 ink-muted。
 	ControlBorder = style.Hex("#918254")
+	// 列表里选中的行的底：我的棋谱的多选、多局导入。
+	ListSelected = style.Hex("#e1e9d9")
+	// 列表里没选中的勾选圈的边。装饰用，旁边有名称，整格可点。
+	ListCheckBorder = style.Hex("#b6b7a5")
 	// 工具键菜单的深木色底托。
 	ToolTray = style.Hex("#5a4128")
 	// 工具键菜单底托的描边。
@@ -810,6 +814,8 @@ var (
 	Text12 = TextStyle{Family: "hei", Size: 12, LineHeight: 18, Weight: 400, Italic: false}
 	// 正文、说明；小按钮文字用字重 600。
 	Text14 = TextStyle{Family: "hei", Size: 14, LineHeight: 22, Weight: 400, Italic: false}
+	// 对局记录和我的棋谱列表的主文字，含搜索结果、多选、多局导入和异常条目。其他列表行、设置和菜单用 text-16。
+	Text15 = TextStyle{Family: "hei", Size: 15, LineHeight: 22, Weight: 600, Italic: false}
 	// 列表标题、按钮文字（字距 2）、首页昵称。
 	Text16 = TextStyle{Family: "hei", Size: 16, LineHeight: 24, Weight: 600, Italic: false}
 )

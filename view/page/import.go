@@ -57,16 +57,16 @@ func importProblem(err error) string {
 	return importTexts[e.Code]()
 }
 
-// importGame makes the panels of an import: the game read, to be named and
-// saved, and why a file was refused. start asks for a file; a guest is told to
-// log in first.
-func importGame(e Env) (start func()) {
+// importGame makes the panels of an import: the only game of a file, to be
+// named and saved, and why a file was refused. start asks for a file; a guest
+// is told to log in first. The games of a file with more go to many.
+func importGame(e Env, many func([]*record.Imported)) (start func()) {
 	c := ui.Current()
 	open, failing, guest := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false)
 	game := ui.NewSignal(&record.Imported{})
 	name, problem, saveFailed := ui.NewSignal(""), ui.NewSignal(""), ui.NewSignal(false)
-	picking, left := false, false
-	ui.OnCleanup(func() { left = true })
+	picking := false
+	path := ui.Untrack(e.Router.Path) // the router keeps a page it left
 
 	start = func() {
 		switch {
@@ -78,12 +78,18 @@ func importGame(e Env) (start func()) {
 		}
 		picking = true
 		id := e.me().ID
-		e.PickGame(func(g *record.Imported, err error) {
+		e.PickGame(func(games []*record.Imported, err error) {
 			picking = false
-			if left || e.me().ID != id {
+			if ui.Untrack(e.Router.Path) != path || e.me().ID != id {
 				return
 			}
+			var g *record.Imported
+			if len(games) == 1 {
+				g, err = games[0], games[0].Err
+			}
 			switch {
+			case len(games) > 1:
+				many(games)
 			case err != nil:
 				problem.Set(importProblem(err))
 				failing.Set(true)
@@ -185,16 +191,6 @@ func shortFile(name string) string {
 		return string(r[:16]) + "…" + string(r[len(r)-5:])
 	}
 	return name
-}
-
-// importKey is 导入 at the right of the list's header.
-func importKey(start func()) {
-	component.Pressable(start).Label(locales.ImportGame).Style(s.NoShrink(true), s.MinWidth(theme.ImportKey), s.Height(s.Fill), s.PaddingRight(theme.Space20)).Children(func() {
-		ui.Row().Style(component.Sink, s.Height(s.Fill), s.Align(s.Center), s.Justify(s.End), s.Gap(theme.Space4)).Children(func() {
-			ui.Icon(importIcon).Style(s.NoShrink(true), s.Size(s.Px(theme.ImportIcon), s.Px(theme.ImportIcon)), s.TextColor(theme.Ink))
-			text(locales.ImportGame, theme.Text14, theme.Ink).AccessHidden(true).Style(s.FontWeight(s.Semibold), s.NoWrap(true))
-		})
-	})
 }
 
 // pastePosition makes the panels of 粘贴局面: the position copied, to be set up

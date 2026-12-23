@@ -42,8 +42,23 @@ func (c *Core) SaveLocalGame(name string) {
 // SaveImportedGame keeps a game read from a file (record.Import) on the server.
 func (c *Core) SaveImportedGame(in protocol.RecordInput) { c.post(func() { c.records.Save(in) }) }
 
-// ListSavedGames fetches the first page of the saved games; MoreSavedGames
-// the next one.
+// The work on many saved games at once (record.Job): ExportSavedGames writes
+// those named to one file, CheckImport finds which games are saved already,
+// ImportGames keeps games one after another, and StopSavedGames gives up what
+// is under way, or its result.
+func (c *Core) ExportSavedGames(tag int, ids []string) {
+	c.post(func() { c.records.ExportGames(tag, ids) })
+}
+func (c *Core) CheckImport(tag int, games []protocol.RecordInput) {
+	c.post(func() { c.records.CheckGames(tag, games) })
+}
+func (c *Core) ImportGames(tag int, games []protocol.RecordInput) {
+	c.post(func() { c.records.SaveGames(tag, games) })
+}
+func (c *Core) StopSavedGames() { c.post(c.records.StopJob) }
+
+// ListSavedGames fetches the saved games, page after page; MoreSavedGames
+// goes on after a page that failed.
 func (c *Core) ListSavedGames() { c.post(c.records.List) }
 func (c *Core) MoreSavedGames() { c.post(c.records.More) }
 

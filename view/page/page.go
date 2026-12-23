@@ -102,6 +102,10 @@ type Core interface {
 	OpenSavedGame(id string)
 	RenameSavedGame(id, name string)
 	DeleteSavedGame(id string)
+	ExportSavedGames(tag int, ids []string)
+	CheckImport(tag int, games []protocol.RecordInput)
+	ImportGames(tag int, games []protocol.RecordInput)
+	StopSavedGames()
 
 	OnlineTap(rules.Square)
 	OnlineAsk(kind string)
@@ -181,9 +185,11 @@ type Env struct {
 	// false with no error when the user canceled.
 	SaveFile func(name string, data []byte, then func(saved bool, err error))
 	// PickGame has the user choose a PGN file, by the system's own dialog, and
-	// reads it; then hears on the UI thread of the game or of why there is
-	// none (record.Import), of neither when the user canceled.
-	PickGame func(then func(g *record.Imported, err error))
+	// reads it; then hears on the UI thread of the games in it or of why there
+	// are none (record.Import), of neither when the user canceled.
+	PickGame func(then func(games []*record.Imported, err error))
+	// CodeText is the text of a status code.
+	CodeText func(code string) string
 
 	// Landed is called as a moved piece comes down on the board: it plays the
 	// move sound while the switch is on, and with the piece voice on one line

@@ -6385,28 +6385,16 @@ func (msgs Messages) NoSavedGames() string {
 	return Catalog.Format(msgs.locale, "noSavedGames", nil)
 }
 
-// NoSavedGamesNote says "可从右上角导入，也可在回放时录入"
+// NoSavedGamesNote says "可以从 PGN 文件导入，也可以在复盘时录入。"
 // in the language the app shows.
 func NoSavedGamesNote() string {
 	return Catalog.Say("noSavedGamesNote", nil)
 }
 
-// NoSavedGamesNote says "可从右上角导入，也可在回放时录入"
+// NoSavedGamesNote says "可以从 PGN 文件导入，也可以在复盘时录入。"
 // in the language of msgs.
 func (msgs Messages) NoSavedGamesNote() string {
 	return Catalog.Format(msgs.locale, "noSavedGamesNote", nil)
-}
-
-// SeeRecords says "查看对局记录"
-// in the language the app shows.
-func SeeRecords() string {
-	return Catalog.Say("seeRecords", nil)
-}
-
-// SeeRecords says "查看对局记录"
-// in the language of msgs.
-func (msgs Messages) SeeRecords() string {
-	return Catalog.Format(msgs.locale, "seeRecords", nil)
 }
 
 // SavedGameTitle says "棋谱详情"
@@ -6793,18 +6781,6 @@ func (msgs Messages) TakebacksUnlimited() string {
 	return Catalog.Format(msgs.locale, "takebacksUnlimited", nil)
 }
 
-// ImportGame says "导入"
-// in the language the app shows.
-func ImportGame() string {
-	return Catalog.Say("importGame", nil)
-}
-
-// ImportGame says "导入"
-// in the language of msgs.
-func (msgs Messages) ImportGame() string {
-	return Catalog.Format(msgs.locale, "importGame", nil)
-}
-
 // ImportTitle says "导入棋谱"
 // in the language the app shows.
 func ImportTitle() string {
@@ -7033,13 +7009,13 @@ func (msgs Messages) ImportSyntax() string {
 	return Catalog.Format(msgs.locale, "importSyntax", nil)
 }
 
-// ImportMany says "文件含有多局棋谱，请选择单局文件。"
+// ImportMany says "分不清每一局从哪里开始、到哪里结束。"
 // in the language the app shows.
 func ImportMany() string {
 	return Catalog.Say("importMany", nil)
 }
 
-// ImportMany says "文件含有多局棋谱，请选择单局文件。"
+// ImportMany says "分不清每一局从哪里开始、到哪里结束。"
 // in the language of msgs.
 func (msgs Messages) ImportMany() string {
 	return Catalog.Format(msgs.locale, "importMany", nil)
@@ -7259,4 +7235,808 @@ func Endgame() string {
 // in the language of msgs.
 func (msgs Messages) Endgame() string {
 	return Catalog.Format(msgs.locale, "endgame", nil)
+}
+
+// SavedTotal says "共 {n} 份棋谱"
+// in the language the app shows.
+func SavedTotal(n int) string {
+	return Catalog.Say("savedTotal", map[string]any{"n": n})
+}
+
+// SavedTotal says "共 {n} 份棋谱"
+// in the language of msgs.
+func (msgs Messages) SavedTotal(n int) string {
+	return Catalog.Format(msgs.locale, "savedTotal", map[string]any{"n": n})
+}
+
+// SavedLoaded says "已加载 {n} 份"
+// in the language the app shows.
+func SavedLoaded(n int) string {
+	return Catalog.Say("savedLoaded", map[string]any{"n": n})
+}
+
+// SavedLoaded says "已加载 {n} 份"
+// in the language of msgs.
+func (msgs Messages) SavedLoaded(n int) string {
+	return Catalog.Format(msgs.locale, "savedLoaded", map[string]any{"n": n})
+}
+
+// SavedMoreFailed says "没有加载完，点此重试"
+// in the language the app shows.
+func SavedMoreFailed() string {
+	return Catalog.Say("savedMoreFailed", nil)
+}
+
+// SavedMoreFailed says "没有加载完，点此重试"
+// in the language of msgs.
+func (msgs Messages) SavedMoreFailed() string {
+	return Catalog.Format(msgs.locale, "savedMoreFailed", nil)
+}
+
+// SavedWait says "棋谱还没有全部加载，请稍候"
+// in the language the app shows.
+func SavedWait() string {
+	return Catalog.Say("savedWait", nil)
+}
+
+// SavedWait says "棋谱还没有全部加载，请稍候"
+// in the language of msgs.
+func (msgs Messages) SavedWait() string {
+	return Catalog.Format(msgs.locale, "savedWait", nil)
+}
+
+// Search says "搜索"
+// in the language the app shows.
+func Search() string {
+	return Catalog.Say("search", nil)
+}
+
+// Search says "搜索"
+// in the language of msgs.
+func (msgs Messages) Search() string {
+	return Catalog.Format(msgs.locale, "search", nil)
+}
+
+// SearchSaved says "搜索棋谱名称"
+// in the language the app shows.
+func SearchSaved() string {
+	return Catalog.Say("searchSaved", nil)
+}
+
+// SearchSaved says "搜索棋谱名称"
+// in the language of msgs.
+func (msgs Messages) SearchSaved() string {
+	return Catalog.Format(msgs.locale, "searchSaved", nil)
+}
+
+// NoMatch says "未找到相关棋谱"
+// in the language the app shows.
+func NoMatch() string {
+	return Catalog.Say("noMatch", nil)
+}
+
+// NoMatch says "未找到相关棋谱"
+// in the language of msgs.
+func (msgs Messages) NoMatch() string {
+	return Catalog.Format(msgs.locale, "noMatch", nil)
+}
+
+// ExportAll says "导出全部"
+// in the language the app shows.
+func ExportAll() string {
+	return Catalog.Say("exportAll", nil)
+}
+
+// ExportAll says "导出全部"
+// in the language of msgs.
+func (msgs Messages) ExportAll() string {
+	return Catalog.Format(msgs.locale, "exportAll", nil)
+}
+
+// PickSaved says "多选棋谱"
+// in the language the app shows.
+func PickSaved() string {
+	return Catalog.Say("pickSaved", nil)
+}
+
+// PickSaved says "多选棋谱"
+// in the language of msgs.
+func (msgs Messages) PickSaved() string {
+	return Catalog.Format(msgs.locale, "pickSaved", nil)
+}
+
+// PickedCount says "已选 {n} 份"
+// in the language the app shows.
+func PickedCount(n int) string {
+	return Catalog.Say("pickedCount", map[string]any{"n": n})
+}
+
+// PickedCount says "已选 {n} 份"
+// in the language of msgs.
+func (msgs Messages) PickedCount(n int) string {
+	return Catalog.Format(msgs.locale, "pickedCount", map[string]any{"n": n})
+}
+
+// PickAll says "全选"
+// in the language the app shows.
+func PickAll() string {
+	return Catalog.Say("pickAll", nil)
+}
+
+// PickAll says "全选"
+// in the language of msgs.
+func (msgs Messages) PickAll() string {
+	return Catalog.Format(msgs.locale, "pickAll", nil)
+}
+
+// PickNone says "取消全选"
+// in the language the app shows.
+func PickNone() string {
+	return Catalog.Say("pickNone", nil)
+}
+
+// PickNone says "取消全选"
+// in the language of msgs.
+func (msgs Messages) PickNone() string {
+	return Catalog.Format(msgs.locale, "pickNone", nil)
+}
+
+// PickName says "选择{name}"
+// in the language the app shows.
+func PickName(name string) string {
+	return Catalog.Say("pickName", map[string]any{"name": name})
+}
+
+// PickName says "选择{name}"
+// in the language of msgs.
+func (msgs Messages) PickName(name string) string {
+	return Catalog.Format(msgs.locale, "pickName", map[string]any{"name": name})
+}
+
+// ExportPicked says "导出棋谱（{n}）"
+// in the language the app shows.
+func ExportPicked(n int) string {
+	return Catalog.Say("exportPicked", map[string]any{"n": n})
+}
+
+// ExportPicked says "导出棋谱（{n}）"
+// in the language of msgs.
+func (msgs Messages) ExportPicked(n int) string {
+	return Catalog.Format(msgs.locale, "exportPicked", map[string]any{"n": n})
+}
+
+// SavedMonth says "{date, date, ::yyyyMMMM}"
+// in the language the app shows.
+func SavedMonth(date time.Time) string {
+	return Catalog.Say("savedMonth", map[string]any{"date": date})
+}
+
+// SavedMonth says "{date, date, ::yyyyMMMM}"
+// in the language of msgs.
+func (msgs Messages) SavedMonth(date time.Time) string {
+	return Catalog.Format(msgs.locale, "savedMonth", map[string]any{"date": date})
+}
+
+// NoDate says "日期未知"
+// in the language the app shows.
+func NoDate() string {
+	return Catalog.Say("noDate", nil)
+}
+
+// NoDate says "日期未知"
+// in the language of msgs.
+func (msgs Messages) NoDate() string {
+	return Catalog.Format(msgs.locale, "noDate", nil)
+}
+
+// StartOnly says "初始局面"
+// in the language the app shows.
+func StartOnly() string {
+	return Catalog.Say("startOnly", nil)
+}
+
+// StartOnly says "初始局面"
+// in the language of msgs.
+func (msgs Messages) StartOnly() string {
+	return Catalog.Format(msgs.locale, "startOnly", nil)
+}
+
+// ExportAllTitle says "导出全部棋谱"
+// in the language the app shows.
+func ExportAllTitle() string {
+	return Catalog.Say("exportAllTitle", nil)
+}
+
+// ExportAllTitle says "导出全部棋谱"
+// in the language of msgs.
+func (msgs Messages) ExportAllTitle() string {
+	return Catalog.Format(msgs.locale, "exportAllTitle", nil)
+}
+
+// ExportPickedTitle says "导出选中棋谱"
+// in the language the app shows.
+func ExportPickedTitle() string {
+	return Catalog.Say("exportPickedTitle", nil)
+}
+
+// ExportPickedTitle says "导出选中棋谱"
+// in the language of msgs.
+func (msgs Messages) ExportPickedTitle() string {
+	return Catalog.Format(msgs.locale, "exportPickedTitle", nil)
+}
+
+// FactPicked says "已选择"
+// in the language the app shows.
+func FactPicked() string {
+	return Catalog.Say("factPicked", nil)
+}
+
+// FactPicked says "已选择"
+// in the language of msgs.
+func (msgs Messages) FactPicked() string {
+	return Catalog.Format(msgs.locale, "factPicked", nil)
+}
+
+// FactFormat says "文件格式"
+// in the language the app shows.
+func FactFormat() string {
+	return Catalog.Say("factFormat", nil)
+}
+
+// FactFormat says "文件格式"
+// in the language of msgs.
+func (msgs Messages) FactFormat() string {
+	return Catalog.Format(msgs.locale, "factFormat", nil)
+}
+
+// FactWay says "导出方式"
+// in the language the app shows.
+func FactWay() string {
+	return Catalog.Say("factWay", nil)
+}
+
+// FactWay says "导出方式"
+// in the language of msgs.
+func (msgs Messages) FactWay() string {
+	return Catalog.Format(msgs.locale, "factWay", nil)
+}
+
+// WaySingle says "单局文件"
+// in the language the app shows.
+func WaySingle() string {
+	return Catalog.Say("waySingle", nil)
+}
+
+// WaySingle says "单局文件"
+// in the language of msgs.
+func (msgs Messages) WaySingle() string {
+	return Catalog.Format(msgs.locale, "waySingle", nil)
+}
+
+// WayMerged says "合并为一个文件"
+// in the language the app shows.
+func WayMerged() string {
+	return Catalog.Say("wayMerged", nil)
+}
+
+// WayMerged says "合并为一个文件"
+// in the language of msgs.
+func (msgs Messages) WayMerged() string {
+	return Catalog.Format(msgs.locale, "wayMerged", nil)
+}
+
+// FactFile says "文件名"
+// in the language the app shows.
+func FactFile() string {
+	return Catalog.Say("factFile", nil)
+}
+
+// FactFile says "文件名"
+// in the language of msgs.
+func (msgs Messages) FactFile() string {
+	return Catalog.Format(msgs.locale, "factFile", nil)
+}
+
+// ConfirmExport says "确认导出"
+// in the language the app shows.
+func ConfirmExport() string {
+	return Catalog.Say("confirmExport", nil)
+}
+
+// ConfirmExport says "确认导出"
+// in the language of msgs.
+func (msgs Messages) ConfirmExport() string {
+	return Catalog.Format(msgs.locale, "confirmExport", nil)
+}
+
+// FileSome says "小J对弈_精选棋谱_{n}局"
+// in the language the app shows.
+func FileSome(n int) string {
+	return Catalog.Say("fileSome", map[string]any{"n": n})
+}
+
+// FileSome says "小J对弈_精选棋谱_{n}局"
+// in the language of msgs.
+func (msgs Messages) FileSome(n int) string {
+	return Catalog.Format(msgs.locale, "fileSome", map[string]any{"n": n})
+}
+
+// FileAll says "小J对弈_我的棋谱_{day}"
+// in the language the app shows.
+func FileAll(day string) string {
+	return Catalog.Say("fileAll", map[string]any{"day": day})
+}
+
+// FileAll says "小J对弈_我的棋谱_{day}"
+// in the language of msgs.
+func (msgs Messages) FileAll(day string) string {
+	return Catalog.Format(msgs.locale, "fileAll", map[string]any{"day": day})
+}
+
+// ExportedCount says "已导出 {n} 份棋谱"
+// in the language the app shows.
+func ExportedCount(n int) string {
+	return Catalog.Say("exportedCount", map[string]any{"n": n})
+}
+
+// ExportedCount says "已导出 {n} 份棋谱"
+// in the language of msgs.
+func (msgs Messages) ExportedCount(n int) string {
+	return Catalog.Format(msgs.locale, "exportedCount", map[string]any{"n": n})
+}
+
+// ReadingGames says "正在读取棋谱 {done} / {total}"
+// in the language the app shows.
+func ReadingGames(done int, total int) string {
+	return Catalog.Say("readingGames", map[string]any{"done": done, "total": total})
+}
+
+// ReadingGames says "正在读取棋谱 {done} / {total}"
+// in the language of msgs.
+func (msgs Messages) ReadingGames(done int, total int) string {
+	return Catalog.Format(msgs.locale, "readingGames", map[string]any{"done": done, "total": total})
+}
+
+// Stop says "停止"
+// in the language the app shows.
+func Stop() string {
+	return Catalog.Say("stop", nil)
+}
+
+// Stop says "停止"
+// in the language of msgs.
+func (msgs Messages) Stop() string {
+	return Catalog.Format(msgs.locale, "stop", nil)
+}
+
+// BatchCount says "共 {total} 份 · 已选 {picked} 份 · {bad} 份异常"
+// in the language the app shows.
+func BatchCount(total int, picked int, bad int) string {
+	return Catalog.Say("batchCount", map[string]any{"total": total, "picked": picked, "bad": bad})
+}
+
+// BatchCount says "共 {total} 份 · 已选 {picked} 份 · {bad} 份异常"
+// in the language of msgs.
+func (msgs Messages) BatchCount(total int, picked int, bad int) string {
+	return Catalog.Format(msgs.locale, "batchCount", map[string]any{"total": total, "picked": picked, "bad": bad})
+}
+
+// BatchChecking says "正在与我的棋谱查重…"
+// in the language the app shows.
+func BatchChecking() string {
+	return Catalog.Say("batchChecking", nil)
+}
+
+// BatchChecking says "正在与我的棋谱查重…"
+// in the language of msgs.
+func (msgs Messages) BatchChecking() string {
+	return Catalog.Format(msgs.locale, "batchChecking", nil)
+}
+
+// BatchCheckFailed says "查重没有完成，请重试"
+// in the language the app shows.
+func BatchCheckFailed() string {
+	return Catalog.Say("batchCheckFailed", nil)
+}
+
+// BatchCheckFailed says "查重没有完成，请重试"
+// in the language of msgs.
+func (msgs Messages) BatchCheckFailed() string {
+	return Catalog.Format(msgs.locale, "batchCheckFailed", nil)
+}
+
+// ImportPicked says "导入选中（{n}）"
+// in the language the app shows.
+func ImportPicked(n int) string {
+	return Catalog.Say("importPicked", map[string]any{"n": n})
+}
+
+// ImportPicked says "导入选中（{n}）"
+// in the language of msgs.
+func (msgs Messages) ImportPicked(n int) string {
+	return Catalog.Format(msgs.locale, "importPicked", map[string]any{"n": n})
+}
+
+// TagKept says "已存在"
+// in the language the app shows.
+func TagKept() string {
+	return Catalog.Say("tagKept", nil)
+}
+
+// TagKept says "已存在"
+// in the language of msgs.
+func (msgs Messages) TagKept() string {
+	return Catalog.Format(msgs.locale, "tagKept", nil)
+}
+
+// TagMain says "仅主线"
+// in the language the app shows.
+func TagMain() string {
+	return Catalog.Say("tagMain", nil)
+}
+
+// TagMain says "仅主线"
+// in the language of msgs.
+func (msgs Messages) TagMain() string {
+	return Catalog.Format(msgs.locale, "tagMain", nil)
+}
+
+// TagBad says "格式异常"
+// in the language the app shows.
+func TagBad() string {
+	return Catalog.Say("tagBad", nil)
+}
+
+// TagBad says "格式异常"
+// in the language of msgs.
+func (msgs Messages) TagBad() string {
+	return Catalog.Format(msgs.locale, "tagBad", nil)
+}
+
+// TagDone says "已导入"
+// in the language the app shows.
+func TagDone() string {
+	return Catalog.Say("tagDone", nil)
+}
+
+// TagDone says "已导入"
+// in the language of msgs.
+func (msgs Messages) TagDone() string {
+	return Catalog.Format(msgs.locale, "tagDone", nil)
+}
+
+// CannotRead says "无法解析"
+// in the language the app shows.
+func CannotRead() string {
+	return Catalog.Say("cannotRead", nil)
+}
+
+// CannotRead says "无法解析"
+// in the language of msgs.
+func (msgs Messages) CannotRead() string {
+	return Catalog.Format(msgs.locale, "cannotRead", nil)
+}
+
+// GameNo says "第 {n} 局"
+// in the language the app shows.
+func GameNo(n int) string {
+	return Catalog.Say("gameNo", map[string]any{"n": n})
+}
+
+// GameNo says "第 {n} 局"
+// in the language of msgs.
+func (msgs Messages) GameNo(n int) string {
+	return Catalog.Format(msgs.locale, "gameNo", map[string]any{"n": n})
+}
+
+// ConfirmImport says "确认导入"
+// in the language the app shows.
+func ConfirmImport() string {
+	return Catalog.Say("confirmImport", nil)
+}
+
+// ConfirmImport says "确认导入"
+// in the language of msgs.
+func (msgs Messages) ConfirmImport() string {
+	return Catalog.Format(msgs.locale, "confirmImport", nil)
+}
+
+// ConfirmImportN says "确认导入（{n}）"
+// in the language the app shows.
+func ConfirmImportN(n int) string {
+	return Catalog.Say("confirmImportN", map[string]any{"n": n})
+}
+
+// ConfirmImportN says "确认导入（{n}）"
+// in the language of msgs.
+func (msgs Messages) ConfirmImportN(n int) string {
+	return Catalog.Format(msgs.locale, "confirmImportN", map[string]any{"n": n})
+}
+
+// GamesN says "{n} 份"
+// in the language the app shows.
+func GamesN(n int) string {
+	return Catalog.Say("gamesN", map[string]any{"n": n})
+}
+
+// GamesN says "{n} 份"
+// in the language of msgs.
+func (msgs Messages) GamesN(n int) string {
+	return Catalog.Format(msgs.locale, "gamesN", map[string]any{"n": n})
+}
+
+// FactDup says "重复棋谱"
+// in the language the app shows.
+func FactDup() string {
+	return Catalog.Say("factDup", nil)
+}
+
+// FactDup says "重复棋谱"
+// in the language of msgs.
+func (msgs Messages) FactDup() string {
+	return Catalog.Format(msgs.locale, "factDup", nil)
+}
+
+// DupNone says "无重复项入选"
+// in the language the app shows.
+func DupNone() string {
+	return Catalog.Say("dupNone", nil)
+}
+
+// DupNone says "无重复项入选"
+// in the language of msgs.
+func (msgs Messages) DupNone() string {
+	return Catalog.Format(msgs.locale, "dupNone", nil)
+}
+
+// DupAgain says "另存 {n} 份"
+// in the language the app shows.
+func DupAgain(n int) string {
+	return Catalog.Say("dupAgain", map[string]any{"n": n})
+}
+
+// DupAgain says "另存 {n} 份"
+// in the language of msgs.
+func (msgs Messages) DupAgain(n int) string {
+	return Catalog.Format(msgs.locale, "dupAgain", map[string]any{"n": n})
+}
+
+// FactBad says "异常跳过"
+// in the language the app shows.
+func FactBad() string {
+	return Catalog.Say("factBad", nil)
+}
+
+// FactBad says "异常跳过"
+// in the language of msgs.
+func (msgs Messages) FactBad() string {
+	return Catalog.Format(msgs.locale, "factBad", nil)
+}
+
+// FactNotes says "评注与变着"
+// in the language the app shows.
+func FactNotes() string {
+	return Catalog.Say("factNotes", nil)
+}
+
+// FactNotes says "评注与变着"
+// in the language of msgs.
+func (msgs Messages) FactNotes() string {
+	return Catalog.Format(msgs.locale, "factNotes", nil)
+}
+
+// NotesNone says "无"
+// in the language the app shows.
+func NotesNone() string {
+	return Catalog.Say("notesNone", nil)
+}
+
+// NotesNone says "无"
+// in the language of msgs.
+func (msgs Messages) NotesNone() string {
+	return Catalog.Format(msgs.locale, "notesNone", nil)
+}
+
+// Importing says "正在导入 {done} / {total}"
+// in the language the app shows.
+func Importing(done int, total int) string {
+	return Catalog.Say("importing", map[string]any{"done": done, "total": total})
+}
+
+// Importing says "正在导入 {done} / {total}"
+// in the language of msgs.
+func (msgs Messages) Importing(done int, total int) string {
+	return Catalog.Format(msgs.locale, "importing", map[string]any{"done": done, "total": total})
+}
+
+// ImportDone says "导入完成"
+// in the language the app shows.
+func ImportDone() string {
+	return Catalog.Say("importDone", nil)
+}
+
+// ImportDone says "导入完成"
+// in the language of msgs.
+func (msgs Messages) ImportDone() string {
+	return Catalog.Format(msgs.locale, "importDone", nil)
+}
+
+// ImportPart says "部分棋谱未导入"
+// in the language the app shows.
+func ImportPart() string {
+	return Catalog.Say("importPart", nil)
+}
+
+// ImportPart says "部分棋谱未导入"
+// in the language of msgs.
+func (msgs Messages) ImportPart() string {
+	return Catalog.Format(msgs.locale, "importPart", nil)
+}
+
+// ImportedCount says "成功导入 {n} 份"
+// in the language the app shows.
+func ImportedCount(n int) string {
+	return Catalog.Say("importedCount", map[string]any{"n": n})
+}
+
+// ImportedCount says "成功导入 {n} 份"
+// in the language of msgs.
+func (msgs Messages) ImportedCount(n int) string {
+	return Catalog.Format(msgs.locale, "importedCount", map[string]any{"n": n})
+}
+
+// LeftCount says "未选中 {n} 份 · 异常跳过 {bad} 份"
+// in the language the app shows.
+func LeftCount(n int, bad int) string {
+	return Catalog.Say("leftCount", map[string]any{"n": n, "bad": bad})
+}
+
+// LeftCount says "未选中 {n} 份 · 异常跳过 {bad} 份"
+// in the language of msgs.
+func (msgs Messages) LeftCount(n int, bad int) string {
+	return Catalog.Format(msgs.locale, "leftCount", map[string]any{"n": n, "bad": bad})
+}
+
+// FailedCount says "保存失败 {n} 份：{why}"
+// in the language the app shows.
+func FailedCount(n int, why string) string {
+	return Catalog.Say("failedCount", map[string]any{"n": n, "why": why})
+}
+
+// FailedCount says "保存失败 {n} 份：{why}"
+// in the language of msgs.
+func (msgs Messages) FailedCount(n int, why string) string {
+	return Catalog.Format(msgs.locale, "failedCount", map[string]any{"n": n, "why": why})
+}
+
+// StoppedCount says "已停止，{n} 份未保存"
+// in the language the app shows.
+func StoppedCount(n int) string {
+	return Catalog.Say("stoppedCount", map[string]any{"n": n})
+}
+
+// StoppedCount says "已停止，{n} 份未保存"
+// in the language of msgs.
+func (msgs Messages) StoppedCount(n int) string {
+	return Catalog.Format(msgs.locale, "stoppedCount", map[string]any{"n": n})
+}
+
+// RetryCount says "重试（{n}）"
+// in the language the app shows.
+func RetryCount(n int) string {
+	return Catalog.Say("retryCount", map[string]any{"n": n})
+}
+
+// RetryCount says "重试（{n}）"
+// in the language of msgs.
+func (msgs Messages) RetryCount(n int) string {
+	return Catalog.Format(msgs.locale, "retryCount", map[string]any{"n": n})
+}
+
+// BadReasons says "异常原因"
+// in the language the app shows.
+func BadReasons() string {
+	return Catalog.Say("badReasons", nil)
+}
+
+// BadReasons says "异常原因"
+// in the language of msgs.
+func (msgs Messages) BadReasons() string {
+	return Catalog.Format(msgs.locale, "badReasons", nil)
+}
+
+// NextBad says "下一份"
+// in the language the app shows.
+func NextBad() string {
+	return Catalog.Say("nextBad", nil)
+}
+
+// NextBad says "下一份"
+// in the language of msgs.
+func (msgs Messages) NextBad() string {
+	return Catalog.Format(msgs.locale, "nextBad", nil)
+}
+
+// BackToCounts says "返回结果"
+// in the language the app shows.
+func BackToCounts() string {
+	return Catalog.Say("backToCounts", nil)
+}
+
+// BackToCounts says "返回结果"
+// in the language of msgs.
+func (msgs Messages) BackToCounts() string {
+	return Catalog.Format(msgs.locale, "backToCounts", nil)
+}
+
+// BackToList says "返回列表"
+// in the language the app shows.
+func BackToList() string {
+	return Catalog.Say("backToList", nil)
+}
+
+// BackToList says "返回列表"
+// in the language of msgs.
+func (msgs Messages) BackToList() string {
+	return Catalog.Format(msgs.locale, "backToList", nil)
+}
+
+// Finish says "完成"
+// in the language the app shows.
+func Finish() string {
+	return Catalog.Say("finish", nil)
+}
+
+// Finish says "完成"
+// in the language of msgs.
+func (msgs Messages) Finish() string {
+	return Catalog.Format(msgs.locale, "finish", nil)
+}
+
+// CannotImport says "无法导入"
+// in the language the app shows.
+func CannotImport() string {
+	return Catalog.Say("cannotImport", nil)
+}
+
+// CannotImport says "无法导入"
+// in the language of msgs.
+func (msgs Messages) CannotImport() string {
+	return Catalog.Format(msgs.locale, "cannotImport", nil)
+}
+
+// OthersFine says "其余棋谱仍可正常导入。"
+// in the language the app shows.
+func OthersFine() string {
+	return Catalog.Say("othersFine", nil)
+}
+
+// OthersFine says "其余棋谱仍可正常导入。"
+// in the language of msgs.
+func (msgs Messages) OthersFine() string {
+	return Catalog.Format(msgs.locale, "othersFine", nil)
+}
+
+// PickThis says "选中这份棋谱"
+// in the language the app shows.
+func PickThis() string {
+	return Catalog.Say("pickThis", nil)
+}
+
+// PickThis says "选中这份棋谱"
+// in the language of msgs.
+func (msgs Messages) PickThis() string {
+	return Catalog.Format(msgs.locale, "pickThis", nil)
+}
+
+// UnpickThis says "取消选中"
+// in the language the app shows.
+func UnpickThis() string {
+	return Catalog.Say("unpickThis", nil)
+}
+
+// UnpickThis says "取消选中"
+// in the language of msgs.
+func (msgs Messages) UnpickThis() string {
+	return Catalog.Format(msgs.locale, "unpickThis", nil)
 }

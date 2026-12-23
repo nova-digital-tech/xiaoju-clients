@@ -247,6 +247,10 @@ tt.SetLocale("zh-Hans")
 - `ui.Popover`、`ui.PopoverBase` 和 `ui.MenuBase` 点外面关闭时，那一下会继续落到下面的页面上。要拦住它，在 `ui.DialogBase` 里用 `ui.AttachTo` 把面板挂到触发的元素旁（见 `component.Menu`）；点触发元素本身不算「外面」，要在背景上另外处理。
 - 弹窗要放到页面里某个元素的位置上时，用 `backdrop.Placer(…)` 自己摆 `panel`：`Place` 里读那个元素的 `LayoutBounds()`，窗口、皮肤等变化时在 `ui.Effect` 里调 `backdrop.Relayout()`。棋手名片在三栏窗口里就这样盖在左栏中间，点外面、Esc、焦点归还仍由 `ui.DialogBase` 管（`view/page/playercard.go`）。
 - 弹窗在关闭动画期间还能收到点击，回调里先看 `open.Peek()`。
+- 返回之后路由还留着那一页（最多十页），`ui.OnCleanup` 这时不会运行。离开页面就要停的事，记下自己的路径，用 `ui.Watch` 看 `e.Router.Path()` 是否还是它（`view/page/library.go`、`replay.go`）。
+- `component.Pressable` 是横排：`s.Justify` 管左右，`s.Align` 管上下。
+- 要保留原色的 SVG（如棋谱的书）用 `ui.Image(func() ui.ImageSource { … })`；`ui.Icon` 会把整张图染成一种颜色。
+- `ui.List` 的行按键复用，键不变而内容变了的行会重做。列表项用能直接比较的小结构体，勾选这类随时变的状态放在行里用信号读（`ui.Set`），长按进入多选时行不会被换掉。
 - 在 `ui.WatchFunc` 的 `apply` 里调用 `component.ShowToast`，窗口里还没有出现过提示时这条提示不显示。随核心快照变化的提示直接画在页面上（如自由摆棋校验失败的原因），不用提示。
 - `tt.FingerDown` 等发出的事件 `ev.Pointer` 不是 `ui.PointerTouch`（真机上是），按手指区分的画法在测试里走不到。
 - 界面不整体缩放：页面按窗口的实际宽度（DIP）排，卡片和列表行随宽度拉伸，放不下的页面滚动；页面里不要自己算缩放。唯一的例外是桌面端棋盘页的横版，整窗用 `Context.SetZoom` 缩放（`view/view.go`）。缩放后 `Context.Size` 是换算过的尺寸，要按窗口实际大小判断时用 `page.WindowSize`；重设缩放前先比较，差别在千分之一以内就不设，否则舍入误差会让 effect 无限重跑。

@@ -35,7 +35,7 @@ const (
 	ImportEncoding  ImportCode = "encoding"   // neither UTF-8 nor GB18030
 	ImportUnknown   ImportCode = "unknown"    // no game in it
 	ImportSyntax    ImportCode = "syntax"     // a tag, comment or variation not closed
-	ImportMany      ImportCode = "many"       // more than one game
+	ImportMany      ImportCode = "many"       // where one game ends and the next begins is not clear
 	ImportGame      ImportCode = "game"       // not xiangqi
 	ImportNotation  ImportCode = "notation"   // moves written neither in Chinese nor in ICCS
 	ImportSetup     ImportCode = "setup"      // Err is what rules.ValidateSetup says of the start
@@ -46,7 +46,7 @@ const (
 	ImportOver      ImportCode = "after-over" // Ply comes after the rules ended the game
 )
 
-// ImportError is why a file is not imported, and at which move, from 1.
+// ImportError is why a file or a game is not imported, and at which move, from 1.
 type ImportError struct {
 	Code ImportCode
 	Ply  int
@@ -56,20 +56,24 @@ type ImportError struct {
 func (e *ImportError) Error() string { return fmt.Sprintf("record: import: %s at %d", e.Code, e.Ply) }
 func (e *ImportError) Unwrap() error { return e.Err }
 
-// Imported is the game read from a file, to be named and saved.
+// Imported is a game read from a file, to be named and saved, or with Err why
+// it cannot be.
 type Imported struct {
 	protocol.RecordInput
 	File string // its name, without the folder
-	// Annotated: the file also has comments, marks or variations, which are
+	// Annotated: the game also has comments, marks or variations, which are
 	// not kept.
 	Annotated bool
+	Err       error // an *ImportError; of the game only Name is set then
 }
 
-// Import reads the only game of a PGN file, as Export and other programs write
-// it: moves in Chinese notation or ICCS, in UTF-8 or GB18030. Only the main
-// line is read, and wholly: whatever cannot be is an *ImportError. The game's
-// name is the Event, or the file's name; it may be longer than the UI allows.
-func Import(file string, data []byte) (*Imported, error) {
+// Import reads the games of a PGN file, as Export and other programs write
+// them: moves in Chinese notation or ICCS, in UTF-8 or GB18030. Only the main
+// line is read, and wholly: a game that cannot be is there with its Err, and
+// does not stop the others. A file that is none is an *ImportError. A game's
+// name is its Event, which may be longer than the UI allows; without one it is
+// the file's name if the game is the only one, and else empty.
+func Import(file string, data []byte) ([]*Imported, error) {
 	file = filepath.Base(file)
 	ext := filepath.Ext(file)
 	if !strings.EqualFold(ext, ".pgn") {
@@ -82,23 +86,32 @@ func Import(file string, data []byte) (*Imported, error) {
 	if err != nil {
 		return nil, err
 	}
+	parts := split(text)
+	games := make([]*Imported, len(parts))
+	for i, part := range parts {
+		games[i] = readGame(part)
+		games[i].File = file
+		if games[i].Name == "" && len(parts) == 1 {
+			games[i].Name = plain(strings.TrimSuffix(file, ext))
+		}
+	}
+	return games, nil
+}
+
+func readGame(text string) *Imported {
 	p := &pgn{text: text, tags: map[string]string{}}
 	if err := p.read(); err != nil {
-		return nil, err
-	}
-	name := p.tag("Event")
-	if name == "" {
-		name = plain(strings.TrimSuffix(file, ext))
+		return &Imported{RecordInput: protocol.RecordInput{Name: p.tag("Event")}, Err: err}
 	}
 	in := Input(protocol.SourceSimulation, p.start, p.game.Moves(), rules.Status{},
 		protocol.BySide[string]{Red: p.tag("Red"), Black: p.tag("Black")}, 0)
-	in.Name = name
+	in.Name = p.tag("Event")
 	// Noon, so that the day stays the same some time zones away.
 	if day, err := time.ParseInLocation("2006.01.02", p.tag("Date"), time.Local); err == nil {
 		in.PlayedAt = day.Add(12 * time.Hour).UnixMilli()
 	}
 	in.Result = result(p.result, p.game.Status())
-	return &Imported{RecordInput: in, File: file, Annotated: p.annotated}, nil
+	return &Imported{RecordInput: in, Annotated: p.annotated}
 }
 
 func decode(data []byte) (string, error) {

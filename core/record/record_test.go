@@ -24,6 +24,9 @@ type env struct {
 	replies map[string]any // "METHOD path" to a JSON reply or an error
 	held    func()         // a reply held back by hold
 	hold    bool
+	// pages, when set, answers the list by its cursor, but fails at failCursor.
+	pages      map[string]string
+	failCursor string
 }
 
 func newEnv() *env {
@@ -48,7 +51,14 @@ func (e *env) do(method, path string, q url.Values, in, out any, done func(error
 	}
 	e.calls = append(e.calls, call)
 	reply := func() {
-		switch r := e.replies[method+" "+path].(type) {
+		answer := e.replies[method+" "+path]
+		if path == "/v1/records" && method == "GET" && e.pages != nil {
+			answer = e.pages[q.Get("cursor")]
+			if c := e.failCursor; c != "" && c == q.Get("cursor") {
+				answer = errors.New("cut")
+			}
+		}
+		switch r := answer.(type) {
 		case string:
 			if out != nil {
 				json.Unmarshal([]byte(r), out)
@@ -288,16 +298,20 @@ func TestSavedGames(t *testing.T) {
 
 	// List, then the next page by its cursor.
 	e.replies["GET /v1/records"] = `{"items":[` + saved("r2", "two", 2) + `],"nextCursor":"c1"}`
+	e.hold = true
 	e.m.List()
-	if !e.snap.More || !reflect.DeepEqual(names(e.snap.Saved), []string{"r2=two"}) {
+	e.held()
+	if !e.snap.More || e.snap.Busy || !reflect.DeepEqual(names(e.snap.Saved), []string{"r2=two"}) {
 		t.Fatalf("first page %+v", e.snap)
 	}
-	e.replies["GET /v1/records"] = `{"items":[` + saved("r1", "one", 1) + `],"nextCursor":null}`
-	e.m.More()
+	// A game twice, as after one saved between the two pages, is shown once.
+	e.replies["GET /v1/records"] = `{"items":[` + saved("r2", "two", 2) + "," + saved("r1", "one", 1) + `],"nextCursor":null}`
+	e.hold = false
+	e.held()
 	if e.snap.More || !reflect.DeepEqual(names(e.snap.Saved), []string{"r2=two", "r1=one"}) {
 		t.Fatalf("second page %+v", e.snap)
 	}
-	if e.calls[1] != "GET /v1/records?cursor=c1" {
+	if e.calls[1] != "GET /v1/records?cursor=c1&limit=50" {
 		t.Errorf("next page asked with %q", e.calls[1])
 	}
 	e.m.More() // no further page: nothing is sent

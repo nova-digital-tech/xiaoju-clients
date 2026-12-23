@@ -26,15 +26,34 @@ const (
 	pasteFEN  = "4k4/9/9/9/9/9/4R4/9/9/4K4 b - - 0 1"
 )
 
-// pickFile has 导入 pressed and the file chosen, and waits for the page to show
-// want.
+// pressImport presses 导入棋谱: that of an empty list, or that of the menu.
+func pressImport(t *testing.T, tt *ui.Tester) {
+	t.Helper()
+	for _, l := range [][2]string{{"导入棋谱", "更多操作"}, {"匯入棋譜", "更多操作"}, {"Import a game", "More"}} {
+		if tt.HasText(l[0]) || tt.HasText(l[1]) && tt.Click(l[1]) == nil {
+			tt.Advance(time.Second)
+			if tt.HasText(l[0]) {
+				click(t, tt, l[0])
+				return
+			}
+		}
+	}
+	t.Fatalf("no way to import: %q", tt.Texts())
+}
+
+// pickFile has button pressed, 导入 being pressImport's, and the file chosen,
+// and waits for the page to show want.
 func pickFile(t *testing.T, tt *ui.Tester, button, want, name, text string, err error) {
 	t.Helper()
 	old := openFile
 	defer func() { openFile = old }()
 	called := make(chan struct{})
 	openFile = func() (string, []byte, error) { defer close(called); return name, []byte(text), err }
-	click(t, tt, button)
+	if button == "导入" {
+		pressImport(t, tt)
+	} else {
+		click(t, tt, button)
+	}
 	<-called
 	for range 200 {
 		if tt.Frame(); want != "" && tt.HasText(want) || slices.ContainsFunc([]string{"保存到我的棋谱", "儲存到我的棋譜", "Save to my games"}, tt.HasText) {
@@ -135,7 +154,7 @@ func TestImportNothing(t *testing.T) {
 	answer(f, tt, record.Snapshot{})
 	f.calls = nil
 	pickFile(t, tt, "导入", "", "", "", nil)
-	if tt.HasText("无法导入棋谱") || tt.HasText("导入棋谱") {
+	if tt.HasText("无法导入棋谱") || tt.HasText("保存到我的棋谱") {
 		t.Error("a canceled choice opens a panel")
 	}
 	again := "导入"
@@ -147,7 +166,7 @@ func TestImportNothing(t *testing.T) {
 		{"a.txt", importPGN, nil, "请选择 .pgn 文件。"},
 		{"a.pgn", "", nil, "文件是空的。"},
 		{"a.pgn", "1. 炮二平五 马8进7 2. 帅五进二", nil, "第 3 步不符合走棋规则。"},
-		{"a.pgn", importPGN + "\n" + importPGN, nil, "文件含有多局棋谱，请选择单局文件。"},
+		{"a.pgn", importPGN + " 马8进7", nil, "分不清每一局从哪里开始、到哪里结束。"},
 		{"a.pgn", "[FEN \"4k4/9/9/9/9/9/9/9/9/4K4 w - - 0 1\"]", nil, "请调整局面，避免将帅照面"},
 		{"a.pgn", "", errors.New("denied"), "文件无法读取。"},
 	} {
@@ -174,7 +193,7 @@ func TestImportNothing(t *testing.T) {
 	old := openFile
 	defer func() { openFile = old }()
 	openFile = func() (string, []byte, error) { t.Error("a guest is asked for a file"); return "", nil, nil }
-	click(t, tt, "导入")
+	pressImport(t, tt)
 	click(t, tt, "登录 / 注册")
 	wantPath(t, a, "/login")
 }
@@ -195,7 +214,7 @@ func TestImportStale(t *testing.T) {
 		f.calls = nil
 		let, done := make(chan struct{}), make(chan struct{})
 		openFile = func() (string, []byte, error) { defer close(done); <-let; return "a.pgn", []byte(importPGN), nil }
-		click(t, tt, "导入")
+		pressImport(t, tt)
 		away(f, a, tt)
 		tt.Frame()
 		tt.Advance(time.Second)
@@ -206,7 +225,7 @@ func TestImportStale(t *testing.T) {
 			time.Sleep(time.Millisecond)
 		}
 		tt.Advance(time.Second)
-		if tt.HasText("导入棋谱") {
+		if tt.HasText("保存到我的棋谱") {
 			t.Errorf("%s: the preview opens", name)
 		}
 	}
@@ -286,7 +305,7 @@ func TestImportLayout(t *testing.T) {
 			lang := []string{"zh-Hans", "zh-Hant", "en"}[i%3]
 			g.SetLocale(lang) // makes the page anew
 			g.Advance(time.Second)
-			pickFile(t, g.Tester, map[string]string{"zh-Hans": "导入", "zh-Hant": "匯入", "en": "Import"}[lang], "", "春季赛第三轮红方主场对局完整版记录文件.pgn", importPGN, nil)
+			pickFile(t, g.Tester, "导入", "", "春季赛第三轮红方主场对局完整版记录文件.pgn", importPGN, nil)
 			inside(g, w, h, map[string][]string{"zh-Hans": {"棋谱名称", "保存到我的棋谱"}, "zh-Hant": {"棋譜名稱", "儲存到我的棋譜"}, "en": {"Game name", "Save to my games"}}[lang]...)
 			if keep {
 				g.shot("import-" + name)

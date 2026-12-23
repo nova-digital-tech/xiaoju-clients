@@ -91,7 +91,7 @@ func recordRow(e Env, g record.Game) {
 	}).Style(s.Height(theme.RowHeight)).Children(func() {
 		ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
 			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
-				text(recordTitle(g), theme.Text16, theme.Ink).Style(s.SingleLine(true))
+				text(recordTitle(g), theme.Text15, theme.Ink).Style(s.SingleLine(true))
 				text(locales.RecordLine(playedAt(g.PlayedAt), playedSide(g.Side), len(g.Moves)), theme.Text12, theme.InkMuted).Style(s.SingleLine(true))
 			})
 			// The score change of a rated game, before the seal: a gain in

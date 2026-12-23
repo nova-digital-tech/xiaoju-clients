@@ -65,6 +65,12 @@ var (
 	Logo []byte
 	//go:embed logo/svg/wordmark.svg
 	Wordmark []byte
+	// A saved game with moves, and one that is only a position, from the
+	// visual draft (bookGlyph).
+	//go:embed book.svg
+	Book []byte
+	//go:embed book-start.svg
+	BookStart []byte
 	//go:embed sounds/knock.wav
 	Knock []byte // the move sound, a WAV file
 	//go:embed sounds/countdown.wav

@@ -151,8 +151,6 @@ const (
 	SheetTop    = 49  // from its top to the line under the title
 	SheetBar    = 8   // from its top to the bar at its middle
 	SheetClose  = 26
-	ImportKey   = 74 // 导入 in the header of the saved games, at least
-	ImportIcon  = 18
 	ImportBoard = 306 // the board of the game to import, where the window has the height
 	ImportLow   = 320 // a height too low for that board
 	PasteBoard  = 322 // that of the position to set up

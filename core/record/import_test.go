@@ -2,6 +2,7 @@ package record
 
 import (
 	"errors"
+	"fmt"
 	"math/rand/v2"
 	"reflect"
 	"slices"
@@ -14,6 +15,21 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 )
+
+// importOne reads the only game of a file.
+func importOne(file string, data []byte) (*Imported, error) {
+	games, err := Import(file, data)
+	if err != nil {
+		return nil, err
+	}
+	if len(games) != 1 {
+		return nil, fmt.Errorf("%d games", len(games))
+	}
+	if err := games[0].Err; err != nil {
+		return nil, err
+	}
+	return games[0], nil
+}
 
 // starts are positions with pieces of a kind on one file, a handicap and the
 // other side first.
@@ -55,7 +71,7 @@ func TestImportReadsExport(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			in, err := Import("a.pgn", first)
+			in, err := importOne("a.pgn", first)
 			if err != nil {
 				t.Fatalf("%v\n%s", err, first)
 			}
@@ -99,7 +115,7 @@ func TestImport(t *testing.T) {
 		"another program's fen": {"[FEN \"rheakaehr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RHEAKAEHR r - - 0 0\"]\n1. 炮二平五 马8进7 2. 马二进三",
 			opening, "局", false},
 	} {
-		in, err := Import("/tmp/局.PGN", []byte(c.text))
+		in, err := importOne("/tmp/局.PGN", []byte(c.text))
 		if err != nil {
 			t.Errorf("%s: %v", name, err)
 			continue
@@ -109,7 +125,7 @@ func TestImport(t *testing.T) {
 		}
 	}
 	// Two bishops on a file: books name the file, as one alone can go there.
-	in, err := Import("a.pgn", []byte("[FEN \"3k5/9/9/9/9/2B6/9/9/9/2B1K3R w\"]\n1. 相七进五 *"))
+	in, err := importOne("a.pgn", []byte("[FEN \"3k5/9/9/9/9/2B6/9/9/9/2B1K3R w\"]\n1. 相七进五 *"))
 	if err != nil || !slices.Equal(in.Moves, []string{"c0e2"}) {
 		t.Errorf("bishops: %+v, %v", in, err)
 	}
@@ -133,7 +149,7 @@ func TestImportRefuses(t *testing.T) {
 		"an open comment":     {"a.pgn", head + "1. 炮二平五 {好", ImportSyntax, 2},
 		"an open variation":   {"a.pgn", head + "1. 炮二平五 (1. 马二进三 (", ImportSyntax, 2},
 		"a stray bracket":     {"a.pgn", head + "1. 炮二平五 ) 马8进7", ImportSyntax, 2},
-		"two games":           {"a.pgn", head + "1. 炮二平五 1-0\n" + head + "1. 炮二平五 1-0", ImportMany, 0},
+		"tags twice":          {"a.pgn", "[Event \"a\"]\n[Event \"b\"]\n1. 炮二平五 1-0", ImportMany, 0},
 		"moves after the end": {"a.pgn", head + "1. 炮二平五 1-0 马8进7", ImportMany, 0},
 		"chess":               {"a.pgn", "[Game \"Chess\"]\n1. e4", ImportGame, 0},
 		"wxf":                 {"a.pgn", head + "[Format \"WXF\"]\n1. C2.5", ImportNotation, 0},
@@ -149,13 +165,13 @@ func TestImportRefuses(t *testing.T) {
 		"jieqi":               {"a.pgn", "[FEN \"xxxxkxxxx/9/1x5x1/x1x1x1x1x/9/9/X1X1X1X1X/1X5X1/9/XXXXKXXXX w - - 0 1\"]", ImportSetup, 0},
 		"kings facing":        {"a.pgn", "[FEN \"4k4/9/9/9/9/9/9/9/9/4K4 w - - 0 1\"]", ImportSetup, 0},
 	} {
-		in, err := Import(c.file, []byte(c.text))
+		in, err := importOne(c.file, []byte(c.text))
 		var e *ImportError
 		if in != nil || !errors.As(err, &e) || e.Code != c.code || e.Ply != c.ply {
 			t.Errorf("%s: %+v, %v; want %s at %d", name, in, err, c.code, c.ply)
 		}
 	}
-	_, err := Import("a.pgn", []byte("[FEN \"4k4/9/9/9/9/9/9/9/9/4K4 w - - 0 1\"]"))
+	_, err := importOne("a.pgn", []byte("[FEN \"4k4/9/9/9/9/9/9/9/9/4K4 w - - 0 1\"]"))
 	if !errors.Is(err, rules.ErrKingsFacing) {
 		t.Errorf("the start's own reason is lost: %v", err)
 	}
@@ -175,7 +191,7 @@ func TestImportResult(t *testing.T) {
 		mate + "0-1":   {Winner: str("black")},
 		mate + "*":     {},
 	} {
-		in, err := Import("a.pgn", []byte(text))
+		in, err := importOne("a.pgn", []byte(text))
 		if err != nil {
 			t.Errorf("%s: %v", text, err)
 		} else if !reflect.DeepEqual(in.Result, want) {
@@ -187,7 +203,7 @@ func TestImportResult(t *testing.T) {
 func FuzzImport(f *testing.F) {
 	f.Add("[Game \"Chinese Chess\"]\n1. 炮二平五! {a} (b) $1 马8进7 1-0")
 	f.Fuzz(func(t *testing.T, text string) {
-		in, err := Import("a.pgn", []byte(text))
+		in, err := importOne("a.pgn", []byte(text))
 		if err != nil {
 			return
 		}

@@ -25,7 +25,9 @@ type fakeCore struct {
 	imported protocol.RecordInput // the game last sent by SaveImportedGame
 	l        core.Listener
 	calls    []string
-	started  []local.Config // by StartLocalGame
+	started  []local.Config         // by StartLocalGame
+	tag      int                    // of the last work on many saved games
+	batch    []protocol.RecordInput // the games last sent by ImportGames
 }
 
 func (f *fakeCore) Subscribe(l core.Listener) func() { f.l = l; return func() {} }
@@ -127,6 +129,27 @@ func (f *fakeCore) RenameSavedGame(id, name string) {
 	f.calls = append(f.calls, "saved rename "+id+" "+name)
 }
 func (f *fakeCore) DeleteSavedGame(id string) { f.calls = append(f.calls, "saved delete "+id) }
+func (f *fakeCore) ExportSavedGames(tag int, ids []string) {
+	f.tag = tag
+	f.calls = append(f.calls, "saved export "+strings.Join(ids, " "))
+}
+func (f *fakeCore) CheckImport(tag int, games []protocol.RecordInput) {
+	f.tag = tag
+	f.calls = append(f.calls, "saved check "+gameNames(games))
+}
+func (f *fakeCore) ImportGames(tag int, games []protocol.RecordInput) {
+	f.tag, f.batch = tag, games
+	f.calls = append(f.calls, "saved import "+gameNames(games))
+}
+func (f *fakeCore) StopSavedGames() { f.calls = append(f.calls, "saved stop") }
+
+func gameNames(games []protocol.RecordInput) string {
+	var names []string
+	for _, g := range games {
+		names = append(names, g.Name)
+	}
+	return strings.Join(names, " ")
+}
 
 func (f *fakeCore) OnlineTap(sq rules.Square) { f.calls = append(f.calls, "online tap "+sq.String()) }
 func (f *fakeCore) OnlineAsk(kind string)     { f.calls = append(f.calls, "ask "+kind) }

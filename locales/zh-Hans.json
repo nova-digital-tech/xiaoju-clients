@@ -1053,8 +1053,7 @@
     }
   },
   "noSavedGames": "暂无棋谱",
-  "noSavedGamesNote": "可从右上角导入，也可在回放时录入",
-  "seeRecords": "查看对局记录",
+  "noSavedGamesNote": "可以从 PGN 文件导入，也可以在复盘时录入。",
   "savedGameTitle": "棋谱详情",
   "rename": "修改名称",
   "deleteSavedGame": "删除棋谱",
@@ -1139,7 +1138,6 @@
       }
     }
   },
-  "importGame": "导入",
   "importTitle": "导入棋谱",
   "importName": "棋谱名称",
   "importNameLong": "名称最多 {max} 个字",
@@ -1183,7 +1181,7 @@
   "importEncoding": "文件编码无法识别，请使用 UTF-8 或 GB18030。",
   "importUnknown": "文件中没有可识别的棋谱。",
   "importSyntax": "文件格式有误，标签或括号不完整。",
-  "importMany": "文件含有多局棋谱，请选择单局文件。",
+  "importMany": "分不清每一局从哪里开始、到哪里结束。",
   "importOtherGame": "仅支持中国象棋棋谱。",
   "importNotation": "仅支持中文纵线或 ICCS 坐标记谱。",
   "importResult": "棋谱结果与正文不一致。",
@@ -1236,5 +1234,244 @@
       }
     }
   },
-  "endgame": "残局"
+  "endgame": "残局",
+  "savedTotal": "共 {n} 份棋谱",
+  "@savedTotal": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "savedLoaded": "已加载 {n} 份",
+  "@savedLoaded": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "savedMoreFailed": "没有加载完，点此重试",
+  "savedWait": "棋谱还没有全部加载，请稍候",
+  "search": "搜索",
+  "searchSaved": "搜索棋谱名称",
+  "noMatch": "未找到相关棋谱",
+  "exportAll": "导出全部",
+  "pickSaved": "多选棋谱",
+  "pickedCount": "已选 {n} 份",
+  "@pickedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pickAll": "全选",
+  "pickNone": "取消全选",
+  "pickName": "选择{name}",
+  "@pickName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exportPicked": "导出棋谱（{n}）",
+  "@exportPicked": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "savedMonth": "{date, date, ::yyyyMMMM}",
+  "@savedMonth": {
+    "placeholders": {
+      "date": {
+        "type": "DateTime"
+      }
+    }
+  },
+  "noDate": "日期未知",
+  "startOnly": "初始局面",
+  "exportAllTitle": "导出全部棋谱",
+  "exportPickedTitle": "导出选中棋谱",
+  "factPicked": "已选择",
+  "factFormat": "文件格式",
+  "factWay": "导出方式",
+  "waySingle": "单局文件",
+  "wayMerged": "合并为一个文件",
+  "factFile": "文件名",
+  "confirmExport": "确认导出",
+  "fileSome": "小J对弈_精选棋谱_{n}局",
+  "@fileSome": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "fileAll": "小J对弈_我的棋谱_{day}",
+  "@fileAll": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "exportedCount": "已导出 {n} 份棋谱",
+  "@exportedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "readingGames": "正在读取棋谱 {done} / {total}",
+  "@readingGames": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "stop": "停止",
+  "batchCount": "共 {total} 份 · 已选 {picked} 份 · {bad} 份异常",
+  "@batchCount": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "picked": {
+        "type": "int"
+      },
+      "bad": {
+        "type": "int"
+      }
+    }
+  },
+  "batchChecking": "正在与我的棋谱查重…",
+  "batchCheckFailed": "查重没有完成，请重试",
+  "importPicked": "导入选中（{n}）",
+  "@importPicked": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "tagKept": "已存在",
+  "tagMain": "仅主线",
+  "tagBad": "格式异常",
+  "tagDone": "已导入",
+  "cannotRead": "无法解析",
+  "gameNo": "第 {n} 局",
+  "@gameNo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "confirmImport": "确认导入",
+  "confirmImportN": "确认导入（{n}）",
+  "@confirmImportN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesN": "{n} 份",
+  "@gamesN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "factDup": "重复棋谱",
+  "dupNone": "无重复项入选",
+  "dupAgain": "另存 {n} 份",
+  "@dupAgain": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "factBad": "异常跳过",
+  "factNotes": "评注与变着",
+  "notesNone": "无",
+  "importing": "正在导入 {done} / {total}",
+  "@importing": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "importDone": "导入完成",
+  "importPart": "部分棋谱未导入",
+  "importedCount": "成功导入 {n} 份",
+  "@importedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "leftCount": "未选中 {n} 份 · 异常跳过 {bad} 份",
+  "@leftCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "bad": {
+        "type": "int"
+      }
+    }
+  },
+  "failedCount": "保存失败 {n} 份：{why}",
+  "@failedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "stoppedCount": "已停止，{n} 份未保存",
+  "@stoppedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "retryCount": "重试（{n}）",
+  "@retryCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "badReasons": "异常原因",
+  "nextBad": "下一份",
+  "backToCounts": "返回结果",
+  "backToList": "返回列表",
+  "finish": "完成",
+  "cannotImport": "无法导入",
+  "othersFine": "其余棋谱仍可正常导入。",
+  "pickThis": "选中这份棋谱",
+  "unpickThis": "取消选中"
 }

@@ -124,14 +124,15 @@ func New(c Core) *App {
 				a.post(func() { then(saved, err) })
 			}()
 		},
-		PickGame: func(then func(*record.Imported, error)) {
+		CodeText: codeText,
+		PickGame: func(then func([]*record.Imported, error)) {
 			go func() {
-				var g *record.Imported
+				var games []*record.Imported
 				name, data, err := openFile()
 				if err == nil && name != "" {
-					g, err = record.Import(name, data)
+					games, err = record.Import(name, data)
 				}
-				a.post(func() { then(g, err) })
+				a.post(func() { then(games, err) })
 			}()
 		},
 		Landed: func(check bool) {

@@ -144,8 +144,8 @@ func openSaved(t *testing.T) (*fakeCore, *App, *ui.Tester) {
 	return f, a, tt
 }
 
-// The list shows each saved game's name, day and kind, and asks for more near
-// its end.
+// The list shows each saved game's name, day and kind, and how many are loaded
+// until all are.
 func TestSavedGamesList(t *testing.T) {
 	f, _, tt := openSaved(t)
 	if tt.HasText("暂无棋谱") {
@@ -158,26 +158,34 @@ func TestSavedGamesList(t *testing.T) {
 	answer(f, tt, record.Snapshot{Saved: games, More: true})
 	wantText(t, tt, "车兵残局 0")
 	wantText(t, tt, "12月5日 · 人机对战")
+	wantText(t, tt, "已加载 12 份")
+	publishRecords(f, tt, record.Snapshot{Saved: games, More: true, MoreFailed: true})
 	f.calls = nil
-	list, _ := tt.Find("车兵残局 3")
-	for range 10 {
-		tt.Scroll(ui.Point{X: list.X + list.W/2, Y: list.Y}, 0, 400)
-		tt.Advance(time.Second)
-	}
-	wantCall(t, f, "saved more")
+	click(t, tt, "没有加载完，点此重试")
+	wantCalls(t, f, "saved more")
+	publishRecords(f, tt, record.Snapshot{Saved: games})
+	wantText(t, tt, "12")
+	wantText(t, tt, "份棋谱")
 	wantNoNewReads(t, tt)
 }
 
-// Without saved games the page says so, and 查看对局记录 shows the records in
-// its place.
+// Without saved games the page says so, and only an import can be started.
 func TestSavedGamesEmpty(t *testing.T) {
 	f, a, tt := openSaved(t)
 	answer(f, tt, record.Snapshot{})
 	wantText(t, tt, "暂无棋谱")
-	click(t, tt, "查看对局记录")
-	wantPath(t, a, "/records")
-	wantCall(t, f, "records 0")
-	a.Router.Back()
+	click(t, tt, "更多操作")
+	for _, off := range []string{"导出全部", "多选棋谱"} {
+		_ = tt.Click(off)
+		tt.Advance(time.Second)
+		if !tt.HasText("导出全部") || tt.HasText("取消") {
+			t.Errorf("%s does something without games: %q", off, tt.Texts())
+		}
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Advance(time.Second)
+	wantPath(t, a, "/saved-games")
+	tt.Key(0, ui.KeyEscape)
 	tt.Advance(time.Second)
 	wantPath(t, a, "/home")
 }

@@ -44,4 +44,25 @@ const (
 	RecordSealTilt  = -4  // degrees
 
 	SavedRowHeight = 64 // a row of the saved games page (P28)
+	SavedMonth     = 32 // the line of a month, and the bar before it
+	SavedMonthBar  = 3
+	SavedMonthMark = 12
+	SavedBook      = 26 // the book's width and height, and from it to the name
+	SavedBookHigh  = 32
+	SavedBookGap   = 10
+	SavedCheck     = 20 // the circle of a row to choose, and from it to what follows
+	SavedCheckGap  = 15
+	SavedCheckEdge = 1.3
+	SavedPick      = 10 // how far the face of a row chosen reaches past it, and its inset
+	SavedPickInset = 2
+	SavedKey       = 44 // the least of what takes a press
+	SavedSearch    = 36 // the height of the search field
+	SavedMenu      = 170
+	SavedMenuRow   = 46
+	SavedMenuIcon  = 18
+	SavedMenuEdge  = 10 // from the menu to the window's edge
+	SavedFact      = 40 // a line of the panels that confirm
+	SavedFile      = 66 // the panel over the games of a file
+	SavedEmptyKey  = 244
+	SavedFootEdge  = 18 // from the bar's key to the window's edges
 )

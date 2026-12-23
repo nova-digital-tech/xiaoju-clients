@@ -7,7 +7,6 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
@@ -198,79 +197,5 @@ func SavedGames(e Env, arg string) {
 		savedGame(e, arg)
 		return
 	}
-	savedList(e)
-}
-
-// savedList is the account's saved games on the server, newest first; more
-// load as the list comes near its end (product doc §9.2).
-func savedList(e Env) {
-	e.Core.ListSavedGames()
-	snap := e.Record
-	// Until the first page is answered the list is not known to be empty; the
-	// end of another request (a save still under way) is not that answer.
-	answered := ui.NewSignal(false)
-	ui.WatchFunc(snap.Get, func(now, prev record.Snapshot) {
-		if prev.Listing && !now.Listing {
-			answered.Set(true)
-		}
-	}, nil)
-	// A first page that failed is not an empty list: it offers a retry.
-	failed := func() bool { r := snap.Get(); return r.ListFailed && !r.Listing && !r.Busy && len(r.Saved) == 0 }
-	none := func() bool {
-		r := snap.Get()
-		return answered.Get() && !r.Listing && !r.ListFailed && len(r.Saved) == 0
-	}
-	pick := importGame(e)
-	ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
-		component.Header(locales.PageSavedGames, e.Router.Back, func() { importKey(pick) })
-		ui.Show(none, func() {
-			ui.Column().Style(s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space8), s.PaddingX(theme.Space20)).Children(func() {
-				ui.Icon(bookIcon).Style(s.Size(s.Px(theme.RowIcon), s.Px(theme.RowIcon)), s.TextColor(theme.InkMuted))
-				text(locales.NoSavedGames, theme.Text16, theme.Ink)
-				text(locales.NoSavedGamesNote, theme.Text12, theme.InkMuted).Style(s.TextAlign(s.Center))
-				component.PrimaryButton(component.Normal, locales.SeeRecords, func() {
-					e.Core.ShowRecords(0)
-					e.Go(core.PageRecords, "") // in place of this list: Back goes home
-				}).Style(s.MarginTop(theme.Space16))
-			})
-		})
-		ui.Show(failed, func() {
-			ui.Column().Style(s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space8), s.PaddingX(theme.Space20)).Children(func() {
-				text(locales.SavedLoadFailed, theme.Text16, theme.Ink)
-				component.PrimaryButton(component.Normal, locales.Retry, e.Core.ListSavedGames).Style(s.MarginTop(theme.Space16)).
-					Disabled(func() bool { return snap.Get().Busy })
-			})
-		})
-		ui.Show(func() bool { return !none() && !failed() }, func() {
-			ui.List(func() []protocol.RecordSummary { return snap.Get().Saved }, func(r protocol.RecordSummary) string { return r.ID },
-				func(r protocol.RecordSummary, _ ui.ListRow) { savedRow(e, r) }).
-				NearEnd(2).EndReached(func(int) {
-				if snap.Peek().More {
-					e.Core.MoreSavedGames()
-				}
-			}).Label(locales.PageSavedGames).Style(s.Grow(1), s.MinHeight(0), s.PaddingX(theme.Space20))
-		})
-	})
-}
-
-// savedRow is one saved game: its name, the day it was played and its kind.
-// It opens the detail.
-func savedRow(e Env, r protocol.RecordSummary) {
-	component.Pressable(func() {
-		e.Core.OpenSavedGame(r.ID)
-		e.Open(core.PageSavedGames, r.ID)
-	}).Label(r.Name).Style(s.Width(s.Fill), s.Height(theme.SavedRowHeight)).Children(func() {
-		ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
-			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(theme.Space4)).Children(func() {
-				text(r.Name, theme.Text16, theme.Ink).Style(s.FontWeight(s.Semibold), s.SingleLine(true))
-				line := sourceTitle(r.Source)
-				if r.PlayedAt != 0 { // an imported game can have no date
-					line = locales.SavedLine(playedAt(r.PlayedAt), line)
-				}
-				text(line, theme.Text12, theme.InkMuted).Style(s.SingleLine(true))
-			})
-			ui.Icon(nextIcon).Style(s.Size(s.Px(theme.RowArrow), s.Px(theme.RowArrow)), s.TextColor(theme.InkMuted), s.NoShrink(true))
-		})
-		ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Bottom(0), s.Height(theme.RowLine), s.Background(theme.Line))
-	})
+	newLibrary(e).view()
 }

@@ -15,6 +15,15 @@ import (
 // Android's Back, close it; the press reaches nothing under the menu. A row
 // that is chosen closes the menu itself, by setting open.
 func Menu(anchor ui.Element, open *ui.Signal[bool], title func() string, body func()) {
+	menu(anchor, open, title, ui.Placement{Side: ui.SideBottom, Align: s.Start, Offset: theme.Space4, EdgeMargin: theme.Space20}, s.MinWidth(theme.MenuMinWidth), body)
+}
+
+// EndMenu is a Menu as wide as width, for an anchor at the window's right.
+func EndMenu(anchor ui.Element, open *ui.Signal[bool], title func() string, width float32, body func()) {
+	menu(anchor, open, title, ui.Placement{Side: ui.SideBottom, Align: s.End, EdgeMargin: theme.SavedMenuEdge}, s.Width(width), body)
+}
+
+func menu(anchor ui.Element, open *ui.Signal[bool], title func() string, at ui.Placement, width s.Attr, body func()) {
 	fade := ui.Animate(&ui.Transition{Opacity: true, Pose: true, Animation: ui.Animation{Duration: 160 * time.Millisecond}})
 	// A popover alone lets the press outside it through to the page. The dialog
 	// is the scrim that takes it; its own panel stays empty, and what shows is
@@ -28,8 +37,8 @@ func Menu(anchor ui.Element, open *ui.Signal[bool], title func() string, body fu
 			}
 		})
 		dialog.Label(title)
-		ui.AttachTo(anchor, ui.Placement{Side: ui.SideBottom, Align: s.Start, Offset: theme.Space4, EdgeMargin: theme.Space20}, func(panel ui.Element) {
-			panel.Role(ui.RoleGroup).Label(title).Style(s.MinWidth(theme.MenuMinWidth), s.PaddingX(theme.Space16), s.Radius(theme.RadiusMd), s.Background(theme.Paper),
+		ui.AttachTo(anchor, at, func(panel ui.Element) {
+			panel.Role(ui.RoleGroup).Label(title).Style(width, s.PaddingX(theme.Space16), s.Radius(theme.RadiusMd), s.Background(theme.Paper),
 				s.BorderWidth(theme.MenuBorder), s.BorderColor(theme.LineCard), s.Shadow(theme.ShadowDialog), fade, s.Enter(s.Opacity(0), s.Y(-theme.MenuRise)), s.Exit(s.Opacity(0)))
 			body()
 		})
