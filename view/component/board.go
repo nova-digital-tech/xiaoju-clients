@@ -46,7 +46,7 @@ func Board(data func() board.Snapshot, look func() *skin.Skin, coordinates func(
 }
 
 // GameBoard is a Board of a game with a clock: while left gives a number above
-// zero, the user's last seconds, it stands on the river, under the pieces.
+// zero, the user's last seconds, it stands on the river, over the pieces.
 func GameBoard(data func() board.Snapshot, look func() *skin.Skin, coordinates func() bool, onTap func(rules.Square), onLift func(board.Call), onLand func(check bool), onRefuse func(), left func() int) ui.Element {
 	b := &boardView{onTap: onTap, onLift: onLift, onLand: onLand, onRefuse: onRefuse}
 	counting := false
@@ -55,7 +55,6 @@ func GameBoard(data func() board.Snapshot, look func() *skin.Skin, coordinates f
 	return ui.Box().Style(s.Size(s.Fill, s.Fill)).Children(func() {
 		base := ui.Box().AccessHidden(true).Style(fill).Draw(func(p *ui.Painter, r ui.Rect) { b.drawBoard(p, r, counting) })
 		if left != nil {
-			countdown(look, left).Style(fill)
 			ui.Effect(func() { // the number takes the blossom's place
 				if now := left() > 0; now != counting {
 					counting = now
@@ -67,10 +66,16 @@ func GameBoard(data func() board.Snapshot, look func() *skin.Skin, coordinates f
 		if onTap != nil {
 			men.OnPointer(b.pointer)
 		}
+		// Over the pieces, and only painted: taps go through to them.
+		if left != nil {
+			countdown(look, left).Style(fill)
+		}
+		note := ui.Box().AccessHidden(true).Style(fill).Draw(func(p *ui.Painter, r ui.Rect) { b.drawRefusal(p, fit(b.skin, r)) })
 		ui.Effect(func() {
 			b.skin, b.coordinates = look(), coordinates()
 			base.Repaint()
 			b.men.Repaint()
+			note.Repaint()
 		})
 		ui.Effect(func() {
 			flipped := b.snap.Flipped
@@ -79,6 +84,7 @@ func GameBoard(data func() board.Snapshot, look func() *skin.Skin, coordinates f
 				base.Repaint()
 			}
 			b.men.Repaint()
+			note.Repaint()
 		})
 	})
 }
@@ -247,7 +253,8 @@ func (b *boardView) sway(p *ui.Painter) float32 {
 }
 
 // drawRefusal draws the text of a refusal for the king, in the look of a
-// toast that the board shows through. It is painted, so taps go through it.
+// toast that the board shows through, over the user's last seconds. It is
+// painted after the pieces, whose sway starts its time; taps go through it.
 func (b *boardView) drawRefusal(p *ui.Painter, g grid) {
 	f := b.refusal
 	if f == nil || !f.king || f.start.IsZero() {
@@ -710,7 +717,6 @@ func (b *boardView) drawMen(p *ui.Painter, r ui.Rect) {
 		b.drawPiece(p, k, x, y, theme.PieceLift*k, snap.Squares[drag.square])
 	}
 	b.drawStamp(p, g)
-	b.drawRefusal(p, g)
 }
 
 // advance moves the flight to where it is in this frame, and reports whether

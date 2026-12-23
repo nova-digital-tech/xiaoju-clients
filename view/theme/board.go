@@ -95,9 +95,11 @@ const (
 
 	// The red light inside the board's edge in the user's last seconds.
 	// The seconds on the river while the glow shows: CountSize of a pitch
-	// large, the digits about 0.7 of it high, dimming to CountDim.
-	CountSize = 0.97
-	CountDim  = 0.4
+	// large, the digits about 0.7 of it high, dimming to CountDim, with a paper
+	// outline CountOutline wide.
+	CountSize    = 0.97
+	CountDim     = 0.4
+	CountOutline = 1.6
 
 	GlowBlur   = 26
 	GlowSpread = 4

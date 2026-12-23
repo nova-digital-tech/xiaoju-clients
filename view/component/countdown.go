@@ -1,6 +1,7 @@
 package component
 
 import (
+	"math"
 	"strconv"
 	"time"
 
@@ -13,7 +14,8 @@ import (
 
 // countdown draws, while left gives a number above zero, that number in the
 // middle of the river of a board as large as the element: bright each time it
-// changes, dimming until the next, as BoardGlow does (visual spec 3.13).
+// changes, dimming until the next, as BoardGlow does (visual spec 3.13). A
+// paper outline keeps it readable over the pieces beside the river.
 func countdown(look func() *skin.Skin, left func() int) ui.Element {
 	var n int
 	var start time.Time
@@ -41,7 +43,14 @@ func countdown(look func() *skin.Skin, left func() int) ui.Element {
 			shaped, scale = ui.ShapeText(strconv.Itoa(n), s.Of(TextStyle(theme.Text14), s.FontWeight(s.Bold), s.FontSize(theme.CountSize*theme.BoardPitch*g.k)), 0), g.k
 		}
 		x, y := g.point(4, 4.5)
-		p.Text(shaped, x-shaped.Width/2, y-shaped.Height/2, theme.SealRed.Alpha(alpha))
+		x, y = x-shaped.Width/2, y-shaped.Height/2
+		// Painter.Text has no stroke: the outline is the number put down around
+		// itself. The copies overlap, so each is fainter than the number.
+		for i := range 8 {
+			sin, cos := math.Sincos(float64(i) * math.Pi / 4)
+			p.Text(shaped, x+theme.CountOutline*g.k*float32(cos), y+theme.CountOutline*g.k*float32(sin), theme.Paper.Alpha(alpha*alpha))
+		}
+		p.Text(shaped, x, y, theme.SealRed.Alpha(alpha))
 	})
 	ui.Effect(func() {
 		k = look()
