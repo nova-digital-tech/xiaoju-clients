@@ -54,6 +54,9 @@ type Match struct {
 	// cancel: Cancel was called before the server answered match; the cancel
 	// is sent once the queue is joined.
 	cancel bool
+	// owed: the user cancelled and no answer came. The module is Idle; the cancel is sent
+	// again if the next handshake finds the account still in the queue.
+	owed bool
 }
 
 func New(cfg Config) *Match { return &Match{cfg: cfg} }
@@ -78,6 +81,10 @@ func (m *Match) Start(game, mode string) {
 		m.cancel = false
 		if err != nil {
 			m.set(Snapshot{})
+			if cancel && !protocol.Answered(err) {
+				m.owed = true
+				return
+			}
 			m.cfg.Toast(protocol.CodeOf(err))
 			return
 		}
@@ -92,7 +99,8 @@ func (m *Match) Start(game, mode string) {
 // takes effect when the answer comes. The server handles a cancel and a pairing in
 // order and only one takes effect (ws.md 3.2): when the pairing came first
 // it answers already-in-game and the game starts, so the wait goes on until
-// game-start arrives and nothing is shown as cancelled.
+// game-start arrives and nothing is shown as cancelled. Without a connection the
+// wait ends here at once, and the server is told after the next handshake.
 func (m *Match) Cancel() {
 	if m.s.State == Starting {
 		m.cancel = true // the server has not said queued yet: cancel then
@@ -112,14 +120,16 @@ func (m *Match) Cancel() {
 		switch code := protocol.CodeOf(err); {
 		case err == nil:
 			m.set(Snapshot{})
+		case !protocol.Answered(err):
+			m.owed = true
+			m.set(Snapshot{})
 		case code == protocol.CodeAlreadyInGame:
 			m.set(queued)
 		case code == protocol.CodeNotQueued:
 			m.set(Snapshot{})
 			m.cfg.Toast(code)
 		default:
-			// No answer: still queued as far as is known; the next handshake
-			// says where the account stands (Resumed, Reset).
+			// Refused for another reason: still queued.
 			m.set(queued)
 			m.cfg.Toast(code)
 		}
@@ -128,8 +138,18 @@ func (m *Match) Cancel() {
 
 // Resumed takes the queued message the server pushes after a handshake that
 // found the account in a queue. It reports whether the wait is new to this
-// module, as after a restart of the app.
+// module, as after a restart of the app. A wait the user has cancelled is not
+// resumed but cancelled again.
 func (m *Match) Resumed(q protocol.Queued) (entered bool) {
+	if m.owed {
+		gen := m.gen
+		m.cfg.Request(&protocol.Head{Type: protocol.TypeCancelMatch}, func(_ []byte, err error) {
+			if gen == m.gen && (err == nil || protocol.Answered(err)) {
+				m.owed = false // when a game came first, game-start opens it
+			}
+		})
+		return false
+	}
 	entered = m.s.State == Idle
 	m.gen++
 	m.queued(q)
@@ -143,13 +163,14 @@ func (m *Match) Matched() { m.Reset() }
 // found the account in no queue.
 func (m *Match) Reset() {
 	m.gen++
-	m.cancel = false
+	m.cancel, m.owed = false, false
 	if m.s != (Snapshot{}) {
 		m.set(Snapshot{})
 	}
 }
 
 func (m *Match) queued(q protocol.Queued) {
+	m.owed = false
 	m.set(Snapshot{State: Queued, Game: q.Game, Mode: q.Mode, Since: m.cfg.Local(q.Since)})
 }
 

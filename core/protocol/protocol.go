@@ -125,6 +125,17 @@ func CodeOf(err error) string {
 	return CodeUnavailable
 }
 
+// Answered reports whether err is the server's answer; false when none came, so that the
+// server may or may not have done what was asked.
+func Answered(err error) bool {
+	var e *Error
+	return errors.As(err, &e)
+}
+
+// CodeStorageFailed is a code of this client only, not of codes.md: something could not be
+// kept on this device.
+const CodeStorageFailed = "storage-failed"
+
 // Shown is the status code to show for the result of a request, and false when
 // nothing is shown: no error, or unauthorized, which ends the session and shows
 // log-in instead.

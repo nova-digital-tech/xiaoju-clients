@@ -263,7 +263,7 @@ func (m *Records) saveNext(j *job) {
 		return
 	}
 	i, gen := j.next, m.gen
-	in := j.games[i]
+	in := fit(j.games[i])
 	if in.Moves == nil {
 		in.Moves = []string{} // the server wants an array
 	}

@@ -60,6 +60,14 @@ type Room struct {
 	// gen changes when the session ends, so the reply of a request made
 	// before is dropped.
 	gen int
+	// owed is a leave or close that got no answer: the user is out of the
+	// room, and the server is told when it next shows the account in it.
+	owed *owed
+}
+
+type owed struct {
+	typ, code string
+	sent      bool // and not answered yet
 }
 
 func New(cfg Config) *Room { return &Room{cfg: cfg} }
@@ -98,7 +106,8 @@ func (r *Room) Update(s protocol.RoomSettings) {
 // Start starts the game; the host's, once the guest is ready.
 func (r *Room) Start() { r.send(&protocol.Head{Type: protocol.TypeStartRoom}) }
 
-// Leave gives up the guest's seat.
+// Leave gives up the guest's seat. Without a connection Leave and Close take
+// the user out at once, and the server is told after the next handshake.
 func (r *Room) Leave() { r.send(&protocol.Head{Type: protocol.TypeLeaveRoom}) }
 
 // Close dissolves the room; the host's.
@@ -107,8 +116,12 @@ func (r *Room) Close() { r.send(&protocol.Head{Type: protocol.TypeCloseRoom}) }
 // Pushed takes a room message the server pushes: a change by the other
 // side, the room back to waiting after a game, or the room found by a
 // handshake. It reports whether the room is new to this module, as after a
-// restart of the app.
+// restart of the app. A room the user has left is left again instead.
 func (r *Room) Pushed(room protocol.Room) (entered bool) {
+	if r.owed != nil && r.owed.code == room.Code {
+		r.settle()
+		return false
+	}
 	entered = r.room == nil
 	r.room = &room
 	r.publish()
@@ -124,9 +137,28 @@ func (r *Room) Playing(code string) {
 	}
 }
 
+// settle tells the server of the leave or close it did not answer.
+func (r *Room) settle() {
+	o := r.owed
+	if o.sent {
+		return
+	}
+	o.sent = true
+	r.cfg.Request(&protocol.Head{Type: o.typ}, func(_ []byte, err error) {
+		if o.sent = false; r.owed == o && (err == nil || protocol.Answered(err)) {
+			r.owed = nil
+		}
+	})
+}
+
+// Stay drops a leave the server was not told of: the room's game has started,
+// and the account is in it.
+func (r *Room) Stay() { r.owed = nil }
+
 // Clear forgets the room: the host dissolved it, or a handshake found the
 // account in none. It reports whether there was one.
 func (r *Room) Clear() bool {
+	r.owed = nil
 	if r.room == nil {
 		return false
 	}
@@ -138,6 +170,7 @@ func (r *Room) Clear() bool {
 // Reset forgets everything when the session ends.
 func (r *Room) Reset() {
 	r.gen++
+	r.owed = nil
 	if r.room != nil || r.busy {
 		r.room, r.busy = nil, false
 		r.publish()
@@ -165,6 +198,14 @@ func (r *Room) send(m conn.Request) {
 		var msg protocol.RoomMsg
 		if err == nil && h.Type == protocol.TypeRoom {
 			err = json.Unmarshal(data, &msg)
+		}
+		if out, ok := m.(*protocol.Head); ok && err != nil && !protocol.Answered(err) && r.room != nil &&
+			(out.Type == protocol.TypeLeaveRoom || out.Type == protocol.TypeCloseRoom) {
+			r.owed = &owed{typ: out.Type, code: r.room.Code}
+			r.room = nil
+			r.publish()
+			r.cfg.Events.Left()
+			return
 		}
 		if err != nil {
 			r.publish()

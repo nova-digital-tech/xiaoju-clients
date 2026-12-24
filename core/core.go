@@ -188,10 +188,15 @@ func (c *Core) SetForeground(fg bool) {
 }
 
 // Reconnect tries the connection again at once, for the user's 重新连接,
-// instead of waiting for the next retry.
+// instead of waiting for the next retry. After the account connected elsewhere
+// it takes the connection back, and the other device loses its own.
 func (c *Core) Reconnect() {
 	c.post(func() {
-		if c.conn != nil {
+		switch {
+		case c.conn == nil:
+		case c.conn.State() == conn.Stopped:
+			c.conn.Start()
+		default:
 			c.conn.Check()
 		}
 	})

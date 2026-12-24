@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -193,5 +194,24 @@ func TestReconnectNow(t *testing.T) {
 	c.Sync()
 	if len(server.Conns()) != 2 || connState(c) != conn.Ready {
 		t.Fatalf("conns=%d state=%v, want a new connection at once", len(server.Conns()), connState(c))
+	}
+}
+
+// After the account connected elsewhere, nothing connects by itself; what needs the
+// connection says so, and Reconnect takes it back.
+func TestReconnectAfterReplaced(t *testing.T) {
+	c, _, server, rec, _ := connectedCore(t)
+	server.Last().CloseWith(4002)
+	c.Sync()
+	rec.log = nil
+	c.StartMatch("xiangqi", "free")
+	c.Sync()
+	if !slices.Contains(rec.log, fmt.Sprintf("note %#v", Toast{"4002"})) || len(server.Conns()) != 1 {
+		t.Fatalf("conns=%d log=%q", len(server.Conns()), rec.log)
+	}
+	c.Reconnect()
+	c.Sync()
+	if len(server.Conns()) != 2 || connState(c) != conn.Ready {
+		t.Fatalf("conns=%d state=%v", len(server.Conns()), connState(c))
 	}
 }

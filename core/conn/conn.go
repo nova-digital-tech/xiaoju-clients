@@ -103,6 +103,7 @@ type Conn struct {
 	retry    platform.Timer
 	attempts int
 	offset   time.Duration
+	why      Stop // of the state Stopped
 	shut     bool // set by Shutdown; Start does nothing afterwards
 }
 
@@ -137,6 +138,11 @@ func (c *Conn) Shutdown() {
 
 // Request sends m once the handshake is done and calls done with its reply.
 func (c *Conn) Request(m Request, done Done) {
+	if c.state == Stopped && c.why.CloseCode == protocol.CloseReplaced {
+		// Not a matter of waiting: the user has to take the connection back.
+		done(nil, &protocol.Error{Code: strconv.Itoa(protocol.CloseReplaced)})
+		return
+	}
 	if c.state != Ready {
 		done(nil, ErrNotConnected)
 		return
@@ -321,6 +327,7 @@ func (c *Conn) drop() {
 }
 
 func (c *Conn) stop(s Stop) {
+	c.why = s
 	c.abandon(Stopped)
 	if f := c.cfg.Events.Stopped; f != nil {
 		f(s)

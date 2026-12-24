@@ -668,3 +668,12 @@ func (s *fullStorage) Save(key string, data []byte) error {
 	}
 	return s.Storage.Save(key, data)
 }
+
+// The texts of an imported file are cut to what the server takes.
+func TestFit(t *testing.T) {
+	in := protocol.RecordInput{Name: strings.Repeat("棋", 51), Players: protocol.BySide[string]{Red: strings.Repeat("友", 21), Black: "对手"}}
+	in = fit(in)
+	if in.Name != strings.Repeat("棋", 50) || in.Players.Red != strings.Repeat("友", 20) || in.Players.Black != "对手" {
+		t.Errorf("%+v", in)
+	}
+}

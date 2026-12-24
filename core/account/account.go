@@ -93,6 +93,8 @@ type Account struct {
 	// gen changes whenever the session ends, so a reply to a request made
 	// under an earlier session is dropped.
 	gen int
+	// unsaved: the last save of the session failed, and the user was told.
+	unsaved bool
 }
 
 func New(cfg Config) *Account { return &Account{cfg: cfg} }
@@ -356,13 +358,17 @@ func (a *Account) signedIn(isNew, restored bool) {
 	}
 }
 
-// save keeps the session for the next start.
-// shortcut: a failed save is ignored, so the session lasts only until the app quits; report it once codes.md has a code for it.
+// save keeps the session for the next start. When it cannot, the session lasts
+// until the app quits, and the user is told once.
 func (a *Account) save() {
 	data, err := json.Marshal(stored{a.token, a.me})
 	if err == nil {
-		_ = a.cfg.Secure.Save(KeySession, data)
+		err = a.cfg.Secure.Save(KeySession, data)
 	}
+	if err != nil && !a.unsaved {
+		a.toastCode(protocol.CodeStorageFailed)
+	}
+	a.unsaved = err != nil
 }
 
 // guestID returns this device's guest identity, creating it the first time.

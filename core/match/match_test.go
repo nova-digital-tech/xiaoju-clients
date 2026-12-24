@@ -99,17 +99,42 @@ func TestFailures(t *testing.T) {
 	e.done[1](nil, &protocol.Error{Code: "not-queued"})
 	e.check(t, []State{Starting, Queued, Cancelling, Idle}, "not-queued")
 
-	// No answer to the cancel: still queued until a handshake says otherwise.
 	e = queued(t)
-	e.m.Cancel()
-	e.done[1](nil, errors.New("connection lost"))
-	e.check(t, []State{Starting, Queued, Cancelling, Queued}, "unavailable")
 	if e.m.Resumed(protocol.Queued{Game: "jieqi", Mode: "free", Since: 5000}) {
 		t.Error("a wait already known reported as new")
 	}
 	e.m.Reset()
 	e.m.Reset() // nothing more to publish
-	e.check(t, []State{Starting, Queued, Cancelling, Queued, Queued, Idle}, "unavailable")
+	e.check(t, []State{Starting, Queued, Queued, Idle})
+}
+
+// A cancel that gets no answer ends the wait at once; the server is told each time a
+// handshake finds the account still queued, until it answers.
+func TestCancelOffline(t *testing.T) {
+	still := protocol.Queued{Game: "jieqi", Mode: "free", Since: 5000}
+	lost := errors.New("connection lost")
+	e := queued(t)
+	e.m.Cancel()
+	e.done[1](nil, lost)
+	for n := 2; n < 4; n++ { // the first is lost again
+		if e.m.Resumed(still) || len(e.done) != n+1 || e.sent[n] != "cancel-match" {
+			t.Fatalf("handshake %d: sent %v", n, e.sent)
+		}
+		e.done[n](nil, map[int]error{2: lost}[n])
+	}
+	e.check(t, []State{Starting, Queued, Cancelling, Idle})
+	if !e.m.Resumed(still) {
+		t.Error("a cancel already answered is sent again")
+	}
+
+	e = newEnv() // cancelled before the server answered match
+	e.m.Start("jieqi", "free")
+	e.m.Cancel()
+	e.done[0](nil, lost)
+	if e.m.Resumed(still) || len(e.done) != 2 {
+		t.Errorf("sent %v", e.sent)
+	}
+	e.check(t, []State{Starting, Idle})
 }
 
 // An answer that arrives after the wait was reset changes nothing.

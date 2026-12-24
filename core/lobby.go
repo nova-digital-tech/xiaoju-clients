@@ -132,6 +132,9 @@ func (c *Core) lobbyResumed(ok protocol.HelloOK) {
 	if ok.Resume != protocol.ResumeQueue {
 		c.match.Reset()
 	}
+	if ok.Resume == protocol.ResumeGame {
+		c.room.Stay()
+	}
 	if ok.Resume != protocol.ResumeRoom && ok.Resume != protocol.ResumeGame && c.room.Clear() {
 		c.notify(Navigate{To: PageFriend})
 	}

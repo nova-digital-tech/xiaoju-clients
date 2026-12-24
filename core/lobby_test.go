@@ -577,3 +577,40 @@ func TestStoppedConnectionLeavesLobby(t *testing.T) {
 		}
 	}
 }
+
+// Offline, a wait and a room can be left at once; the next handshake tells the server and
+// does not bring the user back.
+func TestLeaveLobbyOffline(t *testing.T) {
+	back := func(c *Core, e *accountEnv, l *lobbyServer, resume, body string) (sent []string) {
+		l.resume = resume
+		l.on = func(_ *mock.ServerConn, typ, _ string) { sent = append(sent, typ) }
+		step(c, e.clock, 2*time.Second)
+		pushBody(c, e.server.Last(), body)
+		return sent
+	}
+	c, rec, e, l := queuedCore(t)
+	rec.log = nil
+	e.server.Last().Drop()
+	c.CancelMatch()
+	c.Sync()
+	if s := snapOf[match.Snapshot](c); s != (match.Snapshot{}) {
+		t.Errorf("still waiting: %+v", s)
+	}
+	if sent := back(c, e, l, "queue", queuedBody); !slices.Equal(sent, []string{"cancel-match"}) || len(notes(rec)) != 0 {
+		t.Errorf("sent %q, notes %q", sent, notes(rec))
+	}
+
+	c, rec, e, l = lobbyCore(t)
+	pushBody(c, e.server.Last(), roomBody("waiting", "null"))
+	rec.log = nil
+	e.server.Last().Drop()
+	c.CloseRoom()
+	c.Sync()
+	want := []string{note(Navigate{To: PageFriend})}
+	if sent := back(c, e, l, "room", roomBody("waiting", "null")); !slices.Equal(sent, []string{"close-room"}) || !slices.Equal(notes(rec), want) {
+		t.Errorf("sent %q, notes %q", sent, notes(rec))
+	}
+	if s := snapOf[room.Snapshot](c); s.Room != nil {
+		t.Errorf("room %+v", s)
+	}
+}

@@ -1,6 +1,7 @@
 package room
 
 import (
+	"errors"
 	"reflect"
 	"testing"
 
@@ -95,5 +96,40 @@ func TestLateAnswerDropped(t *testing.T) {
 	}
 	if e.r.Clear() {
 		t.Error("Clear found a room")
+	}
+}
+
+// Leaving without an answer takes the user out at once. The server is told once a room
+// message shows the account still in it, and that message does not bring the room back.
+func TestLeaveOffline(t *testing.T) {
+	still := protocol.Room{Code: "4827105", Phase: protocol.PhaseWaiting}
+	lost := errors.New("connection lost")
+	left := func() *env {
+		e := newEnv()
+		e.r.Pushed(still)
+		e.r.Leave()
+		e.done[0](nil, lost)
+		if s := e.last(); s.Room != nil || s.Busy || !reflect.DeepEqual(e.events, []string{"left"}) {
+			t.Fatalf("after leaving: %+v, events %q", s, e.events)
+		}
+		return e
+	}
+	e := left()
+	if e.r.Pushed(still) || e.r.Pushed(still) || len(e.done) != 2 || e.r.Code() != "" { // the second finds it sent
+		t.Fatalf("requests %d, room %q", len(e.done), e.r.Code())
+	}
+	e.done[1](nil, lost)
+	if e.r.Pushed(still); len(e.done) != 3 {
+		t.Fatalf("not sent again: %d", len(e.done))
+	}
+	e.done[2]([]byte(`{"type":"room-left"}`), nil)
+	if !e.r.Pushed(still) || len(e.done) != 3 {
+		t.Error("the room joined again is left")
+	}
+
+	e = left()
+	e.r.Stay() // its game has started
+	if !e.r.Pushed(still) || len(e.done) != 1 {
+		t.Error("left after its game")
 	}
 }

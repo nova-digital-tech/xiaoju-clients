@@ -154,6 +154,9 @@ type Records struct {
 	// readErr is why the file could not be read, other than its absence. Until a
 	// read works nothing is written, which would replace the records not read.
 	readErr error
+	// warned is the GameID of the online game last reported as not kept: the
+	// core adds it again with every snapshot of its end.
+	warned string
 
 	saved      []protocol.RecordSummary
 	cursor     *string
@@ -274,7 +277,7 @@ func (m *Records) Add(g Game) error {
 	}
 	if m.readErr != nil {
 		if m.read(); m.readErr != nil {
-			return m.readErr
+			return m.notKept(g, m.readErr)
 		}
 	}
 	if i := slices.IndexFunc(m.games, func(o Game) bool { return g.GameID != "" && o.GameID == g.GameID }); i >= 0 {
@@ -285,7 +288,7 @@ func (m *Records) Add(g Game) error {
 		games[i] = games[i].clone()
 		games[i].RatingChange = g.RatingChange
 		if err := m.write(m.next, games); err != nil {
-			return err
+			return m.notKept(g, err)
 		}
 		m.publish()
 		return nil
@@ -302,13 +305,22 @@ func (m *Records) Add(g Game) error {
 	g.ID = m.next
 	games := append([]Game{g}, m.games...)
 	if err := m.write(m.next+1, games[:min(len(games), Limit)]); err != nil {
-		return err
+		return m.notKept(g, err)
 	}
 	if g.GameID == "" {
 		m.local = g.ID
 	}
 	m.publish()
 	return nil
+}
+
+// notKept tells the user, once a game, that g could not be written.
+func (m *Records) notKept(g Game, err error) error {
+	if g.GameID == "" || g.GameID != m.warned {
+		m.warned = g.GameID
+		m.toastCode(protocol.CodeStorageFailed)
+	}
+	return err
 }
 
 // Page shows page n of the local records, from 0; n is clamped to the pages.
@@ -337,6 +349,7 @@ func (m *Records) Save(in protocol.RecordInput, then func()) {
 	if in.Moves == nil {
 		in.Moves = []string{} // the server wants an array
 	}
+	in = fit(in)
 	m.savedID = ""
 	var r protocol.Record
 	m.do("POST", "/v1/records", nil, in, &r, func() {
@@ -346,6 +359,26 @@ func (m *Records) Save(in protocol.RecordInput, then func()) {
 			then()
 		}
 	})
+}
+
+// The longest texts the server takes, in characters (openapi.yaml RecordInput).
+const (
+	maxName   = 50
+	maxPlayer = 20
+)
+
+// fit cuts the texts an imported file may have too long for the server.
+func fit(in protocol.RecordInput) protocol.RecordInput {
+	in.Name = cut(in.Name, maxName)
+	in.Players.Red, in.Players.Black = cut(in.Players.Red, maxPlayer), cut(in.Players.Black, maxPlayer)
+	return in
+}
+
+func cut(s string, n int) string {
+	if r := []rune(s); len(r) > n {
+		return string(r[:n])
+	}
+	return s
 }
 
 // SaveLocal keeps the local record id on the server under name.

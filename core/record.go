@@ -130,7 +130,6 @@ func (c *Core) localInput(g *local.Game) (in protocol.RecordInput, side string) 
 
 // recordLocal writes the finished local game to the local records. A
 // simulated game is not kept: Add refuses its source.
-// shortcut: a record that cannot be written is lost silently, since api/codes.md has no code for it; add a Toast once one exists.
 func (c *Core) recordLocal(g *local.Game) {
 	in, side := c.localInput(g)
 	_ = c.records.Add(record.Game{Side: side, RecordInput: in})

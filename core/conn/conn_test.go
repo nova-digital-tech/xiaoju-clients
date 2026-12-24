@@ -526,8 +526,8 @@ func TestFailedRequestWriteFailsAtOnce(t *testing.T) {
 }
 
 // A request whose completion on a disconnect makes another request must see
-// the connection as down: the follow-up fails with ErrNotConnected, nothing
-// panics and no request is left waiting.
+// the connection as down: the follow-up fails with ErrNotConnected, or with
+// 4002 when the account connected elsewhere, nothing panics and no request is left waiting.
 func TestRequestFromDisconnectCallback(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
@@ -547,7 +547,7 @@ func TestRequestFromDisconnectCallback(t *testing.T) {
 				h.c.Request(&protocol.Head{Type: protocol.TypeGetGame}, func(_ []byte, err error) { follow = err })
 			})
 			tc.cut(h)
-			if !errors.Is(first, ErrDisconnected) || !errors.Is(follow, ErrNotConnected) {
+			if !errors.Is(first, ErrDisconnected) || !errors.Is(follow, ErrNotConnected) && (tc.state != Stopped || protocol.CodeOf(follow) != "4002") {
 				t.Fatalf("first = %v, follow-up = %v", first, follow)
 			}
 			if h.c.State() != tc.state || len(h.c.pending) != 0 {

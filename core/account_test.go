@@ -13,8 +13,10 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/account"
 	"github.com/nova-digital-tech/xiaoju-clients/core/conn"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
+	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"github.com/nova-digital-tech/xiaoju-clients/platform"
 	"github.com/nova-digital-tech/xiaoju-clients/platform/mock"
+	"github.com/nova-digital-tech/xiaoju-core/rules"
 )
 
 const testToken = "tok-secret-1"
@@ -364,5 +366,40 @@ func TestLateUnauthorizedKeepsNewSession(t *testing.T) {
 	c.Sync()
 	if s := accountSnap(c); s.State != account.SignedIn || len(notes(rec)) != 0 {
 		t.Fatalf("late unauthorized ended the new session: %+v %q", s, notes(rec))
+	}
+}
+
+// What cannot be kept on this device is said: a setting each time, a finished game once.
+func TestStorageFailureShown(t *testing.T) {
+	e := newAccountEnv()
+	e.http.set("POST /v1/auth/guest", testSession(false))
+	c, rec := e.start(t)
+	c.LoginGuest()
+	c.Sync()
+	e.storage.err = errors.New("disk full")
+	shown := func() (n int) {
+		c.Sync()
+		for _, l := range rec.log {
+			if l == note(Toast{"storage-failed"}) {
+				n++
+			}
+		}
+		rec.log = nil
+		return n
+	}
+	shown()
+	c.SetMoveSound(false)
+	if n := shown(); n != 1 {
+		t.Errorf("a setting: shown %d times", n)
+	}
+	g := record.Game{Side: "red", GameID: "g_1", RecordInput: protocol.RecordInput{Source: "free", StartFEN: rules.StartFEN}}
+	c.post(func() { c.records.Add(g); c.records.Add(g) })
+	if n := shown(); n != 1 {
+		t.Errorf("a game added twice: shown %d times", n)
+	}
+	e.storage.err = nil
+	c.post(func() { c.records.Add(g) })
+	if n := shown(); n != 0 || len(snapOf[record.Snapshot](c).Games) != 1 {
+		t.Errorf("once it can be kept: shown %d times, games %+v", n, snapOf[record.Snapshot](c).Games)
 	}
 }
