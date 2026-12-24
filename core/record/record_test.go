@@ -631,3 +631,40 @@ func TestFailedReadKeepsRecords(t *testing.T) {
 		t.Fatalf("%d records, want the 3 before and the new one", len(m.games))
 	}
 }
+
+// A file that cannot be read is put aside before the next game takes its place, and
+// nothing is written while that fails.
+func TestCorruptFileKept(t *testing.T) {
+	e := newEnv()
+	const bad = `{"next":3,"games":[{"id":"two"}]}`
+	_ = e.storage.Save("records/u_1", []byte(bad))
+	full := &fullStorage{Storage: e.storage, full: true}
+	e.m.cfg.Storage = full
+	e.m.Load("u_1", false)
+	g := Game{Side: "red", RecordInput: protocol.RecordInput{Source: protocol.SourceComputer, StartFEN: rules.StartFEN, Moves: []string{"h2e2"}}}
+	if e.m.Add(g) == nil {
+		t.Fatal("added with the old file not put aside")
+	}
+	if d, _ := e.storage.Load("records/u_1"); string(d) != bad {
+		t.Fatalf("the file is now %s", d)
+	}
+	full.full = false
+	if err := e.m.Add(g); err != nil || e.snap.Total != 1 {
+		t.Fatalf("add: %v, %d records", err, e.snap.Total)
+	}
+	if d, _ := e.storage.Load("records/u_1-bad"); string(d) != bad {
+		t.Fatalf("put aside: %s", d)
+	}
+}
+
+type fullStorage struct {
+	*mock.Storage
+	full bool
+}
+
+func (s *fullStorage) Save(key string, data []byte) error {
+	if s.full {
+		return errors.New("full")
+	}
+	return s.Storage.Save(key, data)
+}

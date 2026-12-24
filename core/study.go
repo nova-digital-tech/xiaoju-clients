@@ -2,11 +2,13 @@ package core
 
 import (
 	"bytes"
+	"errors"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/core/record"
+	"github.com/nova-digital-tech/xiaoju-clients/platform"
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 )
 
@@ -29,20 +31,33 @@ func (c *Core) draftKey() string {
 }
 
 // OpenStudy opens the study on the draft this device keeps for the account, or
-// with only the two kings when there is none that can be read.
+// with only the two kings when there is none that can be read. When the storage
+// failed, the draft may still be there: the study is then not kept.
 func (c *Core) OpenStudy() {
 	c.post(func() {
-		c.setStudy(c.keptStudy(), c.draftKey())
+		s, err := c.keptStudy()
+		if err != nil {
+			c.setStudy(s, "")
+			c.draftFailed = true
+			c.publishStudy()
+			return
+		}
+		c.setStudy(s, c.draftKey())
 	})
 }
 
-func (c *Core) keptStudy() *local.Study {
-	if data, err := c.p.Storage.Load(c.draftKey()); err == nil {
+// keptStudy is the draft, or a new study when there is none that can be read; err
+// says that the storage failed.
+func (c *Core) keptStudy() (*local.Study, error) {
+	data, err := c.p.Storage.Load(c.draftKey())
+	if err == nil {
 		if kept, err := local.StudyFrom(data); err == nil {
-			return kept
+			return kept, nil
 		}
+	} else if !errors.Is(err, platform.ErrNotFound) {
+		return local.NewStudy(), err
 	}
-	return local.NewStudy()
+	return local.NewStudy(), nil
 }
 
 // ReplayToStudy opens the study on the position the replay shows. It neither
@@ -95,6 +110,7 @@ func (c *Core) StudyRestart() { c.onStudy((*local.Study).Restart) }
 // that waits (StudySnapshot.Replacing) replaces those after it.
 func (c *Core) StudyTap(sq rules.Square) { c.onStudy(func(s *local.Study) { s.Tap(sq) }) }
 func (c *Core) StudyJump(n int)          { c.onStudy(func(s *local.Study) { s.Jump(n) }) }
+func (c *Core) StudyStep(d int)          { c.onStudy(func(s *local.Study) { s.Step(d) }) }
 func (c *Core) StudyBranch(replace bool) { c.onStudy(func(s *local.Study) { s.Branch(replace) }) }
 
 // StudyToSandbox opens a sandbox on the position the game shows.
@@ -179,9 +195,13 @@ func (c *Core) SandboxReset() {
 	c.onSandbox(func(sb *local.Sandbox) []board.Event { _ = sb.Reset(); return nil })
 }
 
-// SandboxJump shows the position after the first n trial moves.
+// SandboxJump shows the position after the first n trial moves, SandboxStep the one
+// d moves on from that shown.
 func (c *Core) SandboxJump(n int) {
 	c.onSandbox(func(sb *local.Sandbox) []board.Event { sb.Jump(n); return nil })
+}
+func (c *Core) SandboxStep(d int) {
+	c.onSandbox(func(sb *local.Sandbox) []board.Event { sb.Step(d); return nil })
 }
 
 // CloseSandbox closes the sandbox and discards its trial moves.
@@ -209,6 +229,12 @@ func (c *Core) ReplayLast()  { c.onReplay((*local.Replay).Last) }
 // clamped to the game.
 func (c *Core) ReplayJump(n int) {
 	c.onReplay(func(r *local.Replay) []board.Event { return r.Jump(n) })
+}
+
+// ReplayStep goes d moves on from the position shown, back for a negative d. Counted
+// here, steps asked for in quick succession all count; so do StudyStep's and SandboxStep's.
+func (c *Core) ReplayStep(d int) {
+	c.onReplay(func(r *local.Replay) []board.Event { return r.Step(d) })
 }
 
 // ReplayToSandbox opens a sandbox on the position the replay shows.

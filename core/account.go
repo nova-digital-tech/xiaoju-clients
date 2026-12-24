@@ -62,7 +62,8 @@ func (c *Core) signedIn(id string, isNew, restored bool) {
 	c.guest = c.account.Me().Guest
 	c.useAccount(id)
 	c.studyAccount(wasGuest)
-	publish(c, c.keptStudy().Summary())
+	kept, _ := c.keptStudy()
+	publish(c, kept.Summary())
 	c.online.Close() // a game of the account signed in before
 	// A guest who logs in to an account leaves the guest's queue and room behind.
 	c.match.Reset()
@@ -81,6 +82,7 @@ func (c *Core) signedIn(id string, isNew, restored bool) {
 func (c *Core) signedOut() {
 	c.setStudy(nil, "")
 	publish(c, local.DraftSnapshot{})
+	c.closeLocal() // its result would go to the next account's records
 	c.online.Close()
 	// Before the connection closes, so no pending request reports a failure.
 	c.match.Reset()

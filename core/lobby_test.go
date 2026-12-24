@@ -552,3 +552,28 @@ func TestModesLoadAfterFailure(t *testing.T) {
 		t.Errorf("after the reload: %+v", s)
 	}
 }
+
+// A connection that ended for good (4002, 4005) leaves no wait and no room behind: neither
+// could be left any more, and the UI would stay on their pages.
+func TestStoppedConnectionLeavesLobby(t *testing.T) {
+	for _, code := range []int{4002, 4005} {
+		c, rec, e, _ := queuedCore(t)
+		e.server.Last().CloseWith(code)
+		c.Sync()
+		if s := snapOf[match.Snapshot](c); s != (match.Snapshot{}) {
+			t.Errorf("%d: still waiting: %+v", code, s)
+		}
+		if slices.Contains(rec.log, note(Navigate{To: PageFriend})) {
+			t.Errorf("%d: a wait goes to the friend page", code)
+		}
+
+		c, rec, e, _ = lobbyCore(t)
+		pushBody(c, e.server.Last(), roomBody("waiting", "null"))
+		rec.log = nil
+		e.server.Last().CloseWith(code)
+		c.Sync()
+		if s := snapOf[room.Snapshot](c); s.Room != nil || !slices.Contains(rec.log, note(Navigate{To: PageFriend})) {
+			t.Errorf("%d: room %+v, notes %q", code, s, rec.log)
+		}
+	}
+}

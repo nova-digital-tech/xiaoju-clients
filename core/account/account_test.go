@@ -440,3 +440,57 @@ func TestGuestIdentityReadFails(t *testing.T) {
 		t.Fatalf("guest identity changed: %q", f.srv.calls)
 	}
 }
+
+// brokenSecure fails to load the session, or to delete anything, while told to.
+type brokenSecure struct {
+	*mock.SecureStorage
+	load, del bool
+}
+
+func (s *brokenSecure) Load(key string) ([]byte, error) {
+	if s.load && key == KeySession {
+		return nil, errors.New("locked")
+	}
+	return s.SecureStorage.Load(key)
+}
+
+func (s *brokenSecure) Delete(key string) error {
+	if s.del {
+		return errors.New("locked")
+	}
+	return s.SecureStorage.Delete(key)
+}
+
+func broken(secure *mock.SecureStorage, load, del bool) *fixture {
+	f := newFixture(secure)
+	f.a.cfg.Secure = &brokenSecure{secure, load, del}
+	return f
+}
+
+// A session that could not be read once is not replaced by the guest's, and one that could
+// not be deleted at log-out does not sign in again.
+func TestSecureStorageFailures(t *testing.T) {
+	secure := mock.NewSecureStorage()
+	kept, _ := json.Marshal(map[string]any{"token": "tok", "me": json.RawMessage(meJSON)})
+	_ = secure.Save(KeySession, kept)
+	_ = secure.Save(KeyGuest, []byte("0123"))
+	f := broken(secure, true, false)
+	f.srv.replies["POST /v1/auth/guest"] = session("guest-tok", false)
+	f.a.Start()
+	if d, _ := secure.Load(KeySession); string(d) != string(kept) || len(f.srv.calls) != 0 || f.last.State != SignedOut {
+		t.Fatalf("session %s, calls %q, state %v", d, f.srv.calls, f.last.State)
+	}
+
+	f = broken(secure, false, true)
+	f.a.Start()
+	if f.last.State != SignedIn {
+		t.Fatalf("not signed in: %+v", f.last)
+	}
+	f.a.Logout()
+	_ = secure.Storage.Delete(KeyGuest)
+	f = newFixture(secure)
+	f.a.Start()
+	if f.last.State != SignedOut {
+		t.Fatalf("signed in again after log-out: %+v", f.last)
+	}
+}

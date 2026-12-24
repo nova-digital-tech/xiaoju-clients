@@ -105,7 +105,9 @@ func (a *Account) Me() protocol.Me { return a.me.Clone() }
 
 // Start looks for a session, then for a guest identity (product doc §4.1):
 // a session signs in at once and refreshes the account; a guest identity
-// logs in as that guest; otherwise the module stays signed out.
+// logs in as that guest; otherwise the module stays signed out. It also does when
+// the session could not be read: it may be there next time, and a guest's would
+// take its place.
 func (a *Account) Start() {
 	if data, err := a.cfg.Secure.Load(KeySession); err == nil {
 		var s stored
@@ -117,6 +119,9 @@ func (a *Account) Start() {
 			return
 		}
 		_ = a.cfg.Secure.Delete(KeySession) // unreadable: as good as none
+	} else if !errors.Is(err, platform.ErrNotFound) {
+		a.publish()
+		return
 	}
 	if _, err := a.cfg.Secure.Load(KeyGuest); err == nil {
 		a.state = Starting
@@ -249,7 +254,9 @@ func (a *Account) Invalidate() bool {
 }
 
 func (a *Account) end() {
-	_ = a.cfg.Secure.Delete(KeySession)
+	if a.cfg.Secure.Delete(KeySession) != nil {
+		_ = a.cfg.Secure.Save(KeySession, []byte("{}")) // no session either, to Start
+	}
 	a.gen++
 	a.state, a.token, a.me, a.busy = SignedOut, "", protocol.Me{}, false
 	a.publish()

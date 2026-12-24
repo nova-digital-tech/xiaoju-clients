@@ -198,6 +198,13 @@ func (s *Study) Jump(n int) {
 	s.b.Update()
 }
 
+// Step shows the position d moves on from that shown, back for a negative d.
+func (s *Study) Step(d int) {
+	if s.playing {
+		s.Jump(s.g.Plies() + d)
+	}
+}
+
 // Sandbox opens a sandbox on the position shown, turned as the board is. There
 // is none while the position is set up, nor at the end of a game.
 func (s *Study) Sandbox() (*Sandbox, bool) {

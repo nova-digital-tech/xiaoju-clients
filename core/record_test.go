@@ -12,6 +12,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"github.com/nova-digital-tech/xiaoju-clients/engine"
+	"github.com/nova-digital-tech/xiaoju-core/clock"
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 )
 
@@ -346,5 +347,28 @@ func TestReplayFromTheUsersSide(t *testing.T) {
 	}
 	if b := snapOf[local.SandboxSnapshot](c); !b.Active || !b.Board.Flipped {
 		t.Errorf("trial %+v", b)
+	}
+}
+
+// A game against the computer ends with the session: its clock does not run on into the
+// records of the account that logs in next.
+func TestLogoutClosesLocalGame(t *testing.T) {
+	e := newAccountEnv()
+	c, _ := e.start(t)
+	c.engine = blockedEngine
+	smsLogin(e, c, "u_1")
+	cfg := local.Config{Level: local.LevelBeginner, Time: clock.Control{Main: 60_000}}
+	cfg.Engine[rules.Black] = true
+	if err := c.StartLocalGame(cfg); err != nil {
+		t.Fatal(err)
+	}
+	c.Logout()
+	if s := snapOf[local.Snapshot](c); s.Active {
+		t.Fatal("the game goes on signed out")
+	}
+	smsLogin(e, c, "u_2")
+	e.clock.Advance(2 * time.Minute)
+	if s := snapOf[record.Snapshot](c); s.Total != 0 {
+		t.Fatalf("%d records in the next account", s.Total)
 	}
 }

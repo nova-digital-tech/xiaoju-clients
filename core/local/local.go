@@ -375,7 +375,8 @@ func (x *Game) think() {
 			x.play(m, now)
 		}
 		x.d.Post(func() {
-			if wait := replyTime - time.Duration(x.now()-began)*time.Millisecond; wait > 0 && gen == x.gen && !x.closed {
+			// At most replyTime, also when the device's clock was set back meanwhile.
+			if wait := min(replyTime, replyTime-time.Duration(x.now()-began)*time.Millisecond); wait > 0 && gen == x.gen && !x.closed {
 				x.d.Clock.AfterFunc(wait, answer)
 				return
 			}

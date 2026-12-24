@@ -30,11 +30,17 @@ func (c *Core) connect(url string, token func() string) {
 // the status code.
 func (c *Core) connStopped(s conn.Stop) {
 	// A stopped connection never comes back, so a game in progress cannot go on
-	// here: drop it and go home, as when the server no longer has it.
+	// here: drop it and go home, as when the server no longer has it. Nor can a wait
+	// for an opponent or a room: neither could be left any more.
 	playing := c.onlineLast.Active && !c.onlineLast.Over
+	seated := c.room.Code() != ""
 	c.online.Close()
+	c.match.Reset()
+	c.room.Reset()
 	if playing && s.CloseCode != protocol.CloseUnauthorized {
 		c.notify(Navigate{To: PageHome})
+	} else if seated && s.CloseCode != protocol.CloseUnauthorized {
+		c.notify(Navigate{To: PageFriend})
 	}
 	switch s.CloseCode {
 	case protocol.CloseUnauthorized:

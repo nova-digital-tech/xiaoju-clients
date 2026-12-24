@@ -218,8 +218,9 @@ func (m *Records) key() string {
 	return "records/" + m.account
 }
 
-// read loads the account's file. A missing or unreadable (corrupt) file
-// counts as no records; a failed read is kept in readErr.
+// read loads the account's file. A missing file counts as no records. So does a
+// corrupt one, which is first put aside, as the next write takes its place; a failed
+// read, or a corrupt file that could not be put aside, is kept in readErr.
 func (m *Records) read() {
 	data, err := m.cfg.Storage.Load(m.key())
 	m.readErr = nil
@@ -228,7 +229,11 @@ func (m *Records) read() {
 		return
 	}
 	var f file
-	if err != nil || json.Unmarshal(data, &f) != nil {
+	if err != nil {
+		return
+	}
+	if json.Unmarshal(data, &f) != nil {
+		m.readErr = m.cfg.Storage.Save(m.key()+"-bad", data)
 		return
 	}
 	m.games = f.Games[:min(len(f.Games), Limit)]

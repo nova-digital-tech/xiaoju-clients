@@ -89,6 +89,9 @@ func (r *Replay) Jump(n int) []board.Event {
 	return r.b.Update()
 }
 
+// Step shows the position d moves on from that shown, back for a negative d.
+func (r *Replay) Step(d int) []board.Event { return r.Jump(r.g.Plies() + d) }
+
 // First, Prev, Next and Last move through the game.
 func (r *Replay) First() []board.Event { return r.Jump(0) }
 func (r *Replay) Prev() []board.Event  { return r.Jump(r.g.Plies() - 1) }

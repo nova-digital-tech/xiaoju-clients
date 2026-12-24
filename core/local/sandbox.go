@@ -110,6 +110,9 @@ func (s *Sandbox) Jump(n int) {
 	s.b.Update()
 }
 
+// Step shows the position d moves on from that shown, back for a negative d.
+func (s *Sandbox) Step(d int) { s.Jump(s.g.Plies() + d) }
+
 // Reset goes back to the position the sandbox was opened on. The board
 // keeps its orientation.
 func (s *Sandbox) Reset() error {

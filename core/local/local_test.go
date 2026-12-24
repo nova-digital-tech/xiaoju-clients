@@ -464,3 +464,16 @@ func TestLevels(t *testing.T) {
 		t.Errorf("levels %v", Levels)
 	}
 }
+
+// The device's clock set back while the computer thinks does not hold its move up.
+func TestClockSetBackWhileThinking(t *testing.T) {
+	release, started := make(chan struct{}), make(chan context.Context, 4)
+	close(release)
+	h := newHarness(t, Config{Engine: [2]bool{true, false}, Level: LevelBeginner}, heldEngine(release, started))
+	h.clk.Advance(-time.Hour)
+	h.runPost()
+	h.clk.Advance(replyTime)
+	if h.g.g.Plies() != 1 {
+		t.Fatal("the computer still waits")
+	}
+}

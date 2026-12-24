@@ -74,13 +74,15 @@ func (c *Core) LocalResign() { c.onLocal((*local.Game).Resign) }
 
 // CloseLocalGame closes the local game and publishes the zero local.Snapshot.
 func (c *Core) CloseLocalGame() {
-	c.post(func() {
-		if c.local != nil {
-			c.local.Close()
-			c.local = nil
-			publish(c, local.Snapshot{})
-		}
-	})
+	c.post(c.closeLocal)
+}
+
+func (c *Core) closeLocal() {
+	if c.local != nil {
+		c.local.Close()
+		c.local = nil
+		publish(c, local.Snapshot{})
+	}
 }
 
 func (c *Core) onLocal(f func(*local.Game)) {

@@ -396,3 +396,67 @@ func TestStudyFollowsGuestIntoAccount(t *testing.T) {
 		t.Fatalf("the account's draft %s", d)
 	}
 }
+
+// failingLoad is storage that cannot be read while fail is on.
+type failingLoad struct {
+	*savingStorage
+	fail bool
+}
+
+func (s *failingLoad) Load(key string) ([]byte, error) {
+	if s.fail {
+		return nil, errors.New("io")
+	}
+	return s.savingStorage.Load(key)
+}
+
+// A draft that could not be read is not written over.
+func TestDraftKeptAfterFailedRead(t *testing.T) {
+	e := newAccountEnv()
+	c, _ := e.start(t)
+	smsLogin(e, c, "u_1")
+	c.OpenStudy()
+	c.StudyStandard()
+	c.CloseStudy()
+	c.Sync()
+	before, _ := e.storage.Load("study/u_1")
+	st := &failingLoad{savingStorage: e.storage, fail: true}
+	c.post(func() { c.p.Storage = st })
+	c.OpenStudy()
+	c.Sync()
+	st.fail = false
+	c.StudyFlip()
+	if s := snapOf[local.StudySnapshot](c); !s.Active || !s.DraftFailed || s.Kept {
+		t.Errorf("study %+v", s)
+	}
+	if after, _ := e.storage.Load("study/u_1"); len(before) == 0 || string(after) != string(before) {
+		t.Errorf("draft %s, was %s", after, before)
+	}
+}
+
+// Steps asked for before the first is answered all count.
+func TestStepsInARow(t *testing.T) {
+	c, _ := newAccountEnv().start(t)
+	if err := c.OpenReplay(rules.StartFEN, []rules.Move{move(t, "h2e2"), move(t, "h9g7"), move(t, "h0g2")}); err != nil {
+		t.Fatal(err)
+	}
+	for range 3 {
+		c.ReplayStep(1)
+	}
+	c.ReplayStep(-1)
+	if s := snapOf[local.ReplaySnapshot](c); s.Ply != 2 {
+		t.Errorf("replay at %d, want 2", s.Ply)
+	}
+	c.OpenStudy()
+	c.StudyStep(1) // while the position is set up: nothing
+	c.StudyStandard()
+	c.StudyStart()
+	playStudy(t, c, "h2e2", "h9g7")
+	c.StudyStep(-1)
+	c.StudyStep(-1)
+	c.StudyStep(-1)
+	c.StudyStep(1)
+	if s := snapOf[local.StudySnapshot](c); s.Ply != 1 {
+		t.Errorf("study at %d, want 1", s.Ply)
+	}
+}
