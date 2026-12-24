@@ -157,7 +157,7 @@ func Home(e Env) {
 					})
 				}
 				entry(peopleIcon, locales.PageFriend, locales.HomeFriendNote, func() { e.Open(core.PageFriend, "") })
-				entry(historyIcon, locales.HomeRecords, locales.HomeRecordsNote, func() { OpenRecords(e) })
+				entry(historyIcon, locales.HomeRecords, locales.HomeRecordsNote, func() { openRecords(e) })
 				entry(bookIcon, locales.HomeSavedGames, func() string {
 					if guest() {
 						return locales.HomeSavedGuest()

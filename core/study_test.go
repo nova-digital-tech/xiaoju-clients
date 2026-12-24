@@ -51,14 +51,14 @@ func TestReplayAndSandboxThroughCore(t *testing.T) {
 	if err := c.OpenReplay(rules.StartFEN, moves); err != nil {
 		t.Fatal(err)
 	}
-	c.ReplayNext()
-	c.ReplayNext()
+	c.ReplayStep(1)
+	c.ReplayStep(1)
 	c.Sync()
 	if !l.replay.Active || l.replay.Ply != 2 || l.replay.Total != 3 {
 		t.Fatalf("replay %+v", l.replay)
 	}
 	l.notes = nil
-	c.ReplayNext()
+	c.ReplayStep(1)
 	c.Sync()
 	if l.replay.Ply != 3 || len(l.notes) != 0 {
 		t.Fatalf("next: ply %d, notes %v", l.replay.Ply, l.notes)

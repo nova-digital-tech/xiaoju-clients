@@ -326,8 +326,8 @@ func TestScenarioComputerGameReplayIntoSandbox(t *testing.T) {
 	}
 	c.CloseLocalGame()
 	c.ReplayRecord(r.Games[0].ID)
-	c.ReplayNext()
-	c.ReplayNext()
+	c.ReplayStep(1)
+	c.ReplayStep(1)
 	c.Sync()
 	rp := snapOf[local.ReplaySnapshot](c)
 	if !rp.Active || rp.Ply != 2 || rp.Total != len(mateLine) {

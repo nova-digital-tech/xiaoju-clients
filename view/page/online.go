@@ -19,10 +19,6 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
-// asksPerGame is how many requests of each kind a player may make in a game
-// (ws.md 6.1).
-const asksPerGame = 3
-
 // OnlineGame is the page of an online xiangqi or jieqi game (P18, P19): the
 // players with their ranks and clocks, the pieces each has taken, the board,
 // the dialogs of the lost connection and of the requests with a line over the

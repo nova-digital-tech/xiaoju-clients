@@ -195,16 +195,6 @@ func (a *Account) SetProfile(name, avatar string) {
 	a.changeMe("PATCH", "/v1/me", in)
 }
 
-// SetName changes the nickname; SetAvatar chooses a preset avatar (m, f).
-// Both serve the profile page.
-func (a *Account) SetName(name string) {
-	a.changeMe("PATCH", "/v1/me", protocol.UpdateMe{Name: &name})
-}
-
-func (a *Account) SetAvatar(code string) {
-	a.changeMe("PATCH", "/v1/me", protocol.UpdateMe{Avatar: &code})
-}
-
 func (a *Account) BindPhone(phone, code string) {
 	a.changeMe("POST", "/v1/me/bindings/phone", protocol.SmsCodeRequest{Phone: phone, Code: code})
 }

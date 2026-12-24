@@ -18,16 +18,16 @@ import (
 // eight-lobed mirror with the 科举 objects, for jieqi a waist tablet with the
 // 军阶 ones. level is the server's, 1 (lowest) to 18; nil gives the empty
 // badge of an account not rated yet. size is the width in DIPs; the badge is
-// RankBadgeAspect times as high. Smaller badges leave out detail as the
+// rankBadgeAspect times as high. Smaller badges leave out detail as the
 // visual spec 3.7 asks: no patterns below 30, no opening below 24, gold beads
 // for the plum nails below 56.
 func RankBadge(game string, level func() *int, size float32) ui.Element {
 	return ui.Image(func() ui.ImageSource { return rankBadgeSVG(game == "xiangqi", level(), size) }).
-		Style(s.Size(s.Px(size), s.Px(size*RankBadgeAspect)), s.NoShrink(true))
+		Style(s.Size(s.Px(size), s.Px(size*rankBadgeAspect)), s.NoShrink(true))
 }
 
-// RankBadgeAspect is a badge's height over its width.
-const RankBadgeAspect = 1.07
+// rankBadgeAspect is a badge's height over its width.
+const rankBadgeAspect = 1.07
 
 type badgeKey struct {
 	wen         bool
@@ -222,7 +222,7 @@ var wuObjects = [8]func(p pen) string{
 func svgDoc(size float64, metal [3]s.Color, body string) string {
 	return fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -2 200 214" width="%s" height="%s"><defs>`+
 		`<linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="%s"/><stop offset=".5" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient>`+
-		`</defs>%s</svg>`, num(size), num(size*RankBadgeAspect), hex(metal[0]), hex(metal[1]), hex(metal[2]), body)
+		`</defs>%s</svg>`, num(size), num(size*rankBadgeAspect), hex(metal[0]), hex(metal[1]), hex(metal[2]), body)
 }
 
 // The tablet's body and cloud head, and from tier 4 its cloud foot and tenons.

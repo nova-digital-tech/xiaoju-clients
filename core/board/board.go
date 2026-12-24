@@ -61,16 +61,6 @@ func (s Snapshot) Clone() Snapshot {
 	return s
 }
 
-// Event is something a change of the game did, for sound and animation.
-type Event int
-
-const (
-	EventMove Event = iota + 1
-	EventCapture
-	EventCheck
-	EventEnd
-)
-
 // game is what a board reads of a rule-package game; rules.Game and
 // jieqi.VisibleGame both have it.
 type game interface {
@@ -98,7 +88,6 @@ type Board struct {
 
 	// What Update last saw, to tell what changed.
 	plies int
-	over  bool
 	taken []Cell
 	cells [rules.Squares]Cell
 	call  Call
@@ -151,7 +140,6 @@ func replayCaptures(start string, moves []rules.Move) []Cell {
 func (b *Board) reset() {
 	b.sel, b.targets = NoSquare, nil
 	b.plies = len(b.g.Moves())
-	b.over = b.g.Status().Over
 	b.taken = b.captured()
 	b.cells, b.call = b.board(), Call{}
 }
@@ -217,30 +205,17 @@ func (b *Board) Clear() { b.sel, b.targets = NoSquare, nil }
 func (b *Board) Flip() { b.flipped = !b.flipped }
 
 // Update is called after the game changed: a move, an undo, a resignation, a
-// position from the server. It clears the selection and returns what the
-// change did: a move or a capture, then check, then the end of the game.
-func (b *Board) Update() []Event {
-	plies, over, taken := len(b.g.Moves()), b.g.Status().Over, b.captured()
-	var ev []Event
+// position from the server. It clears the selection and, when the change is
+// one move forward, notes what a voice says of it.
+func (b *Board) Update() {
+	ms := b.g.Moves()
 	b.call = Call{}
-	if ms := b.g.Moves(); plies == b.plies+1 {
+	if len(ms) == b.plies+1 {
 		m := ms[len(ms)-1]
 		b.call = callOf(m, b.cells[m.From], b.cells[m.To])
-		if len(taken) > len(b.taken) {
-			ev = append(ev, EventCapture)
-		} else {
-			ev = append(ev, EventMove)
-		}
-		if b.g.InCheck() {
-			ev = append(ev, EventCheck)
-		}
-	}
-	if over && !b.over {
-		ev = append(ev, EventEnd)
 	}
 	b.Clear()
-	b.plies, b.over, b.taken, b.cells = plies, over, taken, b.board()
-	return ev
+	b.plies, b.taken, b.cells = len(ms), b.captured(), b.board()
 }
 
 // Snapshot returns the board data for the UI.

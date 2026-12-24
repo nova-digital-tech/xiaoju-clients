@@ -74,26 +74,26 @@ func NewReplay(start string, moves []rules.Move) (*Replay, error) {
 }
 
 // Jump shows the position after the first n moves; n is clamped to the
-// game. It returns what the change did when it is one move forward.
-func (r *Replay) Jump(n int) []board.Event {
-	n = min(max(n, 0), len(r.moves))
-	for r.g.Plies() > n {
-		_ = r.g.Undo() // never fails: Plies() > 0
+// game.
+func (r *Replay) Jump(n int) {
+	goTo(r.g, r.moves, n)
+	r.b.Update()
+}
+
+// goTo brings g to the position after the first n of moves, n clamped to them.
+// Every one of the moves has been played on g before.
+func goTo(g *rules.Game, moves []rules.Move, n int) {
+	n = min(max(n, 0), len(moves))
+	for g.Plies() > n {
+		_ = g.Undo() // never fails: Plies() > 0
 	}
-	for r.g.Plies() < n {
-		_ = r.g.Play(r.moves[r.g.Plies()]) // every move was played in NewReplay
+	for g.Plies() < n {
+		_ = g.Play(moves[g.Plies()])
 	}
-	return r.b.Update()
 }
 
 // Step shows the position d moves on from that shown, back for a negative d.
-func (r *Replay) Step(d int) []board.Event { return r.Jump(r.g.Plies() + d) }
-
-// First, Prev, Next and Last move through the game.
-func (r *Replay) First() []board.Event { return r.Jump(0) }
-func (r *Replay) Prev() []board.Event  { return r.Jump(r.g.Plies() - 1) }
-func (r *Replay) Next() []board.Event  { return r.Jump(r.g.Plies() + 1) }
-func (r *Replay) Last() []board.Event  { return r.Jump(len(r.moves)) }
+func (r *Replay) Step(d int) { r.Jump(r.g.Plies() + d) }
 
 // Flip turns the board round for the viewer.
 func (r *Replay) Flip() { r.b.Flip() }

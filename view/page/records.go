@@ -20,14 +20,14 @@ import (
 // replay of that record (P27).
 func Records(e Env, arg string) {
 	if id, err := strconv.Atoi(arg); err == nil {
-		Replay(e, id)
+		replayRecord(e, id)
 		return
 	}
 	recordList(e)
 }
 
-// OpenRecords opens the records page on its first page, from the home page.
-func OpenRecords(e Env) {
+// openRecords opens the records page on its first page, from the home page.
+func openRecords(e Env) {
 	e.Core.ShowRecords(0)
 	e.Open(core.PageRecords, "")
 }

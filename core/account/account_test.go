@@ -238,8 +238,7 @@ func TestProfileAndBindings(t *testing.T) {
 	f.srv.replies["POST /v1/me/bindings/qq"] = &protocol.Error{Code: "binding-taken"}
 	f.srv.replies["DELETE /v1/me/bindings/phone"] = &protocol.Error{Code: "last-binding"}
 
-	f.a.SetName("小J")
-	f.a.SetAvatar("f")
+	f.a.SetProfile("", "f")
 	f.a.SetProfile("小J", "f")
 	f.a.SetProfile("小J", "")
 	f.a.BindWeChat()
@@ -250,7 +249,6 @@ func TestProfileAndBindings(t *testing.T) {
 	f.a.BindQQ()
 	f.a.Unbind("phone")
 	want := []string{
-		`PATCH /v1/me {"name":"小J"}`,
 		`PATCH /v1/me {"avatar":"f"}`,
 		`PATCH /v1/me {"name":"小J","avatar":"f"}`,
 		`PATCH /v1/me {"name":"小J"}`,

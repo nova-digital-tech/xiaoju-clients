@@ -264,9 +264,6 @@ func (m *Records) saveNext(j *job) {
 	}
 	i, gen := j.next, m.gen
 	in := fit(j.games[i])
-	if in.Moves == nil {
-		in.Moves = []string{} // the server wants an array
-	}
 	j.next++
 	j.flying++
 	var r protocol.Record

@@ -65,18 +65,17 @@ func NewSandbox(fen string) (*Sandbox, error) {
 }
 
 // Tap handles a tap on square s for either side and plays the move it
-// completes, in place of whatever trial moves follow the position shown. It
-// returns what the move did, for sound and animation.
-func (s *Sandbox) Tap(sq rules.Square) []board.Event {
+// completes, in place of whatever trial moves follow the position shown.
+func (s *Sandbox) Tap(sq rules.Square) {
 	m, ok := s.b.Tap(sq)
 	n, at := s.g.Plies(), s.g.Position()
 	if !ok || s.g.Play(m) != nil {
-		return nil
+		return
 	}
 	s.cut(n)
 	s.line = append(s.line, m)
 	s.names.add(at, m)
-	return s.b.Update()
+	s.b.Update()
 }
 
 // cut keeps the first n trial moves. The snapshots keep those cut off.
@@ -100,13 +99,7 @@ func (s *Sandbox) Undo() bool {
 
 // Jump shows the position after the first n trial moves.
 func (s *Sandbox) Jump(n int) {
-	n = min(max(n, 0), len(s.line))
-	for s.g.Plies() > n {
-		_ = s.g.Undo() // never fails: Plies() > 0
-	}
-	for s.g.Plies() < n {
-		_ = s.g.Play(s.line[s.g.Plies()]) // every move was played before
-	}
+	goTo(s.g, s.line, n)
 	s.b.Update()
 }
 

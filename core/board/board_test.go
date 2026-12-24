@@ -222,32 +222,28 @@ func TestGameOverSelectsNothing(t *testing.T) {
 	_, b := xiangqi(t, rules.StartFEN, true, true)
 	g := b.g.(*rules.Game)
 	g.Resign(rules.Black)
-	if ev := b.Update(); !slices.Equal(ev, []Event{EventEnd}) {
-		t.Fatalf("events = %v", ev)
-	}
+	b.Update()
 	if b.Tap(sq(t, "h2")); b.Snapshot().Selected != NoSquare || b.Snapshot().CanMove {
 		t.Fatal("selected after the end")
 	}
 }
 
-func TestUpdateEvents(t *testing.T) {
+func TestUpdate(t *testing.T) {
 	g, b := xiangqi(t, "3k5/9/9/9/p8/9/9/9/9/R4K3 w - - 0 1", true, true)
-	play := func(m string, want ...Event) {
+	play := func(m string) {
 		t.Helper()
 		b.Tap(mv(t, m).From)
 		if err := g.Play(mv(t, m)); err != nil {
 			t.Fatal(err)
 		}
-		if ev := b.Update(); !slices.Equal(ev, want) {
-			t.Fatalf("%s: events %v, want %v", m, ev, want)
-		}
+		b.Update()
 		if s := b.Snapshot(); s.Selected != NoSquare || !s.HasLast || s.LastMove != mv(t, m) {
 			t.Fatalf("%s: snapshot %+v", m, s)
 		}
 	}
-	play("a0a5", EventCapture)
-	play("d9d8", EventMove)
-	play("a5d5", EventMove, EventCheck)
+	play("a0a5")
+	play("d9d8")
+	play("a5d5")
 	if s := b.Snapshot(); !s.InCheck || !slices.Equal(s.Captured, []Cell{{Piece: rules.Piece{Kind: rules.Pawn, Color: rules.Black}}}) {
 		t.Fatalf("snapshot %+v", s)
 	}
@@ -256,15 +252,13 @@ func TestUpdateEvents(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if ev := b.Update(); ev != nil {
-		t.Fatalf("undo events %v", ev)
-	}
+	b.Update()
 	if s := b.Snapshot(); s.HasLast || s.Captured != nil || s.InCheck {
 		t.Fatalf("after undo %+v", s)
 	}
 
 	g, b = xiangqi(t, "3k5/1R7/9/9/9/9/9/9/9/R3K4 w - - 0 1", true, true)
-	play("a0a9", EventMove, EventCheck, EventEnd)
+	play("a0a9")
 	if s := b.Snapshot(); !s.Status.Over || s.Status.Reason != rules.ReasonCheckmate || s.CanMove {
 		t.Fatalf("mate snapshot %+v", s.Status)
 	}
@@ -309,9 +303,7 @@ func TestJieqiMasked(t *testing.T) {
 	if err := g.Play(mv(t, "b2b9"), rules.Rook, jieqi.Capture{Piece: rules.Piece{Color: rules.Black}, Dark: true}); err != nil {
 		t.Fatal(err)
 	}
-	if ev := b.Update(); !slices.Equal(ev, []Event{EventCapture}) {
-		t.Fatalf("events %v", ev)
-	}
+	b.Update()
 	s = b.Snapshot()
 	if c := s.Squares[sq(t, "b9")]; c.Dark || c.Piece != (rules.Piece{Kind: rules.Rook, Color: rules.Red}) {
 		t.Fatalf("b9 = %+v", c)

@@ -23,12 +23,9 @@ func (c *Core) SendSmsCode(phone, purpose string) {
 	c.post(func() { c.account.SendSmsCode(phone, purpose) })
 }
 
-func (c *Core) RefreshAccount() { c.post(c.account.Refresh) }
 func (c *Core) SetProfile(name, avatar string) {
 	c.post(func() { c.account.SetProfile(name, avatar) })
 }
-func (c *Core) SetName(name string)          { c.post(func() { c.account.SetName(name) }) }
-func (c *Core) SetAvatar(code string)        { c.post(func() { c.account.SetAvatar(code) }) }
 func (c *Core) BindPhone(phone, code string) { c.post(func() { c.account.BindPhone(phone, code) }) }
 func (c *Core) BindPhoneOneTap()             { c.post(c.account.BindPhoneOneTap) }
 func (c *Core) BindWeChat()                  { c.post(c.account.BindWeChat) }

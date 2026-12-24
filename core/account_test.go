@@ -270,7 +270,7 @@ func checkSignedOut(t *testing.T, c *Core, rec *recorder, e *accountEnv) {
 func TestInvalidTokenOverHTTP(t *testing.T) {
 	c, rec, e := signedInCore(t)
 	e.http.set("GET /v1/me", &protocol.Error{Code: protocol.CodeUnauthorized})
-	c.RefreshAccount()
+	c.post(c.account.Refresh)
 	c.Sync()
 	checkSignedOut(t, c, rec, e)
 }
@@ -308,7 +308,7 @@ func TestLogout(t *testing.T) {
 func TestTokenOnlyInSecureStorage(t *testing.T) {
 	c, rec, e := signedInCore(t)
 	e.http.set("PATCH /v1/me", testMe)
-	c.SetName("小J")
+	c.SetProfile("小J", "")
 	c.SetSkin("chunxiao")
 	c.Sync()
 	all := strings.Join(append(e.storage.saved, rec.log...), "\n")

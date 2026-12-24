@@ -466,7 +466,7 @@ func TestBoardStampCheck(t *testing.T) {
 	b.taps = nil
 	b.ClickAt(b.at("h8")) // under the seal
 	b.wantTaps("a tap on the seal", "h8")
-	b.Advance(StampCheckStay + stampFade + 50*time.Millisecond)
+	b.Advance(stampCheckStay + stampFade + 50*time.Millisecond)
 	if b.Image().RGBAAt(int(ink.X), int(ink.Y)) != plain {
 		t.Error("the seal stays")
 	}
@@ -570,7 +570,7 @@ func TestBoardStampMate(t *testing.T) {
 			if b.mate != rules.ReasonCheckmate {
 				t.Error("the listener is not told of the checkmate")
 			}
-			b.Advance(StampCheckStay) // a check's would be fading
+			b.Advance(stampCheckStay) // a check's would be fading
 			wantColour(t, b.Tester, name+" past the time of a check's", ink.X, ink.Y, want)
 
 			if err := g.Undo(); err != nil {
@@ -612,7 +612,7 @@ func TestBoardStampStalemate(t *testing.T) {
 		if b.mate != rules.ReasonStalemate {
 			t.Fatalf("the listener is told %q", b.mate)
 		}
-		b.Advance(StampCheckStay) // a check's would be fading
+		b.Advance(stampCheckStay) // a check's would be fading
 		wantColour(t, b.Tester, fmt.Sprintf("the seal (lost %v)", lost), x, y, want)
 	}
 }
@@ -726,7 +726,7 @@ func TestBoardStampJump(t *testing.T) {
 	show()
 	b.Advance(stampPress + stampSettle)
 	wantColour(t, b.Tester, "the seal", ink.X, ink.Y, theme.SealRed)
-	b.Advance(StampMateStay + stampFade + 50*time.Millisecond)
+	b.Advance(stampMateStay + stampFade + 50*time.Millisecond)
 	none("past its time")
 	if b.FrameRequested() {
 		t.Error("the seal's animation does not end")

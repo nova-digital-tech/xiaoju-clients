@@ -41,12 +41,6 @@ func BoardGrid(look *skin.Skin, r ui.Rect) ui.Rect {
 	return ui.Rect{X: g.x, Y: g.y, W: gridWidth * g.k, H: gridHeight * g.k}
 }
 
-// BoardAspect is the board's width for its height, as Board draws it.
-func BoardAspect(look *skin.Skin) float32 {
-	w, h := BoardSize(look)
-	return w / h
-}
-
 // point is where a column and a row cross.
 func (g grid) point(col, row float32) (x, y float32) {
 	return g.x + col*theme.BoardPitch*g.k, g.y + row*theme.BoardPitch*g.k

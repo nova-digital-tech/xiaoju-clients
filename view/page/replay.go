@@ -73,10 +73,10 @@ func newReplay(e Env) *replay {
 	return p
 }
 
-// Replay is the replay of the local record id (P27). The row or the result that
+// replayRecord is the replay of the local record id (P27). The row or the result that
 // opens the page opens the core's replay; package view closes it once the page
 // has left the stack.
-func Replay(e Env, id int) {
+func replayRecord(e Env, id int) {
 	last := record.Game{} // stays while another page of the records is shown
 	p := newReplay(e)
 	e = p.e

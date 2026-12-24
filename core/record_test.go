@@ -72,7 +72,7 @@ func TestComputerGameIsRecordedAndReplayed(t *testing.T) {
 	}
 
 	c.ReplayRecord(g.ID)
-	c.ReplayLast()
+	c.ReplayJump(1)
 	if r := snapOf[local.ReplaySnapshot](c); !r.Active || r.Total != 1 || r.Ply != 1 || r.Board.Flipped != (g.Side == "black") {
 		t.Fatalf("replay %+v", r)
 	}
@@ -165,7 +165,7 @@ func TestSavedGameOpenedDuringPagination(t *testing.T) {
 				}
 				return
 			}
-			c.ReplayLast()
+			c.ReplayJump(2)
 			want, _ := rules.NewGame(rules.StartFEN, rules.Options{})
 			for _, mv := range []string{"h2e2", "h9g7"} {
 				m, _ := rules.ParseMove(mv)

@@ -22,12 +22,12 @@ const (
 	stampPress  = 120 * time.Millisecond // down from larger and half clear
 	stampSettle = 100 * time.Millisecond // a small rebound
 	stampFade   = 250 * time.Millisecond
-	// StampCheckStay and StampMateStay are how long each stays before it fades.
-	StampCheckStay = 700 * time.Millisecond
-	StampMateStay  = 1200 * time.Millisecond
+	// stampCheckStay and stampMateStay are how long each stays before it fades.
+	stampCheckStay = 700 * time.Millisecond
+	stampMateStay  = 1200 * time.Millisecond
 	// StampMateTime is from the landing of a checkmate or a stalemate to the end of its seal:
 	// a page shows the result after it.
-	StampMateTime = stampPress + stampSettle + StampMateStay
+	StampMateTime = stampPress + stampSettle + stampMateStay
 )
 
 // stamp is a seal on the board, from start on.
@@ -47,9 +47,9 @@ func (b *boardView) drawStamp(p *ui.Painter, g grid) {
 	if st.start.IsZero() {
 		st.start = p.Now()
 	}
-	text, ink, stay := stampCheck, b.skin.Seals[0], StampCheckStay
+	text, ink, stay := stampCheck, b.skin.Seals[0], stampCheckStay
 	if st.end != rules.ReasonNone {
-		text, stay = stampMate, StampMateStay
+		text, stay = stampMate, stampMateStay
 		if st.end == rules.ReasonStalemate {
 			text = stampStale
 		}

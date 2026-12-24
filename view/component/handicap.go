@@ -36,9 +36,9 @@ const handicapRanks = rules.Ranks / 2
 
 var standard, _ = rules.ParseFEN(rules.StartFEN)
 
-// Givable reports whether the piece that starts on sq of Red's half can be
+// givable reports whether the piece that starts on sq of Red's half can be
 // given: any piece but the king (product doc §19).
-func Givable(sq rules.Square) bool {
+func givable(sq rules.Square) bool {
 	if !sq.Valid() || sq.Rank() >= handicapRanks {
 		return false
 	}
@@ -120,7 +120,7 @@ func HandicapBoard(colour func() rules.Color, marked func() Handicap, look func(
 		if col < 0 || col >= rules.Files || row < 0 || row >= handicapRanks {
 			return
 		}
-		if sq := rules.NewSquare(col, handicapRanks-1-row); Givable(sq) {
+		if sq := rules.NewSquare(col, handicapRanks-1-row); givable(sq) {
 			onTap(sq)
 		}
 	})

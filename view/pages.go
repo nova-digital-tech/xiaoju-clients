@@ -4,14 +4,11 @@ import (
 	"net/url"
 	"strings"
 
-	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
-	"github.com/nova-digital-tech/xiaoju-clients/view/component"
 	"github.com/nova-digital-tech/xiaoju-clients/view/page"
-	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
 // entry is a row of the table of pages.
@@ -21,8 +18,7 @@ type entry struct {
 	// for takes the place of the pages as deep or deeper (navigate).
 	depth int
 	title func() string
-	// view makes the page with its argument; nil until the page is built,
-	// which shows the title alone.
+	// view makes the page with its argument.
 	view func(a *App, arg string)
 }
 
@@ -66,13 +62,6 @@ func game(a *App, arg string) {
 	}
 }
 
-// titleOnly stands for a page that is not built yet.
-func titleOnly(title func() string) {
-	ui.Column().Style(s.Grow(1), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-		ui.Text(title).Style(component.TextStyle(theme.Title18), s.TextColor(theme.Ink))
-	})
-}
-
 // target is what the router is told to show a page with its argument.
 func target(path, arg string) string {
 	if arg == "" {
@@ -95,11 +84,7 @@ func (a *App) page(r *ui.Route) {
 		// The settings hold the pictures of every skin, for the previews: they
 		// go with the page once it is out of sight.
 		r.KeepAlive(p.path != pages[core.PageSettings].path)
-		if p.view != nil {
-			p.view(a, r.Param("arg"))
-			return
-		}
-		titleOnly(p.title)
+		p.view(a, r.Param("arg"))
 		return
 	}
 }

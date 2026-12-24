@@ -169,13 +169,13 @@ func TestSandboxLeavesSourceAlone(t *testing.T) {
 	if start.CanUndo || start.Board.Turn != rules.Red || !start.Board.CanMove {
 		t.Fatalf("start %+v", start)
 	}
-	tap := func(m string) []board.Event {
+	tap := func(m string) {
 		mm := mvT(t, m)
 		sb.Tap(mm.From)
-		return sb.Tap(mm.To)
+		sb.Tap(mm.To)
 	}
-	if ev := tap("e2e6"); !slices.Contains(ev, board.EventCapture) {
-		t.Fatalf("capture events %v", ev)
+	if tap("e2e6"); len(sb.Snapshot().Board.Captured) != 1 {
+		t.Fatalf("captured %v", sb.Snapshot().Board.Captured)
 	}
 	tap("g7e6") // Black plays in the sandbox too
 	if sb.Snapshot().Board.Turn != rules.Red {
@@ -248,19 +248,17 @@ func TestReplayJumps(t *testing.T) {
 		}
 	}
 	check(0)
-	if ev := r.Next(); !slices.Equal(ev, []board.Event{board.EventMove}) {
-		t.Fatalf("next events %v", ev)
-	}
+	r.Step(1)
 	check(1)
-	r.Last()
+	r.Jump(len(moves))
 	check(len(moves))
-	r.Next()
+	r.Step(1)
 	check(len(moves))
-	r.Prev()
+	r.Step(-1)
 	check(len(moves) - 1)
-	r.First()
+	r.Jump(0)
 	check(0)
-	r.Prev()
+	r.Step(-1)
 	check(0)
 	rng := rand.New(rand.NewPCG(1, 2))
 	for range 50 {
@@ -299,7 +297,7 @@ func TestSandboxFreshCounters(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r.Last()
+	r.Jump(1)
 	src := r.Snapshot()
 	if src.Board.Status.Reason != rules.ReasonNoCaptureLimit {
 		t.Fatalf("source status %+v", src.Board.Status)
@@ -314,7 +312,7 @@ func TestSandboxFreshCounters(t *testing.T) {
 	}
 	m := mvT(t, "b9c7")
 	sb.Tap(m.From)
-	if ev := sb.Tap(m.To); len(ev) == 0 {
+	if sb.Tap(m.To); !sb.Snapshot().CanUndo {
 		t.Fatal("trial move not played")
 	}
 	if err := sb.Reset(); err != nil {
@@ -347,7 +345,7 @@ func TestReplayNotation(t *testing.T) {
 	if later := r.Snapshot(); &later.Moves[0][0] != &s.Moves[0][0] {
 		t.Fatal("each snapshot copies the moves")
 	}
-	if empty, err := NewReplay(start, nil); err != nil || empty.Snapshot().Total != 0 || empty.Next() != nil {
+	if empty, err := NewReplay(start, nil); err != nil || empty.Snapshot().Total != 0 {
 		t.Fatalf("a record without moves: %v", err)
 	}
 }

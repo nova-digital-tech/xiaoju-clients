@@ -346,9 +346,6 @@ func (m *Records) Save(in protocol.RecordInput, then func()) {
 	if !m.ready() {
 		return
 	}
-	if in.Moves == nil {
-		in.Moves = []string{} // the server wants an array
-	}
 	in = fit(in)
 	m.savedID = ""
 	var r protocol.Record
@@ -367,10 +364,14 @@ const (
 	maxPlayer = 20
 )
 
-// fit cuts the texts an imported file may have too long for the server.
+// fit makes in what the server takes: the moves an array, and the texts, which an
+// imported file may have too long, cut.
 func fit(in protocol.RecordInput) protocol.RecordInput {
 	in.Name = cut(in.Name, maxName)
 	in.Players.Red, in.Players.Black = cut(in.Players.Red, maxPlayer), cut(in.Players.Black, maxPlayer)
+	if in.Moves == nil {
+		in.Moves = []string{}
+	}
 	return in
 }
 
@@ -514,14 +515,6 @@ func (m *Records) Open(id string, then func(protocol.Record) bool) {
 		m.detail = &r
 		m.learn(r)
 	})
-}
-
-// Detail returns the saved game last opened.
-func (m *Records) Detail() (protocol.Record, bool) {
-	if m.detail == nil {
-		return protocol.Record{}, false
-	}
-	return m.detail.Clone(), true
 }
 
 // Rename gives the saved game id a new name.

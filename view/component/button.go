@@ -76,11 +76,6 @@ func PrimaryButton[T ui.StringValue](size ButtonSize, label T, onClick func()) u
 	return button(primaryLook, size, label, onClick)
 }
 
-// DangerButton is the button of an action that ends or removes something.
-func DangerButton[T ui.StringValue](size ButtonSize, label T, onClick func()) ui.Element {
-	return button(dangerLook, size, label, onClick)
-}
-
 // SecondaryButton is the button of any other action.
 func SecondaryButton[T ui.StringValue](size ButtonSize, label T, onClick func()) ui.Element {
 	return button(secondaryLook, size, label, onClick)

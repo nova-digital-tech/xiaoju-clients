@@ -188,13 +188,7 @@ func (s *Study) Jump(n int) {
 	if !s.playing || s.branch != nil {
 		return
 	}
-	n = min(max(n, 0), len(s.line))
-	for s.g.Plies() > n {
-		_ = s.g.Undo() // never fails: Plies() > 0
-	}
-	for s.g.Plies() < n {
-		_ = s.g.Play(s.line[s.g.Plies()]) // every move was played before
-	}
+	goTo(s.g, s.line, n)
 	s.b.Update()
 }
 

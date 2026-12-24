@@ -35,7 +35,7 @@ func (c *Core) newOnline() *online.Online {
 	return online.New(online.Deps{
 		Request: c.wsRequest,
 		Local: func(serverMs int64) int64 {
-			return serverMs - c.conn.ServerNow().Sub(c.clock.Now()).Milliseconds()
+			return c.localTime(serverMs).UnixMilli()
 		},
 		Publish: func(s online.Snapshot) {
 			publish(c, s)

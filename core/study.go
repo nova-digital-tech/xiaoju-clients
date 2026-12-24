@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"errors"
 
-	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/core/record"
@@ -182,26 +181,26 @@ func (c *Core) OnlineToSandbox() {
 
 // SandboxTap handles a tap on a square of the sandbox's board.
 func (c *Core) SandboxTap(s rules.Square) {
-	c.onSandbox(func(sb *local.Sandbox) []board.Event { return sb.Tap(s) })
+	c.onSandbox(func(sb *local.Sandbox) { sb.Tap(s) })
 }
 
 // SandboxUndo takes back the last trial move.
 func (c *Core) SandboxUndo() {
-	c.onSandbox(func(sb *local.Sandbox) []board.Event { sb.Undo(); return nil })
+	c.onSandbox(func(sb *local.Sandbox) { sb.Undo() })
 }
 
 // SandboxReset goes back to the position the sandbox was opened on.
 func (c *Core) SandboxReset() {
-	c.onSandbox(func(sb *local.Sandbox) []board.Event { _ = sb.Reset(); return nil })
+	c.onSandbox(func(sb *local.Sandbox) { _ = sb.Reset() })
 }
 
 // SandboxJump shows the position after the first n trial moves, SandboxStep the one
 // d moves on from that shown.
 func (c *Core) SandboxJump(n int) {
-	c.onSandbox(func(sb *local.Sandbox) []board.Event { sb.Jump(n); return nil })
+	c.onSandbox(func(sb *local.Sandbox) { sb.Jump(n) })
 }
 func (c *Core) SandboxStep(d int) {
-	c.onSandbox(func(sb *local.Sandbox) []board.Event { sb.Step(d); return nil })
+	c.onSandbox(func(sb *local.Sandbox) { sb.Step(d) })
 }
 
 // CloseSandbox closes the sandbox and discards its trial moves.
@@ -219,22 +218,19 @@ func (c *Core) OpenReplay(start string, moves []rules.Move) error {
 	return nil
 }
 
-// ReplayFirst, ReplayPrev, ReplayNext and ReplayLast move through the replay.
-func (c *Core) ReplayFirst() { c.onReplay((*local.Replay).First) }
-func (c *Core) ReplayPrev()  { c.onReplay((*local.Replay).Prev) }
-func (c *Core) ReplayNext()  { c.onReplay((*local.Replay).Next) }
-func (c *Core) ReplayLast()  { c.onReplay((*local.Replay).Last) }
+// ReplayFirst goes back to the start of the replay.
+func (c *Core) ReplayFirst() { c.ReplayJump(0) }
 
 // ReplayJump shows the position after the first n moves of the replay, n
 // clamped to the game.
 func (c *Core) ReplayJump(n int) {
-	c.onReplay(func(r *local.Replay) []board.Event { return r.Jump(n) })
+	c.onReplay(func(r *local.Replay) { r.Jump(n) })
 }
 
 // ReplayStep goes d moves on from the position shown, back for a negative d. Counted
 // here, steps asked for in quick succession all count; so do StudyStep's and SandboxStep's.
 func (c *Core) ReplayStep(d int) {
-	c.onReplay(func(r *local.Replay) []board.Event { return r.Step(d) })
+	c.onReplay(func(r *local.Replay) { r.Step(d) })
 }
 
 // ReplayToSandbox opens a sandbox on the position the replay shows.
@@ -329,7 +325,7 @@ func (c *Core) setSandbox(s *local.Sandbox) {
 	publish(c, s.Snapshot())
 }
 
-func (c *Core) onSandbox(f func(*local.Sandbox) []board.Event) {
+func (c *Core) onSandbox(f func(*local.Sandbox)) {
 	c.post(func() {
 		if c.sandbox != nil {
 			f(c.sandbox)
@@ -347,7 +343,7 @@ func (c *Core) setReplay(r *local.Replay) {
 	publish(c, r.Snapshot())
 }
 
-func (c *Core) onReplay(f func(*local.Replay) []board.Event) {
+func (c *Core) onReplay(f func(*local.Replay)) {
 	c.post(func() {
 		if c.replay != nil {
 			f(c.replay)

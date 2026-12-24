@@ -387,7 +387,7 @@ func TestSavedGames(t *testing.T) {
 	// Detail, rename, delete.
 	e.replies["GET /v1/records/r3"] = saved("r3", "my game", 3)
 	e.m.Open("r3", nil)
-	if d, ok := e.m.Detail(); !ok || d.StartFEN != rules.StartFEN || !reflect.DeepEqual(d.Moves, []string{"h2e2"}) || e.snap.Detail.ID != "r3" {
+	if d := e.snap.Detail; d == nil || d.StartFEN != rules.StartFEN || !reflect.DeepEqual(d.Moves, []string{"h2e2"}) || d.ID != "r3" {
 		t.Fatalf("detail %+v", e.snap.Detail)
 	}
 	e.replies["PATCH /v1/records/r3"] = saved("r3", "renamed", 3)

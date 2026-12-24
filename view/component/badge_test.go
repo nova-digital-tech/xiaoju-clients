@@ -70,7 +70,7 @@ func TestRankBadge(t *testing.T) {
 			for _, l := range levels {
 				name := levelName(l)
 				r := find(t, tt, name)
-				if r.W != size || math.Abs(float64(r.H-size*RankBadgeAspect)) > 0.5 {
+				if r.W != size || math.Abs(float64(r.H-size*rankBadgeAspect)) > 0.5 {
 					t.Errorf("%s %s at %v: %v × %v", game, name, size, r.W, r.H)
 				}
 				box, n := painted(img, r)

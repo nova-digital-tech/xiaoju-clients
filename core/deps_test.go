@@ -13,6 +13,9 @@ func under(pkg, dir string) bool { return pkg == dir || strings.HasPrefix(pkg, d
 // TestDependencies enforces the import rules of the client doc §8: no package
 // under core/, engine/ or platform/ (except platform/native) imports MyGo,
 // directly or not, nor any package that §8 forbids it.
+//
+// Nor does a business module of the core import another (client doc §6): they share only the
+// board, the protocol types and the connection.
 func TestDependencies(t *testing.T) {
 	// One line per package: its path, then every package it depends on.
 	out, err := exec.Command("go", "list", "-e",
@@ -31,6 +34,13 @@ func TestDependencies(t *testing.T) {
 		forbidden := []string{mygo, native, view}
 		if under(f[0], module+"/platform") {
 			forbidden = append(forbidden, module+"/core")
+		}
+		if d := module + "/core/"; under(f[0], module+"/core") && f[0] != module+"/core" {
+			for _, m := range []string{"account", "chat", "local", "match", "mode", "online", "record", "room", "settings"} {
+				if f[0] != d+m {
+					forbidden = append(forbidden, d+m)
+				}
+			}
 		}
 		checked++
 		for _, dep := range f[1:] {

@@ -176,7 +176,7 @@ func (x *Game) Start() {
 			x.clk = x.clk.Start(x.g.SideToMove(), now)
 		}
 	}
-	x.settle(nil, now)
+	x.settle(now)
 }
 
 // Restart starts the game again with the same settings.
@@ -224,7 +224,8 @@ func (x *Game) Undo() {
 		// flagged(now) was false, so Stop(now) does not flag.
 		x.clk = x.clk.Stop(now).Start(x.g.SideToMove(), now)
 	}
-	x.settle(x.b.Update(), now)
+	x.b.Update()
+	x.settle(now)
 }
 
 // Resign ends the game as lost by the user: by the side to move in a
@@ -240,7 +241,8 @@ func (x *Game) Resign() {
 	}
 	x.stopThinking()
 	_ = x.g.Resign(loser) // the game is not over
-	x.settle(x.b.Update(), now)
+	x.b.Update()
+	x.settle(now)
 }
 
 // Sandbox opens a sandbox on the position shown, turned as the game's board.
@@ -290,7 +292,8 @@ func (x *Game) flagged(now int64) bool {
 	}
 	x.stopThinking()
 	_ = x.g.FlagFall(x.clk.Loser) // the game is not over
-	x.settle(x.b.Update(), now)
+	x.b.Update()
+	x.settle(now)
 	return true
 }
 
@@ -307,13 +310,14 @@ func (x *Game) play(m rules.Move, now int64) {
 	if x.timed() {
 		x.clk = x.clk.Press(now) // flagged(now) was false, so Press does not flag
 	}
-	x.settle(x.b.Update(), now)
+	x.b.Update()
+	x.settle(now)
 }
 
 // settle follows every change of the game: it stops the clock at the end,
-// sets the timer for a loss on time, publishes, reports the board events
-// and lets the engine think if it is to move.
-func (x *Game) settle(ev []board.Event, now int64) {
+// sets the timer for a loss on time, publishes, and lets the engine think
+// if it is to move.
+func (x *Game) settle(now int64) {
 	if x.timer != nil {
 		x.timer.Stop()
 		x.timer = nil
@@ -325,7 +329,7 @@ func (x *Game) settle(ev []board.Event, now int64) {
 			x.timer = x.d.Clock.AfterFunc(time.Duration(v.Deadline-now)*time.Millisecond, func() {
 				x.timer = nil
 				if now := x.now(); !x.closed && !x.flagged(now) {
-					x.settle(nil, now) // early; set the timer again
+					x.settle(now) // early; set the timer again
 				}
 			})
 		}

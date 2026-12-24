@@ -188,7 +188,6 @@ type game struct {
 	syncing bool // a sync or get-game is under way; moves wait for its reply
 	offline bool // the connection is lost; the game of the reconnect replaces this one
 	quit    bool // the user quit and waits for the server (Snapshot.Quitting)
-	ended   bool // the end of the game was reported as a board event
 	// end is the server's end of the game: its seq, digest and deal. final
 	// says the confirmed moves reached it (settle).
 	end   *protocol.GameEnd
@@ -364,7 +363,6 @@ func (x *Online) adopt(pg protocol.Game) {
 	if flip {
 		st.b.Flip()
 	}
-	st.ended = pg.Status.Over || st.p.Status().Over
 	x.cur = st
 	x.settle(st)
 	x.publish()
@@ -522,11 +520,6 @@ func (st *game) replay(moves []rules.Move) error {
 	return nil
 }
 
-// update follows every change of g and notes whether the game ended.
-func (st *game) update() {
-	st.ended = st.ended || slices.Contains(st.b.Update(), board.EventEnd)
-}
-
 // Tap handles a tap on a square. A move it completes is played and shown at
 // once and sent to the server; a refusal brings the server's position back.
 func (x *Online) Tap(s rules.Square) {
@@ -546,7 +539,7 @@ func (x *Online) Tap(s rules.Square) {
 		return
 	}
 	st.sent = true
-	st.update()
+	st.b.Update()
 	x.publish()
 	req := &protocol.MoveRequest{Head: protocol.Head{Type: protocol.TypeMove}, Seq: st.seq(), Move: m.String()}
 	x.d.Request(req, func(data []byte, err error) {
@@ -562,14 +555,6 @@ func (x *Online) Tap(s rules.Square) {
 		}
 		x.Handle(data)
 	})
-}
-
-// Flip turns the board round.
-func (x *Online) Flip() {
-	if x.cur != nil {
-		x.cur.b.Flip()
-		x.publish()
-	}
 }
 
 // Position returns the position of the xiangqi game shown and whether its
@@ -717,7 +702,7 @@ func (x *Online) onMove(st *game, m protocol.Move) {
 		return
 	}
 	st.clock = m.Clock
-	st.update()
+	st.b.Update()
 	if !st.agrees(m.Seq, m.Fen, m.Digest) {
 		x.resync(st)
 	}
@@ -735,7 +720,7 @@ func (x *Online) onTakeback(st *game, m protocol.Takeback) {
 		return
 	}
 	st.moves, st.clock = st.moves[:n], m.Clock
-	st.update()
+	st.b.Update()
 	if !st.agrees(m.Seq, m.Fen, m.Digest) {
 		x.resync(st)
 	}
@@ -746,7 +731,6 @@ func (x *Online) onEnd(st *game, m protocol.GameEnd) {
 	st.status, st.end = protocol.Status{Over: true, Winner: m.Winner, Reason: &m.Reason}, &m
 	st.rating, st.pending, st.clock.Active = m.Rating, nil, nil
 	st.b.Clear()
-	st.ended = true
 	// A move still being sent is settled by its reply or its refusal.
 	if !st.syncing && !st.sent && !st.agrees(m.Seq, st.p.FEN(), m.Digest) {
 		x.resync(st)
@@ -766,7 +750,7 @@ func (x *Online) resync(st *game) {
 		x.getGame(st)
 		return
 	}
-	st.update()
+	st.b.Update()
 	x.publish()
 	from := st.seq()
 	req := &protocol.Sync{Head: protocol.Head{Type: protocol.TypeSync}, FromSeq: from}
@@ -789,7 +773,7 @@ func (x *Online) resync(st *game) {
 			return
 		}
 		st.clock = m.Clock
-		st.update()
+		st.b.Update()
 		if !st.agrees(m.Seq, m.Fen, m.Digest) {
 			x.getGame(st)
 			return
@@ -821,7 +805,7 @@ func (x *Online) getGame(st *game) {
 func (x *Online) synced(st *game) {
 	st.syncing = false
 	if st.replay(st.moves) == nil {
-		st.update()
+		st.b.Update()
 	}
 	x.settle(st)
 	x.publish()
