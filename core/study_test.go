@@ -124,15 +124,14 @@ func TestLocalGameToSandbox(t *testing.T) {
 	l := &studyLog{}
 	c.Subscribe(l)
 	c.LocalToSandbox() // no game: nothing opens
-	if err := c.StartLocalGame(local.Config{}); err != nil {
+	// The user plays Black, so the board is turned; Black begins, for no wait on the computer.
+	cfg := local.Config{Engine: [2]bool{rules.Red: true}, Level: local.LevelNovice, Start: strings.Replace(rules.StartFEN, " w ", " b ", 1)}
+	if err := c.StartLocalGame(cfg); err != nil {
 		t.Fatal(err)
 	}
-	for _, text := range []string{"h2e2", "h9g7"} {
-		m := move(t, text)
-		c.LocalTap(m.From)
-		c.LocalTap(m.To)
-	}
-	c.post(func() { c.local.Flip() }) // as a game where the user plays black
+	m := move(t, "h9g7")
+	c.LocalTap(m.From)
+	c.LocalTap(m.To)
 	c.Sync()
 	if l.sandbox.Active {
 		t.Fatal("a sandbox opened without a game")
@@ -153,7 +152,7 @@ func TestLocalGameToSandbox(t *testing.T) {
 	if !l.sandbox.CanUndo || !l.sandbox.Board.Flipped {
 		t.Fatalf("trial after reset: %+v", l.sandbox)
 	}
-	if now := snapOf[local.Snapshot](c); now.Plies != 2 || now.Board.Squares != g.Board.Squares {
+	if now := snapOf[local.Snapshot](c); now.Plies != 1 || now.Board.Squares != g.Board.Squares {
 		t.Fatal("the sandbox changed the game")
 	}
 }

@@ -477,3 +477,36 @@ func TestClockSetBackWhileThinking(t *testing.T) {
 		t.Fatal("the computer still waits")
 	}
 }
+
+// The user's side is at the bottom, after a restart too; a simulated game has Red there.
+func TestUserAtTheBottom(t *testing.T) {
+	still := func(ctx context.Context, _ engine.Request) (rules.Move, error) {
+		<-ctx.Done()
+		return rules.Move{}, ctx.Err()
+	}
+	check := func(cfg Config) (flipped bool) {
+		t.Helper()
+		h := newHarness(t, cfg, still)
+		flipped = h.g.Played().Engine[rules.Red]
+		if got := h.last().Board.Flipped; got != flipped {
+			t.Errorf("%+v: flipped %v, want %v", cfg, got, flipped)
+		}
+		h.g.Restart()
+		if got := h.last().Board.Flipped; got != flipped {
+			t.Errorf("%+v: flipped %v after a restart, want %v", cfg, got, flipped)
+		}
+		return flipped
+	}
+	check(Config{})
+	check(Config{Engine: [2]bool{rules.Black: true}, Level: LevelNovice})
+	check(Config{Engine: [2]bool{rules.Red: true}, Level: LevelNovice})
+	turned := 0
+	for seed := range uint64(20) {
+		if check(Config{Engine: [2]bool{rules.Black: true}, Level: LevelNovice, RandomSide: true, Seed: seed}) {
+			turned++
+		}
+	}
+	if turned == 0 || turned == 20 {
+		t.Errorf("%d of 20 random games have the user on Black", turned)
+	}
+}

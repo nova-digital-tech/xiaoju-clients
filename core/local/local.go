@@ -169,6 +169,9 @@ func (x *Game) Start() {
 	x.stopThinking()
 	x.g, _ = rules.NewGame(x.start, rules.Options{PerpetualCheck: true}) // New checked it
 	x.b = board.NewXiangqi(x.start, x.g, !x.cfg.Engine[rules.Red], !x.cfg.Engine[rules.Black])
+	if x.cfg.Engine[rules.Red] {
+		x.b.Flip() // the user's side at the bottom
+	}
 	now := x.now()
 	if x.timed() {
 		x.clk, _ = clock.New(x.cfg.Time)
@@ -193,15 +196,6 @@ func (x *Game) Tap(s rules.Square) {
 		return
 	}
 	x.publish(now)
-}
-
-// Flip turns the board round.
-func (x *Game) Flip() {
-	if x.closed {
-		return
-	}
-	x.b.Flip()
-	x.publish(x.now())
 }
 
 // Undo takes back moves until a user seat is to move again: one move in a
