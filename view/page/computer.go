@@ -1,8 +1,6 @@
 package page
 
 import (
-	"strconv"
-
 	"github.com/egoist/mygo/ui"
 
 	"github.com/nova-digital-tech/xiaoju-core/rules"
@@ -67,24 +65,10 @@ func ComputerGame(e Env) {
 	// got is when the shown snapshot came, from which its clock counts down.
 	c := ui.Current()
 	got := c.Now()
-	// tick wakes the clocks' text; only a running clock reads it.
-	tick := ui.NewSignal(0)
-	stopTick := func() {}
-	var again func()
-	again = func() {
-		tick.Update(func(n int) int { return n + 1 })
-		stopTick = c.After(clockTick, again)
-	}
-	stopTick = c.After(clockTick, again)
-	ui.OnCleanup(func() { stopTick() })
+	tick := newTicker()
 	ui.WatchFunc(e.Local.Get, func(g, was local.Snapshot) {
-		if !g.Active {
-			stopTick() // the page stays a while after it is left, with the last clock
+		if !tick.follow(g.Active, was.Active) {
 			return
-		}
-		if !was.Active {
-			stopTick()
-			again()
 		}
 		if st := g.Board.Status; quitting && st.Over {
 			quitting = false
@@ -109,7 +93,7 @@ func ComputerGame(e Env) {
 		v, mainMs := g.Clock, g.Clock.Ms[side]
 		stepMs := min(g.MoveLimit, mainMs) // a waiting side has its whole move
 		if v.Running && v.Turn == side && !g.Board.Status.Over {
-			tick.Get()
+			tick.n.Get()
 			spent := c.Now().Sub(got).Milliseconds()
 			mainMs -= spent
 			if v.HasDeadline {
@@ -153,46 +137,25 @@ func ComputerGame(e Env) {
 	save := newSaveGame(e, func() string { return savedName("", locales.ComputerGame(), c.Now().UnixMilli()) }, func() string {
 		return locales.SavedSummary(locales.ComputerGame(), game.Get().Plies)
 	}, e.Core.SaveLocalGame, func() { e.Open(core.PageLogin, "") })
-	showResult := afterSeal(res.over)
-	ui.Watch(over, func(now, _ bool) {
-		showResult(now, game.Peek().Board.Status)
-		if now {
-			save.reset()    // a new game ended
-			menu.Set(false) // the game may end on time with the menu open
-			exit.shut()     // or with a question about ending it
-		}
-	})
+	showEnd(res, over, func() rules.Status { return game.Peek().Board.Status }, save, menu, exit)
 
 	res.keys(e, leave)
 
 	sandboxKey := sandbox(e, e.Core.LocalToSandbox, over, nil)
-	// 复盘 opens the replay of the local record the finished game became, over
-	// this page: Back there returns to the result.
+	// 复盘 (product doc §12.2) opens the replay of the finished game.
 	kept := func() bool { return e.Record.Get().Local != 0 }
-	review := func() {
-		if id := e.Record.Peek().Local; id != 0 {
-			e.Core.ShowRecords(0)
-			e.Core.ReplayRecord(id)
-			e.Open(core.PageRecords, strconv.Itoa(id))
-		}
-	}
+	replayIt := func() { review(e, e.Record.Peek().Local) }
 	parts := resultParts{board: func() board.Snapshot { return game.Get().Board }, outcome: func() int {
 		st := game.Get().Board.Status
-		switch {
-		case st.Drawn:
-			return drawn
-		case st.Winner == user():
-			return won
-		}
-		return lost
+		return outcome(st.Drawn, st.Winner, user())
 	}, result: func() string { return result(game.Get().Board.Status) },
 		first: resultKey{label: locales.PlayAgain, do: e.Core.LocalRestart},
 		rest: []resultKey{
 			{label: save.label, do: save.press, off: save.done.Get},
-			{label: locales.Review, do: review, off: func() bool { return !kept() }},
+			{label: locales.Review, do: replayIt, off: func() bool { return !kept() }},
 			{label: locales.Leave, do: leave, danger: true},
 		},
-		review: &resultKey{label: locales.Review, do: review, show: kept},
+		review: &resultKey{label: locales.Review, do: replayIt, show: kept},
 	}
 
 	layout := gameRoom(e)
@@ -210,19 +173,9 @@ func ComputerGame(e Env) {
 		plate(e, form, nil, turn(side), photo, name, note, func() (string, string, int) { return clock(side()) }, nil)
 	}
 	drawBoard := func() {
-		ui.Show(func() bool { return game.Get().Active }, func() {
-			component.GameBoard(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
-				func() bool { return e.Settings.Get().Coordinates }, e.Core.LocalTap, e.Lifted, e.Landed, e.Refused, urgent)
-			component.BoardGlow(e.Skin.Get, urgent)
-		})
+		playBoard(e, func() bool { return game.Get().Active }, func() board.Snapshot { return game.Get().Board }, e.Core.LocalTap, urgent)
 	}
-	ended := func() string {
-		if over() {
-			return locales.GameEnded()
-		}
-		return ""
-	}
-	items := []menuItem{
+	items := append([]menuItem{
 		{icon: undoIcon, label: locales.Undo, do: e.Core.LocalUndo, off: func() string {
 			if g := game.Get(); g.CanUndo {
 				return ""
@@ -238,19 +191,11 @@ func ComputerGame(e Env) {
 				restarting.Set(true)
 			}
 		}},
-		{icon: gearIcon, label: locales.GameSettings, do: func() { setting.Set(true) }},
-		{icon: resignIcon, label: locales.Resign, danger: true, off: ended, do: func() { exit.may(exit.resigning) }},
-		{icon: logOutIcon, label: locales.Leave, danger: true, do: leave},
-	}
+	}, lastItems(setting, over, exit, leave)...)
 
 	gamePage(e, layout, res, parts, gameFrame{title: locales.ComputerGame, leave: leave, setting: func() { setting.Set(true) },
 		them: computer, you: user, plate: plateOf,
-		status: func() string {
-			if game.Get().Board.Turn == user() {
-				return locales.YourTurn()
-			}
-			return locales.TheirTurn()
-		},
+		status: func() string { return whoseTurn(game.Get().Board.Turn == user()) },
 		note: func() string {
 			return locales.RoundNumber(game.Get().Plies/2+1) + " · " + locales.TakebacksUnlimited()
 		},

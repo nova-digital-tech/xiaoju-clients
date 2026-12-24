@@ -2,7 +2,6 @@ package page
 
 import (
 	"fmt"
-	"strconv"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -36,23 +35,10 @@ func OnlineGame(e Env) {
 	// lost is when the connection was lost: the clocks stand as they were
 	// then, until the server's game comes again.
 	cutAt := got
-	tick := ui.NewSignal(0)
-	stopTick := func() {}
-	var again func()
-	again = func() {
-		tick.Update(func(n int) int { return n + 1 })
-		stopTick = c.After(clockTick, again)
-	}
-	stopTick = c.After(clockTick, again)
-	ui.OnCleanup(func() { stopTick() })
+	tick := newTicker()
 	ui.WatchFunc(e.Online.Get, func(g, was online.Snapshot) {
-		if !g.Active {
-			stopTick() // the page stays a while after it is left, with the last clock
+		if !tick.follow(g.Active, was.Active) {
 			return
-		}
-		if !was.Active {
-			stopTick()
-			again()
 		}
 		prev := game.Peek()
 		// Deadline is recomputed with the server time offset at each publish, so it moves
@@ -66,7 +52,7 @@ func OnlineGame(e Env) {
 		game.Set(g)
 	}, nil)
 	// now is the device's time in ms, woken by the tick.
-	now := func() int64 { tick.Get(); return c.Now().UnixMilli() }
+	now := func() int64 { tick.n.Get(); return c.Now().UnixMilli() }
 
 	you := func() rules.Color { return game.Get().You }
 	them := func() rules.Color { return you().Opponent() }
@@ -215,15 +201,7 @@ func OnlineGame(e Env) {
 		g := game.Get()
 		return locales.SavedSummary(sourceTitle(g.Mode), len(g.Moves))
 	}, e.Core.SaveOnlineGame, func() { e.Open(core.PageLogin, "") })
-	showResult := afterSeal(res.over)
-	ui.Watch(over, func(now, _ bool) {
-		showResult(now, game.Peek().Board.Status)
-		if now {
-			save.reset() // a new game ended
-			menu.Set(false)
-			exit.shut()
-		}
-	})
+	showEnd(res, over, func() rules.Status { return game.Peek().Board.Status }, save, menu, exit)
 
 	sandboxKey := sandbox(e, e.Core.OnlineToSandbox, over, nil)
 	layout := gameRoom(e)
@@ -247,12 +225,6 @@ func OnlineGame(e Env) {
 		plate(e, form, talk.showing, turn(side), func() *string { a := player().Avatar; return &a }, func() string { return shownName(player().Name, player().Guest) }, rank,
 			func() (string, string, int) { return clock(side()) }, func() { talk.card(side()) })
 	}
-	ended := func() string {
-		if over() {
-			return locales.GameEnded()
-		}
-		return ""
-	}
 	// An ask is grey once the game ended or its three are used.
 	askOff := func(kind string) func() string {
 		return func() string {
@@ -266,7 +238,7 @@ func OnlineGame(e Env) {
 		}
 	}
 	noUndo := func() bool { return game.Get().Game == online.GameJieqi || !takeback() }
-	items := []menuItem{
+	items := append([]menuItem{
 		{icon: drawIcon, label: locales.AskDraw, off: askOff(online.AskDraw), do: func() { asking.Set(online.AskDraw) }},
 		{icon: undoIcon, label: locales.Undo, gone: noUndo, off: func() string {
 			switch {
@@ -279,45 +251,23 @@ func OnlineGame(e Env) {
 			}
 			return askOff(online.AskTakeback)()
 		}, do: func() { asking.Set(online.AskTakeback) }},
-		{icon: gearIcon, label: locales.GameSettings, do: func() { setting.Set(true) }},
-		{icon: resignIcon, label: locales.Resign, danger: true, off: ended, do: func() { exit.may(exit.resigning) }},
-		{icon: logOutIcon, label: locales.Leave, danger: true, do: leave},
-	}
+	}, lastItems(setting, over, exit, leave)...)
 	drawBoard := func() {
-		ui.Show(func() bool { return game.Get().Active }, func() {
-			component.GameBoard(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
-				func() bool { return e.Settings.Get().Coordinates }, e.Core.OnlineTap, e.Lifted, e.Landed, e.Refused, urgent)
-			component.BoardGlow(e.Skin.Get, urgent)
-		})
+		playBoard(e, func() bool { return game.Get().Active }, func() board.Snapshot { return game.Get().Board }, e.Core.OnlineTap, urgent)
 		status(e, game, now, leave)
 	}
 	res.keys(e, leave)
-	// 复盘 (product doc 12.2) opens the replay of the local record the finished
-	// game became, over this page: Back there returns to the result, and a
-	// friend game's room is not left. The game just kept is the newest
-	// record: on the first page, which the replay reads.
+	// 复盘 (product doc §12.2) opens the replay of the finished game.
 	kept := func() int { return e.Record.Get().Online[game.Get().GameID] }
 	canReview := func() bool { return game.Get().Final && kept() != 0 }
-	review := func() {
-		if id := kept(); id != 0 {
-			e.Core.ShowRecords(0)
-			e.Core.ReplayRecord(id)
-			e.Open(core.PageRecords, strconv.Itoa(id))
-		}
-	}
+	replayIt := func() { review(e, kept()) }
 	// Jieqi has no sandbox (product doc §11.2).
 	tools := func() { ui.Show(func() bool { return game.Get().Game != online.GameJieqi }, sandboxKey) }
 	// Only xiangqi games are kept, once the server sent the whole game.
 	xiangqi := func() bool { return game.Get().Game == online.GameXiangqi }
 	parts := resultParts{board: func() board.Snapshot { return game.Get().Board }, outcome: func() int {
 		r := game.Get().Result
-		switch {
-		case r.Drawn:
-			return drawn
-		case r.Winner == you():
-			return won
-		}
-		return lost
+		return outcome(r.Drawn, r.Winner, you())
 	}, result: func() string {
 		r := game.Get().Result
 		return result(rules.Status{Over: true, Drawn: r.Drawn, Winner: r.Winner, Reason: rules.Reason(r.Reason)})
@@ -345,17 +295,12 @@ func OnlineGame(e Env) {
 		e.Go(core.PageMode, g.Game+"/"+g.Mode)
 	}}, rest: []resultKey{
 		{label: save.label, do: save.press, off: func() bool { return save.done.Get() || !game.Get().Final }, show: xiangqi},
-		{label: locales.Review, do: review, off: func() bool { return !canReview() }, show: xiangqi},
+		{label: locales.Review, do: replayIt, off: func() bool { return !canReview() }, show: xiangqi},
 		{label: locales.Leave, do: leave, danger: true},
-	}, review: &resultKey{label: locales.Review, do: review, show: canReview}}
+	}, review: &resultKey{label: locales.Review, do: replayIt, show: canReview}}
 	gamePage(e, layout, res, parts, gameFrame{title: title, leave: leave, setting: func() { setting.Set(true) },
 		them: them, you: you, plate: plateOf,
-		status: func() string {
-			if g := game.Get(); g.Board.Turn == g.You {
-				return locales.YourTurn()
-			}
-			return locales.TheirTurn()
-		},
+		status: func() string { g := game.Get(); return whoseTurn(g.Board.Turn == g.You) },
 		note: func() string {
 			g := game.Get()
 			left := g.AsksLeft[g.You]
