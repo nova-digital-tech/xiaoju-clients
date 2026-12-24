@@ -115,7 +115,7 @@ func TestRecordReplay(t *testing.T) {
 		}
 		click(t, tt, key)
 	}
-	wantCalls(t, f, "replay jump 1", "replay jump 2") // nothing before the start
+	wantCalls(t, f, "replay step 1", "replay jump 2") // nothing before the start
 	for _, gone := range []string{"局面推演", "沙盘", "收起"} {
 		if hasLabel(tt, gone) {
 			t.Errorf("the replay has %s", gone)

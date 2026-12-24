@@ -368,3 +368,22 @@ func wideLeave(g *computerGame, id string) {
 	g.sync()
 	click(g.t, g.Tester, "退出棋局")
 }
+
+// From the second game on the window asks too: the page of the game before is destroyed
+// only after the new one has registered its question.
+func TestSecondGameWindowClose(t *testing.T) {
+	g := startComputerGame(t, "入门")
+	g.menu("认输")
+	g.confirm()
+	click(t, g.Tester, "退出")
+	g.sync()
+	wantPath(t, g.a, "/xiangqi")
+	click(t, g.Tester, "人机对战")
+	click(t, g.Tester, "开始对局")
+	g.sync()
+	wantPath(t, g.a, "/game/computer")
+	g.move(parseMove(t, "h2e2"), false)
+	if g.a.MayClose() {
+		t.Error("the window closes on the second game under way")
+	}
+}

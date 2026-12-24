@@ -253,6 +253,16 @@ func (p *replay) seek(n int) {
 	p.e.Core.ReplayJump(n)
 }
 
+func (p *replay) stepBy(d int) {
+	p.listing.Set(false)
+	if p.trial.Peek() {
+		p.e.Core.SandboxStep(d)
+		return
+	}
+	p.stop()
+	p.e.Core.ReplayStep(d)
+}
+
 // faster goes to the next speed; a replay that plays goes on.
 func (p *replay) faster() {
 	p.speed.Set((p.speed.Peek() + 1) % len(replaySpeeds))

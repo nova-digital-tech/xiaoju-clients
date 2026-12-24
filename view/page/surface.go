@@ -28,6 +28,7 @@ type player interface {
 	moves() ([]string, rules.Color)
 	at() int // the number of the move shown, 0 for none
 	seek(n int)
+	stepBy(d int) // d moves on from the move shown, which the core knows best
 	trying() bool
 	source() string // what the moves tried come from
 	from() int      // and the move of it
@@ -569,8 +570,16 @@ func (p *surface) steps(from, to int) {
 
 // step goes to the first move, one back, one on, or to the last.
 func (p *surface) step(i int) {
-	n, last := ui.Untrack(p.src.at), ui.Untrack(p.total)
-	p.src.seek([]int{0, max(0, n-1), min(last, n+1), last}[i])
+	switch i {
+	case 0:
+		p.src.seek(0)
+	case 1:
+		p.src.stepBy(-1)
+	case 2:
+		p.src.stepBy(1)
+	default:
+		p.src.seek(ui.Untrack(p.total))
+	}
 }
 
 func (p *surface) stuck(i int) bool {

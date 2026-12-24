@@ -339,6 +339,15 @@ func (p *study) seek(n int) {
 	}
 }
 
+func (p *study) stepBy(d int) {
+	p.listing.Set(false)
+	if p.e.Sandbox.Peek().Active {
+		p.e.Core.SandboxStep(d)
+	} else {
+		p.e.Core.StudyStep(d)
+	}
+}
+
 func (p *study) source() string { return locales.Simulation() }
 func (p *study) from() int      { return p.s.Get().Ply }
 

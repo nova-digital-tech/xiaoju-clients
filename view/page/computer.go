@@ -221,9 +221,24 @@ func ComputerGame(e Env) {
 	// got is when the shown snapshot came, from which its clock counts down.
 	c := ui.Current()
 	got := c.Now()
-	ui.WatchFunc(e.Local.Get, func(g, _ local.Snapshot) {
+	// tick wakes the clocks' text; only a running clock reads it.
+	tick := ui.NewSignal(0)
+	stopTick := func() {}
+	var again func()
+	again = func() {
+		tick.Update(func(n int) int { return n + 1 })
+		stopTick = c.After(clockTick, again)
+	}
+	stopTick = c.After(clockTick, again)
+	ui.OnCleanup(func() { stopTick() })
+	ui.WatchFunc(e.Local.Get, func(g, was local.Snapshot) {
 		if !g.Active {
+			stopTick() // the page stays a while after it is left, with the last clock
 			return
+		}
+		if !was.Active {
+			stopTick()
+			again()
 		}
 		if st := g.Board.Status; quitting && st.Over {
 			quitting = false
@@ -238,16 +253,6 @@ func ComputerGame(e Env) {
 		got = c.Now()
 		game.Set(g)
 	}, nil)
-	// tick wakes the clocks' text; only a running clock reads it.
-	tick := ui.NewSignal(0)
-	var again func()
-	stopTick := func() {}
-	again = func() {
-		tick.Update(func(n int) int { return n + 1 })
-		stopTick = c.After(clockTick, again)
-	}
-	stopTick = c.After(clockTick, again)
-	ui.OnCleanup(func() { stopTick() })
 	// clock is the main time left of a side and, with a move limit, the time
 	// left for its move; empty in a game without a limit (product doc §11.1).
 	clock := func(side rules.Color) (main, step string, low int) {

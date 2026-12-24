@@ -97,6 +97,7 @@ func (f *fakeCore) StudyFlip()                  { f.calls = append(f.calls, "stu
 func (f *fakeCore) StudyStart()                 { f.calls = append(f.calls, "study start") }
 func (f *fakeCore) StudyTap(sq rules.Square)    { f.calls = append(f.calls, "study tap "+sq.String()) }
 func (f *fakeCore) StudyJump(n int)             { f.calls = append(f.calls, fmt.Sprint("study jump ", n)) }
+func (f *fakeCore) StudyStep(d int)             { f.calls = append(f.calls, fmt.Sprint("study step ", d)) }
 func (f *fakeCore) StudyBranch(replace bool) {
 	f.calls = append(f.calls, fmt.Sprint("study branch ", replace))
 }
@@ -112,6 +113,7 @@ func (f *fakeCore) OnlineToSandbox()           { f.calls = append(f.calls, "onli
 func (f *fakeCore) SandboxTap(sq rules.Square) { f.calls = append(f.calls, "sandbox tap "+sq.String()) }
 func (f *fakeCore) SandboxUndo()               { f.calls = append(f.calls, "sandbox undo") }
 func (f *fakeCore) SandboxJump(n int)          { f.calls = append(f.calls, fmt.Sprintf("sandbox jump %d", n)) }
+func (f *fakeCore) SandboxStep(d int)          { f.calls = append(f.calls, fmt.Sprint("sandbox step ", d)) }
 func (f *fakeCore) SandboxReset()              { f.calls = append(f.calls, "sandbox reset") }
 func (f *fakeCore) CloseSandbox()              { f.calls = append(f.calls, "close sandbox") }
 
@@ -119,6 +121,7 @@ func (f *fakeCore) ShowRecords(n int)   { f.calls = append(f.calls, fmt.Sprint("
 func (f *fakeCore) ReplayRecord(id int) { f.calls = append(f.calls, fmt.Sprint("replay ", id)) }
 func (f *fakeCore) ReplayFirst()        { f.calls = append(f.calls, "replay first") }
 func (f *fakeCore) ReplayJump(n int)    { f.calls = append(f.calls, fmt.Sprint("replay jump ", n)) }
+func (f *fakeCore) ReplayStep(d int)    { f.calls = append(f.calls, fmt.Sprint("replay step ", d)) }
 func (f *fakeCore) ReplayToSandbox()    { f.calls = append(f.calls, "replay sandbox") }
 func (f *fakeCore) ReplayToStudy()      { f.calls = append(f.calls, "replay study") }
 func (f *fakeCore) CloseReplay()        { f.calls = append(f.calls, "close replay") }

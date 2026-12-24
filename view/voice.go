@@ -6,6 +6,7 @@ import (
 	"path"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/egoist/mygo/audio"
@@ -26,13 +27,17 @@ type voices interface {
 	clear()                             // the switch went off: stop, and say nothing waiting
 }
 
+// lazyVoicer decodes the lines when the first move is called, not for a mere clear.
 type lazyVoicer struct{}
+
+var voicerMade atomic.Bool
 
 var theVoicer = sync.OnceValue(func() *voicer {
 	lines, err := voiceLines(assets.Voices)
 	if err != nil {
 		panic(err) // embedded, so a broken build; the tests catch it
 	}
+	voicerMade.Store(true)
 	return &voicer{
 		play: func(file string) line {
 			s := lines[file]
@@ -48,7 +53,11 @@ var theVoicer = sync.OnceValue(func() *voicer {
 
 func (lazyVoicer) lift(c board.Call)                  { theVoicer().lift(c) }
 func (lazyVoicer) land(check bool, mate rules.Reason) { theVoicer().land(check, mate) }
-func (lazyVoicer) clear()                             { theVoicer().clear() }
+func (lazyVoicer) clear() {
+	if voicerMade.Load() {
+		theVoicer().clear()
+	}
+}
 
 // voiceLines decodes the lines in voice/ of fsys, keyed by their file name
 // without the extension: each is a WAV or an Ogg Vorbis file, so a recording

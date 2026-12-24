@@ -195,7 +195,7 @@ func TestLibraryExport(t *testing.T) {
 		tt.Advance(4 * time.Second)
 		return name
 	}
-	all := "小J对弈_我的棋谱_" + time.Now().Format("20060102") + ".pgn"
+	all := "小J对弈_我的棋谱_" + "19700112" + ".pgn"
 	if got := save(false, errors.New("disk"), "重试", "导出失败，请重试"); got != all {
 		t.Errorf("all are saved as %s", got)
 	}

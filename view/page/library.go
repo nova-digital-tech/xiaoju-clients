@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -500,7 +499,7 @@ func (l *library) exportPanel() {
 		case len(games) == 1:
 			return fileName(games[0].Name, locales.PageSavedGames()) + ".pgn"
 		case l.complete() && len(games) == len(e.Record.Get().Saved):
-			return fileName(locales.FileAll(time.Now().Format("20060102")), "") + ".pgn"
+			return fileName(locales.FileAll(c.Now().Format("20060102")), "") + ".pgn"
 		}
 		return fileName(locales.FileSome(len(games)), "") + ".pgn"
 	}

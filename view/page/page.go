@@ -75,6 +75,7 @@ type Core interface {
 	StudyStart()
 	StudyTap(rules.Square)
 	StudyJump(n int)
+	StudyStep(d int)
 	StudyBranch(replace bool)
 	StudyEnd()
 	StudyRestart()
@@ -87,6 +88,7 @@ type Core interface {
 	SandboxTap(rules.Square)
 	SandboxUndo()
 	SandboxJump(n int)
+	SandboxStep(d int)
 	SandboxReset()
 	CloseSandbox()
 
@@ -94,6 +96,7 @@ type Core interface {
 	ReplayRecord(id int)
 	ReplayFirst()
 	ReplayJump(n int)
+	ReplayStep(d int)
 	ReplayToSandbox()
 	ReplayToStudy()
 	CloseReplay()

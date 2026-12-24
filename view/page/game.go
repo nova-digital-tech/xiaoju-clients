@@ -72,7 +72,6 @@ func newExits(e Env, underWay func() bool, others func(), t exitTexts, disabled 
 		Disabled: disabled, Note: note, OnConfirm: resign})
 	ask(x.closing, component.Confirm{Title: locales.CloseAppTitle, Text: t.closeApp, Confirm: locales.CloseApp, OnConfirm: e.Quit})
 	e.BeforeClose(func() bool { return x.may(x.closing) })
-	ui.OnCleanup(func() { e.BeforeClose(nil) })
 	return x
 }
 

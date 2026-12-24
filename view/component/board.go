@@ -277,10 +277,10 @@ func (b *boardView) drawRefusal(p *ui.Painter, g grid) {
 		p.RepaintAfter(left - refusalFade)
 	}
 	k := g.k
-	key := nameKey{"refusal", k}
+	key := nameKey{locales.PieceCannotMove(), k} // the text, which follows the language
 	l := b.names[key]
 	if l == nil {
-		l = ui.ShapeText(locales.PieceCannotMove(), s.Of(TextStyle(theme.Text14), s.FontSize(theme.Text14.Size*k), s.LetterSpacing(k)), 0)
+		l = ui.ShapeText(key.text, s.Of(TextStyle(theme.Text14), s.FontSize(theme.Text14.Size*k), s.LetterSpacing(k)), 0)
 		b.names[key] = l
 	}
 	x, y := g.point(4, 4.5)

@@ -40,9 +40,23 @@ func OnlineGame(e Env) {
 	// lost is when the connection was lost: the clocks stand as they were
 	// then, until the server's game comes again.
 	cutAt := got
-	ui.WatchFunc(e.Online.Get, func(g, _ online.Snapshot) {
+	tick := ui.NewSignal(0)
+	stopTick := func() {}
+	var again func()
+	again = func() {
+		tick.Update(func(n int) int { return n + 1 })
+		stopTick = c.After(clockTick, again)
+	}
+	stopTick = c.After(clockTick, again)
+	ui.OnCleanup(func() { stopTick() })
+	ui.WatchFunc(e.Online.Get, func(g, was online.Snapshot) {
 		if !g.Active {
+			stopTick() // the page stays a while after it is left, with the last clock
 			return
+		}
+		if !was.Active {
+			stopTick()
+			again()
 		}
 		prev := game.Peek()
 		// Deadline is recomputed with the server time offset at each publish, so it moves
@@ -55,15 +69,6 @@ func OnlineGame(e Env) {
 		}
 		game.Set(g)
 	}, nil)
-	tick := ui.NewSignal(0)
-	var again func()
-	stopTick := func() {}
-	again = func() {
-		tick.Update(func(n int) int { return n + 1 })
-		stopTick = c.After(clockTick, again)
-	}
-	stopTick = c.After(clockTick, again)
-	ui.OnCleanup(func() { stopTick() })
 	// now is the device's time in ms, woken by the tick.
 	now := func() int64 { tick.Get(); return c.Now().UnixMilli() }
 

@@ -8,6 +8,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-core/clock"
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 
+	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 )
 
@@ -64,5 +65,32 @@ func TestCountdown(t *testing.T) {
 	tt.Advance(2 * time.Second)
 	if slices.Contains(fs.calls, "count") {
 		t.Errorf("the computer's last seconds tick: %q", fs.calls)
+	}
+}
+
+// A game the core closed is over for its page too, which stays a while: no more ticks.
+func TestNoCountdownAfterLeaving(t *testing.T) {
+	fs := &fakeSounds{}
+	old := moveSounds
+	moveSounds = fs
+	t.Cleanup(func() { moveSounds = old })
+
+	g := userGame()
+	g.Timed, g.At = true, 1_000_000
+	g.Clock = clock.View{Running: true, Turn: rules.Red, Ms: [2]int64{14_000, 14_000}, HasDeadline: true, Deadline: g.At + 14_000}
+	f, a, tt := openGame(t, g)
+	publishSettings(f, tt, settings.Snapshot{MoveSound: true, Coordinates: true})
+	a.Local.Set(local.Snapshot{})
+	tt.Frame()
+	tt.Advance(12 * time.Second)
+	if len(fs.calls) != 0 {
+		t.Errorf("ticks after the game was closed: %q", fs.calls)
+	}
+	// Opened again on the same page, the clock runs again.
+	a.Local.Set(g)
+	tt.Frame()
+	tt.Advance(6 * time.Second)
+	if len(fs.calls) == 0 {
+		t.Error("no ticks in the game opened again")
 	}
 }
