@@ -1,0 +1,1140 @@
+{
+  "description": "One or more examples of every endpoint of openapi.yaml, in the shape of docs/api.md 3. \"as\" is who calls: registered, guest or null (no token). Both repositories test their types against it.",
+  "examples": [
+    {
+      "name": "one-tap",
+      "method": "POST",
+      "path": "/v1/auth/one-tap",
+      "as": null,
+      "status": 200,
+      "request": {
+        "credential": "any"
+      },
+      "response": {
+        "token": "5f2c9a…",
+        "expiresAt": 1799592000000,
+        "account": {
+          "id": "a_83f2",
+          "number": "7KQ2MXP",
+          "name": "松风",
+          "avatar": "m",
+          "guest": false,
+          "bindings": [
+            "phone"
+          ],
+          "ratings": {
+            "xiangqi": {
+              "placed": true,
+              "placementGames": 5,
+              "placementTotal": 5,
+              "score": 1180,
+              "level": 13,
+              "bestLevel": 14,
+              "games": 42,
+              "wins": 22,
+              "draws": 5,
+              "losses": 15,
+              "free": {
+                "games": 9,
+                "wins": 4,
+                "draws": 1,
+                "losses": 4
+              }
+            },
+            "jieqi": {
+              "placed": false,
+              "placementGames": 2,
+              "placementTotal": 5,
+              "score": null,
+              "level": null,
+              "bestLevel": null,
+              "games": 2,
+              "wins": 1,
+              "draws": 0,
+              "losses": 1,
+              "free": {
+                "games": 0,
+                "wins": 0,
+                "draws": 0,
+                "losses": 0
+              }
+            }
+          }
+        },
+        "isNew": true
+      }
+    },
+    {
+      "name": "sms-send",
+      "method": "POST",
+      "path": "/v1/auth/sms/send",
+      "as": null,
+      "status": 200,
+      "request": {
+        "phone": "13900000001",
+        "purpose": "login"
+      },
+      "response": {
+        "retryAfterMs": 60000
+      }
+    },
+    {
+      "name": "sms-send.too-fast",
+      "note": "The same request again within the interval.",
+      "method": "POST",
+      "path": "/v1/auth/sms/send",
+      "as": null,
+      "status": 429,
+      "request": {
+        "phone": "13900000001",
+        "purpose": "login"
+      },
+      "response": {
+        "code": "sms-too-fast",
+        "params": {
+          "retryAfterMs": 42000
+        },
+        "message": "verification code sent too recently"
+      }
+    },
+    {
+      "name": "sms-login",
+      "method": "POST",
+      "path": "/v1/auth/sms/login",
+      "as": null,
+      "status": 200,
+      "request": {
+        "phone": "13900000001",
+        "code": "123456"
+      },
+      "response": {
+        "token": "5f2c9a…",
+        "expiresAt": 1799592000000,
+        "account": {
+          "id": "a_83f2",
+          "number": "7KQ2MXP",
+          "name": "松风",
+          "avatar": "https://example.com/avatars/a_83f2.jpg",
+          "guest": false,
+          "bindings": [
+            "phone"
+          ],
+          "ratings": {
+            "xiangqi": {
+              "placed": true,
+              "placementGames": 5,
+              "placementTotal": 5,
+              "score": 1180,
+              "level": 13,
+              "bestLevel": 14,
+              "games": 42,
+              "wins": 22,
+              "draws": 5,
+              "losses": 15,
+              "free": {
+                "games": 9,
+                "wins": 4,
+                "draws": 1,
+                "losses": 4
+              }
+            },
+            "jieqi": {
+              "placed": false,
+              "placementGames": 2,
+              "placementTotal": 5,
+              "score": null,
+              "level": null,
+              "bestLevel": null,
+              "games": 2,
+              "wins": 1,
+              "draws": 0,
+              "losses": 1,
+              "free": {
+                "games": 0,
+                "wins": 0,
+                "draws": 0,
+                "losses": 0
+              }
+            }
+          }
+        },
+        "isNew": false
+      }
+    },
+    {
+      "name": "wechat-login",
+      "method": "POST",
+      "path": "/v1/auth/wechat",
+      "as": null,
+      "status": 200,
+      "request": {
+        "code": "any"
+      },
+      "response": {
+        "token": "5f2c9a…",
+        "expiresAt": 1799592000000,
+        "account": {
+          "id": "a_83f2",
+          "number": "7KQ2MXP",
+          "name": "松风",
+          "avatar": "https://example.com/avatars/a_83f2.jpg",
+          "guest": false,
+          "bindings": [
+            "wechat",
+            "qq"
+          ],
+          "ratings": {
+            "xiangqi": {
+              "placed": true,
+              "placementGames": 5,
+              "placementTotal": 5,
+              "score": 1180,
+              "level": 13,
+              "bestLevel": 14,
+              "games": 42,
+              "wins": 22,
+              "draws": 5,
+              "losses": 15,
+              "free": {
+                "games": 9,
+                "wins": 4,
+                "draws": 1,
+                "losses": 4
+              }
+            },
+            "jieqi": {
+              "placed": false,
+              "placementGames": 2,
+              "placementTotal": 5,
+              "score": null,
+              "level": null,
+              "bestLevel": null,
+              "games": 2,
+              "wins": 1,
+              "draws": 0,
+              "losses": 1,
+              "free": {
+                "games": 0,
+                "wins": 0,
+                "draws": 0,
+                "losses": 0
+              }
+            }
+          }
+        },
+        "isNew": false
+      }
+    },
+    {
+      "name": "qq-login",
+      "method": "POST",
+      "path": "/v1/auth/qq",
+      "as": null,
+      "status": 200,
+      "request": {
+        "credential": "any"
+      },
+      "response": {
+        "token": "5f2c9a…",
+        "expiresAt": 1799592000000,
+        "account": {
+          "id": "a_83f2",
+          "number": "7KQ2MXP",
+          "name": "松风",
+          "avatar": "https://example.com/avatars/a_83f2.jpg",
+          "guest": false,
+          "bindings": [
+            "wechat",
+            "qq"
+          ],
+          "ratings": {
+            "xiangqi": {
+              "placed": true,
+              "placementGames": 5,
+              "placementTotal": 5,
+              "score": 1180,
+              "level": 13,
+              "bestLevel": 14,
+              "games": 42,
+              "wins": 22,
+              "draws": 5,
+              "losses": 15,
+              "free": {
+                "games": 9,
+                "wins": 4,
+                "draws": 1,
+                "losses": 4
+              }
+            },
+            "jieqi": {
+              "placed": false,
+              "placementGames": 2,
+              "placementTotal": 5,
+              "score": null,
+              "level": null,
+              "bestLevel": null,
+              "games": 2,
+              "wins": 1,
+              "draws": 0,
+              "losses": 1,
+              "free": {
+                "games": 0,
+                "wins": 0,
+                "draws": 0,
+                "losses": 0
+              }
+            }
+          }
+        },
+        "isNew": false
+      }
+    },
+    {
+      "name": "guest-login",
+      "note": "A guest has no number.",
+      "method": "POST",
+      "path": "/v1/auth/guest",
+      "as": null,
+      "status": 200,
+      "request": {
+        "guestId": "device-1"
+      },
+      "response": {
+        "token": "5f2c9a…",
+        "expiresAt": 1799592000000,
+        "account": {
+          "id": "g_0a16",
+          "name": "游客4821",
+          "avatar": null,
+          "guest": true,
+          "bindings": [],
+          "ratings": {
+            "xiangqi": {
+              "placed": false,
+              "placementGames": 0,
+              "placementTotal": 0,
+              "score": null,
+              "level": null,
+              "bestLevel": null,
+              "games": 0,
+              "wins": 0,
+              "draws": 0,
+              "losses": 0,
+              "free": {
+                "games": 0,
+                "wins": 0,
+                "draws": 0,
+                "losses": 0
+              }
+            },
+            "jieqi": {
+              "placed": false,
+              "placementGames": 0,
+              "placementTotal": 0,
+              "score": null,
+              "level": null,
+              "bestLevel": null,
+              "games": 0,
+              "wins": 0,
+              "draws": 0,
+              "losses": 0,
+              "free": {
+                "games": 0,
+                "wins": 0,
+                "draws": 0,
+                "losses": 0
+              }
+            }
+          }
+        },
+        "isNew": true
+      }
+    },
+    {
+      "name": "logout",
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "as": "registered",
+      "status": 204
+    },
+    {
+      "name": "me",
+      "note": "Placed in xiangqi, not yet in jieqi.",
+      "method": "GET",
+      "path": "/v1/me",
+      "as": "registered",
+      "status": 200,
+      "response": {
+        "id": "a_83f2",
+        "number": "7KQ2MXP",
+        "name": "松风",
+        "avatar": "https://example.com/avatars/a_83f2.jpg",
+        "guest": false,
+        "bindings": [
+          "wechat",
+          "qq"
+        ],
+        "ratings": {
+          "xiangqi": {
+            "placed": true,
+            "placementGames": 5,
+            "placementTotal": 5,
+            "score": 1180,
+            "level": 13,
+            "bestLevel": 14,
+            "games": 42,
+            "wins": 22,
+            "draws": 5,
+            "losses": 15,
+            "free": {
+              "games": 9,
+              "wins": 4,
+              "draws": 1,
+              "losses": 4
+            }
+          },
+          "jieqi": {
+            "placed": false,
+            "placementGames": 2,
+            "placementTotal": 5,
+            "score": null,
+            "level": null,
+            "bestLevel": null,
+            "games": 2,
+            "wins": 1,
+            "draws": 0,
+            "losses": 1,
+            "free": {
+              "games": 0,
+              "wins": 0,
+              "draws": 0,
+              "losses": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "me.guest",
+      "method": "GET",
+      "path": "/v1/me",
+      "as": "guest",
+      "status": 200,
+      "response": {
+        "id": "g_0a16",
+        "name": "游客4821",
+        "avatar": null,
+        "guest": true,
+        "bindings": [],
+        "ratings": {
+          "xiangqi": {
+            "placed": false,
+            "placementGames": 0,
+            "placementTotal": 0,
+            "score": null,
+            "level": null,
+            "bestLevel": null,
+            "games": 0,
+            "wins": 0,
+            "draws": 0,
+            "losses": 0,
+            "free": {
+              "games": 0,
+              "wins": 0,
+              "draws": 0,
+              "losses": 0
+            }
+          },
+          "jieqi": {
+            "placed": false,
+            "placementGames": 0,
+            "placementTotal": 0,
+            "score": null,
+            "level": null,
+            "bestLevel": null,
+            "games": 0,
+            "wins": 0,
+            "draws": 0,
+            "losses": 0,
+            "free": {
+              "games": 0,
+              "wins": 0,
+              "draws": 0,
+              "losses": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "me.unauthorized",
+      "method": "GET",
+      "path": "/v1/me",
+      "as": null,
+      "status": 401,
+      "response": {
+        "code": "unauthorized",
+        "params": {},
+        "message": "token missing, invalid or expired"
+      }
+    },
+    {
+      "name": "me.update",
+      "note": "Either field may be left out.",
+      "method": "PATCH",
+      "path": "/v1/me",
+      "as": "registered",
+      "status": 200,
+      "request": {
+        "name": "听松",
+        "avatar": "f"
+      },
+      "response": {
+        "id": "a_83f2",
+        "number": "7KQ2MXP",
+        "name": "听松",
+        "avatar": "f",
+        "guest": false,
+        "bindings": [
+          "wechat",
+          "qq"
+        ],
+        "ratings": {
+          "xiangqi": {
+            "placed": true,
+            "placementGames": 5,
+            "placementTotal": 5,
+            "score": 1180,
+            "level": 13,
+            "bestLevel": 14,
+            "games": 42,
+            "wins": 22,
+            "draws": 5,
+            "losses": 15,
+            "free": {
+              "games": 9,
+              "wins": 4,
+              "draws": 1,
+              "losses": 4
+            }
+          },
+          "jieqi": {
+            "placed": false,
+            "placementGames": 2,
+            "placementTotal": 5,
+            "score": null,
+            "level": null,
+            "bestLevel": null,
+            "games": 2,
+            "wins": 1,
+            "draws": 0,
+            "losses": 1,
+            "free": {
+              "games": 0,
+              "wins": 0,
+              "draws": 0,
+              "losses": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "me.delete",
+      "method": "DELETE",
+      "path": "/v1/me",
+      "as": "registered",
+      "status": 204
+    },
+    {
+      "name": "bind-phone.sms",
+      "method": "POST",
+      "path": "/v1/me/bindings/phone",
+      "as": "registered",
+      "status": 200,
+      "request": {
+        "phone": "13900000001",
+        "code": "123456"
+      },
+      "response": {
+        "id": "a_83f2",
+        "number": "7KQ2MXP",
+        "name": "松风",
+        "avatar": "https://example.com/avatars/a_83f2.jpg",
+        "guest": false,
+        "bindings": [
+          "phone",
+          "wechat",
+          "qq"
+        ],
+        "ratings": {
+          "xiangqi": {
+            "placed": true,
+            "placementGames": 5,
+            "placementTotal": 5,
+            "score": 1180,
+            "level": 13,
+            "bestLevel": 14,
+            "games": 42,
+            "wins": 22,
+            "draws": 5,
+            "losses": 15,
+            "free": {
+              "games": 9,
+              "wins": 4,
+              "draws": 1,
+              "losses": 4
+            }
+          },
+          "jieqi": {
+            "placed": false,
+            "placementGames": 2,
+            "placementTotal": 5,
+            "score": null,
+            "level": null,
+            "bestLevel": null,
+            "games": 2,
+            "wins": 1,
+            "draws": 0,
+            "losses": 1,
+            "free": {
+              "games": 0,
+              "wins": 0,
+              "draws": 0,
+              "losses": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "bind-phone.one-tap",
+      "method": "POST",
+      "path": "/v1/me/bindings/phone",
+      "as": "registered",
+      "status": 200,
+      "request": {
+        "credential": "any"
+      },
+      "response": {
+        "id": "a_83f2",
+        "number": "7KQ2MXP",
+        "name": "松风",
+        "avatar": "https://example.com/avatars/a_83f2.jpg",
+        "guest": false,
+        "bindings": [
+          "phone",
+          "wechat",
+          "qq"
+        ],
+        "ratings": {
+          "xiangqi": {
+            "placed": true,
+            "placementGames": 5,
+            "placementTotal": 5,
+            "score": 1180,
+            "level": 13,
+            "bestLevel": 14,
+            "games": 42,
+            "wins": 22,
+            "draws": 5,
+            "losses": 15,
+            "free": {
+              "games": 9,
+              "wins": 4,
+              "draws": 1,
+              "losses": 4
+            }
+          },
+          "jieqi": {
+            "placed": false,
+            "placementGames": 2,
+            "placementTotal": 5,
+            "score": null,
+            "level": null,
+            "bestLevel": null,
+            "games": 2,
+            "wins": 1,
+            "draws": 0,
+            "losses": 1,
+            "free": {
+              "games": 0,
+              "wins": 0,
+              "draws": 0,
+              "losses": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "bind-wechat",
+      "method": "POST",
+      "path": "/v1/me/bindings/wechat",
+      "as": "registered",
+      "status": 200,
+      "request": {
+        "code": "any"
+      },
+      "response": {
+        "id": "a_83f2",
+        "number": "7KQ2MXP",
+        "name": "松风",
+        "avatar": "https://example.com/avatars/a_83f2.jpg",
+        "guest": false,
+        "bindings": [
+          "wechat",
+          "qq"
+        ],
+        "ratings": {
+          "xiangqi": {
+            "placed": true,
+            "placementGames": 5,
+            "placementTotal": 5,
+            "score": 1180,
+            "level": 13,
+            "bestLevel": 14,
+            "games": 42,
+            "wins": 22,
+            "draws": 5,
+            "losses": 15,
+            "free": {
+              "games": 9,
+              "wins": 4,
+              "draws": 1,
+              "losses": 4
+            }
+          },
+          "jieqi": {
+            "placed": false,
+            "placementGames": 2,
+            "placementTotal": 5,
+            "score": null,
+            "level": null,
+            "bestLevel": null,
+            "games": 2,
+            "wins": 1,
+            "draws": 0,
+            "losses": 1,
+            "free": {
+              "games": 0,
+              "wins": 0,
+              "draws": 0,
+              "losses": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "bind-qq",
+      "method": "POST",
+      "path": "/v1/me/bindings/qq",
+      "as": "registered",
+      "status": 200,
+      "request": {
+        "credential": "any"
+      },
+      "response": {
+        "id": "a_83f2",
+        "number": "7KQ2MXP",
+        "name": "松风",
+        "avatar": "https://example.com/avatars/a_83f2.jpg",
+        "guest": false,
+        "bindings": [
+          "wechat",
+          "qq"
+        ],
+        "ratings": {
+          "xiangqi": {
+            "placed": true,
+            "placementGames": 5,
+            "placementTotal": 5,
+            "score": 1180,
+            "level": 13,
+            "bestLevel": 14,
+            "games": 42,
+            "wins": 22,
+            "draws": 5,
+            "losses": 15,
+            "free": {
+              "games": 9,
+              "wins": 4,
+              "draws": 1,
+              "losses": 4
+            }
+          },
+          "jieqi": {
+            "placed": false,
+            "placementGames": 2,
+            "placementTotal": 5,
+            "score": null,
+            "level": null,
+            "bestLevel": null,
+            "games": 2,
+            "wins": 1,
+            "draws": 0,
+            "losses": 1,
+            "free": {
+              "games": 0,
+              "wins": 0,
+              "draws": 0,
+              "losses": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "unbind",
+      "note": "method is qq.",
+      "method": "DELETE",
+      "path": "/v1/me/bindings/{method}",
+      "as": "registered",
+      "status": 200,
+      "response": {
+        "id": "a_83f2",
+        "number": "7KQ2MXP",
+        "name": "松风",
+        "avatar": "https://example.com/avatars/a_83f2.jpg",
+        "guest": false,
+        "bindings": [
+          "wechat"
+        ],
+        "ratings": {
+          "xiangqi": {
+            "placed": true,
+            "placementGames": 5,
+            "placementTotal": 5,
+            "score": 1180,
+            "level": 13,
+            "bestLevel": 14,
+            "games": 42,
+            "wins": 22,
+            "draws": 5,
+            "losses": 15,
+            "free": {
+              "games": 9,
+              "wins": 4,
+              "draws": 1,
+              "losses": 4
+            }
+          },
+          "jieqi": {
+            "placed": false,
+            "placementGames": 2,
+            "placementTotal": 5,
+            "score": null,
+            "level": null,
+            "bestLevel": null,
+            "games": 2,
+            "wins": 1,
+            "draws": 0,
+            "losses": 1,
+            "free": {
+              "games": 0,
+              "wins": 0,
+              "draws": 0,
+              "losses": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "player",
+      "method": "GET",
+      "path": "/v1/players/{id}",
+      "as": "guest",
+      "status": 200,
+      "response": {
+        "id": "a_83f2",
+        "name": "松风",
+        "avatar": "m",
+        "guest": false,
+        "ratings": {
+          "xiangqi": {
+            "level": 13,
+            "games": 42,
+            "wins": 22,
+            "draws": 5,
+            "losses": 15
+          },
+          "jieqi": {
+            "level": null,
+            "games": 2,
+            "wins": 1,
+            "draws": 0,
+            "losses": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "modes",
+      "note": "Shortened: the server lists every game and mode.",
+      "method": "GET",
+      "path": "/v1/modes",
+      "as": "guest",
+      "status": 200,
+      "response": {
+        "modes": [
+          {
+            "game": "xiangqi",
+            "mode": "rated",
+            "baseMs": 600000,
+            "moveLimitMs": 60000,
+            "takeback": false
+          },
+          {
+            "game": "xiangqi",
+            "mode": "free",
+            "baseMs": 600000,
+            "moveLimitMs": 60000,
+            "takeback": true
+          }
+        ],
+        "friend": {
+          "baseMs": [
+            300000,
+            600000,
+            900000
+          ],
+          "moveLimitMs": [
+            0,
+            30000,
+            60000
+          ]
+        }
+      }
+    },
+    {
+      "name": "records",
+      "method": "GET",
+      "path": "/v1/records",
+      "as": "registered",
+      "status": 200,
+      "response": {
+        "items": [
+          {
+            "id": "r_5c1a",
+            "name": "第一局",
+            "source": "rated",
+            "result": {
+              "winner": "red",
+              "reason": "resign"
+            },
+            "players": {
+              "red": "松风",
+              "black": "听雨"
+            },
+            "playedAt": 1797000000000,
+            "savedAt": 1797000300000
+          },
+          {
+            "id": "r_5c19",
+            "name": "未完的一局",
+            "source": "simulation",
+            "result": {
+              "winner": null,
+              "reason": null
+            },
+            "players": {
+              "red": "松风",
+              "black": "听雨"
+            },
+            "playedAt": 1797000000000,
+            "savedAt": 1797000300000
+          }
+        ],
+        "nextCursor": null
+      }
+    },
+    {
+      "name": "record.save",
+      "method": "POST",
+      "path": "/v1/records",
+      "as": "registered",
+      "status": 201,
+      "request": {
+        "name": "第一局",
+        "source": "rated",
+        "startFen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves": [
+          "h2e2",
+          "h9g7",
+          "h0g2"
+        ],
+        "result": {
+          "winner": "red",
+          "reason": "resign"
+        },
+        "players": {
+          "red": "松风",
+          "black": "听雨"
+        },
+        "playedAt": 1797000000000
+      },
+      "response": {
+        "id": "r_5c1a",
+        "name": "第一局",
+        "source": "rated",
+        "result": {
+          "winner": "red",
+          "reason": "resign"
+        },
+        "players": {
+          "red": "松风",
+          "black": "听雨"
+        },
+        "playedAt": 1797000000000,
+        "savedAt": 1797000300000,
+        "startFen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves": [
+          "h2e2",
+          "h9g7",
+          "h0g2"
+        ]
+      }
+    },
+    {
+      "name": "record.save.no-result",
+      "method": "POST",
+      "path": "/v1/records",
+      "as": "registered",
+      "status": 201,
+      "request": {
+        "name": "第一局",
+        "source": "simulation",
+        "startFen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves": [
+          "h2e2",
+          "h9g7",
+          "h0g2"
+        ],
+        "result": {
+          "winner": null,
+          "reason": null
+        },
+        "players": {
+          "red": "松风",
+          "black": "听雨"
+        },
+        "playedAt": 1797000000000
+      },
+      "response": {
+        "id": "r_5c1a",
+        "name": "第一局",
+        "source": "simulation",
+        "result": {
+          "winner": null,
+          "reason": null
+        },
+        "players": {
+          "red": "松风",
+          "black": "听雨"
+        },
+        "playedAt": 1797000000000,
+        "savedAt": 1797000300000,
+        "startFen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves": [
+          "h2e2",
+          "h9g7",
+          "h0g2"
+        ]
+      }
+    },
+    {
+      "name": "record",
+      "method": "GET",
+      "path": "/v1/records/{id}",
+      "as": "registered",
+      "status": 200,
+      "response": {
+        "id": "r_5c1a",
+        "name": "第一局",
+        "source": "rated",
+        "result": {
+          "winner": "red",
+          "reason": "resign"
+        },
+        "players": {
+          "red": "松风",
+          "black": "听雨"
+        },
+        "playedAt": 1797000000000,
+        "savedAt": 1797000300000,
+        "startFen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves": [
+          "h2e2",
+          "h9g7",
+          "h0g2"
+        ]
+      }
+    },
+    {
+      "name": "record.rename",
+      "method": "PATCH",
+      "path": "/v1/records/{id}",
+      "as": "registered",
+      "status": 200,
+      "request": {
+        "name": "中局弃子"
+      },
+      "response": {
+        "id": "r_5c1a",
+        "name": "中局弃子",
+        "source": "rated",
+        "result": {
+          "winner": "red",
+          "reason": "resign"
+        },
+        "players": {
+          "red": "松风",
+          "black": "听雨"
+        },
+        "playedAt": 1797000000000,
+        "savedAt": 1797000300000,
+        "startFen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "moves": [
+          "h2e2",
+          "h9g7",
+          "h0g2"
+        ]
+      }
+    },
+    {
+      "name": "record.delete",
+      "method": "DELETE",
+      "path": "/v1/records/{id}",
+      "as": "registered",
+      "status": 204
+    },
+    {
+      "name": "report",
+      "method": "POST",
+      "path": "/v1/reports",
+      "as": "guest",
+      "status": 204,
+      "request": {
+        "gameId": "g_1",
+        "reason": "abuse",
+        "note": null
+      }
+    },
+    {
+      "name": "app-version",
+      "note": "With platform=android in the query.",
+      "method": "GET",
+      "path": "/v1/app/version",
+      "as": null,
+      "status": 200,
+      "response": {
+        "platform": "android",
+        "minVersion": "1.0.0",
+        "latestVersion": "1.4.0",
+        "downloadUrl": "https://example.com/xiaoju.apk"
+      }
+    }
+  ]
+}

@@ -27,11 +27,7 @@ func (c *Core) checkVersion() {
 	if c.p.App == nil {
 		return // a test's core without an app
 	}
-	var out struct {
-		MinVersion    string  `json:"minVersion"`
-		LatestVersion string  `json:"latestVersion"`
-		DownloadURL   *string `json:"downloadUrl"`
-	}
+	var out protocol.AppVersion
 	c.httpDo("GET", "/v1/app/version", url.Values{"platform": {c.p.App.Platform()}}, nil, &out, func(err error) {
 		mine, ok := parseVersion(c.p.App.Version())
 		if err != nil || !ok {

@@ -76,7 +76,7 @@ type Me struct {
 	// ID is the account's internal id; users are shown Number.
 	ID string `json:"id"`
 	// Number is the user number: 7 characters, only for a registered account.
-	Number string `json:"number"`
+	Number string `json:"number,omitempty"`
 	// Name is the nickname.
 	Name string `json:"name"`
 	// Avatar is a preset avatar code (m, f) or the address of the WeChat or
@@ -166,6 +166,15 @@ type ModeRule struct {
 type FriendOptions struct {
 	BaseMs      []int64 `json:"baseMs"`
 	MoveLimitMs []int64 `json:"moveLimitMs"`
+}
+
+// AppVersion is the reply of GET /v1/app/version (API doc §3.7); DownloadURL is nil when
+// the server has none.
+type AppVersion struct {
+	Platform      string  `json:"platform"`
+	MinVersion    string  `json:"minVersion"`
+	LatestVersion string  `json:"latestVersion"`
+	DownloadURL   *string `json:"downloadUrl"`
 }
 
 // Saved games (openapi.yaml, records; API doc §3.5).
