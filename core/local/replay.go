@@ -22,15 +22,12 @@ type ReplaySnapshot struct {
 // MoveNames are moves in Chinese notation, by rules.Script.
 type MoveNames [2][]string
 
-// add writes the move m of the position fen.
-func (n *MoveNames) add(fen string, m rules.Move) {
-	p, err := rules.ParseFEN(fen)
+// add writes the move m of the position p.
+func (n *MoveNames) add(p *rules.Position, m rules.Move) {
 	for script := range n {
-		text := m.String() // never seen: the position is a game's, and m legal in it
-		if err == nil {
-			if name, err := p.Notation(m, rules.Script(script)); err == nil {
-				text = name
-			}
+		text, err := p.Notation(m, rules.Script(script))
+		if err != nil {
+			text = m.String() // never seen: m is legal in p
 		}
 		n[script] = append(n[script], text)
 	}
@@ -65,11 +62,11 @@ func NewReplay(start string, moves []rules.Move) (*Replay, error) {
 	}
 	r := &Replay{moves: slices.Clone(moves), first: g.SideToMove(), g: g}
 	for _, m := range moves {
-		fen := g.FEN()
+		at := g.Position()
 		if g.Play(m) != nil {
 			return nil, rules.ErrIllegalMove
 		}
-		r.names.add(fen, m)
+		r.names.add(at, m)
 	}
 	r.b = board.NewXiangqi(start, g, false, false)
 	r.Jump(0)

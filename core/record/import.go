@@ -385,10 +385,7 @@ func (p *pgn) move(w string) error {
 // or else those of the piece and file named, as books write 相三进五 with two
 // bishops on the file, where one alone can go there.
 func chinese(g *rules.Game, w string) ([]rules.Move, error) {
-	at, err := rules.ParseFEN(g.FEN())
-	if err != nil {
-		return nil, err
-	}
+	at := g.Position()
 	w = strings.Map(simple, w)
 	var exact, loose []rules.Move
 	for _, m := range g.LegalMoves() {

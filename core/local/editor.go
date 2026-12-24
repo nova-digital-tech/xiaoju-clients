@@ -6,15 +6,10 @@ package local
 
 import (
 	"errors"
-	"strconv"
-	"strings"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 )
-
-// setCount is how many pieces of each kind one side has in a set.
-var setCount = [8]int{rules.King: 1, rules.Advisor: 2, rules.Bishop: 2, rules.Knight: 2, rules.Rook: 2, rules.Cannon: 2, rules.Pawn: 5}
 
 // SetupCode says why a position set up in the editor cannot start. The UI
 // turns it into text.
@@ -54,7 +49,7 @@ type EditorSnapshot struct {
 
 // FEN writes the position as it stands, Red at the bottom however the board
 // is turned. Whether a game can start from it is for Error to say.
-func (s EditorSnapshot) FEN() string { return writeFEN(s.Squares, s.Side) }
+func (s EditorSnapshot) FEN() string { return rules.BoardFEN(s.Squares, s.Side) }
 
 // maxUndo is how many changes of the editor can be taken back.
 const maxUndo = 50
@@ -67,7 +62,7 @@ type setup struct {
 
 // problem is why no game can start from the position, nil when one can.
 func (p setup) problem() *SetupError {
-	if err := rules.ValidateSetup(writeFEN(p.board, p.side)); err != nil {
+	if err := rules.ValidateSetup(rules.BoardFEN(p.board, p.side)); err != nil {
 		return &SetupError{Code: SetupCodeOf(err)}
 	}
 	return nil
@@ -159,7 +154,7 @@ func ReadPosition(text string) (EditorSnapshot, error) {
 }
 
 func (e *Editor) remaining(p rules.Piece) int {
-	n := setCount[p.Kind]
+	n := rules.SetCount(p.Kind)
 	for _, q := range e.board {
 		if q == p {
 			n--
@@ -197,7 +192,7 @@ func (e *Editor) refuse(p rules.Piece, s rules.Square) bool {
 // a square off the board, taken, or one p never reaches, or a piece none of
 // which is left.
 func (e *Editor) Place(p rules.Piece, s rules.Square) bool {
-	if !s.Valid() || e.board[s] != (rules.Piece{}) || p.Kind == rules.NoKind || int(p.Kind) >= len(setCount) || p.Color > rules.Black || e.remaining(p) == 0 {
+	if !s.Valid() || e.board[s] != (rules.Piece{}) || p.Color > rules.Black || e.remaining(p) == 0 {
 		return false
 	}
 	if e.refuse(p, s) {
@@ -280,38 +275,6 @@ func (e *Editor) Snapshot() EditorSnapshot {
 		}
 	}
 	return s
-}
-
-// writeFEN writes a board and side to move as a FEN with fresh counters.
-func writeFEN(b [rules.Squares]rules.Piece, side rules.Color) string {
-	var sb strings.Builder
-	for r := rules.Ranks - 1; r >= 0; r-- {
-		empty := 0
-		for f := range rules.Files {
-			p := b[rules.NewSquare(f, r)]
-			if p.Kind == rules.NoKind {
-				empty++
-				continue
-			}
-			if empty > 0 {
-				sb.WriteString(strconv.Itoa(empty))
-				empty = 0
-			}
-			sb.WriteString(p.String())
-		}
-		if empty > 0 {
-			sb.WriteString(strconv.Itoa(empty))
-		}
-		if r > 0 {
-			sb.WriteByte('/')
-		}
-	}
-	if side == rules.Red {
-		sb.WriteString(" w - - 0 1")
-	} else {
-		sb.WriteString(" b - - 0 1")
-	}
-	return sb.String()
 }
 
 // SetupCodeOf is the code of a reason of rules.ValidateSetup.

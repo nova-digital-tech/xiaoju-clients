@@ -12,9 +12,7 @@ package local
 import (
 	"context"
 	"errors"
-	"fmt"
 	"math/rand/v2"
-	"slices"
 	"time"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/board"
@@ -132,19 +130,16 @@ func New(cfg Config, d Deps) (*Game, error) {
 	case len(cfg.Handicap) > 0 && start != "":
 		return nil, ErrHandicapStart
 	case len(cfg.Handicap) > 0:
-		removed := slices.Clone(cfg.Handicap)
-		for i, s := range removed {
-			if !cfg.Engine[0] && !cfg.Engine[1] {
-				break // a simulated game: the squares as given
-			}
-			if !s.Valid() || s.Rank() >= rules.Ranks/2 {
-				return nil, fmt.Errorf("%w: %v is not on Red's half", rules.ErrHandicapSquare, s)
-			}
-			if cfg.Engine[rules.Black] {
-				removed[i] = rules.Squares - 1 - s // turned round to Black's half
-			}
+		var p *rules.Position
+		var err error
+		switch {
+		case cfg.Engine[rules.Black]:
+			p, err = rules.HandicapStartFor(rules.Black, cfg.Handicap...)
+		case cfg.Engine[rules.Red]:
+			p, err = rules.HandicapStartFor(rules.Red, cfg.Handicap...)
+		default: // a simulated game: the squares as given
+			p, err = rules.HandicapStart(cfg.Handicap...)
 		}
-		p, err := rules.HandicapStart(removed...)
 		if err != nil {
 			return nil, err
 		}

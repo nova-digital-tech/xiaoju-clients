@@ -107,7 +107,7 @@ func (s *Study) Start() bool {
 		return false
 	}
 	s.edit.refused = nil
-	s.start, s.playing = writeFEN(s.edit.board, s.edit.side), true
+	s.start, s.playing = rules.BoardFEN(s.edit.board, s.edit.side), true
 	s.Restart()
 	return true
 }
@@ -170,14 +170,14 @@ func (s *Study) Branch(replace bool) {
 // play plays m in place of whatever follows the position shown. It reports
 // false, changing nothing, for an illegal move.
 func (s *Study) play(m rules.Move) bool {
-	n, fen, names := s.g.Plies(), s.g.FEN(), s.names
+	n, at, names := s.g.Plies(), s.g.Position(), s.names
 	if s.g.Play(m) != nil {
 		return false
 	}
 	for i := range names {
 		names[i] = names[i][:n:n] // the snapshots keep the moves cut off
 	}
-	names.add(fen, m)
+	names.add(at, m)
 	s.setLine(append(s.line[:n:n], m), names)
 	s.b.Update()
 	return true
@@ -228,7 +228,7 @@ func (s *Study) Record(whole bool) (p Played, rev int, ok bool) {
 	if !s.playing && s.edit.problem() != nil {
 		return p, 0, false
 	}
-	p.Start = writeFEN(s.edit.board, s.edit.side)
+	p.Start = rules.BoardFEN(s.edit.board, s.edit.side)
 	if s.playing {
 		n := s.g.Plies()
 		if whole {

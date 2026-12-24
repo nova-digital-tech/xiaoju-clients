@@ -57,7 +57,7 @@ func NewSandbox(fen string) (*Sandbox, error) {
 	for i := range b {
 		b[i] = p.PieceAt(rules.Square(i))
 	}
-	s := &Sandbox{fen: writeFEN(b, p.SideToMove()), first: p.SideToMove()}
+	s := &Sandbox{fen: rules.BoardFEN(b, p.SideToMove()), first: p.SideToMove()}
 	if err := s.Reset(); err != nil {
 		return nil, err
 	}
@@ -69,13 +69,13 @@ func NewSandbox(fen string) (*Sandbox, error) {
 // returns what the move did, for sound and animation.
 func (s *Sandbox) Tap(sq rules.Square) []board.Event {
 	m, ok := s.b.Tap(sq)
-	n, fen := s.g.Plies(), s.g.FEN()
+	n, at := s.g.Plies(), s.g.Position()
 	if !ok || s.g.Play(m) != nil {
 		return nil
 	}
 	s.cut(n)
 	s.line = append(s.line, m)
-	s.names.add(fen, m)
+	s.names.add(at, m)
 	return s.b.Update()
 }
 
