@@ -61,6 +61,10 @@ func TestDesktopWindow(t *testing.T) {
 	if _, h := FixedWindow(700); h != 640 {
 		t.Errorf("a low display gives %d high", h)
 	}
+	// With room, the page has the proportions of the visual draft's phone.
+	if w, h := FixedWindow(1027); w != 430 || h != 430*700/360 {
+		t.Errorf("a high display gives %dx%d", w, h)
+	}
 }
 
 // A new build under mygo dev gets the window of the last one, a game's perhaps:

@@ -17,7 +17,7 @@ import (
 // with the window.
 const (
 	WindowWidth     = 430
-	WindowHeight    = 900 // at most; less on a display without the room
+	WindowHeight    = 836 // at most, the 360:700 of the visual draft; less on a display without the room
 	WindowMinWidth  = theme.MinWidth
 	WindowMinHeight = 560
 	windowMargin    = 60 // left of the work area's height, for the title bar
