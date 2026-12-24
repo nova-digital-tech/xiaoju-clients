@@ -193,8 +193,9 @@ type Env struct {
 
 	// Landed is called as a moved piece comes down on the board: it plays the
 	// move sound while the switch is on, and with the piece voice on one line
-	// just after the knock: 将军 after a check, the move's call otherwise.
-	Landed func(check bool)
+	// just after the knock: 绝杀 after a checkmate, 将军 after a check, the
+	// move's call otherwise.
+	Landed func(check, mate bool)
 	// Lifted is called as a moved piece goes up: it tells the piece voice
 	// what the move is called, said once the piece lands.
 	Lifted func(board.Call)

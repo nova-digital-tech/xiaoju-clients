@@ -135,14 +135,14 @@ func New(c Core) *App {
 				a.post(func() { then(games, err) })
 			}()
 		},
-		Landed: func(check bool) {
+		Landed: func(check, mate bool) {
 			if check {
 				a.buzz() // the seal of a check or a checkmate comes down with the piece
 			}
 			if s := a.Settings.Peek(); s.MoveSound {
 				moveSounds.move()
 				if s.PieceVoice {
-					moveVoices.land(check)
+					moveVoices.land(check, mate)
 				}
 			}
 		},

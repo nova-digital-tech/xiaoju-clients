@@ -33,6 +33,7 @@ type boardTest struct {
 	late     []func() // what the core publishes, when hold is set
 	hold     bool
 	land     int          // how many moves came down
+	mate     bool         // the last one gave checkmate
 	refusals int          // how many times the piece picked was refused
 	lifts    []board.Call // the calls of the moves that went up
 }
@@ -49,7 +50,7 @@ func startBoard(t *testing.T, w, h float32, core *board.Board, play func(rules.M
 				return
 			}
 			b.publish()
-		}, func(c board.Call) { b.lifts = append(b.lifts, c) }, func(bool) { b.land++ }, func() { b.refusals++ })
+		}, func(c board.Call) { b.lifts = append(b.lifts, c) }, func(_, mate bool) { b.land, b.mate = b.land+1, mate }, func() { b.refusals++ })
 	}, w, h)
 	t.Cleanup(b.Close)
 	b.SetLocale("zh-Hans")
@@ -459,6 +460,9 @@ func TestBoardStampCheck(t *testing.T) {
 	}
 	b.Advance(userPace.total() + stampPress + stampSettle)
 	wantColour(t, b.Tester, "the seal", ink.X, ink.Y, theme.SealRed)
+	if b.mate {
+		t.Error("a check is told as a checkmate")
+	}
 	b.taps = nil
 	b.ClickAt(b.at("h8")) // under the seal
 	b.wantTaps("a tap on the seal", "h8")
@@ -563,6 +567,9 @@ func TestBoardStampMate(t *testing.T) {
 			}
 			name := fmt.Sprintf("the seal (%s, lost %v)", id, lost)
 			wantColour(t, b.Tester, name, ink.X, ink.Y, want)
+			if !b.mate {
+				t.Error("the listener is not told of the checkmate")
+			}
 			b.Advance(StampCheckStay) // a check's would be fading
 			wantColour(t, b.Tester, name+" past the time of a check's", ink.X, ink.Y, want)
 
@@ -654,4 +661,50 @@ func TestByKind(t *testing.T) {
 	if !slices.Equal(in, kept) {
 		t.Error("the pieces taken were reordered")
 	}
+}
+
+// A jump of several moves to a checkmate presses 絕殺 at once, though no piece
+// lands. A board turned there, or first shown there, has none.
+func TestBoardStampJump(t *testing.T) {
+	const fen, k = "3k5/1R7/9/9/9/9/9/9/9/R3K4 w - - 0 1", 2
+	g, err := rules.NewGame(fen, rules.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := startBoard(t, 2*boardWidth, 2*boardHeight, board.NewXiangqi(fen, g, true, true), nil)
+	x, y := fit(b.skin.Peek(), ui.Rect{W: b.w, H: b.h}).point(theme.StampCheckCol, theme.StampCheckRow)
+	ink := ui.Point{X: x - 0.15*theme.StampCheckHeight*k, Y: y}
+	plain := b.Image().RGBAAt(int(ink.X), int(ink.Y))
+	none := func(when string) {
+		t.Helper()
+		b.Advance(stampPress + stampSettle)
+		if b.Image().RGBAAt(int(ink.X), int(ink.Y)) != plain {
+			t.Errorf("a seal %s", when)
+		}
+	}
+	show := func() {
+		b.core.Update()
+		b.publish()
+		b.Frame()
+	}
+	for _, m := range []rules.Move{{From: square(t, "e0"), To: square(t, "f0")}, {From: square(t, "d9"), To: square(t, "e9")}, {From: square(t, "a0"), To: square(t, "a9")}} {
+		if err := g.Play(m); err != nil {
+			t.Fatalf("%v: %v", m, err)
+		}
+	}
+	show()
+	b.Advance(stampPress + stampSettle)
+	wantColour(t, b.Tester, "the seal", ink.X, ink.Y, theme.SealRed)
+	b.Advance(StampMateStay + stampFade + 50*time.Millisecond)
+	none("past its time")
+	if b.FrameRequested() {
+		t.Error("the seal's animation does not end")
+	}
+	b.core.Flip()
+	show()
+	none("on turning the board")
+
+	b = startBoard(t, 2*boardWidth, 2*boardHeight, board.NewXiangqi(fen, g, true, true), nil)
+	b.Frame()
+	none("on a board first shown at the end")
 }

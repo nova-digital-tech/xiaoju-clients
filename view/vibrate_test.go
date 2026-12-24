@@ -20,10 +20,10 @@ func TestVibrate(t *testing.T) {
 	f, a, tt := start(t)
 	all := func() {
 		a.env.Refused()
-		a.env.Landed(true)
+		a.env.Landed(true, false)
 		a.env.Countdown(3)
-		a.env.Landed(false) // no seal
-		a.env.Countdown(4)  // not yet
+		a.env.Landed(false, false) // no seal
+		a.env.Countdown(4)         // not yet
 	}
 	publishSettings(f, tt, settings.Snapshot{Vibrate: true})
 	if all(); n != 3 {

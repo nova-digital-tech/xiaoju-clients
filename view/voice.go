@@ -21,9 +21,9 @@ var moveVoices voices = lazyVoicer{}
 
 // voices is what the listener asks of the piece voice.
 type voices interface {
-	lift(board.Call) // a moved piece goes up: note what its move is called
-	land(check bool) // it came down, giving check or not: say one line
-	clear()          // the switch went off: stop, and say nothing waiting
+	lift(board.Call)       // a moved piece goes up: note what its move is called
+	land(check, mate bool) // it came down, giving check or checkmate or not: say one line
+	clear()                // the switch went off: stop, and say nothing waiting
 }
 
 type lazyVoicer struct{}
@@ -46,9 +46,9 @@ var theVoicer = sync.OnceValue(func() *voicer {
 	}
 })
 
-func (lazyVoicer) lift(c board.Call) { theVoicer().lift(c) }
-func (lazyVoicer) land(check bool)   { theVoicer().land(check) }
-func (lazyVoicer) clear()            { theVoicer().clear() }
+func (lazyVoicer) lift(c board.Call)     { theVoicer().lift(c) }
+func (lazyVoicer) land(check, mate bool) { theVoicer().land(check, mate) }
+func (lazyVoicer) clear()                { theVoicer().clear() }
 
 // voiceLines decodes the lines in voice/ of fsys, keyed by their file name
 // without the extension: each is a WAV or an Ogg Vorbis file, so a recording
@@ -91,8 +91,8 @@ type line interface {
 // Only a move that comes quietPause or more after the one before is called:
 // in a burst of moves (replay played fast, moves caught up after a lost
 // connection) only the knocks are heard. A move has one line, said
-// afterLanding after its knock so the knock is heard clear: 将军 when it gives
-// check, its own call otherwise.
+// afterLanding after its knock so the knock is heard clear: 绝杀 when it
+// gives checkmate, 将军 when it gives check, its own call otherwise.
 const (
 	quietPause   = 700 * time.Millisecond
 	afterLanding = 60 * time.Millisecond
@@ -123,7 +123,7 @@ func (v *voicer) lift(c board.Call) {
 	}
 }
 
-func (v *voicer) land(check bool) {
+func (v *voicer) land(check, mate bool) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	file := v.call
@@ -131,7 +131,10 @@ func (v *voicer) land(check bool) {
 	if file == "" || v.speaking != nil && v.speaking.Playing() {
 		return // a move of a burst, one with nothing to call, or a line still going
 	}
-	if check {
+	switch {
+	case mate:
+		file = "voice/checkmate"
+	case check:
 		file = "voice/check"
 	}
 	gen := v.gen

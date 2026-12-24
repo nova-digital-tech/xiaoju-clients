@@ -41,13 +41,13 @@ var pieceNames = [2][]rune{[]rune("帥仕相馬車炮兵"), []rune("將士象馬
 //
 // onLift, onLand and onRefuse, each of which may be nil, hear of a moved piece
 // going up and coming down, and of a picked piece told to go where it cannot.
-func Board(data func() board.Snapshot, look func() *skin.Skin, coordinates func() bool, onTap func(rules.Square), onLift func(board.Call), onLand func(check bool), onRefuse func()) ui.Element {
+func Board(data func() board.Snapshot, look func() *skin.Skin, coordinates func() bool, onTap func(rules.Square), onLift func(board.Call), onLand func(check, mate bool), onRefuse func()) ui.Element {
 	return GameBoard(data, look, coordinates, onTap, onLift, onLand, onRefuse, nil)
 }
 
 // GameBoard is a Board of a game with a clock: while left gives a number above
 // zero, the user's last seconds, it stands on the river, over the pieces.
-func GameBoard(data func() board.Snapshot, look func() *skin.Skin, coordinates func() bool, onTap func(rules.Square), onLift func(board.Call), onLand func(check bool), onRefuse func(), left func() int) ui.Element {
+func GameBoard(data func() board.Snapshot, look func() *skin.Skin, coordinates func() bool, onTap func(rules.Square), onLift func(board.Call), onLand func(check, mate bool), onRefuse func(), left func() int) ui.Element {
 	b := &boardView{onTap: onTap, onLift: onLift, onLand: onLand, onRefuse: onRefuse}
 	counting := false
 	fill := s.Of(s.Position(s.Absolute), s.Insets(0))
@@ -100,9 +100,9 @@ func Piece(size float32, look *skin.Skin, c board.Cell) ui.Element {
 
 type boardView struct {
 	onTap       func(rules.Square)
-	onLift      func(board.Call) // a moved piece goes up, with what a voice says of it; may be nil
-	onLand      func(check bool) // a moved piece came down on its square, giving check or not; may be nil
-	onRefuse    func()           // the piece picked was told to go where it cannot; may be nil
+	onLift      func(board.Call)       // a moved piece goes up, with what a voice says of it; may be nil
+	onLand      func(check, mate bool) // a moved piece came down on its square, giving check or checkmate or not; may be nil
+	onRefuse    func()                 // the piece picked was told to go where it cannot; may be nil
 	men         ui.Element
 	snap        board.Snapshot
 	skin        *skin.Skin
@@ -188,6 +188,7 @@ func (b *boardView) show(n board.Snapshot) {
 			b.onRefuse()
 		}
 	}
+	first := !b.shown
 	b.shown = true
 	switch {
 	case moved(old, n):
@@ -209,6 +210,9 @@ func (b *boardView) show(n board.Snapshot) {
 	case n.Squares != old.Squares || n.Flipped != old.Flipped:
 		b.land()
 		b.flight, b.stamp = nil, nil // an undo, a new game, a jump: its seal goes with the position
+		if !first && n.Flipped == old.Flipped && mated(n) {
+			b.stamp = &stamp{mate: true, lost: n.Lost} // a jump to the end of a game
+		}
 	case b.flight != nil && b.flight.held:
 		// The core selects the piece first; an online move may then be with
 		// the server. Anything else, a refusal among them, is the end of it.
@@ -302,6 +306,10 @@ func moved(old, n board.Snapshot) bool {
 		}
 	}
 	return n.Squares[from].Empty()
+}
+
+func mated(n board.Snapshot) bool {
+	return n.Status.Over && n.Status.Reason == rules.ReasonCheckmate
 }
 
 func (b *boardView) canDrag(sq rules.Square) bool {
@@ -768,14 +776,14 @@ func (b *boardView) advance(p *ui.Painter) bool {
 func (b *boardView) land() {
 	if f := b.flight; f != nil && f.move {
 		f.move = false
-		switch st := b.snap.Status; {
-		case st.Over && st.Reason == rules.ReasonCheckmate:
+		switch {
+		case mated(b.snap):
 			b.stamp = &stamp{mate: true, lost: b.snap.Lost}
 		case f.check:
 			b.stamp = &stamp{}
 		}
 		if b.onLand != nil {
-			b.onLand(f.check)
+			b.onLand(f.check, mated(b.snap))
 		}
 	}
 }
