@@ -60,9 +60,11 @@ func (c *Core) ImportGames(tag int, games []protocol.RecordInput) {
 func (c *Core) StopSavedGames() { c.post(c.records.StopJob) }
 
 // ListSavedGames fetches the saved games, page after page; MoreSavedGames
-// goes on after a page that failed.
-func (c *Core) ListSavedGames() { c.post(c.records.List) }
-func (c *Core) MoreSavedGames() { c.post(c.records.More) }
+// goes on after a page that failed. CountSavedGames fetches them for their number
+// alone, unless they are known, and reports no failure.
+func (c *Core) ListSavedGames()  { c.post(c.records.List) }
+func (c *Core) CountSavedGames() { c.post(c.records.Count) }
+func (c *Core) MoreSavedGames()  { c.post(c.records.More) }
 
 // OpenSavedGame fetches the saved game id into the snapshot's Detail and
 // opens a replay of it, unless CloseReplay came first.

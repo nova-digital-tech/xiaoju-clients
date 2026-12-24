@@ -25,6 +25,7 @@ type fakeCore struct {
 	imported protocol.RecordInput // the game last sent by SaveImportedGame
 	l        core.Listener
 	calls    []string
+	counted  int                    // by CountSavedGames, which asks quietly
 	started  []local.Config         // by StartLocalGame
 	tag      int                    // of the last work on many saved games
 	batch    []protocol.RecordInput // the games last sent by ImportGames
@@ -131,6 +132,7 @@ func (f *fakeCore) SaveImportedGame(in protocol.RecordInput) {
 	f.calls = append(f.calls, "save import "+in.Name)
 }
 func (f *fakeCore) SaveOnlineGame(name string) { f.calls = append(f.calls, "save online "+name) }
+func (f *fakeCore) CountSavedGames()           { f.counted++ }
 func (f *fakeCore) ListSavedGames()            { f.calls = append(f.calls, "saved list") }
 func (f *fakeCore) MoreSavedGames()            { f.calls = append(f.calls, "saved more") }
 func (f *fakeCore) OpenSavedGame(id string)    { f.calls = append(f.calls, "saved open "+id) }

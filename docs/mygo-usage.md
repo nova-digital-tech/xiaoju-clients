@@ -86,7 +86,7 @@ ui.Column().Style(s.Grow(1), s.Gap(theme.Space8)).Children(func() {
 | 棋盘 | `component.Board(棋盘数据, 皮肤, 是否显示路标, onTap)`，前三个是读信号的函数（如 `app.Skin.Get`）。占满父元素给它的地方，棋盘按宽高中较小的一个放到最大并居中。点和拖都只通过 `onTap` 报告格子，把它接到核心的 `LocalTap`、`OnlineTap` 等；`onTap` 传 `nil` 时棋盘只显示，点击落到下面的元素上（如系统设置里皮肤卡片的小棋盘）；落子动画由前后两份数据的差别得出，页面不用管。拖动松手后棋子停在松手处，等核心给出结果再落下或回原位。尺寸在 `view/theme/board.go`；棋盘以外的（名牌、头像、按钮、分段选择）在 `view/theme/game.go`，两套皮肤不同的由 `skin` 给出 |
 | 自由摆棋 | `component.NewEditor(摆棋数据, 皮肤, component.EditorActions{Place, Move, Remove})`，页面自己的 `component.Board` 画棋盘（数据过一遍 `Shown`），另外三部分由它给：`Cover` 盖在棋盘上接指针，`Tray(宽屏)` 是棋子盒，拿起盘上的棋子（将帅除外）时换成移除区，`Carried` 放在整页最上面，只画拖着的棋子、不接输入。按下的元素会一直收到这次拖动，直到松手，所以从棋子盒拖到棋盘不用整页盖一层；位置都按窗口坐标算。测试里按标签（如「红方車，还可放 2 枚」「点这里移除」）取坐标后用 `tt.ClickAt`、`tt.Drag` |
 | 铺场景图的悬浮面板页（回放、棋谱详情、模拟棋局） | 嵌入 `page` 包的 `panels`（`view/page/panels.go`）：`ground` 场景、`side` 侧栏位置、`panel`、`key`/`keyWhen`、`plainKey`、`text`、`dialog` |
-| 棋盘外的单个棋子 | `component.Piece(直径, 皮肤, 棋子)`，画法与棋盘上的相同；`Dark: true` 是背面朝上的暗子。首页的象棋、揭棋卡片用它，皮肤取默认的 `skin.Of("")` |
+| 棋盘外的单个棋子 | `component.Piece(直径, 皮肤, 棋子)`，画法与棋盘上的相同；`Dark: true` 是背面朝上的暗子。首页的卡片用它，皮肤取默认的 `skin.Of("")`；大小随窗口变时直径传 0，再用 `s.Dynamic` 给 `s.Size` |
 | 从触发键升起的一列工具键（对局菜单） | `page` 包的 `gameMenu`：`ui.DialogBase` 加 `ui.AttachTo(触发键, Placement{Side: ui.SideTop, Offset: -键高})`，面板最下面是盖在触发键上的「关闭」键，所以打开时触发键显示为关闭；底托、键面、灰签的颜色在皮肤的 `Menu` 里 |
 | 一方吃掉的棋子 | `component.Captured(名称, 棋子列表, 皮肤)`，三个都是读信号的函数；一行小棋子，后一个压住前一个的一点，换肤即时重画。元素的标签是名称加上各子的字（如「黑方吃子 兵」），测试用它找 |
 | 几选一的短选项 | `component.Segmented(名称, 值信号, 选项, 选项的文字)`，宽度随父元素 |

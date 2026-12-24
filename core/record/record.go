@@ -81,6 +81,9 @@ type Snapshot struct {
 	Saved      []protocol.RecordSummary
 	More       bool
 	MoreFailed bool
+	// Listed: a first page has come for this account. With More false, Saved
+	// then has every saved game.
+	Listed bool
 	// Plies is how many moves the saved games read so far have, by id. The
 	// list itself does not say.
 	Plies map[string]int
@@ -166,6 +169,8 @@ type Records struct {
 	listFailed bool
 	openFailed string
 	listing    bool
+	listed     bool
+	counting   bool // Count's request is under way
 	// listQueued is a List asked while another request was under way; it
 	// runs once that one is answered, before any Open waiting.
 	listQueued bool
@@ -361,10 +366,34 @@ func (m *Records) List() {
 	m.listing = true
 	var p protocol.RecordPage
 	m.do("GET", "/v1/records", listQuery(nil), nil, &p, func() {
-		m.saved, m.listFailed = nil, false
+		m.saved, m.listFailed, m.listed = nil, false, true
 		m.lists++
 		m.paging = false
 		m.took(p)
+	})
+}
+
+// Count fetches the saved games once per account, for their number on the home
+// page. Nobody asked for them there: it does not make the module busy, and a
+// failure is not shown; the next Count tries again.
+func (m *Records) Count() {
+	if m.account == "" || m.guest || m.listed || m.counting {
+		return
+	}
+	m.counting = true
+	gen, list := m.gen, m.lists
+	var p protocol.RecordPage
+	m.cfg.Do("GET", "/v1/records", listQuery(nil), nil, &p, func(err error) {
+		if gen != m.gen {
+			return
+		}
+		m.counting = false
+		if err != nil || list != m.lists { // or a List came first
+			return
+		}
+		m.listed = true
+		m.took(p)
+		m.publish()
 	})
 }
 
@@ -578,6 +607,7 @@ func (m *Records) publish() {
 		Total:      len(m.games),
 		Saved:      m.saved,
 		More:       m.cursor != nil,
+		Listed:     m.listed,
 		MoreFailed: m.moreFailed,
 		Plies:      plies,
 		Job:        j,

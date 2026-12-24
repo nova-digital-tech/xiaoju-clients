@@ -311,6 +311,29 @@ func (s *Study) Draft() []byte {
 	return data
 }
 
+// DraftSnapshot is what the home page says of the draft the account now signed
+// in has on this device. The zero DraftSnapshot is for none, or for one with
+// only the two kings.
+type DraftSnapshot struct {
+	Kept    bool
+	Playing bool        // the game is played; else the position is set up
+	Total   int         // moves of the main line
+	Turn    rules.Color // to move at the position left; first to move, while set up
+}
+
+func (s DraftSnapshot) Clone() DraftSnapshot { return s }
+
+// Summary describes the study as its draft.
+func (s *Study) Summary() DraftSnapshot {
+	if s.playing {
+		return DraftSnapshot{Kept: true, Playing: true, Total: len(s.line), Turn: s.g.SideToMove()}
+	}
+	if s.edit.Snapshot().Bare() {
+		return DraftSnapshot{}
+	}
+	return DraftSnapshot{Kept: true, Turn: s.edit.side}
+}
+
 // ErrDraft is returned by StudyFrom for data that is no draft it can open.
 var ErrDraft = errors.New("local: not a draft of a study")
 

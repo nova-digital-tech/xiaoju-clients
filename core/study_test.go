@@ -258,6 +258,61 @@ func TestStudyDraft(t *testing.T) {
 	}
 }
 
+// What the home page says of the draft follows the study, its closing and the
+// account; the moves of a sandbox and a study without a draft do not count.
+func TestDraftSummary(t *testing.T) {
+	e := newAccountEnv()
+	c, _ := e.start(t)
+	want := func(what string, want local.DraftSnapshot) {
+		t.Helper()
+		if got := snapOf[local.DraftSnapshot](c); got != want {
+			t.Fatalf("%s: %+v, want %+v", what, got, want)
+		}
+	}
+	smsLogin(e, c, "u_1")
+	want("no draft", local.DraftSnapshot{})
+	c.OpenStudy()
+	c.StudySetSide(rules.Black)
+	want("only the kings", local.DraftSnapshot{})
+	c.StudyStandard()
+	c.StudySetSide(rules.Black)
+	want("set up", local.DraftSnapshot{Kept: true, Turn: rules.Black})
+	c.StudyStart()
+	playStudy(t, c, "h9g7", "h2e2", "b9c7")
+	c.StudyJump(1)
+	played := local.DraftSnapshot{Kept: true, Playing: true, Total: 3, Turn: rules.Red}
+	want("played", played)
+	c.StudyToSandbox()
+	trial := move(t, "h2e2")
+	c.SandboxTap(trial.From)
+	c.SandboxTap(trial.To)
+	want("tried in a sandbox", played)
+	c.CloseStudy()
+	want("closed", played)
+
+	if err := c.OpenReplay(rules.StartFEN, nil); err != nil {
+		t.Fatal(err)
+	}
+	c.ReplayToStudy()
+	c.StudyClear()
+	c.CloseStudy()
+	want("after a study of a replay", played)
+
+	c.Logout()
+	want("signed out", local.DraftSnapshot{})
+	smsLogin(e, c, "u_2")
+	want("another account", local.DraftSnapshot{})
+	c.Logout()
+	smsLogin(e, c, "u_1")
+	want("back", played)
+
+	c.OpenStudy()
+	c.Sync()
+	e.storage.err = errors.New("full")
+	c.StudyJump(0)
+	want("not written", played) // what the next opening finds
+}
+
 // Saving and then ending or restarting: only once the server has the whole
 // line, and only when the study is still the one saved.
 func TestStudySave(t *testing.T) {

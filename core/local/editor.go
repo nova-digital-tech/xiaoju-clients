@@ -104,6 +104,16 @@ func (e *Editor) Undo() bool {
 	return true
 }
 
+// Bare reports whether only the two kings are on the board.
+func (s EditorSnapshot) Bare() bool {
+	for _, p := range s.Squares {
+		if p.Kind != rules.NoKind && p.Kind != rules.King {
+			return false
+		}
+	}
+	return true
+}
+
 // NewEditor returns an editor with only the two kings, on their usual
 // squares, Red to move.
 func NewEditor() *Editor {

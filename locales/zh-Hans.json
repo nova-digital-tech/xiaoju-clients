@@ -91,8 +91,39 @@
   "homeJieqiNote": "测评 · 自由场",
   "homeFriendNote": "创建 · 加入房间",
   "homeEditor": "模拟棋局",
-  "homeEditorNote": "摆局 · 推演",
-  "homeGames": "我的对局",
+  "homeStudyNone": "自由摆棋 · 残局推演",
+  "homeStudySetUp": "上次摆棋 · {side}先行",
+  "@homeStudySetUp": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "homeStudyPlayed": "已推演 {n} 步 · {side}行棋",
+  "@homeStudyPlayed": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "homeStudyStart": "开始摆棋",
+  "homeStudySetOn": "继续摆棋",
+  "homeStudyPlayOn": "继续研究",
+  "homeRecordsNote": "本机最近 20 场",
+  "homeSavedCount": "共 {n} 份棋谱",
+  "@homeSavedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "homeSavedGuest": "登录后查看",
   "homeRecords": "对局记录",
   "homeSavedGames": "我的棋谱",
   "guestNoRating": "登录后可测评",

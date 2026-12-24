@@ -13,7 +13,8 @@ import (
 // The UI's calls into 模拟棋局 (local.Study), the sandbox and replay. Each
 // change publishes the tool's new snapshot (local.StudySnapshot,
 // local.SandboxSnapshot, local.ReplaySnapshot); closing a tool publishes its
-// zero snapshot. Calls to a tool that is not open are ignored.
+// zero snapshot. A local.DraftSnapshot follows the draft, with the study closed
+// too. Calls to a tool that is not open are ignored.
 
 // guestStudyKey holds the draft of this device's guest, as the guest's records
 // have their own file.
@@ -31,15 +32,17 @@ func (c *Core) draftKey() string {
 // with only the two kings when there is none that can be read.
 func (c *Core) OpenStudy() {
 	c.post(func() {
-		s := local.NewStudy()
-		key := c.draftKey()
-		if data, err := c.p.Storage.Load(key); err == nil {
-			if kept, err := local.StudyFrom(data); err == nil {
-				s = kept
-			}
-		}
-		c.setStudy(s, key)
+		c.setStudy(c.keptStudy(), c.draftKey())
 	})
+}
+
+func (c *Core) keptStudy() *local.Study {
+	if data, err := c.p.Storage.Load(c.draftKey()); err == nil {
+		if kept, err := local.StudyFrom(data); err == nil {
+			return kept
+		}
+	}
+	return local.NewStudy()
 }
 
 // ReplayToStudy opens the study on the position the replay shows. It neither
@@ -248,6 +251,9 @@ func (c *Core) studyChanged() {
 	if data := c.study.Draft(); c.studyKey != "" && (c.draftFailed || !bytes.Equal(data, c.draft)) {
 		c.draftFailed = c.p.Storage.Save(c.studyKey, data) != nil
 		c.draft = data
+		if !c.draftFailed {
+			publish(c, c.study.Summary())
+		}
 	}
 	c.publishStudy()
 }

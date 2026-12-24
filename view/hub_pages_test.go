@@ -111,8 +111,12 @@ func TestHubPages(t *testing.T) {
 	me.Ratings.Jieqi = protocol.Strength{Placed: true, Level: &jLevel, BestLevel: &jBest, Score: &jScore}
 	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: &me})
 	notify(f, tt, core.Navigate{To: core.PageHome})
-	wantDivider(t, tt, "象棋", theme.TicketTop)
-	wantDivider(t, tt, "揭棋", theme.TicketTop)
+	tt.Resize(360, 779) // where the home page's parts are at whole pixels
+	tt.Advance(time.Second)
+	wantDivider(t, tt, "象棋", 91)
+	wantDivider(t, tt, "揭棋", 91)
+	tt.Resize(360, 740)
+	tt.Advance(time.Second)
 
 	click(t, tt, "象棋")
 	wantPath(t, a, "/xiangqi")

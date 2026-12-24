@@ -54,6 +54,7 @@ type App struct {
 	Record   *ui.Signal[record.Snapshot]
 	Local    *ui.Signal[local.Snapshot]
 	Study    *ui.Signal[local.StudySnapshot]
+	Draft    *ui.Signal[local.DraftSnapshot]
 	Sandbox  *ui.Signal[local.SandboxSnapshot]
 	Replay   *ui.Signal[local.ReplaySnapshot]
 	Version  *ui.Signal[core.AppVersion]
@@ -98,12 +99,13 @@ func New(c Core) *App {
 	a.Record = signal[record.Snapshot](a)
 	a.Local = signal[local.Snapshot](a)
 	a.Study = signal[local.StudySnapshot](a)
+	a.Draft = signal[local.DraftSnapshot](a)
 	a.Sandbox = signal[local.SandboxSnapshot](a)
 	a.Replay = signal[local.ReplaySnapshot](a)
 	a.Version = signal[core.AppVersion](a)
 	a.Skin = ui.NewSignal(skin.Of(""))
 	a.env = page.Env{
-		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Room: a.Room, Local: a.Local, Study: a.Study, Sandbox: a.Sandbox, Online: a.Online, Chat: a.Chat, Record: a.Record, Replay: a.Replay, Skin: a.Skin, Suspends: ui.NewSignal(0),
+		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Room: a.Room, Local: a.Local, Study: a.Study, Draft: a.Draft, Sandbox: a.Sandbox, Online: a.Online, Chat: a.Chat, Record: a.Record, Replay: a.Replay, Skin: a.Skin, Suspends: ui.NewSignal(0),
 		Starting: ui.NewSignal(false), SavingStudy: ui.NewSignal[*page.StudySaving](nil), Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false), JoinFailed: ui.NewSignal(""),
 		Language: language.chosen, SetLanguage: language.set,
 		BeforeClose:     func(ask func() bool) { a.beforeClose, a.closePath = ask, ui.Untrack(a.Router.Path) },

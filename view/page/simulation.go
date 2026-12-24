@@ -133,7 +133,7 @@ func (p *study) follow() {
 	e := p.e
 	// The page a guest comes back to after logging in goes on with the study.
 	news := func(now, was local.StudySnapshot) {
-		if now.Restored && !was.Active && e.SavingStudy.Peek() == nil && (now.Playing || !bare(now.Editor)) {
+		if now.Restored && !was.Active && e.SavingStudy.Peek() == nil && (now.Playing || !now.Editor.Bare()) {
 			p.resuming.Set(true)
 		}
 		if now.DraftFailed && !was.DraftFailed {
@@ -229,7 +229,7 @@ func (p *study) leave() {
 	st := p.s.Peek()
 	p.e.Core.CloseStudy()
 	p.e.Router.Back()
-	if st.Kept && (st.Playing || !bare(st.Editor)) {
+	if st.Kept && (st.Playing || !st.Editor.Bare()) {
 		p.say(locales.StudyKept)
 	}
 }
@@ -553,22 +553,12 @@ func (p *study) undoKey() ui.Element {
 func (p *study) standardKey() ui.Element {
 	return p.plain(locales.StandardStart, func() {
 		ed := p.s.Peek().Editor
-		if bare(ed) || ed.Squares == standardSquares {
+		if ed.Bare() || ed.Squares == standardSquares {
 			p.e.Core.StudyStandard()
 		} else {
 			p.standard.Set(true)
 		}
 	})
-}
-
-// bare is whether only the kings are on the board.
-func bare(ed local.EditorSnapshot) bool {
-	for _, p := range ed.Squares {
-		if p.Kind != rules.NoKind && p.Kind != rules.King {
-			return false
-		}
-	}
-	return true
 }
 
 // menuSpot is where the menu and what it opens lie over the left column of a
@@ -673,7 +663,7 @@ func (p *study) menuPanel(paste func()) {
 			row(gearIcon, locales.BoardSettings, func() string { return "›" }, false, func() { p.setting.Set(true) })
 			if editing {
 				row(trashIcon, locales.ClearBoard, nil, true, func() {
-					if !bare(p.s.Peek().Editor) {
+					if !p.s.Peek().Editor.Bare() {
 						p.clearing.Set(true)
 					}
 				})

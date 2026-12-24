@@ -68,6 +68,26 @@ var (
 	ListSelected = style.Hex("#e1e9d9")
 	// 列表里没选中的勾选圈的边。装饰用，旁边有名称，整格可点。
 	ListCheckBorder = style.Hex("#b6b7a5")
+	// 首页「模拟棋局」卡的底，也是图案中间圆的底。
+	HomeStudy = style.Hex("#f6f5e9")
+	// 首页「模拟棋局」卡：1px 描边，圆角 9。
+	HomeStudyBorder = style.Hex("#becbc0")
+	// 首页「模拟棋局」卡：下方 3px 底边。
+	HomeStudyEdge = style.Hex("#e3dcc9")
+	// 首页「模拟棋局」卡的图案：青灰圆环。
+	HomeStudyRing = style.Hex("#dce7e2")
+	// 首页「模拟棋局」卡的图案：两圈虚线。
+	HomeStudyDash = style.Hex("#6a928e")
+	// 首页「模拟棋局」卡的图案：十字线。
+	HomeStudyCross = style.Hex("#93afaa")
+	// 首页「模拟棋局」卡的图案：車的推演箭头。
+	HomeStudyArrow = style.Hex("#286863")
+	// 首页「模拟棋局」卡的图案：箭头终点的圆圈。
+	HomeStudyTarget = style.Hex("#7ca79b")
+	// 首页「模拟棋局」卡：操作文字「开始摆棋」「继续摆棋」「继续研究」。写在 home-study 上。
+	HomeStudyAction = style.Hex("#745025")
+	// 首页底部的淡墨远山和飞鸟，整体不透明度 73%，向下淡出。
+	HomeHills = style.Hex("#48665e")
 	// 工具键菜单的深木色底托。
 	ToolTray = style.Hex("#5a4128")
 	// 工具键菜单底托的描边。

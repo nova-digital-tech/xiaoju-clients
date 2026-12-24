@@ -757,28 +757,112 @@ func (msgs Messages) HomeEditor() string {
 	return Catalog.Format(msgs.locale, "homeEditor", nil)
 }
 
-// HomeEditorNote says "摆局 · 推演"
+// HomeStudyNone says "自由摆棋 · 残局推演"
 // in the language the app shows.
-func HomeEditorNote() string {
-	return Catalog.Say("homeEditorNote", nil)
+func HomeStudyNone() string {
+	return Catalog.Say("homeStudyNone", nil)
 }
 
-// HomeEditorNote says "摆局 · 推演"
+// HomeStudyNone says "自由摆棋 · 残局推演"
 // in the language of msgs.
-func (msgs Messages) HomeEditorNote() string {
-	return Catalog.Format(msgs.locale, "homeEditorNote", nil)
+func (msgs Messages) HomeStudyNone() string {
+	return Catalog.Format(msgs.locale, "homeStudyNone", nil)
 }
 
-// HomeGames says "我的对局"
+// HomeStudySetUp says "上次摆棋 · {side}先行"
 // in the language the app shows.
-func HomeGames() string {
-	return Catalog.Say("homeGames", nil)
+func HomeStudySetUp(side string) string {
+	return Catalog.Say("homeStudySetUp", map[string]any{"side": side})
 }
 
-// HomeGames says "我的对局"
+// HomeStudySetUp says "上次摆棋 · {side}先行"
 // in the language of msgs.
-func (msgs Messages) HomeGames() string {
-	return Catalog.Format(msgs.locale, "homeGames", nil)
+func (msgs Messages) HomeStudySetUp(side string) string {
+	return Catalog.Format(msgs.locale, "homeStudySetUp", map[string]any{"side": side})
+}
+
+// HomeStudyPlayed says "已推演 {n} 步 · {side}行棋"
+// in the language the app shows.
+func HomeStudyPlayed(n int, side string) string {
+	return Catalog.Say("homeStudyPlayed", map[string]any{"n": n, "side": side})
+}
+
+// HomeStudyPlayed says "已推演 {n} 步 · {side}行棋"
+// in the language of msgs.
+func (msgs Messages) HomeStudyPlayed(n int, side string) string {
+	return Catalog.Format(msgs.locale, "homeStudyPlayed", map[string]any{"n": n, "side": side})
+}
+
+// HomeStudyStart says "开始摆棋"
+// in the language the app shows.
+func HomeStudyStart() string {
+	return Catalog.Say("homeStudyStart", nil)
+}
+
+// HomeStudyStart says "开始摆棋"
+// in the language of msgs.
+func (msgs Messages) HomeStudyStart() string {
+	return Catalog.Format(msgs.locale, "homeStudyStart", nil)
+}
+
+// HomeStudySetOn says "继续摆棋"
+// in the language the app shows.
+func HomeStudySetOn() string {
+	return Catalog.Say("homeStudySetOn", nil)
+}
+
+// HomeStudySetOn says "继续摆棋"
+// in the language of msgs.
+func (msgs Messages) HomeStudySetOn() string {
+	return Catalog.Format(msgs.locale, "homeStudySetOn", nil)
+}
+
+// HomeStudyPlayOn says "继续研究"
+// in the language the app shows.
+func HomeStudyPlayOn() string {
+	return Catalog.Say("homeStudyPlayOn", nil)
+}
+
+// HomeStudyPlayOn says "继续研究"
+// in the language of msgs.
+func (msgs Messages) HomeStudyPlayOn() string {
+	return Catalog.Format(msgs.locale, "homeStudyPlayOn", nil)
+}
+
+// HomeRecordsNote says "本机最近 20 场"
+// in the language the app shows.
+func HomeRecordsNote() string {
+	return Catalog.Say("homeRecordsNote", nil)
+}
+
+// HomeRecordsNote says "本机最近 20 场"
+// in the language of msgs.
+func (msgs Messages) HomeRecordsNote() string {
+	return Catalog.Format(msgs.locale, "homeRecordsNote", nil)
+}
+
+// HomeSavedCount says "共 {n} 份棋谱"
+// in the language the app shows.
+func HomeSavedCount(n int) string {
+	return Catalog.Say("homeSavedCount", map[string]any{"n": n})
+}
+
+// HomeSavedCount says "共 {n} 份棋谱"
+// in the language of msgs.
+func (msgs Messages) HomeSavedCount(n int) string {
+	return Catalog.Format(msgs.locale, "homeSavedCount", map[string]any{"n": n})
+}
+
+// HomeSavedGuest says "登录后查看"
+// in the language the app shows.
+func HomeSavedGuest() string {
+	return Catalog.Say("homeSavedGuest", nil)
+}
+
+// HomeSavedGuest says "登录后查看"
+// in the language of msgs.
+func (msgs Messages) HomeSavedGuest() string {
+	return Catalog.Format(msgs.locale, "homeSavedGuest", nil)
 }
 
 // HomeRecords says "对局记录"

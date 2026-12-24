@@ -103,6 +103,7 @@ type Core interface {
 	SaveImportedGame(in protocol.RecordInput)
 	SaveOnlineGame(name string)
 	ListSavedGames()
+	CountSavedGames()
 	MoreSavedGames()
 	OpenSavedGame(id string)
 	RenameSavedGame(id, name string)
@@ -139,6 +140,7 @@ type Env struct {
 	Room     *ui.Signal[room.Snapshot]
 	Local    *ui.Signal[local.Snapshot]
 	Study    *ui.Signal[local.StudySnapshot]
+	Draft    *ui.Signal[local.DraftSnapshot]
 	Sandbox  *ui.Signal[local.SandboxSnapshot]
 	Online   *ui.Signal[online.Snapshot]
 	Chat     *ui.Signal[chat.Snapshot]

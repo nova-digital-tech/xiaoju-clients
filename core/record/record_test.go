@@ -291,6 +291,44 @@ func names(items []protocol.RecordSummary) (out []string) {
 	return out
 }
 
+// The number for the home page is fetched quietly, once.
+func TestCount(t *testing.T) {
+	e := newEnv()
+	e.m.Load("g_1", true)
+	e.m.Count()
+	e.m.Load("", false)
+	e.m.Count()
+	if len(e.calls) != 0 {
+		t.Fatalf("no account, calls %v", e.calls)
+	}
+	e.m.Load("u_1", false)
+	e.replies["GET /v1/records"] = &protocol.Error{Code: protocol.CodeUnavailable}
+	e.m.Count()
+	if e.snap.Listed || e.snap.ListFailed || e.snap.Busy || len(e.toasts) != 0 {
+		t.Fatalf("failed: %+v, toasts %v", e.snap, e.toasts)
+	}
+	e.replies["GET /v1/records"] = `{"items":[` + saved("r1", "one", 1) + `],"nextCursor":null}`
+	e.hold = true
+	e.m.Count()
+	e.m.Count()
+	if len(e.calls) != 2 || e.snap.Busy {
+		t.Fatalf("under way: calls %v, %+v", e.calls, e.snap)
+	}
+	e.held()
+	e.m.Count()
+	if !e.snap.Listed || e.snap.More || len(e.snap.Saved) != 1 || len(e.calls) != 2 {
+		t.Fatalf("counted: %+v, calls %v", e.snap, e.calls)
+	}
+	// An answer for the account before is dropped.
+	e.m.Load("u_2", false)
+	e.m.Count()
+	e.m.Load("u_3", false)
+	e.held()
+	if e.snap.Listed || len(e.snap.Saved) != 0 {
+		t.Fatalf("another account's games: %+v", e.snap)
+	}
+}
+
 func TestSavedGames(t *testing.T) {
 	e := newEnv()
 	e.m.Load("u_1", false)
