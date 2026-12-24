@@ -28,7 +28,7 @@ func TestVoiceLines(t *testing.T) {
 		rules.Advisor: {board.Advance, board.Retreat, board.Capture},
 		rules.King:    {board.Advance, board.Retreat, board.Across},
 	}
-	used := []string{"voice/check", "voice/checkmate", voiceFile(board.Call{Motion: board.Capture})}
+	used := []string{"voice/check", "voice/checkmate", "voice/stalemate", voiceFile(board.Call{Motion: board.Capture})}
 	for k, ms := range motions {
 		for _, m := range ms {
 			for _, c := range []rules.Color{rules.Red, rules.Black} {
@@ -174,7 +174,7 @@ var (
 func (vt *voiceTest) move(c board.Call, d time.Duration, check bool) {
 	vt.v.lift(c)
 	vt.wait(d)
-	vt.v.land(check, false)
+	vt.v.land(check, rules.ReasonNone)
 }
 
 // Moves at a game's pace are each called, after their knock; in a burst only
@@ -235,14 +235,16 @@ func TestVoiceCheck(t *testing.T) {
 	vt.want("voice/check")
 }
 
-// A checkmate, which is a check too, has 绝杀 alone.
+// A checkmate, which is a check too, has 绝杀 alone; a stalemate has 困毙 alone.
 func TestVoiceMate(t *testing.T) {
-	vt := newVoiceTest(t)
-	vt.v.lift(rookOut)
-	vt.wait(600 * time.Millisecond)
-	vt.v.land(true, true)
-	vt.wait(time.Second)
-	vt.want("voice/checkmate")
+	for mate, line := range map[rules.Reason]string{rules.ReasonCheckmate: "voice/checkmate", rules.ReasonStalemate: "voice/stalemate"} {
+		vt := newVoiceTest(t)
+		vt.v.lift(rookOut)
+		vt.wait(600 * time.Millisecond)
+		vt.v.land(mate == rules.ReasonCheckmate, mate)
+		vt.wait(time.Second)
+		vt.want(line)
+	}
 }
 
 // Turning the voice off stops the line and drops the one waiting.
@@ -267,8 +269,8 @@ func TestVoiceClear(t *testing.T) {
 type fakeVoices struct{ calls []string }
 
 func (f *fakeVoices) lift(c board.Call) { f.calls = append(f.calls, "lift "+voiceFile(c)) }
-func (f *fakeVoices) land(check, mate bool) {
-	f.calls = append(f.calls, fmt.Sprintf("land %v %v", check, mate))
+func (f *fakeVoices) land(check bool, mate rules.Reason) {
+	f.calls = append(f.calls, fmt.Sprintf("land %v %s", check, mate))
 }
 func (f *fakeVoices) clear() { f.calls = append(f.calls, "clear") }
 
@@ -288,14 +290,14 @@ func TestPieceVoiceSwitch(t *testing.T) {
 	}
 	publishSettings(f, tt, settings.Snapshot{MoveSound: true, PieceVoice: true})
 	a.env.Lifted(rookOut)
-	a.env.Landed(true, true)
-	want("lift voice/rook-out", "land true true")
+	a.env.Landed(true, rules.ReasonCheckmate)
+	want("lift voice/rook-out", "land true checkmate")
 	publishSettings(f, tt, settings.Snapshot{MoveSound: true, PieceVoice: false})
 	a.env.Lifted(rookOut)
-	a.env.Landed(true, false)
+	a.env.Landed(true, rules.ReasonNone)
 	want("clear")
 	publishSettings(f, tt, settings.Snapshot{MoveSound: false, PieceVoice: true})
 	a.env.Lifted(rookOut)
-	a.env.Landed(true, false)
+	a.env.Landed(true, rules.ReasonNone)
 	want("clear")
 }

@@ -24,8 +24,9 @@
 // ui/assets/sounds/move-refused.ogg).
 //
 // voice/ holds the calls of moves (棋子语音), one line per piece, motion and,
-// where Black's piece has a name of its own, colour; check.ogg says 将军, checkmate.ogg 绝杀.
-// Each line is brought to a mean of -20 dB, 将军 and 绝杀 to -17 dB. check and the six
+// where Black's piece has a name of its own, colour; check.ogg says 将军, checkmate.ogg 绝杀,
+// stalemate.ogg 困毙.
+// Each line is brought to a mean of -20 dB, 将军, 绝杀 and 困毙 to -17 dB. check and the six
 // king-* lines are joined from characters said alone (江 + 军,
 // 平 / 上 / 下 + 匠 or 帅, 25 or 20 ms apart; 帅 said slowly): said together,
 // the voice dropped the -ng of jiāng and flattened the falling tones of jiàng
@@ -36,7 +37,7 @@
 // workspace's materials/, encode it with oggenc --resample 24000 -b 48 (mono)
 // and put the .ogg here; view's tests check every line.
 // shortcut: the B2 calls use macOS's Mandarin Reed voice for development, and
-// 绝杀 its Tingting (say -r 190); replace them with licensed recordings under the same names before release.
+// 绝杀 and 困毙 its Tingting (say -r 190); replace them with licensed recordings under the same names before release.
 //
 // The fonts are subsets made by scripts/font_subset.go from the originals:
 // 宋体 is Noto Serif SC, 楷体 is LXGW WenKai. Its licence keeps that name from

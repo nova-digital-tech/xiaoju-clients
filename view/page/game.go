@@ -261,13 +261,13 @@ func boardSettings(e Env, open *ui.Signal[bool]) {
 	})
 }
 
-// mateWait is how long a result waits after a checkmate: the move comes down
-// (the slower pace's 600 ms) and the seal 絕殺 has its time on the board.
+// mateWait is how long a result waits after a checkmate or a stalemate: the
+// move comes down (the slower pace's 600 ms) and the seal 絕殺 or 困斃 has its time on the board.
 const mateWait = 600*time.Millisecond + component.StampMateTime
 
 // afterSeal returns what a page calls as its game ends or starts again, to
-// show or hide its result: at once, but after a checkmate only when the seal
-// has had its time.
+// show or hide its result: at once, but after a checkmate or a stalemate only when
+// the seal has had its time.
 func afterSeal(show func(bool)) func(now bool, st rules.Status) {
 	c := ui.Current()
 	stop := func() {}
@@ -276,7 +276,7 @@ func afterSeal(show func(bool)) func(now bool, st rules.Status) {
 	return func(now bool, st rules.Status) {
 		stop()
 		stop = func() {}
-		if now && playing && st.Over && st.Reason == rules.ReasonCheckmate {
+		if now && playing && st.Over && (st.Reason == rules.ReasonCheckmate || st.Reason == rules.ReasonStalemate) {
 			playing = false
 			stop = c.After(mateWait, func() { show(true) })
 			return

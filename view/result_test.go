@@ -281,9 +281,9 @@ func TestResultAcrossLayouts(t *testing.T) {
 	}
 }
 
-// Checkmate waits for its seal once; every other end shows its result at once.
+// Checkmate and stalemate wait for their seal once; every other end shows its result at once.
 func TestResultStarts(t *testing.T) {
-	for reason, wait := range map[rules.Reason]bool{rules.ReasonCheckmate: true, rules.ReasonResign: false, rules.ReasonTimeout: false} {
+	for reason, wait := range map[rules.Reason]bool{rules.ReasonCheckmate: true, rules.ReasonStalemate: true, rules.ReasonResign: false, rules.ReasonTimeout: false} {
 		g := userGame()
 		_, a, tt := openGame(t, g)
 		g.Board.Status = rules.Status{Over: true, Winner: rules.Black, Reason: reason}

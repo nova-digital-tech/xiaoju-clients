@@ -33,7 +33,7 @@ type boardTest struct {
 	late     []func() // what the core publishes, when hold is set
 	hold     bool
 	land     int          // how many moves came down
-	mate     bool         // the last one gave checkmate
+	mate     rules.Reason // the last one gave checkmate or stalemate
 	refusals int          // how many times the piece picked was refused
 	lifts    []board.Call // the calls of the moves that went up
 }
@@ -50,7 +50,7 @@ func startBoard(t *testing.T, w, h float32, core *board.Board, play func(rules.M
 				return
 			}
 			b.publish()
-		}, func(c board.Call) { b.lifts = append(b.lifts, c) }, func(_, mate bool) { b.land, b.mate = b.land+1, mate }, func() { b.refusals++ })
+		}, func(c board.Call) { b.lifts = append(b.lifts, c) }, func(_ bool, mate rules.Reason) { b.land, b.mate = b.land+1, mate }, func() { b.refusals++ })
 	}, w, h)
 	t.Cleanup(b.Close)
 	b.SetLocale("zh-Hans")
@@ -460,7 +460,7 @@ func TestBoardStampCheck(t *testing.T) {
 	}
 	b.Advance(userPace.total() + stampPress + stampSettle)
 	wantColour(t, b.Tester, "the seal", ink.X, ink.Y, theme.SealRed)
-	if b.mate {
+	if b.mate != rules.ReasonNone {
 		t.Error("a check is told as a checkmate")
 	}
 	b.taps = nil
@@ -567,7 +567,7 @@ func TestBoardStampMate(t *testing.T) {
 			}
 			name := fmt.Sprintf("the seal (%s, lost %v)", id, lost)
 			wantColour(t, b.Tester, name, ink.X, ink.Y, want)
-			if !b.mate {
+			if b.mate != rules.ReasonCheckmate {
 				t.Error("the listener is not told of the checkmate")
 			}
 			b.Advance(StampCheckStay) // a check's would be fading
@@ -583,6 +583,37 @@ func TestBoardStampMate(t *testing.T) {
 				t.Error("the seal stays after an undo")
 			}
 		}
+	}
+}
+
+// Stalemate, which is no check, presses its seal as a checkmate does, in the
+// colour of a loss for the user who lost by it, as the move lands or on a jump.
+func TestBoardStampStalemate(t *testing.T) {
+	const fen, k = "3k5/9/R8/9/9/9/9/9/9/4K4 w - - 0 1", 2
+	for _, lost := range []bool{false, true} {
+		g, err := rules.NewGame(fen, rules.Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		b := startBoard(t, 2*boardWidth, 2*boardHeight, board.NewXiangqi(fen, g, !lost, lost), func(m rules.Move) {
+			if err := g.Play(m); err != nil {
+				t.Fatal(err)
+			}
+		})
+		want := b.skin.Peek().Seals[0]
+		if lost {
+			want = b.skin.Peek().Seals[1]
+		}
+		x, y := fit(b.skin.Peek(), ui.Rect{W: b.w, H: b.h}).point(theme.StampCheckCol, theme.StampCheckRow)
+		x -= 0.15 * theme.StampCheckHeight * k
+		b.move(rules.Move{From: square(t, "a7"), To: square(t, "a8")})
+		b.Frame()
+		b.Advance(otherPace.total() + stampPress + stampSettle)
+		if b.mate != rules.ReasonStalemate {
+			t.Fatalf("the listener is told %q", b.mate)
+		}
+		b.Advance(StampCheckStay) // a check's would be fading
+		wantColour(t, b.Tester, fmt.Sprintf("the seal (lost %v)", lost), x, y, want)
 	}
 }
 

@@ -29,6 +29,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/view/page"
 	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
+	"github.com/nova-digital-tech/xiaoju-core/rules"
 )
 
 // Core is what the UI calls of *core.Core; tests give a fake one.
@@ -136,9 +137,9 @@ func New(c Core) *App {
 				a.post(func() { then(games, err) })
 			}()
 		},
-		Landed: func(check, mate bool) {
-			if check {
-				a.buzz() // the seal of a check or a checkmate comes down with the piece
+		Landed: func(check bool, mate rules.Reason) {
+			if check || mate != rules.ReasonNone {
+				a.buzz() // the seal of a check, a checkmate or a stalemate comes down with the piece
 			}
 			if s := a.Settings.Peek(); s.MoveSound {
 				moveSounds.move()

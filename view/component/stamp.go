@@ -8,14 +8,16 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
+	"github.com/nova-digital-tech/xiaoju-core/rules"
 )
 
 // The seals pressed on the board as a move lands: 將軍 for check, 絕殺 for
-// checkmate. Their characters are traditional in every language, as the
+// checkmate, 困斃 for stalemate, which loses too. Their characters are traditional in every language, as the
 // pieces' are.
 const (
 	stampCheck = "將軍"
 	stampMate  = "絕殺"
+	stampStale = "困斃"
 
 	stampPress  = 120 * time.Millisecond // down from larger and half clear
 	stampSettle = 100 * time.Millisecond // a small rebound
@@ -23,15 +25,16 @@ const (
 	// StampCheckStay and StampMateStay are how long each stays before it fades.
 	StampCheckStay = 700 * time.Millisecond
 	StampMateStay  = 1200 * time.Millisecond
-	// StampMateTime is from the landing of a checkmate to the end of its seal:
+	// StampMateTime is from the landing of a checkmate or a stalemate to the end of its seal:
 	// a page shows the result after it.
 	StampMateTime = stampPress + stampSettle + StampMateStay
 )
 
 // stamp is a seal on the board, from start on.
 type stamp struct {
-	mate, lost bool // lost: the user was checkmated, and the seal has the colour of a loss
-	start      time.Time
+	end   rules.Reason // checkmate or stalemate, ReasonNone for a check
+	lost  bool         // the user lost by it, and the seal has the colour of a loss
+	start time.Time
 }
 
 // drawStamp draws the seal of this frame and ends it when its time is over.
@@ -45,8 +48,11 @@ func (b *boardView) drawStamp(p *ui.Painter, g grid) {
 		st.start = p.Now()
 	}
 	text, ink, stay := stampCheck, b.skin.Seals[0], StampCheckStay
-	if st.mate {
+	if st.end != rules.ReasonNone {
 		text, stay = stampMate, StampMateStay
+		if st.end == rules.ReasonStalemate {
+			text = stampStale
+		}
 		if st.lost {
 			ink = b.skin.Seals[1]
 		}

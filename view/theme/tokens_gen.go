@@ -380,7 +380,7 @@ var (
 	ChunxiaoInk = style.Hex("#274f53")
 	// 海棠春晓：次要文字，战绩里「负」的数字。
 	ChunxiaoInkMuted = style.Hex("#5d6b67")
-	// 海棠春晓：海棠红。胜印、將軍和絕殺的墨章、上一步角标、将军圈、未读点。
+	// 海棠春晓：海棠红。胜印、將軍、絕殺和困斃的墨章、上一步角标、将军圈、未读点。
 	ChunxiaoCrimson = style.Hex("#b52d50")
 	// 海棠春晓：深海棠红。「走」印、危险按钮和结果主按钮的底。
 	ChunxiaoCrimsonDeep = style.Hex("#a32547")

@@ -9,6 +9,7 @@ import (
 
 	"github.com/nova-digital-tech/xiaoju-clients/assets"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
+	"github.com/nova-digital-tech/xiaoju-core/rules"
 )
 
 // fakeSounds records what the listener asks of the move sound.
@@ -35,13 +36,13 @@ func TestMoveSound(t *testing.T) {
 		fs.calls = nil
 	}
 	publishSettings(f, tt, settings.Snapshot{MoveSound: true})
-	a.env.Landed(false, false)
+	a.env.Landed(false, rules.ReasonNone)
 	want("move")
 	publishSettings(f, tt, settings.Snapshot{MoveSound: false})
-	a.env.Landed(false, false)
+	a.env.Landed(false, rules.ReasonNone)
 	want("clear")
 	publishSettings(f, tt, settings.Snapshot{MoveSound: true})
-	a.env.Landed(false, false)
+	a.env.Landed(false, rules.ReasonNone)
 	want("move")
 }
 

@@ -5,10 +5,11 @@ import (
 
 	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
+	"github.com/nova-digital-tech/xiaoju-core/rules"
 )
 
 // A phone vibrates in three places while the switch is on: the piece picked
-// told to go where it cannot, the seal of a check coming down, and each of the last
+// told to go where it cannot, the seal of a check or a stalemate coming down, and each of the last
 // three seconds. The switch is in the settings of a phone only.
 func TestVibrate(t *testing.T) {
 	n := 0
@@ -20,14 +21,15 @@ func TestVibrate(t *testing.T) {
 	f, a, tt := start(t)
 	all := func() {
 		a.env.Refused()
-		a.env.Landed(true, false)
+		a.env.Landed(true, rules.ReasonNone)
+		a.env.Landed(false, rules.ReasonStalemate)
 		a.env.Countdown(3)
-		a.env.Landed(false, false) // no seal
-		a.env.Countdown(4)         // not yet
+		a.env.Landed(false, rules.ReasonNone) // no seal
+		a.env.Countdown(4)                    // not yet
 	}
 	publishSettings(f, tt, settings.Snapshot{Vibrate: true})
-	if all(); n != 3 {
-		t.Errorf("vibrated %d times with the switch on, want 3", n)
+	if all(); n != 4 {
+		t.Errorf("vibrated %d times with the switch on, want 4", n)
 	}
 	n = 0
 	publishSettings(f, tt, settings.Snapshot{Vibrate: false})
