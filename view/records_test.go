@@ -244,9 +244,8 @@ func TestReplayEveryMove(t *testing.T) {
 	check(0)
 }
 
-// 局面推演 of a saved game opens the editor on the position shown. Back from the editor
-// returns to the replay at the same move; going home from the simulated game
-// started there closes the replay, and the next one opens at its own start.
+// 局面推演 of a saved game opens the simulation on the position shown. Back from
+// it, set up or played, returns to the replay at the same move, paused.
 func TestReplayToEditorExits(t *testing.T) {
 	g := replayCore(t)
 	g.a.Record.Set(record.Snapshot{Detail: &protocol.Record{RecordSummary: savedSummary("1", "车兵残局", protocol.SourceFree)}})
@@ -258,7 +257,7 @@ func TestReplayToEditorExits(t *testing.T) {
 	click(t, g.Tester, "局面推演")
 	g.sync()
 	wantPath(t, g.a, "/game/editor")
-	if !g.editor().Active {
+	if !g.study().Active {
 		t.Fatal("the editor is not open")
 	}
 	g.Key(0, ui.KeyBack)
@@ -271,21 +270,21 @@ func TestReplayToEditorExits(t *testing.T) {
 	click(t, g.Tester, "棋谱管理")
 	click(t, g.Tester, "局面推演")
 	g.sync()
-	click(t, g.Tester, "开始")
+	click(t, g.Tester, "开始模拟")
 	g.sync()
-	click(t, g.Tester, "棋局菜单")
-	click(t, g.Tester, "结束模拟")
-	g.sync()
-	click(t, g.Tester, "退出")
-	g.sync()
-	wantPath(t, g.a, "/home")
-	if g.a.Replay.Peek().Active {
-		t.Fatal("the replay stays open after going home")
+	if !g.study().Playing {
+		t.Fatal("not started")
 	}
-
-	g.openReplay("2", "b0c2")
-	if r := g.a.Replay.Peek(); !r.Active || r.Ply != 0 || r.Total != 1 || r.Board.Squares != startBoard().Squares {
-		t.Fatalf("the next replay %+v, want its start", r)
+	g.play("b0c2")
+	click(t, g.Tester, "返回")
+	g.sync()
+	g.shot("study-ask-quit")
+	wantPath(t, g.a, "/game/editor")
+	click(t, g.Tester, "直接返回")
+	g.sync()
+	wantPath(t, g.a, "/saved-games/1")
+	if r := g.a.Replay.Peek(); !r.Active || r.Ply != 2 || g.study().Active {
+		t.Fatalf("back from the game: replay %+v, want move 2", r)
 	}
 	if u := g.Untracked(); len(u) > 0 {
 		t.Errorf("untracked reads: %v", u)

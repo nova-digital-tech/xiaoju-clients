@@ -20,7 +20,7 @@ func Home(e Env) {
 	guest := func() bool { return e.me().Guest }
 	menu := ui.NewSignal(false)
 	savedLogin := ui.NewSignal(false)
-	savedGuestSheet(savedLogin, component.AppOverlay, func() { e.LogIn(core.PageSavedGames) })
+	savedGuestSheet(savedLogin, component.AppOverlay, func() { e.LogIn(core.PageSavedGames, "") })
 
 	scroll(func() {
 		ui.Column().Style(s.Grow(1), s.Padding(theme.Space12, theme.Space20, theme.Space16)).Children(func() {
@@ -59,7 +59,7 @@ func Home(e Env) {
 
 			row(peopleIcon, locales.PageFriend, locales.HomeFriendNote, func() { e.Open(core.PageFriend, "") })
 			row(editIcon, locales.HomeEditor, locales.HomeEditorNote, func() {
-				_ = e.Core.OpenEditor("") // only a position carried in can fail to parse
+				e.Core.OpenStudy()
 				e.Open(core.PageGame, EditorArg)
 			})
 			ui.Row().Style(rowLook).Children(func() {

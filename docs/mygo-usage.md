@@ -84,9 +84,10 @@ ui.Column().Style(s.Grow(1), s.Gap(theme.Space8)).Children(func() {
 | 提示 | `component.ShowToast(c, 文字)`；核心发来的状态码由 `view` 包统一提示，页面不用管 |
 | 复制 | `c.WriteClipboard(文字)`（`c` 为 `ui.Current()`）；测试里用 `Tester.Clipboard()` 读出 |
 | 棋盘 | `component.Board(棋盘数据, 皮肤, 是否显示路标, onTap)`，前三个是读信号的函数（如 `app.Skin.Get`）。占满父元素给它的地方，棋盘按宽高中较小的一个放到最大并居中。点和拖都只通过 `onTap` 报告格子，把它接到核心的 `LocalTap`、`OnlineTap` 等；`onTap` 传 `nil` 时棋盘只显示，点击落到下面的元素上（如系统设置里皮肤卡片的小棋盘）；落子动画由前后两份数据的差别得出，页面不用管。拖动松手后棋子停在松手处，等核心给出结果再落下或回原位。尺寸在 `view/theme/board.go`；棋盘以外的（名牌、头像、按钮、分段选择）在 `view/theme/game.go`，两套皮肤不同的由 `skin` 给出 |
-| 自由摆棋的棋盘 | `component.EditorBoard(摆棋数据, 皮肤, 是否显示路标, component.EditorActions{Place, Move, Remove})`：棋盘下面是红黑两排棋子区，拿起盘上的棋子（将帅除外）时换成移除区。上面盖一层只收指针的元素，按下、拖动、松手都由它按窗口坐标判断落在棋盘、棋子区还是移除区，所以棋子能从棋子区拖到棋盘上；测试里按这些元素的标签（如「红方車，还可放 2 枚」「点这里移除」）取坐标后用 `tt.ClickAt`、`tt.Drag`，`tt.Click` 会因为被盖住而失败 |
+| 自由摆棋 | `component.NewEditor(摆棋数据, 皮肤, component.EditorActions{Place, Move, Remove})`，页面自己的 `component.Board` 画棋盘（数据过一遍 `Shown`），另外三部分由它给：`Cover` 盖在棋盘上接指针，`Tray(宽屏)` 是棋子盒，拿起盘上的棋子（将帅除外）时换成移除区，`Carried` 放在整页最上面，只画拖着的棋子、不接输入。按下的元素会一直收到这次拖动，直到松手，所以从棋子盒拖到棋盘不用整页盖一层；位置都按窗口坐标算。测试里按标签（如「红方車，还可放 2 枚」「点这里移除」）取坐标后用 `tt.ClickAt`、`tt.Drag` |
+| 铺场景图的悬浮面板页（回放、棋谱详情、模拟棋局） | 嵌入 `page` 包的 `panels`（`view/page/panels.go`）：`ground` 场景、`side` 侧栏位置、`panel`、`key`/`keyWhen`、`plainKey`、`text`、`dialog` |
 | 棋盘外的单个棋子 | `component.Piece(直径, 皮肤, 棋子)`，画法与棋盘上的相同；`Dark: true` 是背面朝上的暗子。首页的象棋、揭棋卡片用它，皮肤取默认的 `skin.Of("")` |
-| 从触发键升起的一列工具键（对局菜单） | `page` 包的 `gameMenu`（触发键用别的图标和名称时用 `toolMenu`，如自由摆棋的「更多操作」）：`ui.DialogBase` 加 `ui.AttachTo(触发键, Placement{Side: ui.SideTop, Offset: -键高})`，面板最下面是盖在触发键上的「关闭」键，所以打开时触发键显示为关闭；底托、键面、灰签的颜色在皮肤的 `Menu` 里 |
+| 从触发键升起的一列工具键（对局菜单） | `page` 包的 `gameMenu`：`ui.DialogBase` 加 `ui.AttachTo(触发键, Placement{Side: ui.SideTop, Offset: -键高})`，面板最下面是盖在触发键上的「关闭」键，所以打开时触发键显示为关闭；底托、键面、灰签的颜色在皮肤的 `Menu` 里 |
 | 一方吃掉的棋子 | `component.Captured(名称, 棋子列表, 皮肤)`，三个都是读信号的函数；一行小棋子，后一个压住前一个的一点，换肤即时重画。元素的标签是名称加上各子的字（如「黑方吃子 兵」），测试用它找 |
 | 几选一的短选项 | `component.Segmented(名称, 值信号, 选项, 选项的文字)`，宽度随父元素 |
 | 两选一的设置（开启 / 关闭、显示 / 隐藏） | `component.Switch(名称, 当前值函数, 开的文字, 关的文字, onChange)`，宽 180。视觉规范 3.12 不做开关，它就是两段的分段选择；点已选中的一段不会调用 `onChange`。当前值来自核心的快照时用它，不用另建信号 |
@@ -251,7 +252,7 @@ tt.SetLocale("zh-Hans")
 - `component.Pressable` 是横排：`s.Justify` 管左右，`s.Align` 管上下。
 - 要保留原色的 SVG（如棋谱的书）用 `ui.Image(func() ui.ImageSource { … })`；`ui.Icon` 会把整张图染成一种颜色。
 - `ui.List` 的行按键复用，键不变而内容变了的行会重做。列表项用能直接比较的小结构体，勾选这类随时变的状态放在行里用信号读（`ui.Set`），长按进入多选时行不会被换掉。
-- 在 `ui.WatchFunc` 的 `apply` 里调用 `component.ShowToast`，窗口里还没有出现过提示时这条提示不显示。随核心快照变化的提示直接画在页面上（如自由摆棋校验失败的原因），不用提示。
+- 在 `ui.WatchFunc` 的 `apply` 里调用 `component.ShowToast`，窗口里还没有出现过提示时这条提示不显示。随核心快照变化的提示直接画在页面上（如自由摆棋校验失败的原因）；确实要用提示时放进 `c.Post`（`view/page/simulation.go` 的 `say`）。
 - `tt.FingerDown` 等发出的事件 `ev.Pointer` 不是 `ui.PointerTouch`（真机上是），按手指区分的画法在测试里走不到。
 - 界面不整体缩放：页面按窗口的实际宽度（DIP）排，卡片和列表行随宽度拉伸，放不下的页面滚动；页面里不要自己算缩放。唯一的例外是桌面端棋盘页的横版，整窗用 `Context.SetZoom` 缩放（`view/view.go`）。缩放后 `Context.Size` 是换算过的尺寸，要按窗口实际大小判断时用 `page.WindowSize`；重设缩放前先比较，差别在千分之一以内就不设，否则舍入误差会让 effect 无限重跑。
 - 带棋盘的页面按窗口大小换排法：`band()` 给出窄、中、横屏三栏；页面把名牌、吃子、棋盘、菜单项各写成一个函数，竖版和 `threeColumns` 共用（见 `view/page/online.go`）。横屏三栏的左栏是皮肤的面板（`skin.Side`），操作行是文字按钮（`actionRow`），棋盘那一栏画在皮肤的桌面上（`skin.Table`，皮肤没有桌面就不画）。`Row` 的子元素默认不拉满高度，要整高的栏加 `s.Align(s.Stretch)`。`Column` 里的元素不要写 `s.Basis(0)`：那是高度，会把固定高度压成 0。

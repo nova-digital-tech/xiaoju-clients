@@ -89,9 +89,8 @@ func TestEditorEdits(t *testing.T) {
 		}
 	}
 	e.Standard()
-	fen, err := e.Start()
-	if err != nil || fen != rules.StartFEN {
-		t.Fatalf("standard start: %q %v", fen, err)
+	if s := e.Snapshot(); s.Error != nil || s.FEN() != rules.StartFEN {
+		t.Fatalf("standard start: %q %v", s.FEN(), s.Error)
 	}
 	e.Flip()
 	if !e.Snapshot().Flipped {
@@ -105,8 +104,8 @@ func TestEditorFrom(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, err := e.Start(); err != nil || got != fen {
-		t.Fatalf("%q %v", got, err)
+	if s := e.Snapshot(); s.Error != nil || s.FEN() != fen {
+		t.Fatalf("%q %v", s.FEN(), s.Error)
 	}
 	if _, err := EditorFrom("x"); err == nil {
 		t.Fatal("bad FEN accepted")
@@ -125,17 +124,16 @@ func TestSetupErrors(t *testing.T) {
 		side   rules.Color
 		pieces []pc
 		code   SetupCode
-		marked []string
 	}{
-		{"king count", rules.Red, []pc{{"e0", rK}, {"d0", rK}, {"e9", bK}}, SetupKingCount, []string{"d0", "e0"}},
-		{"king place", rules.Red, []pc{{"e3", rK}, {"e9", bK}}, SetupKingPlace, []string{"e3"}},
-		{"piece count", rules.Red, []pc{{"e0", rK}, {"e9", bK}, {"a0", rR}, {"a1", rR}, {"a2", rR}}, SetupPieceCount, []string{"a0", "a1", "a2"}},
-		{"advisor place", rules.Red, []pc{{"e0", rK}, {"e9", bK}, {"d0", rA}, {"e2", rA}}, SetupAdvisorPlace, []string{"e2"}},
-		{"bishop place", rules.Red, []pc{{"e0", rK}, {"e9", bK}, {"c0", rB}, {"b1", rB}}, SetupBishopPlace, []string{"b1"}},
-		{"pawn behind its start", rules.Red, []pc{{"e0", rK}, {"e9", bK}, {"a2", rP}}, SetupPawnPlace, []string{"a2"}},
-		{"pawns sharing a file", rules.Red, []pc{{"e0", rK}, {"e9", bK}, {"c3", rP}, {"c4", rP}, {"c6", rP}, {"a6", bP}}, SetupPawnPlace, []string{"c3", "c4"}},
-		{"kings facing", rules.Red, []pc{{"e0", rK}, {"e9", bK}}, SetupKingsFacing, []string{"e0", "e9"}},
-		{"opponent in check", rules.Red, []pc{{"d0", rK}, {"e9", bK}, {"e5", rR}}, SetupOpponentInCheck, []string{"e9"}},
+		{"king count", rules.Red, []pc{{"e0", rK}, {"d0", rK}, {"e9", bK}}, SetupKingCount},
+		{"king place", rules.Red, []pc{{"e3", rK}, {"e9", bK}}, SetupKingPlace},
+		{"piece count", rules.Red, []pc{{"e0", rK}, {"e9", bK}, {"a0", rR}, {"a1", rR}, {"a2", rR}}, SetupPieceCount},
+		{"advisor place", rules.Red, []pc{{"e0", rK}, {"e9", bK}, {"d0", rA}, {"e2", rA}}, SetupAdvisorPlace},
+		{"bishop place", rules.Red, []pc{{"e0", rK}, {"e9", bK}, {"c0", rB}, {"b1", rB}}, SetupBishopPlace},
+		{"pawn behind its start", rules.Red, []pc{{"e0", rK}, {"e9", bK}, {"a2", rP}}, SetupPawnPlace},
+		{"pawns sharing a file", rules.Red, []pc{{"e0", rK}, {"e9", bK}, {"c3", rP}, {"c4", rP}, {"c6", rP}, {"a6", bP}}, SetupPawnPlace},
+		{"kings facing", rules.Red, []pc{{"e0", rK}, {"e9", bK}}, SetupKingsFacing},
+		{"opponent in check", rules.Red, []pc{{"d0", rK}, {"e9", bK}, {"e5", rR}}, SetupOpponentInCheck},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -143,32 +141,9 @@ func TestSetupErrors(t *testing.T) {
 			for _, p := range c.pieces {
 				b[sqT(t, p.at)] = p.p
 			}
-			e := &Editor{board: b, side: c.side}
-			_, err := e.Start()
-			var se *SetupError
-			if !errors.As(err, &se) || se.Code != c.code {
+			e := &Editor{setup: setup{b, c.side}}
+			if err := e.Snapshot().Error; err == nil || err.Code != c.code {
 				t.Fatalf("got %v, want %s", err, c.code)
-			}
-			var want []rules.Square
-			for _, m := range c.marked {
-				want = append(want, sqT(t, m))
-			}
-			slices.Sort(want)
-			if !slices.Equal(se.Squares, want) {
-				t.Fatalf("marked %v, want %v", se.Squares, want)
-			}
-			s := e.Snapshot()
-			if s.Error == nil || s.Error.Code != c.code {
-				t.Fatalf("snapshot error %v", s.Error)
-			}
-			s.Error.Squares[0] = 0
-			se.Squares[0], se.Code = 0, "changed"
-			if got := e.Snapshot().Error; got.Code != c.code || got.Squares[0] != want[0] {
-				t.Fatal("the snapshot shares the error's code or squares")
-			}
-			e.SetSide(rules.Black)
-			if e.Snapshot().Error != nil {
-				t.Fatal("a change keeps the old error")
 			}
 		})
 	}
@@ -303,18 +278,12 @@ func TestReplayJumps(t *testing.T) {
 	if sb.Snapshot().Board.Squares != r.Snapshot().Board.Squares {
 		t.Fatal("sandbox is not the position shown")
 	}
-	ed, err := r.Editor()
+	st, err := r.Study()
 	if err != nil {
 		t.Fatal(err)
 	}
-	es := ed.Snapshot()
-	for i, c := range r.Snapshot().Board.Squares {
-		if es.Squares[i] != c.Piece {
-			t.Fatal("editor is not the position shown")
-		}
-	}
-	if es.Side != rules.Red {
-		t.Fatal("editor side")
+	if s := st.Snapshot(); s.Playing || s.Board.Squares != r.Snapshot().Board.Squares || s.First != rules.Red || s.Restored {
+		t.Fatalf("the study is not the position shown: %+v", s)
 	}
 
 	if _, err := NewReplay(rules.StartFEN, []rules.Move{mvT(t, "a0a5")}); !errors.Is(err, rules.ErrIllegalMove) {
@@ -356,23 +325,6 @@ func TestSandboxFreshCounters(t *testing.T) {
 	}
 	if !reflect.DeepEqual(r.Snapshot(), src) {
 		t.Fatal("the sandbox changed the replay")
-	}
-}
-
-func TestEditorStartKeepsPosition(t *testing.T) {
-	e := NewEditor()
-	e.Move(sqT(t, "e0"), sqT(t, "d0"))
-	fen, err := e.Start()
-	if err != nil || e.Snapshot().Start != fen {
-		t.Fatalf("start %q %v, snapshot %q", fen, err, e.Snapshot().Start)
-	}
-	e.Flip()
-	if e.Snapshot().Start != fen {
-		t.Fatal("flipping is not a change of the position")
-	}
-	e.SetSide(rules.Black)
-	if e.Snapshot().Start != "" {
-		t.Fatal("a change keeps the old start")
 	}
 }
 
@@ -442,9 +394,6 @@ func TestReplayTrial(t *testing.T) {
 func TestReplacePosition(t *testing.T) {
 	e := NewEditor()
 	e.Flip()
-	if _, err := e.Start(); err == nil {
-		t.Fatal("the kings face each other")
-	}
 	was := e.Snapshot()
 	for text, code := range map[string]SetupCode{
 		"": SetupFEN, "hello": SetupFEN, "4k4/9/9/9/9/9/4R4/9/9/4K4 x": SetupFEN, "4k4/9/9/9/9/9/4R4/9/9/4K4": SetupFEN,
@@ -471,5 +420,239 @@ func TestReplacePosition(t *testing.T) {
 	}
 	if s := e.Snapshot(); s.FEN() != p.FEN() || !s.Flipped || s.Error != nil || s.Remaining[rules.Red][rules.Rook] != 1 {
 		t.Errorf("replaced: %+v", s)
+	}
+}
+
+// Changes of the pieces and of the side to move first are taken back one by
+// one; a piece put where it never stands is refused with the reason, and so
+// nothing of it is taken back.
+func TestEditorUndo(t *testing.T) {
+	e := NewEditor()
+	first := e.Snapshot()
+	if first.Error == nil || first.Error.Code != SetupKingsFacing || first.CanUndo || e.Undo() {
+		t.Fatalf("new editor %+v", first)
+	}
+	for _, c := range []struct {
+		p    rules.Piece
+		at   string
+		code SetupCode
+	}{{rA, "e4", SetupAdvisorPlace}, {rB, "a0", SetupBishopPlace}, {rP, "a1", SetupPawnPlace}, {bP, "b6", SetupPawnPlace}} {
+		if e.Place(c.p, sqT(t, c.at)) || e.Snapshot().Error.Code != c.code || e.Snapshot().CanUndo {
+			t.Errorf("%v on %s: %+v", c.p, c.at, e.Snapshot().Error)
+		}
+	}
+	if e.Move(sqT(t, "e0"), sqT(t, "e3")) || e.Snapshot().Error.Code != SetupKingPlace {
+		t.Error("a king left its palace")
+	}
+	if !e.Move(sqT(t, "e0"), sqT(t, "d0")) || !e.Place(rA, sqT(t, "e1")) || e.Snapshot().Error != nil {
+		t.Fatalf("edits: %+v", e.Snapshot().Error)
+	}
+	e.SetSide(rules.Black)
+	e.SetSide(rules.Black) // no change
+	e.Standard()
+	e.Flip() // not taken back
+	for _, side := range []rules.Color{rules.Black, rules.Red} {
+		if !e.Undo() || e.Snapshot().Side != side || e.Snapshot().Squares[sqT(t, "e1")] != rA {
+			t.Fatalf("undo: %+v", e.Snapshot())
+		}
+	}
+	e.Undo()
+	e.Undo()
+	if s := e.Snapshot(); s.CanUndo || s.Squares != first.Squares || !s.Flipped {
+		t.Fatalf("all taken back: %+v", s)
+	}
+	for i := range maxUndo + 5 {
+		e.SetSide(rules.Color(1 - i%2))
+	}
+	n := 0
+	for e.Undo() {
+		n++
+	}
+	if n != maxUndo {
+		t.Fatalf("%d changes taken back, want %d", n, maxUndo)
+	}
+}
+
+func tapStudy(t *testing.T, s *Study, moves ...string) {
+	t.Helper()
+	for _, m := range moves {
+		s.Tap(mvT(t, m).From)
+		s.Tap(mvT(t, m).To)
+	}
+}
+
+// The main line stays while earlier positions are shown; its own next move
+// goes on, another one asks first.
+func TestStudyMainLine(t *testing.T) {
+	s := NewStudy()
+	if s.Start() || s.Snapshot().Playing {
+		t.Fatal("started with the kings facing")
+	}
+	s.Edit((*Editor).Standard)
+	if !s.Start() {
+		t.Fatal("not started")
+	}
+	s.Edit((*Editor).Clear) // the start is frozen
+	tapStudy(t, s, "h2e2", "h9g7", "b0c2", "b9c7")
+	full := s.Snapshot()
+	if full.Ply != 4 || full.Total != 4 || !full.Unsaved || full.Moves[0][3] != "马2进3" {
+		t.Fatalf("played %+v", full)
+	}
+	s.Jump(1)
+	tapStudy(t, s, "h9g7")
+	if sn := s.Snapshot(); sn.Ply != 2 || sn.Total != 4 || sn.Replacing != 0 {
+		t.Fatalf("the line's own move: %+v", sn)
+	}
+	s.Jump(1)
+	tapStudy(t, s, "b9c7")
+	if sn := s.Snapshot(); sn.Replacing != 3 || sn.Ply != 1 || sn.Total != 4 {
+		t.Fatalf("another move: %+v", sn)
+	}
+	s.Jump(0) // waits for the answer
+	if _, ok := s.Sandbox(); ok || s.Snapshot().Ply != 1 {
+		t.Fatal("something else done while a move waits")
+	}
+	s.Branch(false)
+	if sn := s.Snapshot(); sn.Replacing != 0 || !slices.Equal(sn.Moves[0], full.Moves[0]) || sn.Board.Selected != board.NoSquare {
+		t.Fatalf("kept: %+v", sn)
+	}
+	tapStudy(t, s, "b9c7")
+	s.Branch(true)
+	if sn := s.Snapshot(); sn.Ply != 2 || sn.Total != 2 || sn.Moves[0][1] != "马2进3" || full.Moves[0][1] != "马8进7" {
+		t.Fatalf("replaced: %+v, before %q", sn.Moves, full.Moves[0])
+	}
+
+	// A sandbox's moves reach nothing of the study.
+	before := s.Snapshot()
+	sb, ok := s.Sandbox()
+	if !ok {
+		t.Fatal("no sandbox")
+	}
+	sb.Tap(sqT(t, "e2"))
+	sb.Tap(sqT(t, "e6"))
+	if !sb.Snapshot().CanUndo || !reflect.DeepEqual(s.Snapshot(), before) {
+		t.Fatal("the sandbox changed the study")
+	}
+
+	s.Flip()
+	s.Restart()
+	if sn := s.Snapshot(); !sn.Playing || sn.Total != 0 || sn.Unsaved || !sn.Board.Flipped {
+		t.Fatalf("restarted %+v", sn)
+	}
+	tapStudy(t, s, "h2e2")
+	s.End()
+	if sn := s.Snapshot(); sn.Playing || sn.Editor.FEN() != rules.StartFEN || !sn.Board.Flipped || !sn.Editor.CanUndo {
+		t.Fatalf("ended %+v", sn)
+	}
+}
+
+// A line is saved only when all of it is, as it was when it was sent.
+func TestStudySaved(t *testing.T) {
+	s := NewStudy()
+	if _, _, ok := s.Record(false); ok {
+		t.Fatal("a position with facing kings can be saved")
+	}
+	s.Edit((*Editor).Standard)
+	if p, _, ok := s.Record(false); !ok || p.Start != rules.StartFEN || len(p.Moves) != 0 {
+		t.Fatalf("position %+v", p)
+	}
+	s.Start()
+	tapStudy(t, s, "h2e2", "h9g7")
+	s.Jump(1)
+	part, rev, _ := s.Record(false)
+	s.Saved(rev, len(part.Moves), StudyStay)
+	if len(part.Moves) != 1 || !s.Snapshot().Unsaved {
+		t.Fatal("part of the line is taken for all of it")
+	}
+	all, rev, _ := s.Record(true)
+	s.Jump(2)
+	tapStudy(t, s, "b0c2") // while the request is under way
+	s.Saved(rev, len(all.Moves), StudyEnd)
+	if sn := s.Snapshot(); !sn.Playing || !sn.Unsaved || sn.Total != 3 {
+		t.Fatalf("an answer for an earlier line: %+v", sn)
+	}
+	all, rev, _ = s.Record(true)
+	s.Saved(rev, len(all.Moves), StudyStay)
+	s.Jump(0)
+	if s.Snapshot().Unsaved {
+		t.Fatal("looking back makes the line unsaved")
+	}
+	if kept, err := StudyFrom(s.Draft()); err != nil || kept.Snapshot().Unsaved {
+		t.Fatalf("the draft forgets that the line is saved: %v", err)
+	}
+}
+
+// A game that ends stays open: no move more, and back from its end.
+func TestStudyEndOfGame(t *testing.T) {
+	s := NewStudy()
+	s.Edit(func(e *Editor) { _ = e.Replace("3k5/9/9/9/9/9/9/9/4R4/R3K4 b - - 0 1") })
+	s.Edit(func(e *Editor) { e.SetSide(rules.Red) })
+	if !s.Start() {
+		t.Fatalf("not started: %+v", s.Snapshot().Editor.Error)
+	}
+	tapStudy(t, s, "a0d0")
+	if sn := s.Snapshot(); !sn.Board.Status.Over || sn.Board.CanMove || sn.Board.Status.Winner != rules.Red {
+		t.Fatalf("end %+v", sn.Board.Status)
+	}
+	if _, ok := s.Sandbox(); ok {
+		t.Fatal("a sandbox at the end")
+	}
+	if p, _, _ := s.Record(true); !p.Status.Over {
+		t.Fatal("the end is not saved")
+	}
+	s.Jump(0)
+	if p, _, _ := s.Record(true); !p.Status.Over || s.Snapshot().Board.Status.Over {
+		t.Fatal("the end is lost while an earlier position is shown")
+	}
+	tapStudy(t, s, "a0a5")
+	if s.Snapshot().Replacing != 1 {
+		t.Fatal("no other move from before the end")
+	}
+}
+
+// A draft brings back the study in either state; one half set up too. What no
+// study wrote is refused.
+func TestStudyDraft(t *testing.T) {
+	s := NewStudy()
+	fresh, err := StudyFrom(s.Draft())
+	if err != nil || fresh.Snapshot().Restored {
+		t.Fatalf("a draft of nothing done: %v", err)
+	}
+	s.Edit(func(e *Editor) { e.Place(rR, sqT(t, "a0")) }) // the kings still face
+	s.Edit(func(e *Editor) { e.SetSide(rules.Black) })
+	got, err := StudyFrom(s.Draft())
+	if err != nil || !got.Snapshot().Restored || got.Snapshot().Editor.FEN() != s.Snapshot().Editor.FEN() {
+		t.Fatalf("half set up: %v", err)
+	}
+	s.Edit((*Editor).Standard)
+	s.Edit(func(e *Editor) { e.SetSide(rules.Black) })
+	s.Flip()
+	s.Start()
+	tapStudy(t, s, "h9g7", "h2e2", "b9c7")
+	s.Jump(1)
+	got, err = StudyFrom(s.Draft())
+	if err != nil {
+		t.Fatal(err)
+	}
+	was, now := s.Snapshot(), got.Snapshot()
+	was.Restored, was.Editor.CanUndo = true, false
+	now.Board.Call, was.Board.Call = board.Call{}, board.Call{}
+	if !reflect.DeepEqual(now, was) {
+		t.Fatalf("restored\n%+v\nwant\n%+v", now, was)
+	}
+	d := string(s.Draft())
+	for what, bad := range map[string]string{
+		"no JSON":         d[:20],
+		"another version": strings.Replace(d, `"v":1`, `"v":2`, 1),
+		"an illegal move": strings.Replace(d, "h2e2", "h2h9", 1),
+		"no move":         strings.Replace(d, "h2e2", "x", 1),
+		"no king":         strings.Replace(d, "K", ".", 1),
+		"a rook too many": strings.Replace(d, ".", "R", 1),
+		"a short board":   strings.Replace(d, ".", "", 1),
+		"no piece":        strings.Replace(d, ".", "?", 1),
+	} {
+		if _, err := StudyFrom([]byte(bad)); err == nil {
+			t.Errorf("%s: opened", what)
+		}
 	}
 }

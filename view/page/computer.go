@@ -569,18 +569,6 @@ func scene(e Env, band func() int, res *ending) {
 	res.wash(e, band)
 }
 
-// veil lies behind the page of the editor or of a replay: the skin's scene,
-// calmed, or nothing in a skin that keeps the plain ground there.
-func veil(e Env) {
-	layout := band()
-	paint(ui.Box().AccessHidden(true).Style(toScreenEdges()), func() sceneView { return sceneView{e.Skin.Get().Scene, layout()} }, func(p *ui.Painter, r ui.Rect, look sceneView) {
-		if look.Veil.A > 0 {
-			p.Image(look.picture(), r, ui.Cover)
-			p.Fill(r, look.Veil, 0)
-		}
-	})
-}
-
 // lastSeconds is how many whole seconds of ms are left, counted up, while a
 // player is in the last ten; 0 before, and once the time is out.
 func lastSeconds(ms int64) int {

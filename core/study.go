@@ -1,82 +1,136 @@
 package core
 
 import (
+	"bytes"
+
 	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
+	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
+	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 )
 
-// The UI's calls into the editor, the sandbox and replay. Each change
-// publishes the tool's new snapshot (local.EditorSnapshot,
+// The UI's calls into 模拟棋局 (local.Study), the sandbox and replay. Each
+// change publishes the tool's new snapshot (local.StudySnapshot,
 // local.SandboxSnapshot, local.ReplaySnapshot); closing a tool publishes its
 // zero snapshot. Calls to a tool that is not open are ignored.
 
-// OpenEditor opens the editor, replacing one already open: on fen, or with
-// only the two kings when fen is empty. It returns the error of
-// rules.ParseFEN, and then opens nothing.
-func (c *Core) OpenEditor(fen string) error {
-	e := local.NewEditor()
-	if fen != "" {
-		var err error
-		if e, err = local.EditorFrom(fen); err != nil {
-			return err
-		}
+// guestStudyKey holds the draft of this device's guest, as the guest's records
+// have their own file.
+const guestStudyKey = "study-guest"
+
+// draftKey is where the account signed in keeps its draft of the study.
+func (c *Core) draftKey() string {
+	if c.account.Me().Guest {
+		return guestStudyKey
 	}
-	c.post(func() { c.setEditor(e) })
-	return nil
+	return "study/" + c.me
 }
 
-// EditorPlace puts p on the empty square s, if one of its kind is left.
-func (c *Core) EditorPlace(p rules.Piece, s rules.Square) {
-	c.onEditor(func(e *local.Editor) { e.Place(p, s) })
+// OpenStudy opens the study on the draft this device keeps for the account, or
+// with only the two kings when there is none that can be read.
+func (c *Core) OpenStudy() {
+	c.post(func() {
+		s := local.NewStudy()
+		key := c.draftKey()
+		if data, err := c.p.Storage.Load(key); err == nil {
+			if kept, err := local.StudyFrom(data); err == nil {
+				s = kept
+			}
+		}
+		c.setStudy(s, key)
+	})
 }
 
-// EditorMove moves the piece on from to the empty square to.
-func (c *Core) EditorMove(from, to rules.Square) {
-	c.onEditor(func(e *local.Editor) { e.Move(from, to) })
-}
-
-// EditorRemove takes the piece off s; kings stay.
-func (c *Core) EditorRemove(s rules.Square) { c.onEditor(func(e *local.Editor) { e.Remove(s) }) }
-
-// EditorSetSide chooses the side that moves first.
-func (c *Core) EditorSetSide(side rules.Color) {
-	c.onEditor(func(e *local.Editor) { e.SetSide(side) })
-}
-
-// EditorStandard replaces the position with the standard start.
-func (c *Core) EditorStandard() { c.onEditor((*local.Editor).Standard) }
-
-// EditorClear removes every piece but the kings.
-func (c *Core) EditorClear() { c.onEditor((*local.Editor).Clear) }
-
-// EditorReplace sets up the position fen, one of local.ReadPosition, in place
-// of the editor's.
-func (c *Core) EditorReplace(fen string) {
-	c.onEditor(func(e *local.Editor) { _ = e.Replace(fen) })
-}
-
-// EditorFlip turns the editor's board round.
-func (c *Core) EditorFlip() { c.onEditor((*local.Editor).Flip) }
-
-// EditorStart validates the position. The snapshot then carries either the
-// reason and the squares to mark (Error), leaving the local game as it was,
-// or the validated position (Start), from which a simulated game, both seats
-// the user's, is opened in place of any local game (product doc §8.2).
-func (c *Core) EditorStart() {
-	c.onEditor(func(e *local.Editor) {
-		fen, err := e.Start()
-		if err != nil {
+// ReplayToStudy opens the study on the position the replay shows. It neither
+// reads nor writes a draft.
+func (c *Core) ReplayToStudy() {
+	c.post(func() {
+		if c.replay == nil {
 			return
 		}
-		if g, err := c.newLocal(local.Config{Start: fen}); err == nil { // a validated set-up always parses
-			c.openLocal(g)
+		if s, err := c.replay.Study(); err == nil { // a replayed position always parses
+			c.setStudy(s, "")
 		}
 	})
 }
 
-// CloseEditor closes the editor.
-func (c *Core) CloseEditor() { c.post(func() { c.setEditor(nil) }) }
+// CloseStudy closes the study, and the sandbox opened from it. Its draft stays.
+func (c *Core) CloseStudy() { c.post(func() { c.setStudy(nil, "") }) }
+
+// The changes of the position while it is set up. StudyPlace puts p on the
+// empty square s, if one of its kind is left; StudyMove moves the piece on
+// from to the empty square to; StudyRemove takes one off, never a king;
+// StudyReplace sets up fen, one of local.ReadPosition.
+func (c *Core) StudyPlace(p rules.Piece, s rules.Square) {
+	c.onEditor(func(e *local.Editor) { e.Place(p, s) })
+}
+func (c *Core) StudyMove(from, to rules.Square) {
+	c.onEditor(func(e *local.Editor) { e.Move(from, to) })
+}
+func (c *Core) StudyRemove(s rules.Square) { c.onEditor(func(e *local.Editor) { e.Remove(s) }) }
+func (c *Core) StudySetSide(side rules.Color) {
+	c.onEditor(func(e *local.Editor) { e.SetSide(side) })
+}
+func (c *Core) StudyStandard()          { c.onEditor((*local.Editor).Standard) }
+func (c *Core) StudyClear()             { c.onEditor((*local.Editor).Clear) }
+func (c *Core) StudyReplace(fen string) { c.onEditor(func(e *local.Editor) { _ = e.Replace(fen) }) }
+func (c *Core) StudyUndo()              { c.onEditor(func(e *local.Editor) { e.Undo() }) }
+
+// StudyFlip turns the study's board round.
+func (c *Core) StudyFlip() { c.onStudy((*local.Study).Flip) }
+
+// StudyStart begins the game on the position set up, unless the snapshot's
+// Editor.Problem names a reason against it. StudyEnd goes back to that position,
+// and StudyRestart begins the game on it again.
+func (c *Core) StudyStart()   { c.onStudy(func(s *local.Study) { s.Start() }) }
+func (c *Core) StudyEnd()     { c.onStudy((*local.Study).End) }
+func (c *Core) StudyRestart() { c.onStudy((*local.Study).Restart) }
+
+// StudyTap handles a tap on a square of the game's board, StudyJump shows the
+// position after the first n moves, and StudyBranch answers whether the move
+// that waits (StudySnapshot.Replacing) replaces those after it.
+func (c *Core) StudyTap(sq rules.Square) { c.onStudy(func(s *local.Study) { s.Tap(sq) }) }
+func (c *Core) StudyJump(n int)          { c.onStudy(func(s *local.Study) { s.Jump(n) }) }
+func (c *Core) StudyBranch(replace bool) { c.onStudy(func(s *local.Study) { s.Branch(replace) }) }
+
+// StudyToSandbox opens a sandbox on the position the game shows.
+func (c *Core) StudyToSandbox() {
+	c.post(func() {
+		if c.study == nil {
+			return
+		}
+		if s, ok := c.study.Sandbox(); ok {
+			c.setSandbox(s)
+		}
+	})
+}
+
+// StudySave keeps the study on the server under name: the position set up, or
+// the game up to the position shown, or all of it when whole. Once it is kept
+// the study does then; a failure, or a study changed meanwhile, leaves it as
+// it is. The answer is record.Snapshot's, as for every saved game.
+func (c *Core) StudySave(name string, whole bool, then local.StudyThen) {
+	c.post(func() {
+		s := c.study
+		if s == nil {
+			return
+		}
+		p, rev, ok := s.Record(whole)
+		if !ok {
+			return
+		}
+		me := c.account.Me().Name
+		in := record.Input(protocol.SourceSimulation, p.Start, p.Moves, p.Status, protocol.BySide[string]{Red: me, Black: me}, c.p.Clock.Now().UnixMilli())
+		in.Name = name
+		c.records.Save(in, func() {
+			if s == c.study {
+				s.Saved(rev, len(p.Moves), then)
+				c.studyChanged()
+			}
+		})
+	})
+}
 
 // LocalToSandbox opens a sandbox on the position the local game shows.
 func (c *Core) LocalToSandbox() {
@@ -161,18 +215,6 @@ func (c *Core) ReplayToSandbox() {
 	})
 }
 
-// ReplayToEditor opens the editor on the position the replay shows.
-func (c *Core) ReplayToEditor() {
-	c.post(func() {
-		if c.replay == nil {
-			return
-		}
-		if e, err := c.replay.Editor(); err == nil { // a replayed position always parses
-			c.setEditor(e)
-		}
-	})
-}
-
 // CloseReplay closes the replay.
 func (c *Core) CloseReplay() {
 	c.post(func() {
@@ -183,22 +225,62 @@ func (c *Core) CloseReplay() {
 
 // The set and on helpers run on the queue and publish after every change.
 
-func (c *Core) setEditor(e *local.Editor) {
-	c.editor = e
-	if e == nil {
-		publish(c, local.EditorSnapshot{})
+func (c *Core) setStudy(s *local.Study, key string) {
+	if c.study != nil && c.sandbox != nil {
+		c.setSandbox(nil)
+	}
+	c.study, c.studyKey, c.draftFailed = s, key, false
+	if s == nil {
+		publish(c, local.StudySnapshot{})
 		return
 	}
-	publish(c, e.Snapshot())
+	c.draft = s.Draft()
+	c.publishStudy()
+}
+
+// studyChanged keeps the draft in step with the study and publishes it.
+func (c *Core) studyChanged() {
+	if data := c.study.Draft(); c.studyKey != "" && (c.draftFailed || !bytes.Equal(data, c.draft)) {
+		c.draftFailed = c.p.Storage.Save(c.studyKey, data) != nil
+		c.draft = data
+	}
+	c.publishStudy()
+}
+
+func (c *Core) publishStudy() {
+	s := c.study.Snapshot()
+	s.DraftFailed, s.Kept = c.draftFailed, c.studyKey != "" && !c.draftFailed
+	publish(c, s)
+}
+
+func (c *Core) onStudy(f func(*local.Study)) {
+	c.post(func() {
+		if c.study != nil {
+			f(c.study)
+			c.studyChanged()
+		}
+	})
 }
 
 func (c *Core) onEditor(f func(*local.Editor)) {
-	c.post(func() {
-		if c.editor != nil {
-			f(c.editor)
-			publish(c, c.editor.Snapshot())
+	c.onStudy(func(s *local.Study) { s.Edit(f) })
+}
+
+// studyAccount follows the account now signed in. A guest who logged in, to
+// save what is open, goes on with it in the account, whose draft it becomes;
+// any other change closes the study.
+func (c *Core) studyAccount(wasGuest bool) {
+	switch {
+	case c.study == nil:
+	case !wasGuest || c.account.Me().Guest:
+		c.setStudy(nil, "")
+	case c.studyKey != "":
+		c.studyKey, c.draft = c.draftKey(), nil
+		c.studyChanged()
+		if !c.draftFailed {
+			_ = c.p.Storage.Delete(guestStudyKey)
 		}
-	})
+	}
 }
 
 func (c *Core) setSandbox(s *local.Sandbox) {

@@ -106,7 +106,7 @@ func (c *Core) SaveOnlineGame(name string) {
 		if s := c.onlineLast; s.Final && s.Game == online.GameXiangqi {
 			in := c.onlineInput(s)
 			in.Name = name
-			c.records.Save(in)
+			c.records.Save(in, nil)
 		}
 	})
 }

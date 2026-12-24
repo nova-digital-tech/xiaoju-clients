@@ -115,12 +115,7 @@ type menuItem struct {
 // is open the menu key shows 关闭 in its place; a press on it, outside the
 // tray, or Escape closes it. open is whether it is open.
 func gameMenu(e Env, open *ui.Signal[bool], items []menuItem, end int) {
-	toolMenu(e, open, menuIcon, locales.GameMenu, items, end)
-}
-
-// toolMenu is gameMenu with the key's glyph and label, which name the menu.
-func toolMenu(e Env, open *ui.Signal[bool], glyph *ui.SVG, label func() string, items []menuItem, end int) {
-	key := menuKey(e, func() skin.Button { return e.Skin.Get().Key }, glyph, label, func() { open.Set(true) })
+	key := menuKey(e, func() skin.Button { return e.Skin.Get().Key }, menuIcon, locales.GameMenu, func() { open.Set(true) })
 	look := func() skin.ToolMenu { return e.Skin.Get().Menu }
 	fade := ui.Animate(&ui.Transition{Opacity: true, Pose: true, Animation: ui.Animation{Duration: 160 * time.Millisecond}})
 	ui.DialogBase(open, func(backdrop, dialog ui.Element) {
@@ -131,10 +126,10 @@ func toolMenu(e Env, open *ui.Signal[bool], glyph *ui.SVG, label func() string, 
 				shut()
 			}
 		})
-		dialog.Label(label).OverlayShortcut(0, ui.KeyEscape, shut)
+		dialog.Label(locales.GameMenu).OverlayShortcut(0, ui.KeyEscape, shut)
 		// The panel lies over the menu key: the tray, then the key, now 关闭.
 		ui.AttachTo(key, ui.Placement{Side: ui.SideTop, Align: s.Start, Offset: -ui.Untrack(e.Skin.Get).KeySize, EdgeMargin: -1}, func(panel ui.Element) {
-			panel.Role(ui.RoleGroup).Label(label).Style(s.Gap(theme.Space4), s.Align(s.Start))
+			panel.Role(ui.RoleGroup).Label(locales.GameMenu).Style(s.Gap(theme.Space4), s.Align(s.Start))
 			tray := ui.Column().Style(s.Padding(theme.ToolTrayPadding), s.Gap(theme.ToolKeyGap), s.Align(s.Stretch), fade, s.Enter(s.Opacity(0), s.Y(theme.MenuRise)), s.Exit(s.Opacity(0)))
 			paint(tray, look, func(p *ui.Painter, r ui.Rect, k skin.ToolMenu) {
 				p.Shadow(r, theme.RadiusMd, 0, theme.Space4, theme.Space8, 0, theme.ToolShadow.Alpha(0.35))

@@ -107,9 +107,6 @@ func (r *Replay) Sandbox() (*Sandbox, error) {
 	return s, err
 }
 
-// Editor opens the editor on the position shown.
-func (r *Replay) Editor() (*Editor, error) { return EditorFrom(r.g.FEN()) }
-
 // Snapshot returns replay's data for the UI.
 func (r *Replay) Snapshot() ReplaySnapshot {
 	return ReplaySnapshot{Active: true, Board: r.b.Snapshot(), Ply: r.g.Plies(), Total: len(r.moves), First: r.first, Moves: r.names}

@@ -318,8 +318,9 @@ func (m *Records) Find(id int) (Game, bool) {
 }
 
 // Save keeps a game on the server, from the result dialog. The new saved game
-// is in SavedID and at the head of Saved.
-func (m *Records) Save(in protocol.RecordInput) {
+// is in SavedID and at the head of Saved; then, when not nil, runs before that
+// is published, and never after the account changed.
+func (m *Records) Save(in protocol.RecordInput, then func()) {
 	if !m.ready() {
 		return
 	}
@@ -331,6 +332,9 @@ func (m *Records) Save(in protocol.RecordInput) {
 	m.do("POST", "/v1/records", nil, in, &r, func() {
 		m.savedID = r.ID
 		m.added(r)
+		if then != nil {
+			then()
+		}
 	})
 }
 
@@ -338,7 +342,7 @@ func (m *Records) Save(in protocol.RecordInput) {
 func (m *Records) SaveLocal(id int, name string) {
 	if g, ok := m.Find(id); ok {
 		g.Name = name
-		m.Save(g.RecordInput)
+		m.Save(g.RecordInput, nil)
 	}
 }
 

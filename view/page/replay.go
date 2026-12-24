@@ -55,12 +55,10 @@ func replayIcon(fill, path string) *ui.SVG {
 // 棋谱管理, and 从这里下, which tries moves from the position shown. Its state is the page's, whatever the layout
 // and the skin. The one timer is wait's.
 type replay struct {
-	e    Env
-	c    *ui.Context
+	panels
 	game func() record.Game // the record of P27
 	book *savedBook         // the saved game of P29, nil on P27
-	wide func() bool
-	low  func() bool // a window too low for the draft's spacing
+	low  func() bool        // a window too low for the draft's spacing
 
 	speed   *ui.Signal[int] // of replaySpeeds
 	playing *ui.Signal[bool]
@@ -77,12 +75,11 @@ type replay struct {
 }
 
 func newReplay(e Env) *replay {
-	layout, window := band(), ui.Current().Size()
+	window := ui.Current().Size()
 	p := &replay{
-		e: e, c: ui.Current(),
-		wide:  func() bool { return layout() == bandWide },
-		low:   ui.NewMemo(func() bool { return window.Get().Height < theme.ReplayLow }).Get,
-		speed: ui.NewSignal(0), playing: ui.NewSignal(false), until: ui.NewSignal(noTarget),
+		panels: newPanels(e, theme.ReplayNote.Size, theme.ReplayLabel.Size),
+		low:    ui.NewMemo(func() bool { return window.Get().Height < theme.ReplayLow }).Get,
+		speed:  ui.NewSignal(0), playing: ui.NewSignal(false), until: ui.NewSignal(noTarget),
 		trial: ui.NewSignal(false), listing: ui.NewSignal(false), asking: ui.NewSignal(false),
 		bar: ui.NewSignal(0.0), left: ui.NewSignal(false),
 	}
@@ -110,23 +107,18 @@ func Replay(e Env, id int) {
 	}, func() string {
 		g := p.game()
 		return locales.SavedSummary(recordTitle(g), len(g.Moves))
-	}, func(name string) { e.Core.SaveRecord(id, name) }, func() { e.LogIn(core.PageRecords) })
+	}, func(name string) { e.Core.SaveRecord(id, name) }, func() { e.LogIn(core.PageRecords, "") })
 	p.over = append(p.over, p.save.open, p.save.guest)
 	p.page()
 }
 
 // page makes the page of the replay.
 func (p *replay) page() {
-	e, layout := p.e, band()
 	p.lifecycle()
 	p.keys()
 	p.targetDialog()
 
-	paint(ui.Box().AccessHidden(true).Style(toScreenEdges()), func() sceneView { return sceneView{e.Skin.Get().Scene, layout()} }, func(pt *ui.Painter, r ui.Rect, look sceneView) {
-		pt.FillGradient(r, look.Back, 0)
-		pt.Image(look.picture(), r, ui.Cover)
-		pt.Fill(r, e.Skin.Peek().Replay.Veil, 0)
-	})
+	p.ground()
 	listed := func() bool { return p.listing.Get() && !p.wide() }
 	ui.Show(p.ready, func() {
 		p.stage(listed)
@@ -326,18 +318,14 @@ func (p *replay) board() board.Snapshot {
 }
 
 // moves are the moves of the list as the current language writes them, and who
-// made the first. English shows them in simplified characters.
+// made the first.
 func (p *replay) moves() ([]string, rules.Color) {
 	names, first := p.e.Replay.Get().Moves, p.e.Replay.Get().First
 	if p.trying() {
 		sb := p.e.Sandbox.Get()
 		names, first = sb.Moves, sb.First
 	}
-	script := rules.Simplified
-	if strings.HasPrefix(i18n.Locale(), "zh-Hant") {
-		script = rules.Traditional
-	}
-	return names[script], first
+	return names[script()], first
 }
 
 // at is the number of the move shown, 0 for none.
@@ -346,6 +334,15 @@ func (p *replay) at() int {
 		return len(p.e.Sandbox.Get().Moves[0])
 	}
 	return p.e.Replay.Get().Ply
+}
+
+// script is the characters the moves are written in for the current language:
+// English shows the simplified ones.
+func script() rules.Script {
+	if strings.HasPrefix(i18n.Locale(), "zh-Hant") {
+		return rules.Traditional
+	}
+	return rules.Simplified
 }
 
 // mover is who made the move n.
@@ -383,64 +380,6 @@ func (p *replay) turn() string {
 	}
 }
 
-func (p *replay) look() skin.Replay { return p.e.Skin.Get().Replay }
-
-// ink colours an element with one of the skin's colours of the replay.
-func (p *replay) ink(c func(skin.Replay) s.Color) s.Attr {
-	return s.Dynamic(func() s.Attr { return s.TextColor(c(p.look())) })
-}
-
-func inkText(k skin.Replay) s.Color   { return k.Text }
-func inkSub(k skin.Replay) s.Color    { return k.Sub }
-func inkAccent(k skin.Replay) s.Color { return k.Accent }
-
-func (p *replay) text(t func() string, step theme.TextStyle, c func(skin.Replay) s.Color) ui.Element {
-	return ui.Text(t).Style(component.TextStyle(step), p.ink(c), s.SingleLine(true))
-}
-
-// panel gives el the face of a panel.
-func (p *replay) panel(el ui.Element) ui.Element {
-	return el.Style(s.NoShrink(true), s.BorderWidth(1), s.Dynamic(func() s.Attr {
-		k := p.look()
-		return s.Of(s.Background(k.Panel), s.BorderColor(k.Edge), s.Radius(k.Radius))
-	}))
-}
-
-func (p *replay) line() {
-	ui.Box().AccessHidden(true).Style(s.NoShrink(true), s.Height(1), s.Dynamic(func() s.Attr { return s.Background(p.look().Edge) }))
-}
-
-// key is a key with a face and, when glyph is not nil, an icon before its label.
-func (p *replay) key(label func() string, glyph func() *ui.SVG, icon, radius float32, main bool, onClick func()) ui.Element {
-	return component.Pressable(onClick).Label(label).Style(s.Height(theme.ReplayKey)).Children(func() {
-		ui.Row().Style(component.Sink, s.Grow(1), s.Height(s.Fill), s.PaddingX(theme.Space8), s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space8), s.Radius(radius),
-			s.Disabled(s.Opacity(theme.ReplayOff)), s.Dynamic(func() s.Attr {
-				k := p.look()
-				if main {
-					return s.Of(s.Background(k.Primary), s.TextColor(k.OnMain))
-				}
-				return s.Of(s.Background(k.Wash), s.TextColor(k.Text), s.BorderWidth(1), s.BorderColor(k.Edge))
-			})).Children(func() {
-			if glyph != nil {
-				ui.Icon(glyph).Style(s.Size(s.Px(icon), s.Px(icon)), s.NoShrink(true))
-			}
-			ui.Text(label).AccessHidden(true).Style(component.TextStyle(theme.ReplayLabel), s.NoWrap(true), s.Dynamic(func() s.Attr {
-				if p.wide() {
-					return s.Of()
-				}
-				return s.FontSize(theme.ReplayNote.Size)
-			}))
-		})
-	})
-}
-
-// plainKey is a key without a face, of what content makes.
-func (p *replay) plainKey(label func() string, width float32, onClick func(), content func()) ui.Element {
-	return component.Pressable(onClick).Label(label).Style(s.NoShrink(true), s.Height(theme.ReplayKey), s.MinWidth(width)).Children(func() {
-		ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space4), s.Disabled(s.Opacity(theme.ReplayOff))).Children(content)
-	})
-}
-
 func (p *replay) backKey() {
 	p.plainKey(func() string {
 		if p.trying() {
@@ -472,7 +411,6 @@ func (p *replay) title() string {
 // it or, in a wide window, one at each side. The board stays the same element
 // whatever the layout, in a trial too. While covered it takes no input.
 func (p *replay) stage(covered func() bool) {
-	size := p.c.Size()
 	pick := func(wide, upright float32) float32 {
 		if p.wide() {
 			return wide
@@ -491,13 +429,7 @@ func (p *replay) stage(covered func() bool) {
 			}
 			return s.Of(s.MaxWidth(theme.WideWidth), s.MaxHeight(theme.WideHeight), s.PaddingX(theme.ReplaySideEdge), s.Gap(gap))
 		})).Children(func() {
-			// A window smaller than the draft's takes from the side panels and
-			// from the room over and under them.
-			side := s.Dynamic(func() s.Attr {
-				v := size.Get()
-				edge := max(theme.ReplaySideEdge, theme.ReplaySideTop-max(0, theme.WideHeight-v.Height)/2)
-				return s.Of(s.Width(max(theme.SideColumn, theme.ReplaySide-max(0, theme.WideWidth-v.Width)/2)), s.MarginY(edge))
-			})
+			side := p.side()
 			ui.Show(p.wide, func() { p.infoPanel(side) })
 			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Dynamic(func() s.Attr {
 				switch {
@@ -1082,19 +1014,6 @@ func (p *replay) trialControls() {
 				return [2]ui.Element{undo, p.key(locales.BackToRecord, nil, 0, theme.ReplayKeyRadius, true, p.endTrial)}
 			})
 		})
-	})
-}
-
-// dialog is a panel in the middle of what the keyboard leaves of the window.
-func (p *replay) dialog(open *ui.Signal[bool], label func() string, width float32, scrim func(skin.Replay) s.Color, body func(panel ui.Element)) {
-	safe := p.c.SafeArea()
-	ui.DialogBase(open, func(backdrop, panel ui.Element) {
-		backdrop.Style(s.Align(s.Center), s.Justify(s.Center), s.Dynamic(func() s.Attr {
-			v := safe.Get()
-			return s.Of(s.Padding(v.Top, theme.Space16, v.Bottom), s.Background(scrim(p.look())))
-		}))
-		p.panel(panel).Label(label).Style(s.Width(s.Fill), s.MaxWidth(width))
-		body(panel)
 	})
 }
 

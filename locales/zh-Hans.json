@@ -792,27 +792,197 @@
   "positionCopied": "已复制局面（FEN）",
   "copyFailed": "复制失败，请允许访问剪贴板后重试",
   "standardStart": "标准开局",
-  "clearBoard": "清空",
+  "clearBoard": "清空棋盘",
   "clearTitle": "清空棋盘？",
-  "clearText": "除将帅外的棋子都会移走。",
-  "standardTitle": "摆成标准开局？",
-  "standardText": "当前摆好的局面不会保留。",
+  "clearText": "只保留将帅，之后可以撤销。",
+  "standardTitle": "恢复标准开局？",
+  "standardText": "将替换当前局面，之后可以撤销。",
   "standardConfirm": "恢复",
-  "startSimulation": "开始",
-  "reedit": "重新摆棋",
+  "startSimulation": "开始模拟",
   "endSimulation": "结束模拟",
-  "simulationEnded": "模拟结束",
-  "simulationSummary": "共 {plies} 步 · {side}先行",
-  "@simulationSummary": {
+  "menuKey": "菜单",
+  "editMenu": "摆棋操作",
+  "playMenu": "模拟操作",
+  "boardFlipped": "已翻转",
+  "editorUndo": "撤销",
+  "editorUndoWide": "撤销摆放",
+  "firstMover": "先行方",
+  "editorHint": "拖动棋子，或点选后放置",
+  "editorHintWide": "拖入棋子，或点选后放置",
+  "trayTitle": "棋子盒",
+  "trayHint": "拖动或点选棋子放置",
+  "studyTurn": "{side}行棋",
+  "@studyTurn": {
     "placeholders": {
-      "plies": {
-        "type": "int"
-      },
       "side": {
         "type": "String"
       }
     }
   },
+  "studyCheck": "{side}行棋 · 被将军",
+  "@studyCheck": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "studyMated": "绝杀 · {side}负",
+  "@studyMated": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "studyStalemated": "困毙 · {side}负",
+  "@studyStalemated": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "studyStep": "第 {n} / {total} 步",
+  "@studyStep": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "lastMove": "上一步",
+  "studyOrigin": "起点",
+  "arrowHint": "可用方向键回看走法",
+  "studyNoMoves": "等待落子",
+  "trialKeeps": "原局第 {n} 步 · 不改变原谱",
+  "@trialKeeps": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "trialKeepsWide": "保留原局第 {n} 步",
+  "@trialKeepsWide": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "leaveTrial": "退出沙盘",
+  "finishTitle": "结束模拟？",
+  "finishText": "本次模拟共 {n} 步，将恢复起始局面",
+  "@finishText": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "restudyTitle": "重新开始？",
+  "restudyText": "本次模拟共 {n} 步，将从起点重新推演",
+  "@restudyText": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "unsavedGuest": "未保存的走法将丢失，可先登录保存。",
+  "unsavedAhead": "将保存完整主线，包含当前步之后的走法。",
+  "unsavedMoves": "尚有未保存的走法。",
+  "loginToSave": "登录后保存",
+  "saveAndEnd": "保存并结束",
+  "saveAndRestart": "保存并重新开始",
+  "endNow": "直接结束",
+  "restartNow": "直接重开",
+  "quitTitle": "返回上一页？",
+  "quitText": "本次模拟共 {n} 步，返回后不会保留",
+  "@quitText": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveAndQuit": "保存并返回",
+  "quitNow": "直接返回",
+  "studyKept": "进度已保留，下次可继续",
+  "resumeTitle": "继续上次的模拟？",
+  "resumeText": "上次的模拟共 {n} 步，停在第 {at} 步",
+  "@resumeText": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "at": {
+        "type": "int"
+      }
+    }
+  },
+  "resumeLoss": "重新摆棋后，未保存的走法将丢失。",
+  "resumeSetup": "上次摆好的局面还没有走棋",
+  "resumeClear": "重新摆棋后，棋盘上只留将帅。",
+  "resumeStudy": "继续",
+  "setUpAgain": "重新摆棋",
+  "saveStudy": "保存棋谱",
+  "saveScopePosition": "{side}先行 · 仅保存局面",
+  "@saveScopePosition": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "saveScopeStep": "{side}先行 · 保存至第 {n} 步",
+  "@saveScopeStep": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveScopeWhole": "原棋谱 · 共 {n} 步",
+  "@saveScopeWhole": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "savePositionName": "摆棋局面 · 初始局面",
+  "saveStudyName": "模拟棋局 · {n} 步",
+  "@saveStudyName": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveToMine": "保存到我的棋谱",
+  "nameMissing": "请填写棋谱名称",
+  "branchTitle": "替换后续走法？",
+  "branchText": "将替换当前步之后的 {n} 步。",
+  "@branchText": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "branchConfirm": "确认改走",
+  "saveLineFirst": "先保存原棋谱",
+  "clearConfirm": "清空",
+  "draftFailed": "无法写入本机草稿",
+  "positionReplaced": "已替换当前局面",
   "setup_fen": "局面无法识别",
   "setup_king_count": "红帅、黑将各需一个",
   "setup_king_place": "请调整将帅至各自九宫",
@@ -820,9 +990,8 @@
   "setup_advisor_place": "请调整仕、士的位置",
   "setup_bishop_place": "请调整相、象的位置",
   "setup_pawn_place": "请调整兵、卒的位置",
-  "setup_kings_facing": "请调整局面，避免将帅照面",
+  "setup_kings_facing": "请隔开将帅，或移动将帅",
   "setup_opponent_in_check": "后走的一方正被将军，请调整局面",
-  "reviewFirst": "回到起点",
   "reviewPrev": "上一步",
   "reviewNext": "下一步",
   "sandbox": "沙盘",

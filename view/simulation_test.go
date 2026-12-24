@@ -2,6 +2,8 @@ package view
 
 import (
 	"errors"
+	"fmt"
+	"slices"
 	"testing"
 	"time"
 
@@ -10,8 +12,14 @@ import (
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core"
+	"github.com/nova-digital-tech/xiaoju-clients/core/account"
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
+	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
+	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"github.com/nova-digital-tech/xiaoju-clients/platform/mock"
+	"github.com/nova-digital-tech/xiaoju-clients/view/component"
+	"github.com/nova-digital-tech/xiaoju-clients/view/page"
+	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
 )
 
 // startEditor opens the editor from the home page, on the real core. Its
@@ -34,7 +42,7 @@ func startEditor(t *testing.T) *computerGame {
 	click(t, g.Tester, "模拟棋局")
 	g.sync()
 	wantPath(t, a, "/game/editor")
-	if !g.editor().Active {
+	if !g.study().Active {
 		t.Fatal("the editor is not open")
 	}
 	if u := g.Untracked(); len(u) > 0 {
@@ -43,7 +51,37 @@ func startEditor(t *testing.T) *computerGame {
 	return g
 }
 
-func (g *computerGame) editor() local.EditorSnapshot { return g.a.Editor.Peek() }
+func (g *computerGame) study() local.StudySnapshot { return g.a.Study.Peek() }
+
+func (g *computerGame) editor() local.EditorSnapshot { return g.study().Editor }
+
+// play makes the moves on the board.
+func (g *computerGame) play(moves ...string) {
+	g.t.Helper()
+	for _, s := range moves {
+		m := parseMove(g.t, s)
+		g.ClickAt(g.at(m.From))
+		g.sync()
+		g.ClickAt(g.at(m.To))
+		g.sync()
+	}
+}
+
+// startMate sets up a game of two rooks against the black king, which
+// a1a10 mates: 0,0 to 0,9.
+func startMate(t *testing.T) *computerGame {
+	t.Helper()
+	g := startEditor(t)
+	g.Drag(g.at(sq(4, 9)), g.at(sq(3, 9)))
+	g.sync()
+	g.Drag(g.center("红方車，还可放 2 枚"), g.at(sq(1, 8)))
+	g.sync()
+	g.Drag(g.center("红方車，还可放 1 枚"), g.at(sq(0, 0)))
+	g.sync()
+	click(t, g.Tester, "开始模拟")
+	g.sync()
+	return g
+}
 
 // center is the middle of the element found by label.
 func (g *computerGame) center(label string) ui.Point {
@@ -110,7 +148,7 @@ func TestEditorMoveAndRemove(t *testing.T) {
 	g.sync()
 	g.ClickAt(g.at(sq(4, 9)))
 	g.sync()
-	if g.HasText("点这里移除") {
+	if hasLabel(g.Tester, "点这里移除") {
 		t.Fatal("removal area for a king")
 	}
 	g.ClickAt(g.at(sq(5, 9)))
@@ -147,206 +185,444 @@ func TestEditorMoveAndRemove(t *testing.T) {
 	if g.editor().Squares[sq(8, 0)] != (rules.Piece{}) || g.editor().Remaining[rules.Red][rules.Rook] != 2 {
 		t.Fatal("dragged rook not removed")
 	}
-	if !g.HasText("红方車，还可放 2 枚") {
+	if !hasLabel(g.Tester, "红方車，还可放 2 枚") {
 		t.Fatalf("trays not back: %q", g.Texts())
 	}
 }
 
-// A position the rules refuse does not start, and says why and where: the
-// kings face each other on the editor's first board.
+// A position the rules refuse does not start and says why where the hint is;
+// the board still takes the change that mends it.
 func TestEditorRefusedStart(t *testing.T) {
 	g := startEditor(t)
-	click(t, g.Tester, "开始")
+	wantText(t, g.Tester, "请隔开将帅，或移动将帅")
+	click(t, g.Tester, "开始模拟")
 	g.sync()
-	e := g.editor().Error
-	wantText(t, g.Tester, "请调整局面，避免将帅照面")
-	if e == nil || len(e.Squares) != 2 || g.snap().Active {
-		t.Fatalf("started, or marked %+v", e)
+	if g.study().Playing {
+		t.Fatal("started")
 	}
-	if g.HasText("模拟棋局") {
-		t.Fatal("the simulated game shows")
-	}
-	// The board still takes the change, after which the reason goes.
 	g.Drag(g.at(sq(4, 9)), g.at(sq(3, 9)))
 	g.sync()
-	if g.editor().Squares[sq(3, 9)] != blackKing || g.HasText("请调整局面，避免将帅照面") {
-		t.Fatal("the change is not taken, or the reason stays")
-	}
-	click(t, g.Tester, "开始")
+	g.Drag(g.center("红方車，还可放 2 枚"), g.at(sq(0, 0)))
 	g.sync()
-	wantText(t, g.Tester, "模拟棋局")
+	wantText(t, g.Tester, "拖动棋子，或点选后放置")
+	click(t, g.Tester, "开始模拟")
+	g.sync()
+	if !g.study().Playing || !g.HasText("红方行棋") {
+		t.Fatalf("not started: %q", g.Texts())
+	}
 }
 
-// The simulated game starts on the position set up, both sides the user's;
-// 重新摆棋 from the menu and from the result returns to the editor with the
-// position as it was set up.
-func TestSimulationReedit(t *testing.T) {
+// Both sides are the user's, Black first here. Zero moves end at once; the end
+// goes back to the position set up.
+func TestSimulationPlay(t *testing.T) {
 	g := startEditor(t)
 	g.Drag(g.at(sq(4, 9)), g.at(sq(3, 9)))
+	g.sync()
 	g.Drag(g.center("红方車，还可放 2 枚"), g.at(sq(0, 0)))
-	click(t, g.Tester, "黑方")
+	g.sync()
+	click(t, g.Tester, "黑方先行")
 	g.sync()
 	setUp := g.editor().Squares
-	if g.editor().Side != rules.Black {
-		t.Fatal("black does not move first")
+	board, _ := g.Find("棋盘")
+	click(t, g.Tester, "开始模拟")
+	g.sync()
+	if now, _ := g.Find("棋盘"); now != board {
+		t.Errorf("the board moved from %v to %v", board, now)
 	}
-	click(t, g.Tester, "开始")
-	g.sync()
-	wantText(t, g.Tester, "模拟棋局")
-	if !g.snap().Active || g.snap().Board.Turn != rules.Black {
-		t.Fatalf("game %+v", g.snap())
-	}
-	// Black, then Red: the user moves both.
-	g.Drag(g.at(sq(3, 9)), g.at(sq(3, 8)))
-	g.sync()
-	g.ClickAt(g.at(sq(0, 0)))
-	g.sync()
-	g.ClickAt(g.at(sq(0, 5)))
-	g.sync()
-	if g.snap().Plies != 2 {
-		t.Fatalf("%d moves played", g.snap().Plies)
-	}
-
-	click(t, g.Tester, "棋局菜单")
-	click(t, g.Tester, "悔棋")
-	g.sync()
-	if g.snap().Plies != 1 {
-		t.Fatalf("undo left %d moves", g.snap().Plies)
-	}
-	click(t, g.Tester, "棋局菜单")
-	click(t, g.Tester, "重新摆棋")
-	g.sync()
-	wantText(t, g.Tester, "自由摆棋")
-	if g.editor().Squares != setUp || g.editor().Side != rules.Black || g.snap().Active {
-		t.Fatal("the editor does not hold the position set up")
-	}
-
-	click(t, g.Tester, "开始")
-	g.sync()
-	g.ClickAt(g.at(sq(3, 9)))
-	g.sync()
-	g.ClickAt(g.at(sq(3, 8)))
-	g.sync()
-	click(t, g.Tester, "棋局菜单")
+	wantText(t, g.Tester, "黑方行棋")
 	click(t, g.Tester, "结束模拟")
 	g.sync()
-	wantText(t, g.Tester, "模拟结束")
-	wantText(t, g.Tester, "共 1 步 · 黑方先行")
-	click(t, g.Tester, "重新摆棋")
-	g.sync()
-	if g.editor().Squares != setUp || !g.HasText("自由摆棋") {
-		t.Fatal("the result's 重新摆棋 does not return to the position set up")
+	if g.study().Playing || g.HasText("结束模拟？") {
+		t.Fatal("zero moves did not end at once")
 	}
-
-	// Back leaves the editor and closes it.
+	click(t, g.Tester, "开始模拟")
+	g.sync()
+	g.play("d9d8", "a0a5")
+	if s := g.study(); s.Ply != 2 || s.Total != 2 || !g.HasText("第 2 / 2 步") {
+		t.Fatalf("played %d of %d: %q", s.Ply, s.Total, g.Texts())
+	}
+	click(t, g.Tester, "起始")
+	g.sync()
+	click(t, g.Tester, "着法")
+	g.sync()
+	wantText(t, g.Tester, "着法记录")
+	g.Key(0, ui.KeyBack)
+	g.sync()
+	if g.HasText("着法记录") || !g.study().Active {
+		t.Fatal("Back did not close only the list")
+	}
+	click(t, g.Tester, "着法")
+	g.sync()
+	click(t, g.Tester, "第 1 步 · 黑方 · "+g.study().Moves[0][0])
+	g.sync()
+	if g.study().Ply != 1 || g.HasText("着法记录") {
+		t.Fatalf("at move %d: %q", g.study().Ply, g.Texts())
+	}
+	g.Key(0, ui.KeyRight)
+	g.sync()
+	if g.study().Ply != 2 {
+		t.Fatal("the arrow key does not step")
+	}
+	click(t, g.Tester, "结束模拟")
+	g.sync()
+	wantText(t, g.Tester, "本次模拟共 2 步，将恢复起始局面")
+	click(t, g.Tester, "取消")
+	g.sync()
+	if !g.study().Playing {
+		t.Fatal("取消 ended it")
+	}
+	click(t, g.Tester, "结束模拟")
+	g.sync()
+	click(t, g.Tester, "直接结束")
+	g.sync()
+	if s := g.study(); s.Playing || s.Editor.Squares != setUp || s.Editor.Side != rules.Black || !g.HasText("自由摆棋") {
+		t.Fatalf("not back at the position set up: %q", g.Texts())
+	}
 	g.Key(0, ui.KeyBack)
 	g.sync()
 	wantPath(t, g.a, "/home")
-	if g.editor().Active {
-		t.Fatal("the editor stays open")
+	if g.study().Active {
+		t.Fatal("the study stays open")
+	}
+	click(t, g.Tester, "模拟棋局")
+	g.core.Sync()
+	g.Frame()
+	if g.editor().Squares != setUp || !g.HasText("继续上次的模拟？") {
+		t.Fatalf("the draft is not back: %q", g.Texts())
+	}
+	wantNoNewReads(t, g.Tester)
+}
+
+// Another move from an earlier position asks before it replaces the later
+// ones; the same move goes forward.
+func TestSimulationBranch(t *testing.T) {
+	g := startEditor(t)
+	g.Drag(g.at(sq(4, 9)), g.at(sq(3, 9)))
+	g.sync()
+	g.Drag(g.center("红方車，还可放 2 枚"), g.at(sq(0, 0)))
+	g.sync()
+	click(t, g.Tester, "开始模拟")
+	g.sync()
+	g.play("a0a5", "d9d8", "a5a6")
+	click(t, g.Tester, "上一步")
+	click(t, g.Tester, "上一步")
+	g.sync()
+	g.play("d9d8")
+	if s := g.study(); s.Ply != 2 || s.Total != 3 {
+		t.Fatalf("the same move: %d of %d", s.Ply, s.Total)
+	}
+	g.play("a5a4")
+	wantText(t, g.Tester, "将替换当前步之后的 1 步。")
+	g.Key(0, ui.KeyEscape)
+	g.sync()
+	if s := g.study(); s.Total != 3 || s.Replacing != 0 {
+		t.Fatalf("cancelled: %+v", s)
+	}
+	g.play("a5a4")
+	click(t, g.Tester, "先保存原棋谱")
+	g.sync()
+	wantText(t, g.Tester, "原棋谱 · 共 3 步")
+	click(t, g.Tester, "取消")
+	g.sync()
+	wantText(t, g.Tester, "替换后续走法？")
+	click(t, g.Tester, "确认改走")
+	g.sync()
+	if s := g.study(); s.Ply != 3 || s.Total != 3 || s.Board.Squares[sq(0, 4)].Piece != redRook {
+		t.Fatalf("not replaced: %d of %d", s.Ply, s.Total)
 	}
 }
 
-// 标准开局 and 清空 ask before they replace the setup: cancelled, the moved
-// king and the side to move stay.
-func TestEditorMoreMenu(t *testing.T) {
-	g := startEditor(t)
-	g.Drag(g.at(sq(4, 9)), g.at(sq(3, 9)))
-	click(t, g.Tester, "黑方")
-	g.sync()
-	click(t, g.Tester, "更多操作")
-	click(t, g.Tester, "标准开局")
-	wantText(t, g.Tester, "摆成标准开局？")
-	click(t, g.Tester, "取消")
-	g.sync()
-	if g.editor().Squares[sq(3, 9)] != blackKing || g.editor().Side != rules.Black {
-		t.Fatal("cancelled 标准开局 changed the setup")
+// The game stays on the page once it is over: no result, no move, no sandbox,
+// and the way back.
+func TestSimulationEndOfGame(t *testing.T) {
+	g := startMate(t)
+	g.play("a0a9")
+	g.Advance(3 * time.Second)
+	wantText(t, g.Tester, "绝杀 · 黑方负")
+	if g.HasText("红方胜 · 绝杀") || hasLabel(g.Tester, "沙盘") || g.a.Record.Peek().Total > 0 {
+		t.Fatalf("a result, a sandbox or a record: %q", g.Texts())
 	}
-	click(t, g.Tester, "更多操作")
-	click(t, g.Tester, "标准开局")
-	click(t, g.Tester, "恢复")
+	g.play("d9d8")
+	if g.study().Total != 1 {
+		t.Fatal("a move after the end")
+	}
+	click(t, g.Tester, "上一步")
 	g.sync()
-	if g.editor().Squares != standardSquares() || g.editor().Side != rules.Red {
+	wantText(t, g.Tester, "红方行棋")
+	click(t, g.Tester, "沙盘")
+	g.sync()
+	g.play("a0a5")
+	wantText(t, g.Tester, "试走 1 步")
+	if s := g.study(); s.Ply != 0 || s.Total != 1 {
+		t.Fatalf("the sandbox changed the game: %+v", s)
+	}
+	g.Key(0, ui.KeyBack)
+	g.sync()
+	if g.a.Sandbox.Peek().Active || !g.study().Playing {
+		t.Fatal("Back did not leave only the sandbox")
+	}
+	click(t, g.Tester, "菜单")
+	g.sync()
+	click(t, g.Tester, "重新开始")
+	g.sync()
+	wantText(t, g.Tester, "将保存完整主线，包含当前步之后的走法。")
+	click(t, g.Tester, "直接重开")
+	g.sync()
+	if s := g.study(); !s.Playing || s.Total != 0 {
+		t.Fatalf("not started again: %+v", s)
+	}
+}
+
+// 标准开局 and 清空棋盘 ask before they replace a position, and 撤销 takes them
+// back.
+func TestEditorMenu(t *testing.T) {
+	g := startEditor(t)
+	click(t, g.Tester, "标准开局") // only the kings: nothing to ask
+	g.sync()
+	if g.editor().Squares != standardSquares() {
 		t.Fatal("standard start not set up")
 	}
-
-	click(t, g.Tester, "更多操作")
-	click(t, g.Tester, "清空")
+	menu := func(label string) {
+		t.Helper()
+		click(t, g.Tester, "菜单")
+		g.sync()
+		click(t, g.Tester, label)
+		g.sync()
+	}
+	menu("清空棋盘")
 	wantText(t, g.Tester, "清空棋盘？")
 	click(t, g.Tester, "取消")
 	g.sync()
-	if g.editor().Remaining[rules.Red][rules.Pawn] != 0 {
+	if g.editor().Squares != standardSquares() {
 		t.Fatal("cancelled 清空 cleared")
 	}
-	click(t, g.Tester, "更多操作")
+	menu("清空棋盘")
 	click(t, g.Tester, "清空")
-	click(t, g.Tester, "清空") // the dialog's
 	g.sync()
 	if g.editor().Remaining[rules.Red][rules.Pawn] != 5 || g.editor().Squares[sq(4, 0)] != redKing {
 		t.Fatalf("not cleared: %v", g.editor().Squares)
 	}
-	// 标准开局 on the standard start, and 清空 on the kings alone, change
-	// nothing and ask nothing.
-	click(t, g.Tester, "更多操作")
-	click(t, g.Tester, "清空")
+	menu("清空棋盘")
 	if g.HasText("清空棋盘？") {
 		t.Fatal("清空 asks on the kings alone")
 	}
-
-	click(t, g.Tester, "更多操作")
-	click(t, g.Tester, "翻转棋盘")
+	click(t, g.Tester, "撤销")
 	g.sync()
+	if g.editor().Squares != standardSquares() {
+		t.Fatal("not undone")
+	}
+	g.Drag(g.at(sq(0, 0)), g.at(sq(0, 1)))
+	g.sync()
+	click(t, g.Tester, "标准开局")
+	g.sync()
+	wantText(t, g.Tester, "恢复标准开局？")
+	click(t, g.Tester, "恢复")
+	g.sync()
+	if g.editor().Squares != standardSquares() {
+		t.Fatal("standard start not set up again")
+	}
+	menu("翻转棋盘")
 	if !g.editor().Flipped {
 		t.Fatal("not flipped")
 	}
+	// Turned, the board still takes a drag where the piece shows.
+	turned := func(s rules.Square) ui.Point { return g.at(rules.NewSquare(8-s.File(), 9-s.Rank())) }
+	g.Drag(turned(sq(0, 0)), turned(sq(0, 1)))
+	g.sync()
+	if g.editor().Squares[sq(0, 1)] != redRook {
+		t.Fatal("a drag on the turned board went elsewhere")
+	}
 }
 
-// 复制局面 copies the position as edited, with the side chosen, however the
-// board is turned, and says when the clipboard refuses it. It changes nothing.
-func TestEditorCopyPosition(t *testing.T) {
+// 复制局面 copies what the board shows with the side to move there, however it
+// is turned, and says when the clipboard refuses it.
+func TestSimulationCopy(t *testing.T) {
 	g := startEditor(t)
 	copied := func(want string) {
 		t.Helper()
-		before := g.editor()
 		g.SetClipboard("")
-		click(t, g.Tester, "更多操作")
+		click(t, g.Tester, "菜单")
+		g.sync()
 		click(t, g.Tester, "复制局面")
 		wantText(t, g.Tester, "已复制局面（FEN）")
 		if got := g.Clipboard(); got != want {
 			t.Errorf("copied %q, want %q", got, want)
 		}
-		if g.editor() != before {
-			t.Error("copying changed the editor")
-		}
 		g.Advance(3 * time.Second)
 	}
-	copied("4k4/9/9/9/9/9/9/9/9/4K4 w - - 0 1")
+	copied("4k4/9/9/9/9/9/9/9/9/4K4 w - - 0 1") // no game starts from it
 	g.Drag(g.center("红方車，还可放 2 枚"), g.at(sq(4, 3)))
 	g.sync()
-	click(t, g.Tester, "黑方")
+	click(t, g.Tester, "黑方先行")
 	g.sync()
-	const edited = "4k4/9/9/9/9/9/4R4/9/9/4K4 b - - 0 1"
-	copied(edited)
-	click(t, g.Tester, "更多操作")
+	click(t, g.Tester, "菜单")
+	g.sync()
 	click(t, g.Tester, "翻转棋盘")
 	g.sync()
-	copied(edited)
-	click(t, g.Tester, "红方")
+	copied("4k4/9/9/9/9/9/4R4/9/9/4K4 b - - 0 1")
+	click(t, g.Tester, "菜单")
 	g.sync()
-	// Black is in check with Red to move: no game starts from it, and it is
-	// still what the board shows.
-	copied("4k4/9/9/9/9/9/4R4/9/9/4K4 w - - 0 1")
+	click(t, g.Tester, "翻转棋盘")
+	g.sync()
+	click(t, g.Tester, "开始模拟")
+	g.sync()
+	g.play("e9d9", "e3e4")
+	copied("3k5/9/9/9/9/4R4/9/9/9/4K4 b - - 0 1")
+	click(t, g.Tester, "上一步")
+	g.sync()
+	copied("3k5/9/9/9/9/9/4R4/9/9/4K4 w - - 0 1")
 
 	g.SetClipboard("")
 	g.FailClipboard(errors.New("refused"))
-	click(t, g.Tester, "更多操作")
+	click(t, g.Tester, "菜单")
+	g.sync()
 	click(t, g.Tester, "复制局面")
 	wantText(t, g.Tester, "复制失败，请允许访问剪贴板后重试")
-	if g.Clipboard() != "" || g.HasText("已复制局面（FEN）") {
-		t.Error("a refused copy is said to be made")
+}
+
+// From the home page nothing is lost on the way out, which is said, unless
+// nothing was set up. What is kept asks on the way in whether to go on.
+func TestSimulationLeaveAndResume(t *testing.T) {
+	g := startEditor(t)
+	leave := func() {
+		t.Helper()
+		click(t, g.Tester, "返回")
+		g.core.Sync()
+		g.Frame()
+		wantPath(t, g.a, "/home")
 	}
-	if u := g.Untracked(); len(u) > 0 {
-		t.Errorf("untracked reads: %v", u)
+	enter := func() {
+		t.Helper()
+		g.Advance(3 * time.Second)
+		click(t, g.Tester, "模拟棋局")
+		g.sync()
+	}
+	leave()
+	if g.HasText("进度已保留，下次可继续") {
+		t.Fatal("a bare board is said to be kept")
+	}
+	enter()
+	g.Drag(g.at(sq(4, 9)), g.at(sq(3, 9)))
+	g.sync()
+	g.Drag(g.center("红方車，还可放 2 枚"), g.at(sq(0, 0)))
+	g.sync()
+	setUp := g.editor().Squares
+	answer := func(yes string) {
+		t.Helper()
+		wantText(t, g.Tester, "继续上次的模拟？")
+		wantText(t, g.Tester, "上次摆好的局面还没有走棋")
+		click(t, g.Tester, yes)
+		g.sync()
+	}
+	leave()
+	wantText(t, g.Tester, "进度已保留，下次可继续")
+	enter()
+	g.shot("study-ask-setup")
+	answer("继续")
+	if g.study().Playing || g.editor().Squares != setUp {
+		t.Fatal("the position set up is not back")
+	}
+	click(t, g.Tester, "开始模拟")
+	g.sync()
+	leave()
+	enter()
+	answer("重新摆棋")
+	pieces := 0
+	for _, p := range g.editor().Squares {
+		if p.Kind != rules.NoKind {
+			pieces++
+		}
+	}
+	if g.study().Playing || pieces != 2 {
+		t.Fatalf("set up again with %d pieces", pieces)
+	}
+	leave()
+	enter()
+	if g.HasText("继续上次的模拟？") {
+		t.Fatal("asked with only the kings kept")
+	}
+	g.Drag(g.center("红方車，还可放 2 枚"), g.at(sq(0, 0)))
+	g.sync()
+	click(t, g.Tester, "开始模拟")
+	g.sync()
+	g.play("a0a5", "d9d8")
+	click(t, g.Tester, "上一步")
+	g.sync()
+	leave()
+	enter()
+	wantText(t, g.Tester, "继续上次的模拟？")
+	wantText(t, g.Tester, "上次的模拟共 2 步，停在第 1 步")
+	wantText(t, g.Tester, "重新摆棋后，未保存的走法将丢失。")
+	g.shot("study-ask-resume")
+	click(t, g.Tester, "继续")
+	g.sync()
+	if s := g.study(); s.Ply != 1 || s.Total != 2 || g.HasText("继续上次的模拟？") {
+		t.Fatalf("went on at %d of %d", s.Ply, s.Total)
+	}
+	leave()
+	enter()
+	g.Key(0, ui.KeyEscape) // no answer, also Android's Back: the game stays
+	g.sync()
+	wantPath(t, g.a, "/game/editor")
+	if g.study().Total != 2 {
+		t.Fatal("Back dropped the moves")
+	}
+	leave()
+	enter()
+	click(t, g.Tester, "重新摆棋")
+	g.sync()
+	if s := g.study(); s.Playing || s.Total != 0 || s.Editor.Squares != setUp {
+		t.Fatalf("not back at the position set up: %+v", s)
+	}
+	wantNoNewReads(t, g.Tester)
+}
+
+// A study no draft keeps asks before its moves are lost, saves the whole line
+// and leaves only once the server has it.
+func TestSimulationLeaveUnkept(t *testing.T) {
+	f, a, tt := openStudy(t, false)
+	leave := func() {
+		t.Helper()
+		click(t, tt, "返回")
+		tt.Advance(time.Second)
+		wantText(t, tt, "返回上一页？")
+		wantPath(t, a, "/game/editor")
+	}
+	leave()
+	click(t, tt, "取消")
+	tt.Advance(time.Second)
+	wantCalls(t, f)
+	leave()
+	click(t, tt, "保存并返回")
+	tt.Advance(time.Second)
+	wantText(t, tt, "原棋谱 · 共 3 步")
+	click(t, tt, "保存并返回")
+	save := fmt.Sprintf("study save 模拟棋局 · 3 步 true %d", local.StudyStay)
+	wantCalls(t, f, save)
+	answer := func(r record.Snapshot) {
+		f.l.Snapshot(r)
+		tt.Frame()
+		tt.Advance(time.Second)
+	}
+	answer(record.Snapshot{Busy: true})
+	answer(record.Snapshot{})
+	wantText(t, tt, "保存失败，请重试")
+	wantPath(t, a, "/game/editor")
+	click(t, tt, "保存并返回")
+	answer(record.Snapshot{Busy: true})
+	answer(record.Snapshot{SavedID: "9"})
+	wantCalls(t, f, save, save, "close study")
+	wantPath(t, a, "/home")
+	wantText(t, tt, "已保存到我的棋谱")
+
+	f, a, tt = openStudy(t, false)
+	leave()
+	click(t, tt, "直接返回")
+	tt.Advance(time.Second)
+	wantCalls(t, f, "close study")
+	wantPath(t, a, "/home")
+	if tt.HasText("进度已保留，下次可继续") {
+		t.Fatal("lost moves are said to be kept")
 	}
 }
 
@@ -355,80 +631,276 @@ func standardSquares() [rules.Squares]rules.Piece {
 	return e.Snapshot().Squares
 }
 
-// The simulated game is reviewed move by move, back to its start and forward
-// again, without losing a move; moves are played again at the last.
-func TestSimulationReview(t *testing.T) {
-	g := startEditor(t)
-	g.Drag(g.at(sq(4, 9)), g.at(sq(3, 9)))
-	g.sync()
-	g.Drag(g.center("红方車，还可放 2 枚"), g.at(sq(0, 0)))
-	g.sync()
-	click(t, g.Tester, "开始")
-	g.sync()
-	g.Drag(g.at(sq(4, 0)), g.at(sq(4, 1)))
-	g.sync()
-	g.Drag(g.at(sq(3, 9)), g.at(sq(3, 8)))
-	g.sync()
-	live := g.snap().Board.Squares
-	click(t, g.Tester, "上一步")
-	g.sync()
-	if s := g.snap(); s.Shown != 1 || s.Plies != 2 || s.Board.Squares[sq(3, 9)].Piece != blackKing {
-		t.Fatalf("one back: shown %d of %d", s.Shown, s.Plies)
+// openStudy opens the page on a study of three moves, shown at the second.
+func openStudy(t *testing.T, guest bool) (*fakeCore, *App, *ui.Tester) {
+	t.Helper()
+	f, a, tt := start(t)
+	notify(f, tt, core.Navigate{To: core.PageHome})
+	f.l.Snapshot(account.Snapshot{State: account.SignedIn, Me: &protocol.Me{ID: "u_1", Guest: guest}})
+	st := local.NewStudy()
+	st.Edit((*local.Editor).Standard)
+	st.Start()
+	for _, s := range []string{"h2e2", "h9g7", "h0g2"} {
+		m := parseMove(t, s)
+		st.Tap(m.From)
+		st.Tap(m.To)
 	}
-	click(t, g.Tester, "回到起点")
-	g.sync()
-	if s := g.snap(); s.Shown != 0 || s.Board.Squares[sq(4, 0)].Piece != redKing {
-		t.Fatalf("at the start: shown %d", s.Shown)
+	st.Jump(2)
+	f.l.Snapshot(st.Snapshot())
+	notify(f, tt, core.Navigate{To: core.PageGame, Arg: page.EditorArg})
+	tt.Advance(time.Second)
+	f.calls = nil
+	return f, a, tt
+}
+
+// Saving on the way out keeps the whole line, is sent once, and stays with the
+// name typed when the server fails; only its success closes it.
+func TestSimulationSave(t *testing.T) {
+	f, _, tt := openStudy(t, false)
+	click(t, tt, "结束模拟")
+	tt.Advance(time.Second)
+	click(t, tt, "保存并结束")
+	tt.Advance(time.Second)
+	wantText(t, tt, "原棋谱 · 共 3 步")
+	click(t, tt, "取消")
+	tt.Advance(time.Second)
+	wantText(t, tt, "结束模拟？") // back to the question
+	click(t, tt, "保存并结束")
+	tt.Advance(time.Second)
+	click(t, tt, "保存并结束")
+	want := fmt.Sprintf("study save 模拟棋局 · 3 步 true %d", local.StudyEnd)
+	wantCalls(t, f, want)
+	answer := func(r record.Snapshot) {
+		f.l.Snapshot(r)
+		tt.Frame()
+		tt.Advance(time.Second)
 	}
-	click(t, g.Tester, "下一步")
-	click(t, g.Tester, "下一步")
-	g.sync()
-	if s := g.snap(); s.Shown != 2 || s.Plies != 2 || s.Board.Squares != live {
-		t.Fatalf("forward again: shown %d of %d", s.Shown, s.Plies)
+	answer(record.Snapshot{Busy: true})
+	tt.Key(0, ui.KeyEscape)
+	tt.Advance(time.Second)
+	tt.Click("保存并结束")
+	wantText(t, tt, "原棋谱 · 共 3 步")
+	wantCalls(t, f, want)
+	answer(record.Snapshot{})
+	wantText(t, tt, "保存失败，请重试")
+	click(t, tt, "保存并结束")
+	wantCalls(t, f, want, want)
+	answer(record.Snapshot{Busy: true})
+	answer(record.Snapshot{SavedID: "9"})
+	if tt.HasText("原棋谱 · 共 3 步") || tt.HasText("结束模拟？") || !tt.HasText("已保存到我的棋谱") {
+		t.Fatalf("after the save: %q", tt.Texts())
 	}
-	g.Drag(g.at(sq(4, 1)), g.at(sq(4, 0)))
-	g.sync()
-	if g.snap().Plies != 3 {
-		t.Fatal("no move after the review")
+
+	// From the menu only the moves up to the one shown.
+	f.calls = nil
+	click(t, tt, "菜单")
+	tt.Advance(time.Second)
+	click(t, tt, "保存棋谱")
+	tt.Advance(time.Second)
+	wantText(t, tt, "红方先行 · 保存至第 2 步")
+	click(t, tt, "保存到我的棋谱")
+	wantCalls(t, f, fmt.Sprintf("study save 模拟棋局 · 2 步 false %d", local.StudyStay))
+}
+
+// A guest who logs in to save comes back to the save they were about to make;
+// one who does not finds the study as it was.
+func TestSimulationGuestSave(t *testing.T) {
+	f, a, tt := openStudy(t, true)
+	leave := func() {
+		t.Helper()
+		click(t, tt, "结束模拟")
+		tt.Advance(time.Second)
+		wantText(t, tt, "未保存的走法将丢失，可先登录保存。")
+		click(t, tt, "登录后保存")
+		tt.Advance(time.Second)
+		wantPath(t, a, "/login")
+	}
+	leave()
+	a.Router.Back()
+	tt.Frame()
+	tt.Advance(time.Second)
+	wantPath(t, a, "/game/editor")
+	if tt.HasText("原棋谱 · 共 3 步") || slices.Contains(f.calls, "close study") {
+		t.Fatalf("a log-in not made: calls %q, %q", f.calls, tt.Texts())
+	}
+	leave()
+	f.l.Snapshot(account.Snapshot{State: account.SignedIn, Me: &protocol.Me{ID: "u_2"}})
+	notify(f, tt, core.Navigate{To: core.PageHome})
+	tt.Advance(time.Second)
+	wantPath(t, a, "/game/editor")
+	wantText(t, tt, "原棋谱 · 共 3 步")
+	click(t, tt, "保存并结束")
+	wantCalls(t, f, fmt.Sprintf("study save 模拟棋局 · 3 步 true %d", local.StudyEnd))
+	if slices.Contains(f.calls, "close study") {
+		t.Fatal("the study was closed on the way")
 	}
 }
 
-// A game ended on the board keeps its result while an earlier position is
-// shown, and stepping back to its last position does not open the result
-// again.
-func TestSimulationReviewAfterEnd(t *testing.T) {
-	g := startEditor(t)
-	g.Drag(g.at(sq(4, 9)), g.at(sq(3, 9)))
-	g.sync()
-	g.Drag(g.center("红方車，还可放 2 枚"), g.at(sq(1, 8)))
-	g.sync()
-	g.Drag(g.center("红方車，还可放 1 枚"), g.at(sq(0, 0)))
-	g.sync()
-	click(t, g.Tester, "开始")
-	g.sync()
-	g.Drag(g.at(sq(0, 0)), g.at(sq(0, 9))) // mate
-	g.sync()
-	g.Advance(3 * time.Second) // the result waits for the seal
-	wantText(t, g.Tester, "红方胜 · 绝杀")
-	g.Key(0, ui.KeyEscape)
-	g.sync()
-	if g.HasText("模拟结束") {
-		t.Fatal("the result stays")
+// In both skins, three languages and each layout the board keeps its place
+// through every state, the keys are in the window, and nothing lies over the
+// board but 沙盘's corner. REPLAY_SHOTS keeps the pictures.
+func TestStudyLayout(t *testing.T) {
+	words := map[string][]string{
+		"zh-Hans": {"开始模拟", "结束模拟", "沙盘", "退出沙盘", "菜单", "着法", "末步"},
+		"zh-Hant": {"開始模擬", "結束模擬", "沙盤", "退出沙盤", "選單", "著法", "末步"},
+		"en":      {"Start", "Finish", "Sandbox", "Leave the sandbox", "Menu", "Moves", "End"},
 	}
-	click(t, g.Tester, "上一步")
-	g.sync()
-	if g.HasText("模拟结束") || g.snap().Shown != 0 {
-		t.Fatal("the result opened on stepping back")
+	for _, id := range []string{"pavilion", "chunxiao"} {
+		for i, size := range [][2]float32{{360, 640}, {360, 700}, {430, 932}, {640, 820}, {1088, 680}, {1280, 800}} {
+			w, h := size[0], size[1]
+			for _, lang := range []string{"zh-Hans", "zh-Hant", "en"} {
+				if lang != "zh-Hans" && i%2 == 0 {
+					continue
+				}
+				at := fmt.Sprintf("study-%s-%vx%v-%s", id, w, h, lang)
+				g := startEditor(t)
+				g.Resize(w, h)
+				g.a.Skin.Set(skin.Of(id))
+				g.SetLocale(lang)
+				g.core.StudyStandard()
+				g.sync()
+				g.Advance(3 * time.Second)
+				l := words[lang]
+				var board ui.Rect
+				check := func(state string, labels ...string) {
+					t.Helper()
+					g.shot(at + "-" + state)
+					b := component.BoardGrid(skin.Of(id), g.mustFind(t, map[string]string{"zh-Hans": "棋盘", "zh-Hant": "棋盤", "en": "Board"}[lang]))
+					if board == (ui.Rect{}) {
+						board = b
+					}
+					if b != board {
+						t.Errorf("%s %s: the board is at %v, was at %v", at, state, b, board)
+					}
+					for _, label := range labels {
+						r, ok := g.Find(label)
+						if !ok || r.W == 0 || r.X < 0 || r.Y < 0 || r.X+r.W > w || r.Y+r.H > h {
+							t.Errorf("%s %s: %s at %v", at, state, label, r)
+						}
+						if r.X < b.X+b.W && b.X < r.X+r.W && r.Y < b.Y+b.H && b.Y < r.Y+r.H {
+							t.Errorf("%s %s: %s at %v covers the board at %v", at, state, label, r, b)
+						}
+					}
+				}
+				check("edit", l[0], l[4])
+				g.core.StudyStart()
+				for _, s := range []string{"h2e2", "h9g7", "h0g2", "b9c7", "b0c2", "a9b9"} {
+					m := parseMove(t, s)
+					g.core.StudyTap(m.From)
+					g.core.StudyTap(m.To)
+				}
+				g.sync()
+				g.Advance(3 * time.Second)
+				check("play", l[2], l[4])
+				if w < 800 {
+					click(t, g.Tester, l[5])
+					g.sync()
+					g.shot(at + "-moves")
+					click(t, g.Tester, l[5])
+					g.sync()
+				}
+				click(t, g.Tester, l[2])
+				g.sync()
+				check("trial", l[3])
+				g.core.CloseSandbox()
+				g.sync()
+				click(t, g.Tester, l[4])
+				g.sync()
+				g.shot(at + "-menu")
+				g.Key(0, ui.KeyEscape)
+				g.sync()
+				click(t, g.Tester, l[1])
+				g.sync()
+				g.shot(at + "-finish")
+				click(t, g.Tester, map[string]string{"zh-Hans": "保存并结束", "zh-Hant": "儲存並結束", "en": "Save and finish"}[lang])
+				g.sync()
+				g.shot(at + "-save")
+				g.Key(0, ui.KeyEscape)
+				g.sync()
+				g.Key(0, ui.KeyEscape)
+				g.sync()
+				g.core.StudyJump(2)
+				g.core.StudyTap(sq(1, 0))
+				g.core.StudyTap(sq(0, 2))
+				g.sync()
+				g.shot(at + "-branch")
+				g.core.StudyBranch(false)
+				g.core.StudyEnd()
+				g.sync()
+				g.core.StudyClear()
+				g.core.StudyPlace(redRook, sq(0, 0))
+				g.sync()
+				from := ui.Point{X: board.X + board.W/8, Y: board.Y + board.H/9*8} // no piece there
+				g.ClickAt(ui.Point{X: board.X, Y: board.Y + board.H})
+				g.sync()
+				check("picked")
+				g.ClickAt(ui.Point{X: board.X, Y: board.Y + board.H})
+				g.sync()
+				g.Press(ui.Point{X: board.X, Y: board.Y + board.H}, 0)
+				g.MoveTo(from)
+				g.Frame()
+				check("dragged")
+				g.Release(from)
+				g.sync()
+				if g.editor().Squares[sq(1, 1)] != redRook {
+					t.Errorf("%s: the drag did not land", at)
+				}
+				if u := g.DisposedMemos(); len(u) > 0 {
+					t.Errorf("%s: disposed memos %v", at, u)
+				}
+			}
+		}
 	}
-	click(t, g.Tester, "棋局菜单")
+}
+
+// The window crossing from one layout to another keeps the study, the sandbox
+// and what is asked; a list open over the upright page closes.
+func TestStudyBandChange(t *testing.T) {
+	g := startMate(t)
+	g.play("b8b7", "d9e9")
+	click(t, g.Tester, "着法")
+	g.sync()
+	resize := func(w, h float32) {
+		t.Helper()
+		before := g.study()
+		g.Resize(w, h)
+		g.sync()
+		if now := g.study(); now.Ply != before.Ply || now.Total != before.Total || now.Playing != before.Playing {
+			t.Fatalf("%vx%v: the study went from %+v to %+v", w, h, before, now)
+		}
+		wantNoNewReads(t, g.Tester)
+	}
+	resize(1280, 800)
+	wantText(t, g.Tester, "着法记录") // the right panel
+	resize(640, 820)
+	if g.HasText("着法记录") {
+		t.Fatal("the list stays open")
+	}
+	click(t, g.Tester, "沙盘")
+	g.sync()
+	resize(1280, 800)
+	wantText(t, g.Tester, "试走记录")
+	click(t, g.Tester, "退出沙盘")
+	g.sync()
 	click(t, g.Tester, "结束模拟")
 	g.sync()
-	wantText(t, g.Tester, "红方胜 · 绝杀")
-	g.Key(0, ui.KeyEscape)
+	resize(360, 700)
+	wantText(t, g.Tester, "结束模拟？")
+	click(t, g.Tester, "直接结束")
 	g.sync()
-	click(t, g.Tester, "下一步")
+	resize(1280, 800)
+	g.Drag(g.center("黑方卒，还可放 5 枚"), g.at(sq(0, 6)))
 	g.sync()
-	if g.HasText("模拟结束") || g.snap().Shown != 1 {
-		t.Fatalf("the result opened again on stepping forward: %q", g.Texts())
+	if g.editor().Squares[sq(0, 6)].Kind != rules.Pawn {
+		t.Fatal("no drag from the box of the wide window")
 	}
+}
+
+func (g *computerGame) mustFind(t *testing.T, label string) ui.Rect {
+	t.Helper()
+	r, ok := g.Find(label)
+	if !ok {
+		t.Fatalf("no %q; the window shows %q", label, g.Texts())
+	}
+	return r
 }

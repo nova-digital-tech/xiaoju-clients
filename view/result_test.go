@@ -261,61 +261,6 @@ func TestResultAcrossLayouts(t *testing.T) {
 	}
 }
 
-// A simulated game ended by the user has no winner, so no seal; its board
-// enlarges like the others', and Back goes from there to the result and from
-// the result to the game.
-func TestSimulationResult(t *testing.T) {
-	g := startEditor(t)
-	g.Drag(g.at(sq(4, 9)), g.at(sq(3, 9)))
-	g.Drag(g.center("红方車，还可放 2 枚"), g.at(sq(0, 0)))
-	click(t, g.Tester, "开始")
-	g.sync()
-	end := func() {
-		t.Helper()
-		click(t, g.Tester, "棋局菜单")
-		click(t, g.Tester, "结束模拟")
-		g.sync()
-		wantText(t, g.Tester, "模拟结束")
-	}
-	end()
-	for _, seal := range []string{"胜", "负", "和"} {
-		if hasLabel(g.Tester, seal) {
-			t.Errorf("a seal %s", seal)
-		}
-	}
-	for _, label := range []string{"录入棋谱", "重新摆棋", "退出"} {
-		wantText(t, g.Tester, label)
-	}
-	click(t, g.Tester, "看棋盘")
-	g.sync()
-	if g.HasText("模拟结束") || !hasLabel(g.Tester, "回到结算") || hasLabel(g.Tester, "复盘") {
-		t.Fatalf("enlarged: %q", g.Texts())
-	}
-	g.Drag(g.at(sq(4, 0)), g.at(sq(4, 1)))
-	g.sync()
-	if g.snap().Plies != 0 {
-		t.Fatal("a move on the enlarged board")
-	}
-	if g.HasText("模拟结束") { // the drag ended as a press
-		click(t, g.Tester, "看棋盘")
-		g.sync()
-	}
-	g.Key(0, ui.KeyBack)
-	g.sync()
-	wantText(t, g.Tester, "模拟结束")
-	g.Key(0, ui.KeyBack)
-	g.sync()
-	if g.HasText("模拟结束") || !g.snap().Active || g.HasText("自由摆棋") {
-		t.Fatalf("Back on the result: %q", g.Texts())
-	}
-	g.Drag(g.at(sq(4, 0)), g.at(sq(4, 1)))
-	g.sync()
-	if g.snap().Plies != 1 {
-		t.Fatal("the game does not go on")
-	}
-	end()
-}
-
 // Checkmate waits for its seal once; every other end shows its result at once.
 func TestResultStarts(t *testing.T) {
 	for reason, wait := range map[rules.Reason]bool{rules.ReasonCheckmate: true, rules.ReasonResign: false, rules.ReasonTimeout: false} {

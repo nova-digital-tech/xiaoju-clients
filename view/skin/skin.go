@@ -77,9 +77,6 @@ type Scene struct {
 	Back    ui.LinearGradient
 	Mode    Label    // the name of the mode, at the top
 	Wide    *Picture // the picture of a wide window, nil for Picture
-	// Veil lies over the scene behind the pages of the editor and of a
-	// saved game; without one those pages keep the plain ground.
-	Veil s.Color
 }
 
 // Side is the panel of a wide window's side column, over the scene.

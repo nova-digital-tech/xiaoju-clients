@@ -6,7 +6,6 @@ package local
 
 import (
 	"errors"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -34,56 +33,76 @@ const (
 	SetupOpponentInCheck SetupCode = "opponent-in-check"
 )
 
-// SetupError is a failed validation: the reason and the squares to mark.
-type SetupError struct {
-	Code    SetupCode
-	Squares []rules.Square
-}
+// SetupError is a failed validation.
+type SetupError struct{ Code SetupCode }
 
 func (e *SetupError) Error() string { return "local: invalid setup: " + string(e.Code) }
 
 // EditorSnapshot is the editor's data for the UI.
 type EditorSnapshot struct {
-	Active    bool // the editor is open; the zero EditorSnapshot means none
 	Squares   [rules.Squares]rules.Piece
 	Side      rules.Color // the side to move first
 	Remaining [2][8]int   // by colour and kind: how many more can be placed
 	Flipped   bool        // Black is at the bottom
-	Error     *SetupError // the last failed Start, until the next change
-	Start     string      // the position the last Start validated, until the next change
+	CanUndo   bool
+	// Error is why the last piece was refused, until the next change; else
+	// why no game can start from the position as it stands.
+	Error *SetupError
+	// Problem is why no game can start from the position; nil when one can.
+	Problem *SetupError
 }
 
 // FEN writes the position as it stands, Red at the bottom however the board
-// is turned. Whether a game can start from it is for Start to say.
+// is turned. Whether a game can start from it is for Error to say.
 func (s EditorSnapshot) FEN() string { return writeFEN(s.Squares, s.Side) }
 
-// Clone returns a copy that shares nothing with s.
-func (s EditorSnapshot) Clone() EditorSnapshot {
-	s.Error = s.Error.clone()
-	return s
+// maxUndo is how many changes of the editor can be taken back.
+const maxUndo = 50
+
+// setup is a position set up: what an undo brings back.
+type setup struct {
+	board [rules.Squares]rules.Piece
+	side  rules.Color
 }
 
-func (e *SetupError) clone() *SetupError {
-	if e == nil {
-		return nil
+// problem is why no game can start from the position, nil when one can.
+func (p setup) problem() *SetupError {
+	if err := rules.ValidateSetup(writeFEN(p.board, p.side)); err != nil {
+		return &SetupError{Code: SetupCodeOf(err)}
 	}
-	c := *e
-	c.Squares = slices.Clone(e.Squares)
-	return &c
+	return nil
 }
 
 // Editor sets up a position freely (product doc §8.1). The two kings are
 // always on the board: they can be moved but not removed.
 type Editor struct {
-	board   [rules.Squares]rules.Piece
-	side    rules.Color
+	setup
+	past    []setup // the positions before each change, the latest last
 	flipped bool
-	err     *SetupError
-	start   string
+	refused *SetupError // the piece just placed or moved cannot stand there
 }
 
-// changed forgets the result of the last Start.
-func (e *Editor) changed() { e.err, e.start = nil, "" }
+// change makes a change of the position and keeps the one before it.
+func (e *Editor) change(f func()) {
+	was := e.setup
+	f()
+	e.refused = nil
+	if e.setup != was {
+		e.past = append(e.past, was)
+		e.past = e.past[max(0, len(e.past)-maxUndo):]
+	}
+}
+
+// Undo takes back the last change of the pieces or the side to move first. It
+// reports false when there is none.
+func (e *Editor) Undo() bool {
+	n := len(e.past)
+	if n == 0 {
+		return false
+	}
+	e.setup, e.past, e.refused = e.past[n-1], e.past[:n-1], nil
+	return true
+}
 
 // NewEditor returns an editor with only the two kings, on their usual
 // squares, Red to move.
@@ -101,7 +120,7 @@ func EditorFrom(fen string) (*Editor, error) {
 	if err != nil {
 		return nil, err
 	}
-	e := &Editor{side: p.SideToMove()}
+	e := &Editor{setup: setup{side: p.SideToMove()}}
 	for s := range e.board {
 		e.board[s] = p.PieceAt(rules.Square(s))
 	}
@@ -139,25 +158,56 @@ func (e *Editor) remaining(p rules.Piece) int {
 	return max(n, 0)
 }
 
+// refuse reports whether p can never stand on s, and keeps the reason for the
+// snapshot. Which squares a piece can reach stays the rule package's
+// knowledge: it is asked about a board of only the piece and the kings.
+func (e *Editor) refuse(p rules.Piece, s rules.Square) bool {
+	var one setup
+	for c := rules.Red; c <= rules.Black; c++ {
+		k, at := rules.Piece{Kind: rules.King, Color: c}, rules.NewSquare(4, int(c)*(rules.Ranks-1))
+		if at == s {
+			at-- // still in the palace
+		}
+		if p != k {
+			one.board[at] = k
+		}
+	}
+	one.board[s] = p
+	if err := one.problem(); err != nil {
+		switch err.Code {
+		case SetupKingPlace, SetupAdvisorPlace, SetupBishopPlace, SetupPawnPlace:
+			e.refused = err
+			return true
+		}
+	}
+	return false
+}
+
 // Place puts p on the empty square s. It reports false, changing nothing, for
-// a square off the board or taken, or a piece none of which is left.
+// a square off the board, taken, or one p never reaches, or a piece none of
+// which is left.
 func (e *Editor) Place(p rules.Piece, s rules.Square) bool {
 	if !s.Valid() || e.board[s] != (rules.Piece{}) || p.Kind == rules.NoKind || int(p.Kind) >= len(setCount) || p.Color > rules.Black || e.remaining(p) == 0 {
 		return false
 	}
-	e.board[s] = p
-	e.changed()
+	if e.refuse(p, s) {
+		return false
+	}
+	e.change(func() { e.board[s] = p })
 	return true
 }
 
 // Move moves the piece on from to the empty square to. It reports false,
-// changing nothing, when from has no piece or to is off the board or taken.
+// changing nothing, when from has no piece or to is off the board, taken, or a
+// square the piece never reaches.
 func (e *Editor) Move(from, to rules.Square) bool {
 	if !from.Valid() || !to.Valid() || from == to || e.board[from] == (rules.Piece{}) || e.board[to] != (rules.Piece{}) {
 		return false
 	}
-	e.board[to], e.board[from] = e.board[from], rules.Piece{}
-	e.changed()
+	if e.refuse(e.board[from], to) {
+		return false
+	}
+	e.change(func() { e.board[to], e.board[from] = e.board[from], rules.Piece{} })
 	return true
 }
 
@@ -167,24 +217,21 @@ func (e *Editor) Remove(s rules.Square) bool {
 	if !s.Valid() || e.board[s].Kind == rules.NoKind || e.board[s].Kind == rules.King {
 		return false
 	}
-	e.board[s] = rules.Piece{}
-	e.changed()
+	e.change(func() { e.board[s] = rules.Piece{} })
 	return true
 }
 
 // SetSide chooses the side that moves first.
 func (e *Editor) SetSide(c rules.Color) {
 	if c <= rules.Black {
-		e.side = c
-		e.changed()
+		e.change(func() { e.side = c })
 	}
 }
 
 // Standard replaces the position with the standard start, Red to move.
 func (e *Editor) Standard() {
 	s, _ := EditorFrom(rules.StartFEN)
-	e.board, e.side = s.board, s.side
-	e.changed()
+	e.change(func() { e.setup = s.setup })
 }
 
 // Replace sets up the position fen in place of the editor's, on the board
@@ -192,46 +239,37 @@ func (e *Editor) Standard() {
 func (e *Editor) Replace(fen string) error {
 	n, err := EditorFrom(fen)
 	if err == nil {
-		e.board, e.side = n.board, n.side
-		e.changed()
+		e.change(func() { e.setup = n.setup })
 	}
 	return err
 }
 
 // Clear removes every piece but the kings, which stay where they are.
 func (e *Editor) Clear() {
-	for s, p := range e.board {
-		if p.Kind != rules.King {
-			e.board[s] = rules.Piece{}
+	e.change(func() {
+		for s, p := range e.board {
+			if p.Kind != rules.King {
+				e.board[s] = rules.Piece{}
+			}
 		}
-	}
-	e.changed()
+	})
 }
 
 // Flip turns the board round for the viewer.
 func (e *Editor) Flip() { e.flipped = !e.flipped }
 
-// Start validates the position with rules.ValidateSetup. It returns the
-// position to start the game from, or a *SetupError; the snapshot shows
-// either until the next change. The error is the caller's own copy.
-func (e *Editor) Start() (fen string, err error) {
-	e.changed()
-	if e.err = setupError(e.board, e.side); e.err != nil {
-		return "", e.err.clone()
-	}
-	e.start = writeFEN(e.board, e.side)
-	return e.start, nil
-}
-
 // Snapshot returns the editor's data for the UI.
 func (e *Editor) Snapshot() EditorSnapshot {
-	s := EditorSnapshot{Active: true, Squares: e.board, Start: e.start, Side: e.side, Flipped: e.flipped, Error: e.err}
+	s := EditorSnapshot{Squares: e.board, Side: e.side, Flipped: e.flipped, CanUndo: len(e.past) > 0, Error: e.refused, Problem: e.problem()}
+	if s.Error == nil {
+		s.Error = s.Problem
+	}
 	for c := rules.Red; c <= rules.Black; c++ {
 		for k := rules.King; k <= rules.Pawn; k++ {
 			s.Remaining[c][k] = e.remaining(rules.Piece{Kind: k, Color: c})
 		}
 	}
-	return s.Clone()
+	return s
 }
 
 // writeFEN writes a board and side to move as a FEN with fresh counters.
@@ -266,14 +304,6 @@ func writeFEN(b [rules.Squares]rules.Piece, side rules.Color) string {
 	return sb.String()
 }
 
-// ownRank is the rank of s counted from c's back rank.
-func ownRank(s rules.Square, c rules.Color) int {
-	if c == rules.Black {
-		return rules.Ranks - 1 - s.Rank()
-	}
-	return s.Rank()
-}
-
 // SetupCodeOf is the code of a reason of rules.ValidateSetup.
 func SetupCodeOf(err error) SetupCode {
 	for _, r := range []struct {
@@ -289,80 +319,4 @@ func SetupCodeOf(err error) SetupCode {
 		}
 	}
 	return SetupFEN
-}
-
-// setupError validates b with side to move and names the squares behind the
-// reason. Which squares a piece can reach stays the rule package's
-// knowledge: a piece is marked when a board with only it and the kings is
-// refused for the same reason.
-func setupError(b [rules.Squares]rules.Piece, side rules.Color) *SetupError {
-	err := rules.ValidateSetup(writeFEN(b, side))
-	if err == nil {
-		return nil
-	}
-	var kings []rules.Square
-	for s, p := range b {
-		if p.Kind == rules.King {
-			kings = append(kings, rules.Square(s))
-		}
-	}
-	// pieces lists the squares of the pieces for which keep reports true.
-	pieces := func(keep func(rules.Square, rules.Piece) bool) []rules.Square {
-		var ss []rules.Square
-		for s, p := range b {
-			if p.Kind != rules.NoKind && keep(rules.Square(s), p) {
-				ss = append(ss, rules.Square(s))
-			}
-		}
-		return ss
-	}
-	// alone reports whether p on s with only the kings is refused with err.
-	alone := func(s rules.Square, p rules.Piece) bool {
-		var one [rules.Squares]rules.Piece
-		for _, k := range kings {
-			one[k] = b[k]
-		}
-		one[s] = p
-		return errors.Is(rules.ValidateSetup(writeFEN(one, rules.Red)), err)
-	}
-	var count [2][8]int
-	for _, p := range b {
-		count[p.Color][p.Kind]++
-	}
-	e := &SetupError{Code: SetupCodeOf(err)}
-	switch e.Code {
-	case SetupKingCount:
-		e.Squares = pieces(func(_ rules.Square, p rules.Piece) bool {
-			return p.Kind == rules.King && count[p.Color][rules.King] > 1
-		})
-	case SetupKingPlace:
-		e.Squares = pieces(func(s rules.Square, p rules.Piece) bool {
-			return p.Kind == rules.King && (s.File() < 3 || s.File() > 5 || ownRank(s, p.Color) > 2)
-		})
-	case SetupPieceCount:
-		e.Squares = pieces(func(_ rules.Square, p rules.Piece) bool { return count[p.Color][p.Kind] > setCount[p.Kind] })
-	case SetupAdvisorPlace:
-		e.Squares = pieces(func(s rules.Square, p rules.Piece) bool { return p.Kind == rules.Advisor && alone(s, p) })
-	case SetupBishopPlace:
-		e.Squares = pieces(func(s rules.Square, p rules.Piece) bool { return p.Kind == rules.Bishop && alone(s, p) })
-	case SetupPawnPlace:
-		// A pawn before the river must be alone on its file among its side's.
-		home := func(s rules.Square, p rules.Piece) bool { return p.Kind == rules.Pawn && ownRank(s, p.Color) <= 4 }
-		e.Squares = pieces(func(s rules.Square, p rules.Piece) bool {
-			if p.Kind != rules.Pawn {
-				return false
-			}
-			if alone(s, p) {
-				return true
-			}
-			return home(s, p) && len(pieces(func(t rules.Square, q rules.Piece) bool {
-				return t != s && q == p && t.File() == s.File() && home(t, q)
-			})) > 0
-		})
-	case SetupKingsFacing:
-		e.Squares = kings
-	case SetupOpponentInCheck:
-		e.Squares = pieces(func(_ rules.Square, q rules.Piece) bool { return q.Kind == rules.King && q.Color != side })
-	}
-	return e
 }

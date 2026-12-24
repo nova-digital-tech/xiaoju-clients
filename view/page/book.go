@@ -163,16 +163,6 @@ func (p *replay) bookCover(room func(height float32)) {
 
 func manageScrim(k skin.Replay) s.Color { return k.Manage }
 
-// heading is the title of a dialog: larger in a wide window.
-func (p *replay) heading(label func() string) {
-	p.text(label, theme.ReplayLabel, inkText).Style(s.TextAlign(s.Center), s.Dynamic(func() s.Attr {
-		if p.wide() {
-			return s.FontSize(theme.Title18.Size)
-		}
-		return s.Of()
-	}))
-}
-
 // manageDialog is 棋谱管理 (P31).
 func (b *savedBook) manageDialog() {
 	p := b.p
@@ -216,7 +206,7 @@ func (b *savedBook) manageDialog() {
 		})
 		row(exportIcon, locales.ExportSaved, "PGN", false, b.export)
 		row(studyIcon, locales.ToEditor, "", false, func() {
-			p.e.Core.ReplayToEditor()
+			p.e.Core.ReplayToStudy()
 			p.e.Open(core.PageGame, EditorArg)
 		})
 		row(binIcon, locales.DeleteSavedGame, "", true, func() { b.deleting.Set(true) })

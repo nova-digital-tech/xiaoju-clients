@@ -60,20 +60,27 @@ type Core interface {
 	LocalUndo()
 	LocalRestart()
 	LocalResign()
-	LocalReview(n int)
 	CloseLocalGame()
 
-	OpenEditor(fen string) error
-	EditorPlace(rules.Piece, rules.Square)
-	EditorMove(from, to rules.Square)
-	EditorRemove(rules.Square)
-	EditorSetSide(rules.Color)
-	EditorStandard()
-	EditorClear()
-	EditorFlip()
-	EditorReplace(fen string)
-	EditorStart()
-	CloseEditor()
+	OpenStudy()
+	StudyPlace(rules.Piece, rules.Square)
+	StudyMove(from, to rules.Square)
+	StudyRemove(rules.Square)
+	StudySetSide(rules.Color)
+	StudyStandard()
+	StudyClear()
+	StudyReplace(fen string)
+	StudyUndo()
+	StudyFlip()
+	StudyStart()
+	StudyTap(rules.Square)
+	StudyJump(n int)
+	StudyBranch(replace bool)
+	StudyEnd()
+	StudyRestart()
+	StudySave(name string, whole bool, then local.StudyThen)
+	StudyToSandbox()
+	CloseStudy()
 
 	LocalToSandbox()
 	OnlineToSandbox()
@@ -90,7 +97,7 @@ type Core interface {
 	ReplayLast()
 	ReplayJump(n int)
 	ReplayToSandbox()
-	ReplayToEditor()
+	ReplayToStudy()
 	CloseReplay()
 
 	SaveRecord(id int, name string)
@@ -133,7 +140,7 @@ type Env struct {
 	Match    *ui.Signal[match.Snapshot]
 	Room     *ui.Signal[room.Snapshot]
 	Local    *ui.Signal[local.Snapshot]
-	Editor   *ui.Signal[local.EditorSnapshot]
+	Study    *ui.Signal[local.StudySnapshot]
 	Sandbox  *ui.Signal[local.SandboxSnapshot]
 	Online   *ui.Signal[online.Snapshot]
 	Chat     *ui.Signal[chat.Snapshot]
@@ -178,7 +185,10 @@ type Env struct {
 	Go   func(to core.Page, arg string)
 	// LogIn opens the log-in page; once the user has logged in, the UI
 	// comes back to back over the home page.
-	LogIn func(back core.Page)
+	LogIn func(back core.Page, arg string)
+	// SavingStudy is what a guest was about to save as they went to log in
+	// from the simulation, whose page goes on with it; nil for nothing.
+	SavingStudy *ui.Signal[*StudySaving]
 
 	// SaveFile has the user choose where the file name with data goes, by the
 	// system's own dialog; then hears on the UI thread whether it was saved,

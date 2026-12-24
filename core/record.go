@@ -28,19 +28,21 @@ func (c *Core) ReplayRecord(id int) {
 func (c *Core) SaveRecord(id int, name string) { c.post(func() { c.records.SaveLocal(id, name) }) }
 
 // SaveLocalGame keeps the open local game on the server under name, from its
-// result dialog: a game against the computer or a simulated game.
+// result dialog.
 func (c *Core) SaveLocalGame(name string) {
 	c.post(func() {
 		if c.local != nil {
 			in, _ := c.localInput(c.local)
 			in.Name = name
-			c.records.Save(in)
+			c.records.Save(in, nil)
 		}
 	})
 }
 
 // SaveImportedGame keeps a game read from a file (record.Import) on the server.
-func (c *Core) SaveImportedGame(in protocol.RecordInput) { c.post(func() { c.records.Save(in) }) }
+func (c *Core) SaveImportedGame(in protocol.RecordInput) {
+	c.post(func() { c.records.Save(in, nil) })
+}
 
 // The work on many saved games at once (record.Job): ExportSavedGames writes
 // those named to one file, CheckImport finds which games are saved already,

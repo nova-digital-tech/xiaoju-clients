@@ -77,30 +77,41 @@ func (f *fakeCore) LocalTap(sq rules.Square) { f.calls = append(f.calls, "tap "+
 func (f *fakeCore) LocalUndo()               { f.calls = append(f.calls, "undo") }
 func (f *fakeCore) LocalRestart()            { f.calls = append(f.calls, "restart") }
 func (f *fakeCore) LocalResign()             { f.calls = append(f.calls, "resign") }
-func (f *fakeCore) LocalReview(n int)        { f.calls = append(f.calls, fmt.Sprint("review ", n)) }
 func (f *fakeCore) CloseLocalGame()          { f.calls = append(f.calls, "close") }
 
-func (f *fakeCore) OpenEditor(fen string) error { f.calls = append(f.calls, "editor "+fen); return nil }
-func (f *fakeCore) EditorPlace(p rules.Piece, sq rules.Square) {
+func (f *fakeCore) OpenStudy() { f.calls = append(f.calls, "study") }
+func (f *fakeCore) StudyPlace(p rules.Piece, sq rules.Square) {
 	f.calls = append(f.calls, "place "+p.String()+" "+sq.String())
 }
-func (f *fakeCore) EditorMove(from, to rules.Square) {
+func (f *fakeCore) StudyMove(from, to rules.Square) {
 	f.calls = append(f.calls, "move "+from.String()+" "+to.String())
 }
-func (f *fakeCore) EditorRemove(sq rules.Square) { f.calls = append(f.calls, "remove "+sq.String()) }
-func (f *fakeCore) EditorSetSide(c rules.Color)  { f.calls = append(f.calls, "side "+c.String()) }
-func (f *fakeCore) EditorStandard()              { f.calls = append(f.calls, "standard") }
-func (f *fakeCore) EditorClear()                 { f.calls = append(f.calls, "clear") }
-func (f *fakeCore) EditorReplace(fen string)     { f.calls = append(f.calls, "editor replace "+fen) }
-func (f *fakeCore) EditorFlip()                  { f.calls = append(f.calls, "editor flip") }
-func (f *fakeCore) EditorStart()                 { f.calls = append(f.calls, "editor start") }
-func (f *fakeCore) CloseEditor()                 { f.calls = append(f.calls, "close editor") }
-func (f *fakeCore) LocalToSandbox()              { f.calls = append(f.calls, "local sandbox") }
-func (f *fakeCore) OnlineToSandbox()             { f.calls = append(f.calls, "online sandbox") }
-func (f *fakeCore) SandboxTap(sq rules.Square)   { f.calls = append(f.calls, "sandbox tap "+sq.String()) }
-func (f *fakeCore) SandboxUndo()                 { f.calls = append(f.calls, "sandbox undo") }
-func (f *fakeCore) SandboxReset()                { f.calls = append(f.calls, "sandbox reset") }
-func (f *fakeCore) CloseSandbox()                { f.calls = append(f.calls, "close sandbox") }
+func (f *fakeCore) StudyRemove(sq rules.Square) { f.calls = append(f.calls, "remove "+sq.String()) }
+func (f *fakeCore) StudySetSide(c rules.Color)  { f.calls = append(f.calls, "side "+c.String()) }
+func (f *fakeCore) StudyStandard()              { f.calls = append(f.calls, "standard") }
+func (f *fakeCore) StudyClear()                 { f.calls = append(f.calls, "clear") }
+func (f *fakeCore) StudyReplace(fen string)     { f.calls = append(f.calls, "study replace "+fen) }
+func (f *fakeCore) StudyUndo()                  { f.calls = append(f.calls, "study undo") }
+func (f *fakeCore) StudyFlip()                  { f.calls = append(f.calls, "study flip") }
+func (f *fakeCore) StudyStart()                 { f.calls = append(f.calls, "study start") }
+func (f *fakeCore) StudyTap(sq rules.Square)    { f.calls = append(f.calls, "study tap "+sq.String()) }
+func (f *fakeCore) StudyJump(n int)             { f.calls = append(f.calls, fmt.Sprint("study jump ", n)) }
+func (f *fakeCore) StudyBranch(replace bool) {
+	f.calls = append(f.calls, fmt.Sprint("study branch ", replace))
+}
+func (f *fakeCore) StudyEnd()     { f.calls = append(f.calls, "study end") }
+func (f *fakeCore) StudyRestart() { f.calls = append(f.calls, "study restart") }
+func (f *fakeCore) StudySave(name string, whole bool, then local.StudyThen) {
+	f.calls = append(f.calls, fmt.Sprintf("study save %s %v %d", name, whole, then))
+}
+func (f *fakeCore) StudyToSandbox()            { f.calls = append(f.calls, "study sandbox") }
+func (f *fakeCore) CloseStudy()                { f.calls = append(f.calls, "close study") }
+func (f *fakeCore) LocalToSandbox()            { f.calls = append(f.calls, "local sandbox") }
+func (f *fakeCore) OnlineToSandbox()           { f.calls = append(f.calls, "online sandbox") }
+func (f *fakeCore) SandboxTap(sq rules.Square) { f.calls = append(f.calls, "sandbox tap "+sq.String()) }
+func (f *fakeCore) SandboxUndo()               { f.calls = append(f.calls, "sandbox undo") }
+func (f *fakeCore) SandboxReset()              { f.calls = append(f.calls, "sandbox reset") }
+func (f *fakeCore) CloseSandbox()              { f.calls = append(f.calls, "close sandbox") }
 
 func (f *fakeCore) ShowRecords(n int)   { f.calls = append(f.calls, fmt.Sprint("records ", n)) }
 func (f *fakeCore) ReplayRecord(id int) { f.calls = append(f.calls, fmt.Sprint("replay ", id)) }
@@ -110,7 +121,7 @@ func (f *fakeCore) ReplayNext()         { f.calls = append(f.calls, "replay next
 func (f *fakeCore) ReplayLast()         { f.calls = append(f.calls, "replay last") }
 func (f *fakeCore) ReplayJump(n int)    { f.calls = append(f.calls, fmt.Sprint("replay jump ", n)) }
 func (f *fakeCore) ReplayToSandbox()    { f.calls = append(f.calls, "replay sandbox") }
-func (f *fakeCore) ReplayToEditor()     { f.calls = append(f.calls, "replay editor") }
+func (f *fakeCore) ReplayToStudy()      { f.calls = append(f.calls, "replay study") }
 func (f *fakeCore) CloseReplay()        { f.calls = append(f.calls, "close replay") }
 
 func (f *fakeCore) SaveRecord(id int, name string) {

@@ -120,22 +120,6 @@ func TestComputerGameSandbox(t *testing.T) {
 	}
 }
 
-// A simulated game opens the sandbox on its position too.
-func TestSimulationSandbox(t *testing.T) {
-	g := startEditor(t)
-	g.Drag(g.at(sq(4, 9)), g.at(sq(3, 9)))
-	g.sync()
-	g.Drag(g.center("红方車，还可放 2 枚"), g.at(sq(0, 0)))
-	g.sync()
-	click(t, g.Tester, "开始")
-	g.sync()
-	click(t, g.Tester, "沙盘")
-	g.sync()
-	if sb := g.a.Sandbox.Peek(); !sb.Active || sb.Board.Squares != g.snap().Board.Squares {
-		t.Fatalf("sandbox %+v, want the simulated game's position", sb.Board)
-	}
-}
-
 // A piece picked up before the first trial move can be dropped with 重置,
 // which shows the position opened on with nothing selected.
 func TestSandboxResetDropsSelection(t *testing.T) {

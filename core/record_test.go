@@ -61,7 +61,6 @@ func TestComputerGameIsRecordedAndReplayed(t *testing.T) {
 		*g.Result.Winner != "black" || *g.Result.Reason != "resign" {
 		t.Fatalf("record %+v", g)
 	}
-	c.LocalReview(0) // a later snapshot of the finished game records nothing more
 	c.LocalRestart()
 	c.LocalResign() // the restarted game is another game
 	if s := snapOf[record.Snapshot](c); s.Total != 2 {

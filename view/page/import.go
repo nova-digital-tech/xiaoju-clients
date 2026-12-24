@@ -129,7 +129,7 @@ func importGame(e Env, many func([]*record.Imported)) (start func()) {
 		ask(func() { e.Core.SaveImportedGame(in) })
 	}
 
-	savedGuestSheet(guest, component.AppOverlay, func() { e.LogIn(core.PageSavedGames) })
+	savedGuestSheet(guest, component.AppOverlay, func() { e.LogIn(core.PageSavedGames, "") })
 	component.ConfirmDialog(failing, component.Confirm{Title: locales.ImportFailed,
 		Text:   func() string { return problem.Get() + "\n" + locales.NothingImported() },
 		Cancel: locales.Cancel, Confirm: locales.PickAgain, OnConfirm: start})
@@ -228,7 +228,8 @@ func pastePosition(e Env) (start func()) {
 		component.SkinButton(e.overlay, component.Primary, component.Normal, locales.ReplacePosition, func() {
 			if open.Peek() { // pressed already; the panel is going
 				open.Set(false)
-				e.Core.EditorReplace(p.FEN())
+				e.Core.StudyReplace(p.FEN())
+				component.ShowToast(c, locales.PositionReplaced())
 			}
 		}).Style(s.NoShrink(true), s.Width(s.Fill), s.MarginTop(theme.Space12))
 	})

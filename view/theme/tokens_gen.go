@@ -568,6 +568,12 @@ type SkinColors struct {
 	ReplayRed style.Color
 	// 对局回放、棋谱详情：盖在场景图上的一层。海棠春晓没有。
 	ReplayVeil style.Color
+	// 自由摆棋：棋子区和移除区的底。
+	StudyTray style.Color
+	// 自由摆棋：棋子区的外边。装饰用。
+	StudyTrayEdge style.Color
+	// 自由摆棋：棋子区里面一圈细线。装饰用。
+	StudyTrayLine style.Color
 	// 棋手名片：竖版和中档窗口里名片后面的遮罩；横屏三栏没有遮罩。
 	PlayerCardScrim style.Color
 	// 棋手名片：牌面渐变的上端。
@@ -683,6 +689,9 @@ var Skins = map[string]SkinColors{
 		ReplayOnPrimary:         style.Hex("#28352d"),
 		ReplayRed:               style.Hex("#ffa891"),
 		ReplayVeil:              style.Hex("#071f2147"),
+		StudyTray:               style.Hex("#412e21fa"),
+		StudyTrayEdge:           style.Hex("#b59051"),
+		StudyTrayLine:           style.Hex("#947445"),
 		PlayerCardScrim:         style.Hex("#05121188"),
 		PlayerCardTop:           style.Hex("#23413e"),
 		PlayerCardBottom:        style.Hex("#102423"),
@@ -776,6 +785,9 @@ var Skins = map[string]SkinColors{
 		ReplayOnPrimary:         style.Hex("#fffdf5"),
 		ReplayRed:               style.Hex("#ac324e"),
 		ReplayVeil:              style.Hex("#071f2100"),
+		StudyTray:               style.Hex("#fff9f1f7"),
+		StudyTrayEdge:           style.Hex("#c88a89"),
+		StudyTrayLine:           style.Hex("#eac7bb"),
 		PlayerCardScrim:         style.Hex("#183c3d63"),
 		PlayerCardTop:           style.Hex("#fffdf6"),
 		PlayerCardBottom:        style.Hex("#fcf9ec"),

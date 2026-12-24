@@ -262,7 +262,7 @@ func TestGuestSavingGetsTheLoginPrompt(t *testing.T) {
 	id := e.snap.Games[0].ID
 	for _, f := range []func(){
 		func() { e.m.SaveLocal(id, "a") },
-		func() { e.m.Save(game(2).RecordInput) },
+		func() { e.m.Save(game(2).RecordInput, nil) },
 		e.m.List,
 		func() { e.m.Open("r1", nil) },
 		func() { e.m.Rename("r1", "b") },
@@ -333,12 +333,12 @@ func TestSavedGames(t *testing.T) {
 
 	// A failed save: its code as a toast, nothing marked saved, and it can be tried again.
 	e.replies["POST /v1/records"] = &protocol.Error{Code: "record-quota-full"}
-	e.m.Save(game(2).RecordInput)
+	e.m.Save(game(2).RecordInput, nil)
 	if e.snap.SavedID != "" || e.snap.Busy || !reflect.DeepEqual(e.toasts, []string{"record-quota-full"}) || len(e.snap.Saved) != 3 {
 		t.Fatalf("after failed save %+v, toasts %v", e.snap, e.toasts)
 	}
 	e.replies["POST /v1/records"] = saved("r4", "", 4)
-	e.m.Save(protocol.RecordInput{Name: "again", Source: protocol.SourceSimulation, StartFEN: rules.StartFEN})
+	e.m.Save(protocol.RecordInput{Name: "again", Source: protocol.SourceSimulation, StartFEN: rules.StartFEN}, nil)
 	if e.snap.SavedID != "r4" {
 		t.Fatalf("retry %+v", e.snap)
 	}
@@ -505,7 +505,7 @@ func TestListWaitsForSave(t *testing.T) {
 		}
 		e.replies["GET /v1/records"] = `{"items":[` + saved("r2", "two", 2) + `,` + saved("r1", "one", 1) + `],"nextCursor":null}`
 		e.hold = true
-		e.m.Save(game(1).RecordInput)
+		e.m.Save(game(1).RecordInput, nil)
 		e.m.List()
 		if len(e.calls) != 1 || !e.snap.Listing {
 			t.Fatalf("save %v: calls %v, snap %+v", saveOK, e.calls, e.snap)

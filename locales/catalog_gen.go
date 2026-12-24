@@ -5353,13 +5353,13 @@ func (msgs Messages) StandardStart() string {
 	return Catalog.Format(msgs.locale, "standardStart", nil)
 }
 
-// ClearBoard says "清空"
+// ClearBoard says "清空棋盘"
 // in the language the app shows.
 func ClearBoard() string {
 	return Catalog.Say("clearBoard", nil)
 }
 
-// ClearBoard says "清空"
+// ClearBoard says "清空棋盘"
 // in the language of msgs.
 func (msgs Messages) ClearBoard() string {
 	return Catalog.Format(msgs.locale, "clearBoard", nil)
@@ -5377,37 +5377,37 @@ func (msgs Messages) ClearTitle() string {
 	return Catalog.Format(msgs.locale, "clearTitle", nil)
 }
 
-// ClearText says "除将帅外的棋子都会移走。"
+// ClearText says "只保留将帅，之后可以撤销。"
 // in the language the app shows.
 func ClearText() string {
 	return Catalog.Say("clearText", nil)
 }
 
-// ClearText says "除将帅外的棋子都会移走。"
+// ClearText says "只保留将帅，之后可以撤销。"
 // in the language of msgs.
 func (msgs Messages) ClearText() string {
 	return Catalog.Format(msgs.locale, "clearText", nil)
 }
 
-// StandardTitle says "摆成标准开局？"
+// StandardTitle says "恢复标准开局？"
 // in the language the app shows.
 func StandardTitle() string {
 	return Catalog.Say("standardTitle", nil)
 }
 
-// StandardTitle says "摆成标准开局？"
+// StandardTitle says "恢复标准开局？"
 // in the language of msgs.
 func (msgs Messages) StandardTitle() string {
 	return Catalog.Format(msgs.locale, "standardTitle", nil)
 }
 
-// StandardText says "当前摆好的局面不会保留。"
+// StandardText says "将替换当前局面，之后可以撤销。"
 // in the language the app shows.
 func StandardText() string {
 	return Catalog.Say("standardText", nil)
 }
 
-// StandardText says "当前摆好的局面不会保留。"
+// StandardText says "将替换当前局面，之后可以撤销。"
 // in the language of msgs.
 func (msgs Messages) StandardText() string {
 	return Catalog.Format(msgs.locale, "standardText", nil)
@@ -5425,28 +5425,16 @@ func (msgs Messages) StandardConfirm() string {
 	return Catalog.Format(msgs.locale, "standardConfirm", nil)
 }
 
-// StartSimulation says "开始"
+// StartSimulation says "开始模拟"
 // in the language the app shows.
 func StartSimulation() string {
 	return Catalog.Say("startSimulation", nil)
 }
 
-// StartSimulation says "开始"
+// StartSimulation says "开始模拟"
 // in the language of msgs.
 func (msgs Messages) StartSimulation() string {
 	return Catalog.Format(msgs.locale, "startSimulation", nil)
-}
-
-// Reedit says "重新摆棋"
-// in the language the app shows.
-func Reedit() string {
-	return Catalog.Say("reedit", nil)
-}
-
-// Reedit says "重新摆棋"
-// in the language of msgs.
-func (msgs Messages) Reedit() string {
-	return Catalog.Format(msgs.locale, "reedit", nil)
 }
 
 // EndSimulation says "结束模拟"
@@ -5461,28 +5449,748 @@ func (msgs Messages) EndSimulation() string {
 	return Catalog.Format(msgs.locale, "endSimulation", nil)
 }
 
-// SimulationEnded says "模拟结束"
+// MenuKey says "菜单"
 // in the language the app shows.
-func SimulationEnded() string {
-	return Catalog.Say("simulationEnded", nil)
+func MenuKey() string {
+	return Catalog.Say("menuKey", nil)
 }
 
-// SimulationEnded says "模拟结束"
+// MenuKey says "菜单"
 // in the language of msgs.
-func (msgs Messages) SimulationEnded() string {
-	return Catalog.Format(msgs.locale, "simulationEnded", nil)
+func (msgs Messages) MenuKey() string {
+	return Catalog.Format(msgs.locale, "menuKey", nil)
 }
 
-// SimulationSummary says "共 {plies} 步 · {side}先行"
+// EditMenu says "摆棋操作"
 // in the language the app shows.
-func SimulationSummary(plies int, side string) string {
-	return Catalog.Say("simulationSummary", map[string]any{"plies": plies, "side": side})
+func EditMenu() string {
+	return Catalog.Say("editMenu", nil)
 }
 
-// SimulationSummary says "共 {plies} 步 · {side}先行"
+// EditMenu says "摆棋操作"
 // in the language of msgs.
-func (msgs Messages) SimulationSummary(plies int, side string) string {
-	return Catalog.Format(msgs.locale, "simulationSummary", map[string]any{"plies": plies, "side": side})
+func (msgs Messages) EditMenu() string {
+	return Catalog.Format(msgs.locale, "editMenu", nil)
+}
+
+// PlayMenu says "模拟操作"
+// in the language the app shows.
+func PlayMenu() string {
+	return Catalog.Say("playMenu", nil)
+}
+
+// PlayMenu says "模拟操作"
+// in the language of msgs.
+func (msgs Messages) PlayMenu() string {
+	return Catalog.Format(msgs.locale, "playMenu", nil)
+}
+
+// BoardFlipped says "已翻转"
+// in the language the app shows.
+func BoardFlipped() string {
+	return Catalog.Say("boardFlipped", nil)
+}
+
+// BoardFlipped says "已翻转"
+// in the language of msgs.
+func (msgs Messages) BoardFlipped() string {
+	return Catalog.Format(msgs.locale, "boardFlipped", nil)
+}
+
+// EditorUndo says "撤销"
+// in the language the app shows.
+func EditorUndo() string {
+	return Catalog.Say("editorUndo", nil)
+}
+
+// EditorUndo says "撤销"
+// in the language of msgs.
+func (msgs Messages) EditorUndo() string {
+	return Catalog.Format(msgs.locale, "editorUndo", nil)
+}
+
+// EditorUndoWide says "撤销摆放"
+// in the language the app shows.
+func EditorUndoWide() string {
+	return Catalog.Say("editorUndoWide", nil)
+}
+
+// EditorUndoWide says "撤销摆放"
+// in the language of msgs.
+func (msgs Messages) EditorUndoWide() string {
+	return Catalog.Format(msgs.locale, "editorUndoWide", nil)
+}
+
+// FirstMover says "先行方"
+// in the language the app shows.
+func FirstMover() string {
+	return Catalog.Say("firstMover", nil)
+}
+
+// FirstMover says "先行方"
+// in the language of msgs.
+func (msgs Messages) FirstMover() string {
+	return Catalog.Format(msgs.locale, "firstMover", nil)
+}
+
+// EditorHint says "拖动棋子，或点选后放置"
+// in the language the app shows.
+func EditorHint() string {
+	return Catalog.Say("editorHint", nil)
+}
+
+// EditorHint says "拖动棋子，或点选后放置"
+// in the language of msgs.
+func (msgs Messages) EditorHint() string {
+	return Catalog.Format(msgs.locale, "editorHint", nil)
+}
+
+// EditorHintWide says "拖入棋子，或点选后放置"
+// in the language the app shows.
+func EditorHintWide() string {
+	return Catalog.Say("editorHintWide", nil)
+}
+
+// EditorHintWide says "拖入棋子，或点选后放置"
+// in the language of msgs.
+func (msgs Messages) EditorHintWide() string {
+	return Catalog.Format(msgs.locale, "editorHintWide", nil)
+}
+
+// TrayTitle says "棋子盒"
+// in the language the app shows.
+func TrayTitle() string {
+	return Catalog.Say("trayTitle", nil)
+}
+
+// TrayTitle says "棋子盒"
+// in the language of msgs.
+func (msgs Messages) TrayTitle() string {
+	return Catalog.Format(msgs.locale, "trayTitle", nil)
+}
+
+// TrayHint says "拖动或点选棋子放置"
+// in the language the app shows.
+func TrayHint() string {
+	return Catalog.Say("trayHint", nil)
+}
+
+// TrayHint says "拖动或点选棋子放置"
+// in the language of msgs.
+func (msgs Messages) TrayHint() string {
+	return Catalog.Format(msgs.locale, "trayHint", nil)
+}
+
+// StudyTurn says "{side}行棋"
+// in the language the app shows.
+func StudyTurn(side string) string {
+	return Catalog.Say("studyTurn", map[string]any{"side": side})
+}
+
+// StudyTurn says "{side}行棋"
+// in the language of msgs.
+func (msgs Messages) StudyTurn(side string) string {
+	return Catalog.Format(msgs.locale, "studyTurn", map[string]any{"side": side})
+}
+
+// StudyCheck says "{side}行棋 · 被将军"
+// in the language the app shows.
+func StudyCheck(side string) string {
+	return Catalog.Say("studyCheck", map[string]any{"side": side})
+}
+
+// StudyCheck says "{side}行棋 · 被将军"
+// in the language of msgs.
+func (msgs Messages) StudyCheck(side string) string {
+	return Catalog.Format(msgs.locale, "studyCheck", map[string]any{"side": side})
+}
+
+// StudyMated says "绝杀 · {side}负"
+// in the language the app shows.
+func StudyMated(side string) string {
+	return Catalog.Say("studyMated", map[string]any{"side": side})
+}
+
+// StudyMated says "绝杀 · {side}负"
+// in the language of msgs.
+func (msgs Messages) StudyMated(side string) string {
+	return Catalog.Format(msgs.locale, "studyMated", map[string]any{"side": side})
+}
+
+// StudyStalemated says "困毙 · {side}负"
+// in the language the app shows.
+func StudyStalemated(side string) string {
+	return Catalog.Say("studyStalemated", map[string]any{"side": side})
+}
+
+// StudyStalemated says "困毙 · {side}负"
+// in the language of msgs.
+func (msgs Messages) StudyStalemated(side string) string {
+	return Catalog.Format(msgs.locale, "studyStalemated", map[string]any{"side": side})
+}
+
+// StudyStep says "第 {n} / {total} 步"
+// in the language the app shows.
+func StudyStep(n int, total int) string {
+	return Catalog.Say("studyStep", map[string]any{"n": n, "total": total})
+}
+
+// StudyStep says "第 {n} / {total} 步"
+// in the language of msgs.
+func (msgs Messages) StudyStep(n int, total int) string {
+	return Catalog.Format(msgs.locale, "studyStep", map[string]any{"n": n, "total": total})
+}
+
+// LastMove says "上一步"
+// in the language the app shows.
+func LastMove() string {
+	return Catalog.Say("lastMove", nil)
+}
+
+// LastMove says "上一步"
+// in the language of msgs.
+func (msgs Messages) LastMove() string {
+	return Catalog.Format(msgs.locale, "lastMove", nil)
+}
+
+// StudyOrigin says "起点"
+// in the language the app shows.
+func StudyOrigin() string {
+	return Catalog.Say("studyOrigin", nil)
+}
+
+// StudyOrigin says "起点"
+// in the language of msgs.
+func (msgs Messages) StudyOrigin() string {
+	return Catalog.Format(msgs.locale, "studyOrigin", nil)
+}
+
+// ArrowHint says "可用方向键回看走法"
+// in the language the app shows.
+func ArrowHint() string {
+	return Catalog.Say("arrowHint", nil)
+}
+
+// ArrowHint says "可用方向键回看走法"
+// in the language of msgs.
+func (msgs Messages) ArrowHint() string {
+	return Catalog.Format(msgs.locale, "arrowHint", nil)
+}
+
+// StudyNoMoves says "等待落子"
+// in the language the app shows.
+func StudyNoMoves() string {
+	return Catalog.Say("studyNoMoves", nil)
+}
+
+// StudyNoMoves says "等待落子"
+// in the language of msgs.
+func (msgs Messages) StudyNoMoves() string {
+	return Catalog.Format(msgs.locale, "studyNoMoves", nil)
+}
+
+// TrialKeeps says "原局第 {n} 步 · 不改变原谱"
+// in the language the app shows.
+func TrialKeeps(n int) string {
+	return Catalog.Say("trialKeeps", map[string]any{"n": n})
+}
+
+// TrialKeeps says "原局第 {n} 步 · 不改变原谱"
+// in the language of msgs.
+func (msgs Messages) TrialKeeps(n int) string {
+	return Catalog.Format(msgs.locale, "trialKeeps", map[string]any{"n": n})
+}
+
+// TrialKeepsWide says "保留原局第 {n} 步"
+// in the language the app shows.
+func TrialKeepsWide(n int) string {
+	return Catalog.Say("trialKeepsWide", map[string]any{"n": n})
+}
+
+// TrialKeepsWide says "保留原局第 {n} 步"
+// in the language of msgs.
+func (msgs Messages) TrialKeepsWide(n int) string {
+	return Catalog.Format(msgs.locale, "trialKeepsWide", map[string]any{"n": n})
+}
+
+// LeaveTrial says "退出沙盘"
+// in the language the app shows.
+func LeaveTrial() string {
+	return Catalog.Say("leaveTrial", nil)
+}
+
+// LeaveTrial says "退出沙盘"
+// in the language of msgs.
+func (msgs Messages) LeaveTrial() string {
+	return Catalog.Format(msgs.locale, "leaveTrial", nil)
+}
+
+// FinishTitle says "结束模拟？"
+// in the language the app shows.
+func FinishTitle() string {
+	return Catalog.Say("finishTitle", nil)
+}
+
+// FinishTitle says "结束模拟？"
+// in the language of msgs.
+func (msgs Messages) FinishTitle() string {
+	return Catalog.Format(msgs.locale, "finishTitle", nil)
+}
+
+// FinishText says "本次模拟共 {n} 步，将恢复起始局面"
+// in the language the app shows.
+func FinishText(n int) string {
+	return Catalog.Say("finishText", map[string]any{"n": n})
+}
+
+// FinishText says "本次模拟共 {n} 步，将恢复起始局面"
+// in the language of msgs.
+func (msgs Messages) FinishText(n int) string {
+	return Catalog.Format(msgs.locale, "finishText", map[string]any{"n": n})
+}
+
+// RestudyTitle says "重新开始？"
+// in the language the app shows.
+func RestudyTitle() string {
+	return Catalog.Say("restudyTitle", nil)
+}
+
+// RestudyTitle says "重新开始？"
+// in the language of msgs.
+func (msgs Messages) RestudyTitle() string {
+	return Catalog.Format(msgs.locale, "restudyTitle", nil)
+}
+
+// RestudyText says "本次模拟共 {n} 步，将从起点重新推演"
+// in the language the app shows.
+func RestudyText(n int) string {
+	return Catalog.Say("restudyText", map[string]any{"n": n})
+}
+
+// RestudyText says "本次模拟共 {n} 步，将从起点重新推演"
+// in the language of msgs.
+func (msgs Messages) RestudyText(n int) string {
+	return Catalog.Format(msgs.locale, "restudyText", map[string]any{"n": n})
+}
+
+// UnsavedGuest says "未保存的走法将丢失，可先登录保存。"
+// in the language the app shows.
+func UnsavedGuest() string {
+	return Catalog.Say("unsavedGuest", nil)
+}
+
+// UnsavedGuest says "未保存的走法将丢失，可先登录保存。"
+// in the language of msgs.
+func (msgs Messages) UnsavedGuest() string {
+	return Catalog.Format(msgs.locale, "unsavedGuest", nil)
+}
+
+// UnsavedAhead says "将保存完整主线，包含当前步之后的走法。"
+// in the language the app shows.
+func UnsavedAhead() string {
+	return Catalog.Say("unsavedAhead", nil)
+}
+
+// UnsavedAhead says "将保存完整主线，包含当前步之后的走法。"
+// in the language of msgs.
+func (msgs Messages) UnsavedAhead() string {
+	return Catalog.Format(msgs.locale, "unsavedAhead", nil)
+}
+
+// UnsavedMoves says "尚有未保存的走法。"
+// in the language the app shows.
+func UnsavedMoves() string {
+	return Catalog.Say("unsavedMoves", nil)
+}
+
+// UnsavedMoves says "尚有未保存的走法。"
+// in the language of msgs.
+func (msgs Messages) UnsavedMoves() string {
+	return Catalog.Format(msgs.locale, "unsavedMoves", nil)
+}
+
+// LoginToSave says "登录后保存"
+// in the language the app shows.
+func LoginToSave() string {
+	return Catalog.Say("loginToSave", nil)
+}
+
+// LoginToSave says "登录后保存"
+// in the language of msgs.
+func (msgs Messages) LoginToSave() string {
+	return Catalog.Format(msgs.locale, "loginToSave", nil)
+}
+
+// SaveAndEnd says "保存并结束"
+// in the language the app shows.
+func SaveAndEnd() string {
+	return Catalog.Say("saveAndEnd", nil)
+}
+
+// SaveAndEnd says "保存并结束"
+// in the language of msgs.
+func (msgs Messages) SaveAndEnd() string {
+	return Catalog.Format(msgs.locale, "saveAndEnd", nil)
+}
+
+// SaveAndRestart says "保存并重新开始"
+// in the language the app shows.
+func SaveAndRestart() string {
+	return Catalog.Say("saveAndRestart", nil)
+}
+
+// SaveAndRestart says "保存并重新开始"
+// in the language of msgs.
+func (msgs Messages) SaveAndRestart() string {
+	return Catalog.Format(msgs.locale, "saveAndRestart", nil)
+}
+
+// EndNow says "直接结束"
+// in the language the app shows.
+func EndNow() string {
+	return Catalog.Say("endNow", nil)
+}
+
+// EndNow says "直接结束"
+// in the language of msgs.
+func (msgs Messages) EndNow() string {
+	return Catalog.Format(msgs.locale, "endNow", nil)
+}
+
+// RestartNow says "直接重开"
+// in the language the app shows.
+func RestartNow() string {
+	return Catalog.Say("restartNow", nil)
+}
+
+// RestartNow says "直接重开"
+// in the language of msgs.
+func (msgs Messages) RestartNow() string {
+	return Catalog.Format(msgs.locale, "restartNow", nil)
+}
+
+// QuitTitle says "返回上一页？"
+// in the language the app shows.
+func QuitTitle() string {
+	return Catalog.Say("quitTitle", nil)
+}
+
+// QuitTitle says "返回上一页？"
+// in the language of msgs.
+func (msgs Messages) QuitTitle() string {
+	return Catalog.Format(msgs.locale, "quitTitle", nil)
+}
+
+// QuitText says "本次模拟共 {n} 步，返回后不会保留"
+// in the language the app shows.
+func QuitText(n int) string {
+	return Catalog.Say("quitText", map[string]any{"n": n})
+}
+
+// QuitText says "本次模拟共 {n} 步，返回后不会保留"
+// in the language of msgs.
+func (msgs Messages) QuitText(n int) string {
+	return Catalog.Format(msgs.locale, "quitText", map[string]any{"n": n})
+}
+
+// SaveAndQuit says "保存并返回"
+// in the language the app shows.
+func SaveAndQuit() string {
+	return Catalog.Say("saveAndQuit", nil)
+}
+
+// SaveAndQuit says "保存并返回"
+// in the language of msgs.
+func (msgs Messages) SaveAndQuit() string {
+	return Catalog.Format(msgs.locale, "saveAndQuit", nil)
+}
+
+// QuitNow says "直接返回"
+// in the language the app shows.
+func QuitNow() string {
+	return Catalog.Say("quitNow", nil)
+}
+
+// QuitNow says "直接返回"
+// in the language of msgs.
+func (msgs Messages) QuitNow() string {
+	return Catalog.Format(msgs.locale, "quitNow", nil)
+}
+
+// StudyKept says "进度已保留，下次可继续"
+// in the language the app shows.
+func StudyKept() string {
+	return Catalog.Say("studyKept", nil)
+}
+
+// StudyKept says "进度已保留，下次可继续"
+// in the language of msgs.
+func (msgs Messages) StudyKept() string {
+	return Catalog.Format(msgs.locale, "studyKept", nil)
+}
+
+// ResumeTitle says "继续上次的模拟？"
+// in the language the app shows.
+func ResumeTitle() string {
+	return Catalog.Say("resumeTitle", nil)
+}
+
+// ResumeTitle says "继续上次的模拟？"
+// in the language of msgs.
+func (msgs Messages) ResumeTitle() string {
+	return Catalog.Format(msgs.locale, "resumeTitle", nil)
+}
+
+// ResumeText says "上次的模拟共 {n} 步，停在第 {at} 步"
+// in the language the app shows.
+func ResumeText(n int, at int) string {
+	return Catalog.Say("resumeText", map[string]any{"n": n, "at": at})
+}
+
+// ResumeText says "上次的模拟共 {n} 步，停在第 {at} 步"
+// in the language of msgs.
+func (msgs Messages) ResumeText(n int, at int) string {
+	return Catalog.Format(msgs.locale, "resumeText", map[string]any{"n": n, "at": at})
+}
+
+// ResumeLoss says "重新摆棋后，未保存的走法将丢失。"
+// in the language the app shows.
+func ResumeLoss() string {
+	return Catalog.Say("resumeLoss", nil)
+}
+
+// ResumeLoss says "重新摆棋后，未保存的走法将丢失。"
+// in the language of msgs.
+func (msgs Messages) ResumeLoss() string {
+	return Catalog.Format(msgs.locale, "resumeLoss", nil)
+}
+
+// ResumeSetup says "上次摆好的局面还没有走棋"
+// in the language the app shows.
+func ResumeSetup() string {
+	return Catalog.Say("resumeSetup", nil)
+}
+
+// ResumeSetup says "上次摆好的局面还没有走棋"
+// in the language of msgs.
+func (msgs Messages) ResumeSetup() string {
+	return Catalog.Format(msgs.locale, "resumeSetup", nil)
+}
+
+// ResumeClear says "重新摆棋后，棋盘上只留将帅。"
+// in the language the app shows.
+func ResumeClear() string {
+	return Catalog.Say("resumeClear", nil)
+}
+
+// ResumeClear says "重新摆棋后，棋盘上只留将帅。"
+// in the language of msgs.
+func (msgs Messages) ResumeClear() string {
+	return Catalog.Format(msgs.locale, "resumeClear", nil)
+}
+
+// ResumeStudy says "继续"
+// in the language the app shows.
+func ResumeStudy() string {
+	return Catalog.Say("resumeStudy", nil)
+}
+
+// ResumeStudy says "继续"
+// in the language of msgs.
+func (msgs Messages) ResumeStudy() string {
+	return Catalog.Format(msgs.locale, "resumeStudy", nil)
+}
+
+// SetUpAgain says "重新摆棋"
+// in the language the app shows.
+func SetUpAgain() string {
+	return Catalog.Say("setUpAgain", nil)
+}
+
+// SetUpAgain says "重新摆棋"
+// in the language of msgs.
+func (msgs Messages) SetUpAgain() string {
+	return Catalog.Format(msgs.locale, "setUpAgain", nil)
+}
+
+// SaveStudy says "保存棋谱"
+// in the language the app shows.
+func SaveStudy() string {
+	return Catalog.Say("saveStudy", nil)
+}
+
+// SaveStudy says "保存棋谱"
+// in the language of msgs.
+func (msgs Messages) SaveStudy() string {
+	return Catalog.Format(msgs.locale, "saveStudy", nil)
+}
+
+// SaveScopePosition says "{side}先行 · 仅保存局面"
+// in the language the app shows.
+func SaveScopePosition(side string) string {
+	return Catalog.Say("saveScopePosition", map[string]any{"side": side})
+}
+
+// SaveScopePosition says "{side}先行 · 仅保存局面"
+// in the language of msgs.
+func (msgs Messages) SaveScopePosition(side string) string {
+	return Catalog.Format(msgs.locale, "saveScopePosition", map[string]any{"side": side})
+}
+
+// SaveScopeStep says "{side}先行 · 保存至第 {n} 步"
+// in the language the app shows.
+func SaveScopeStep(side string, n int) string {
+	return Catalog.Say("saveScopeStep", map[string]any{"side": side, "n": n})
+}
+
+// SaveScopeStep says "{side}先行 · 保存至第 {n} 步"
+// in the language of msgs.
+func (msgs Messages) SaveScopeStep(side string, n int) string {
+	return Catalog.Format(msgs.locale, "saveScopeStep", map[string]any{"side": side, "n": n})
+}
+
+// SaveScopeWhole says "原棋谱 · 共 {n} 步"
+// in the language the app shows.
+func SaveScopeWhole(n int) string {
+	return Catalog.Say("saveScopeWhole", map[string]any{"n": n})
+}
+
+// SaveScopeWhole says "原棋谱 · 共 {n} 步"
+// in the language of msgs.
+func (msgs Messages) SaveScopeWhole(n int) string {
+	return Catalog.Format(msgs.locale, "saveScopeWhole", map[string]any{"n": n})
+}
+
+// SavePositionName says "摆棋局面 · 初始局面"
+// in the language the app shows.
+func SavePositionName() string {
+	return Catalog.Say("savePositionName", nil)
+}
+
+// SavePositionName says "摆棋局面 · 初始局面"
+// in the language of msgs.
+func (msgs Messages) SavePositionName() string {
+	return Catalog.Format(msgs.locale, "savePositionName", nil)
+}
+
+// SaveStudyName says "模拟棋局 · {n} 步"
+// in the language the app shows.
+func SaveStudyName(n int) string {
+	return Catalog.Say("saveStudyName", map[string]any{"n": n})
+}
+
+// SaveStudyName says "模拟棋局 · {n} 步"
+// in the language of msgs.
+func (msgs Messages) SaveStudyName(n int) string {
+	return Catalog.Format(msgs.locale, "saveStudyName", map[string]any{"n": n})
+}
+
+// SaveToMine says "保存到我的棋谱"
+// in the language the app shows.
+func SaveToMine() string {
+	return Catalog.Say("saveToMine", nil)
+}
+
+// SaveToMine says "保存到我的棋谱"
+// in the language of msgs.
+func (msgs Messages) SaveToMine() string {
+	return Catalog.Format(msgs.locale, "saveToMine", nil)
+}
+
+// NameMissing says "请填写棋谱名称"
+// in the language the app shows.
+func NameMissing() string {
+	return Catalog.Say("nameMissing", nil)
+}
+
+// NameMissing says "请填写棋谱名称"
+// in the language of msgs.
+func (msgs Messages) NameMissing() string {
+	return Catalog.Format(msgs.locale, "nameMissing", nil)
+}
+
+// BranchTitle says "替换后续走法？"
+// in the language the app shows.
+func BranchTitle() string {
+	return Catalog.Say("branchTitle", nil)
+}
+
+// BranchTitle says "替换后续走法？"
+// in the language of msgs.
+func (msgs Messages) BranchTitle() string {
+	return Catalog.Format(msgs.locale, "branchTitle", nil)
+}
+
+// BranchText says "将替换当前步之后的 {n} 步。"
+// in the language the app shows.
+func BranchText(n int) string {
+	return Catalog.Say("branchText", map[string]any{"n": n})
+}
+
+// BranchText says "将替换当前步之后的 {n} 步。"
+// in the language of msgs.
+func (msgs Messages) BranchText(n int) string {
+	return Catalog.Format(msgs.locale, "branchText", map[string]any{"n": n})
+}
+
+// BranchConfirm says "确认改走"
+// in the language the app shows.
+func BranchConfirm() string {
+	return Catalog.Say("branchConfirm", nil)
+}
+
+// BranchConfirm says "确认改走"
+// in the language of msgs.
+func (msgs Messages) BranchConfirm() string {
+	return Catalog.Format(msgs.locale, "branchConfirm", nil)
+}
+
+// SaveLineFirst says "先保存原棋谱"
+// in the language the app shows.
+func SaveLineFirst() string {
+	return Catalog.Say("saveLineFirst", nil)
+}
+
+// SaveLineFirst says "先保存原棋谱"
+// in the language of msgs.
+func (msgs Messages) SaveLineFirst() string {
+	return Catalog.Format(msgs.locale, "saveLineFirst", nil)
+}
+
+// ClearConfirm says "清空"
+// in the language the app shows.
+func ClearConfirm() string {
+	return Catalog.Say("clearConfirm", nil)
+}
+
+// ClearConfirm says "清空"
+// in the language of msgs.
+func (msgs Messages) ClearConfirm() string {
+	return Catalog.Format(msgs.locale, "clearConfirm", nil)
+}
+
+// DraftFailed says "无法写入本机草稿"
+// in the language the app shows.
+func DraftFailed() string {
+	return Catalog.Say("draftFailed", nil)
+}
+
+// DraftFailed says "无法写入本机草稿"
+// in the language of msgs.
+func (msgs Messages) DraftFailed() string {
+	return Catalog.Format(msgs.locale, "draftFailed", nil)
+}
+
+// PositionReplaced says "已替换当前局面"
+// in the language the app shows.
+func PositionReplaced() string {
+	return Catalog.Say("positionReplaced", nil)
+}
+
+// PositionReplaced says "已替换当前局面"
+// in the language of msgs.
+func (msgs Messages) PositionReplaced() string {
+	return Catalog.Format(msgs.locale, "positionReplaced", nil)
 }
 
 // SetupFen says "局面无法识别"
@@ -5569,13 +6277,13 @@ func (msgs Messages) SetupPawnPlace() string {
 	return Catalog.Format(msgs.locale, "setup_pawn_place", nil)
 }
 
-// SetupKingsFacing says "请调整局面，避免将帅照面"
+// SetupKingsFacing says "请隔开将帅，或移动将帅"
 // in the language the app shows.
 func SetupKingsFacing() string {
 	return Catalog.Say("setup_kings_facing", nil)
 }
 
-// SetupKingsFacing says "请调整局面，避免将帅照面"
+// SetupKingsFacing says "请隔开将帅，或移动将帅"
 // in the language of msgs.
 func (msgs Messages) SetupKingsFacing() string {
 	return Catalog.Format(msgs.locale, "setup_kings_facing", nil)
@@ -5591,18 +6299,6 @@ func SetupOpponentInCheck() string {
 // in the language of msgs.
 func (msgs Messages) SetupOpponentInCheck() string {
 	return Catalog.Format(msgs.locale, "setup_opponent_in_check", nil)
-}
-
-// ReviewFirst says "回到起点"
-// in the language the app shows.
-func ReviewFirst() string {
-	return Catalog.Say("reviewFirst", nil)
-}
-
-// ReviewFirst says "回到起点"
-// in the language of msgs.
-func (msgs Messages) ReviewFirst() string {
-	return Catalog.Format(msgs.locale, "reviewFirst", nil)
 }
 
 // ReviewPrev says "上一步"

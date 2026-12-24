@@ -1,15 +1,19 @@
 package core
 
 import (
+	"errors"
+	"strings"
 	"testing"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
+	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
+	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 )
 
 // studyLog keeps the last snapshot of each tool and every notification.
 type studyLog struct {
-	editor  local.EditorSnapshot
+	study   local.StudySnapshot
 	sandbox local.SandboxSnapshot
 	replay  local.ReplaySnapshot
 	notes   []Notification
@@ -17,8 +21,8 @@ type studyLog struct {
 
 func (l *studyLog) Snapshot(s any) {
 	switch s := s.(type) {
-	case local.EditorSnapshot:
-		l.editor = s
+	case local.StudySnapshot:
+		l.study = s
 	case local.SandboxSnapshot:
 		l.sandbox = s
 	case local.ReplaySnapshot:
@@ -34,41 +38,6 @@ func move(t *testing.T, text string) rules.Move {
 		t.Fatal(err)
 	}
 	return m
-}
-
-func TestEditorThroughCore(t *testing.T) {
-	c, _, _ := newTestCore(t)
-	l := &studyLog{}
-	c.Subscribe(l)
-	if err := c.OpenEditor("bad"); err == nil {
-		t.Fatal("bad FEN accepted")
-	}
-	if err := c.OpenEditor(""); err != nil {
-		t.Fatal(err)
-	}
-	c.EditorStart() // the kings face each other
-	c.Sync()
-	e := l.editor
-	if !e.Active || e.Error == nil || e.Error.Code != local.SetupKingsFacing || len(e.Error.Squares) != 2 || e.Start != "" {
-		t.Fatalf("invalid start: %+v", e)
-	}
-	e0, d0 := rules.NewSquare(4, 0), rules.NewSquare(3, 0)
-	c.EditorMove(e0, d0)
-	c.EditorPlace(rules.Piece{Kind: rules.Rook, Color: rules.Red}, rules.NewSquare(0, 0))
-	c.Sync()
-	if l.editor.Error != nil || l.editor.Remaining[rules.Red][rules.Rook] != 1 {
-		t.Fatalf("after edits: %+v", l.editor)
-	}
-	c.EditorStart()
-	c.Sync()
-	if l.editor.Error != nil || l.editor.Start != "4k4/9/9/9/9/9/9/9/9/R2K5 w - - 0 1" {
-		t.Fatalf("valid start: %+v", l.editor)
-	}
-	c.CloseEditor()
-	c.Sync()
-	if l.editor.Active {
-		t.Fatal("editor still open")
-	}
 }
 
 func TestReplayAndSandboxThroughCore(t *testing.T) {
@@ -103,16 +72,17 @@ func TestReplayAndSandboxThroughCore(t *testing.T) {
 	}
 	shown := l.replay.Board.Squares
 
-	c.ReplayToEditor()
+	c.ReplayToStudy()
 	c.Sync()
 	for i, cell := range shown {
-		if l.editor.Squares[i] != cell.Piece {
-			t.Fatal("editor is not the replay's position")
+		if l.study.Editor.Squares[i] != cell.Piece {
+			t.Fatal("the study is not the replay's position")
 		}
 	}
-	if l.editor.Side != rules.Black {
-		t.Fatal("editor side")
+	if l.study.Editor.Side != rules.Black || l.study.Playing {
+		t.Fatalf("study %+v", l.study)
 	}
+	c.CloseStudy()
 
 	c.ReplayToSandbox()
 	c.Sync()
@@ -147,72 +117,8 @@ func TestReplayAndSandboxThroughCore(t *testing.T) {
 	}
 }
 
-func TestEditorStartOpensSimulatedGame(t *testing.T) {
-	c, _, _ := newTestCore(t)
-	l := &studyLog{}
-	var games []local.Snapshot
-	c.Subscribe(l)
-	c.Subscribe(listenerFunc{
-		snap: func(s any) {
-			if g, ok := s.(local.Snapshot); ok {
-				games = append(games, g)
-			}
-		},
-		note: func(Notification) {},
-	})
-
-	// A failed Start marks its squares and leaves the open local game alone.
-	if err := c.StartLocalGame(local.Config{}); err != nil {
-		t.Fatal(err)
-	}
-	first := move(t, "h2e2")
-	c.LocalTap(first.From)
-	c.LocalTap(first.To)
-	if err := c.OpenEditor(""); err != nil {
-		t.Fatal(err)
-	}
-	c.Sync()
-	before := len(games)
-	c.EditorStart() // the kings face each other
-	c.Sync()
-	if e := l.editor.Error; e == nil || e.Code != local.SetupKingsFacing || len(e.Squares) != 2 {
-		t.Fatalf("invalid start: %+v", l.editor)
-	}
-	if len(games) != before || games[len(games)-1].Board.LastMove != first {
-		t.Fatal("a failed Start changed the local game")
-	}
-
-	// A valid Start opens a simulated game on the edited position.
-	c.EditorStandard()
-	c.EditorSetSide(rules.Black)
-	c.Sync()
-	edited := l.editor.Squares
-	c.EditorStart()
-	c.Sync()
-	if l.editor.Error != nil || l.editor.Start == "" {
-		t.Fatalf("valid start: %+v", l.editor)
-	}
-	g := games[len(games)-1]
-	if !g.Active || g.Engine != [2]bool{} || g.Board.HasLast || g.Board.Turn != rules.Black || !g.Board.CanMove {
-		t.Fatalf("simulated game: %+v", g)
-	}
-	for i, cell := range g.Board.Squares {
-		if cell.Piece != edited[i] {
-			t.Fatal("simulated game is not the edited position")
-		}
-	}
-	reply := move(t, "h9g7")
-	c.LocalTap(reply.From)
-	c.LocalTap(reply.To)
-	c.Sync()
-	if g := games[len(games)-1]; !g.Board.HasLast || g.Board.LastMove != reply || g.Board.Turn != rules.Red {
-		t.Fatalf("move not played: %+v", g.Board)
-	}
-}
-
-// A sandbox opened on a simulated game starts on the position shown, an
-// earlier one while moves are reviewed, turned as the game's board; its moves
-// leave the game as it was.
+// A sandbox opened on a local game starts on its position, turned as the game's
+// board; its moves leave the game as it was.
 func TestLocalGameToSandbox(t *testing.T) {
 	c, _, _ := newTestCore(t)
 	l := &studyLog{}
@@ -227,21 +133,17 @@ func TestLocalGameToSandbox(t *testing.T) {
 		c.LocalTap(m.To)
 	}
 	c.post(func() { c.local.Flip() }) // as a game where the user plays black
-	c.LocalReview(1)
 	c.Sync()
 	if l.sandbox.Active {
 		t.Fatal("a sandbox opened without a game")
 	}
 	g := snapOf[local.Snapshot](c)
-	if g.Shown != 1 || g.Plies != 2 {
-		t.Fatalf("review: shown %d of %d", g.Shown, g.Plies)
-	}
 	c.LocalToSandbox()
 	c.Sync()
-	if sb := l.sandbox; !sb.Active || sb.Board.Squares != g.Board.Squares || sb.Board.Turn != rules.Black || !sb.Board.Flipped {
+	if sb := l.sandbox; !sb.Active || sb.Board.Squares != g.Board.Squares || sb.Board.Turn != rules.Red || !sb.Board.Flipped {
 		t.Fatalf("sandbox %+v, want the position shown, turned", sb.Board)
 	}
-	trial := move(t, "b9c7")
+	trial := move(t, "b0c2")
 	c.SandboxTap(trial.From)
 	c.SandboxTap(trial.To)
 	c.SandboxReset()
@@ -251,7 +153,191 @@ func TestLocalGameToSandbox(t *testing.T) {
 	if !l.sandbox.CanUndo || !l.sandbox.Board.Flipped {
 		t.Fatalf("trial after reset: %+v", l.sandbox)
 	}
-	if now := snapOf[local.Snapshot](c); now.Shown != 1 || now.Plies != 2 || now.Board.Squares != g.Board.Squares {
+	if now := snapOf[local.Snapshot](c); now.Plies != 2 || now.Board.Squares != g.Board.Squares {
 		t.Fatal("the sandbox changed the game")
+	}
+}
+
+func playStudy(t *testing.T, c *Core, moves ...string) {
+	t.Helper()
+	for _, text := range moves {
+		m := move(t, text)
+		c.StudyTap(m.From)
+		c.StudyTap(m.To)
+	}
+}
+
+func smsLogin(e *accountEnv, c *Core, id string) {
+	e.http.set("POST /v1/auth/sms/login", strings.Replace(testSession(false), `"u_1"`, `"`+id+`"`, 1))
+	c.LoginSms("13800000000", "123456")
+	c.Sync()
+}
+
+// The study of the home page goes on where it was left, one per account, and
+// the one carried from a saved game leaves it alone.
+func TestStudyDraft(t *testing.T) {
+	e := newAccountEnv()
+	c, _ := e.start(t)
+	study := func() local.StudySnapshot { return snapOf[local.StudySnapshot](c) }
+	smsLogin(e, c, "u_1")
+	c.OpenStudy()
+	if s := study(); !s.Active || s.Playing || s.Restored || s.Editor.CanUndo {
+		t.Fatalf("first study %+v", s)
+	}
+	c.StudyStandard()
+	c.StudySetSide(rules.Black)
+	c.StudyFlip()
+	c.StudyStart()
+	playStudy(t, c, "h9g7", "h2e2", "b9c7")
+	c.StudyJump(1)
+	left := study()
+	if left.Ply != 1 || left.Total != 3 || !left.Unsaved {
+		t.Fatalf("played %+v", left)
+	}
+	c.CloseStudy()
+	if study().Active {
+		t.Fatal("still open")
+	}
+
+	// From a saved game: no draft is read or written.
+	if err := c.OpenReplay(rules.StartFEN, []rules.Move{move(t, "h2e2")}); err != nil {
+		t.Fatal(err)
+	}
+	c.ReplayToStudy()
+	c.StudyClear()
+	if s := study(); s.Playing || s.Restored || s.Kept {
+		t.Fatalf("study of a saved game %+v", s)
+	}
+	c.CloseStudy()
+
+	c.OpenStudy()
+	s := study()
+	if !s.Restored || !s.Kept || !s.Playing || s.Ply != 1 || s.Total != 3 || s.First != rules.Black || !s.Board.Flipped || s.Board.Squares != left.Board.Squares {
+		t.Fatalf("restored %+v", s)
+	}
+	c.StudyJump(3)
+	if study().Ply != 3 {
+		t.Fatal("no way forward after restoring")
+	}
+	c.StudyToSandbox()
+	c.Logout()
+	if study().Active || snapOf[local.SandboxSnapshot](c).Active {
+		t.Fatal("open after log-out")
+	}
+	smsLogin(e, c, "u_2")
+	c.OpenStudy()
+	if s := study(); s.Playing || s.Restored {
+		t.Fatalf("another account sees %+v", s)
+	}
+	c.StudyStandard() // writes u_2's draft, not u_1's
+	c.Sync()
+	if d, err := e.storage.Load("study/u_1"); err != nil || !strings.Contains(string(d), "h9g7") {
+		t.Fatalf("u_1's draft %s %v", d, err)
+	}
+
+	for _, bad := range []string{"{", `{"v":2}`, strings.Replace(string(local.NewStudy().Draft()), "K", ".", 1)} {
+		if err := e.storage.Save("study/u_2", []byte(bad)); err != nil {
+			t.Fatal(err)
+		}
+		c.OpenStudy()
+		if s := study(); !s.Active || s.Playing || s.Restored {
+			t.Fatalf("draft %q opened %+v", bad, s)
+		}
+	}
+	c.Sync()
+	e.storage.err = errors.New("full")
+	c.StudyStandard()
+	if s := study(); !s.DraftFailed || s.Editor.Squares == local.NewEditor().Snapshot().Squares {
+		t.Fatalf("a failed write: %+v", s)
+	}
+	c.Sync()
+	e.storage.err = nil
+	c.StudyFlip()
+	if study().DraftFailed {
+		t.Fatal("still failed after a write that worked")
+	}
+}
+
+// Saving and then ending or restarting: only once the server has the whole
+// line, and only when the study is still the one saved.
+func TestStudySave(t *testing.T) {
+	e := newAccountEnv()
+	c, _ := e.start(t)
+	study := func() local.StudySnapshot { return snapOf[local.StudySnapshot](c) }
+	kept := func() record.Snapshot { return snapOf[record.Snapshot](c) }
+	smsLogin(e, c, "u_1")
+	c.OpenStudy()
+	c.StudyStandard()
+	e.http.set("POST /v1/records", `{"id":"r0"}`)
+	c.StudySave("position", false, local.StudyStay) // a position without moves
+	if kept().SavedID != "r0" || study().Playing {
+		t.Fatalf("position not kept: %+v", kept())
+	}
+	c.StudyStart()
+	playStudy(t, c, "h2e2", "h9g7", "b0c2")
+	c.StudyJump(1)
+
+	e.http.set("POST /v1/records", `{"id":"r1"}`)
+	c.StudySave("part", false, local.StudyStay)
+	if s := study(); kept().SavedID != "r1" || !s.Unsaved || s.Ply != 1 {
+		t.Fatalf("part of the line counts as all of it: %+v", s)
+	}
+	e.http.set("POST /v1/records", &protocol.Error{Code: "record-quota-full"})
+	c.StudySave("all", true, local.StudyEnd)
+	if s := study(); kept().SavedID != "" || !s.Playing || s.Total != 3 || s.Ply != 1 || !s.Unsaved {
+		t.Fatalf("after a failed save %+v", s)
+	}
+	e.http.set("POST /v1/records", `{"id":"r2"}`)
+	c.StudySave("all", true, local.StudyRestart)
+	if s := study(); kept().SavedID != "r2" || !s.Playing || s.Total != 0 {
+		t.Fatalf("saved and restarted: %+v", s)
+	}
+	if moves := e.http.last("POST /v1/records").(protocol.RecordInput).Moves; len(moves) != 3 {
+		t.Fatalf("saved %v, want the whole line", moves)
+	}
+	playStudy(t, c, "h2e2")
+	c.StudySave("all", true, local.StudyStay)
+	if study().Unsaved {
+		t.Fatal("the whole line is saved")
+	}
+	playStudy(t, c, "h9g7")
+	if !study().Unsaved {
+		t.Fatal("a move after the save is not saved")
+	}
+	c.StudySave("all", true, local.StudyEnd)
+	if s := study(); s.Playing || s.Editor.Squares != standard() || s.Editor.Side != rules.Red {
+		t.Fatalf("saved and ended: %+v", s)
+	}
+}
+
+func standard() [rules.Squares]rules.Piece {
+	e, _ := local.EditorFrom(rules.StartFEN)
+	return e.Snapshot().Squares
+}
+
+// A guest who logs in from the study goes on with it in the account.
+func TestStudyFollowsGuestIntoAccount(t *testing.T) {
+	e := newAccountEnv()
+	e.http.set("POST /v1/auth/guest", strings.NewReplacer(`"u_1"`, `"g_1"`, `"guest":false`, `"guest":true`).Replace(testSession(false)))
+	c, _ := e.start(t)
+	c.LoginGuest()
+	c.Sync()
+	c.OpenStudy()
+	c.StudyStandard()
+	c.StudyStart()
+	playStudy(t, c, "h2e2")
+	c.Sync()
+	if _, err := e.storage.Load("study-guest"); err != nil {
+		t.Fatal("no draft of the guest")
+	}
+	smsLogin(e, c, "u_1")
+	if s := snapOf[local.StudySnapshot](c); !s.Playing || s.Total != 1 {
+		t.Fatalf("after log-in %+v", s)
+	}
+	if _, err := e.storage.Load("study-guest"); err == nil {
+		t.Fatal("the guest's draft stays")
+	}
+	if d, _ := e.storage.Load("study/u_1"); !strings.Contains(string(d), "h2e2") {
+		t.Fatalf("the account's draft %s", d)
 	}
 }

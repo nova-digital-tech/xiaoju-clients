@@ -62,6 +62,7 @@ type Core struct {
 	records  *record.Records
 	account  *account.Account
 	me       string // the id of the account signed in; empty when signed out
+	guest    bool   // the account of the last log-in is a guest
 	mode     *mode.Mode
 	match    *match.Match
 	room     *room.Room
@@ -76,11 +77,15 @@ type Core struct {
 	// httpDo makes HTTP requests; tests replace it with a fake server.
 	httpDo protocol.Do
 
-	// The local game, the editor, the sandbox and replay; nil when closed.
+	// The local game, the study, the sandbox and replay; nil when closed.
 	local   *local.Game
-	editor  *local.Editor
+	study   *local.Study
 	sandbox *local.Sandbox
 	replay  *local.Replay
+
+	studyKey    string // where the study's draft goes, "" for a study without one
+	draft       []byte // the draft as last written or read
+	draftFailed bool   // that write failed
 
 	// engine is the local games' engine; nil means engine.Search. Tests set it.
 	engine local.Engine

@@ -52,7 +52,7 @@ type App struct {
 	Chat     *ui.Signal[chat.Snapshot]
 	Record   *ui.Signal[record.Snapshot]
 	Local    *ui.Signal[local.Snapshot]
-	Editor   *ui.Signal[local.EditorSnapshot]
+	Study    *ui.Signal[local.StudySnapshot]
 	Sandbox  *ui.Signal[local.SandboxSnapshot]
 	Replay   *ui.Signal[local.ReplaySnapshot]
 	Version  *ui.Signal[core.AppVersion]
@@ -96,14 +96,14 @@ func New(c Core) *App {
 	a.Chat = signal[chat.Snapshot](a)
 	a.Record = signal[record.Snapshot](a)
 	a.Local = signal[local.Snapshot](a)
-	a.Editor = signal[local.EditorSnapshot](a)
+	a.Study = signal[local.StudySnapshot](a)
 	a.Sandbox = signal[local.SandboxSnapshot](a)
 	a.Replay = signal[local.ReplaySnapshot](a)
 	a.Version = signal[core.AppVersion](a)
 	a.Skin = ui.NewSignal(skin.Of(""))
 	a.env = page.Env{
-		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Room: a.Room, Local: a.Local, Editor: a.Editor, Sandbox: a.Sandbox, Online: a.Online, Chat: a.Chat, Record: a.Record, Replay: a.Replay, Skin: a.Skin, Suspends: ui.NewSignal(0),
-		Starting: ui.NewSignal(false), Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false), JoinFailed: ui.NewSignal(""),
+		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Room: a.Room, Local: a.Local, Study: a.Study, Sandbox: a.Sandbox, Online: a.Online, Chat: a.Chat, Record: a.Record, Replay: a.Replay, Skin: a.Skin, Suspends: ui.NewSignal(0),
+		Starting: ui.NewSignal(false), SavingStudy: ui.NewSignal[*page.StudySaving](nil), Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false), JoinFailed: ui.NewSignal(""),
 		Language: language.chosen, SetLanguage: language.set,
 		BeforeClose: func(ask func() bool) { a.beforeClose, a.closePath = ask, ui.Untrack(a.Router.Path) },
 		Quit:        func() { a.quitting = true; quit() },
@@ -113,9 +113,9 @@ func New(c Core) *App {
 			}
 			a.Router.Push(target(pages[to].path, arg))
 		},
-		LogIn: func(back core.Page) {
+		LogIn: func(back core.Page, arg string) {
 			a.Router.Push(target(pages[core.PageLogin].path, ""))
-			a.resume = target(pages[back].path, "")
+			a.resume = target(pages[back].path, arg)
 		},
 		Go: func(to core.Page, arg string) { a.navigate(core.Navigate{To: to, Arg: arg}) },
 		SaveFile: func(name string, data []byte, then func(saved bool, err error)) {

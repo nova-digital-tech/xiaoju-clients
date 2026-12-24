@@ -424,7 +424,7 @@ func TestSavedGameBranches(t *testing.T) {
 	tt.Key(0, ui.KeyBack)
 	f.calls = nil
 	manage(t, tt, "局面推演")
-	wantCalls(t, f, "replay editor")
+	wantCalls(t, f, "replay study")
 	wantPath(t, a, "/game/editor")
 }
 

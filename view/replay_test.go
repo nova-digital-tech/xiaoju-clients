@@ -735,13 +735,13 @@ func TestSavedGameStaysAsItWas(t *testing.T) {
 		t.Fatalf("at %s", p)
 	}
 	g.SetClipboard(pasteFEN)
-	g.press("更多操作")
+	g.press("菜单")
 	g.pass(time.Second)
 	g.press("粘贴局面")
 	g.pass(time.Second)
 	g.press("替换当前局面")
 	g.pass(time.Second)
-	if fen := g.a.Editor.Peek().FEN(); fen != pasteFEN {
+	if fen := g.a.Study.Peek().Editor.FEN(); fen != pasteFEN {
 		t.Errorf("the editor holds %s", fen)
 	}
 	g.press("返回")

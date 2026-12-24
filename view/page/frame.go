@@ -442,9 +442,3 @@ func portraitPage(e Env, layout func() int, res *ending, parts resultParts, g po
 		spare(3)
 	})
 }
-
-// narrowColumn keeps a page without the scene (its board, then its controls)
-// from spreading over a wide window: at most theme.BoardColumn, in the middle.
-func narrowColumn() s.Attr {
-	return s.Of(s.Width(s.Fill), s.MaxWidth(theme.BoardColumn), s.AlignSelf(s.Center))
-}

@@ -230,7 +230,7 @@ func TestHome(t *testing.T) {
 	// 模拟棋局 opens the editor with the two kings.
 	click(t, tt, "模拟棋局")
 	wantPath(t, a, "/game/editor")
-	if !slices.Contains(f.calls, "editor ") {
+	if !slices.Contains(f.calls, "study") {
 		t.Fatalf("calls %q", f.calls)
 	}
 	a.Router.Back()

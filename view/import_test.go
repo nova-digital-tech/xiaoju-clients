@@ -167,7 +167,7 @@ func TestImportNothing(t *testing.T) {
 		{"a.pgn", "", nil, "文件是空的。"},
 		{"a.pgn", "1. 炮二平五 马8进7 2. 帅五进二", nil, "第 3 步不符合走棋规则。"},
 		{"a.pgn", importPGN + " 马8进7", nil, "分不清每一局从哪里开始、到哪里结束。"},
-		{"a.pgn", "[FEN \"4k4/9/9/9/9/9/9/9/9/4K4 w - - 0 1\"]", nil, "请调整局面，避免将帅照面"},
+		{"a.pgn", "[FEN \"4k4/9/9/9/9/9/9/9/9/4K4 w - - 0 1\"]", nil, "请隔开将帅，或移动将帅"},
 		{"a.pgn", "", errors.New("denied"), "文件无法读取。"},
 	} {
 		pickFile(t, tt, again, "无法导入棋谱", c.name, c.text, c.err)
@@ -235,19 +235,19 @@ func TestImportStale(t *testing.T) {
 // board turned as it was; anything else leaves the editor alone.
 func TestEditorPaste(t *testing.T) {
 	g := startEditor(t)
-	click(t, g.Tester, "更多操作")
+	click(t, g.Tester, "菜单")
 	click(t, g.Tester, "翻转棋盘")
 	g.sync()
 	before := g.editor()
 	paste := func(text string) {
 		t.Helper()
 		g.SetClipboard(text)
-		click(t, g.Tester, "更多操作")
+		click(t, g.Tester, "菜单")
 		click(t, g.Tester, "粘贴局面")
 	}
 	for text, say := range map[string]string{
 		"": "剪贴板中没有 FEN 文本", "你好": "请检查 FEN 格式和先行方。", strings.Repeat("9/", 5000): "请检查 FEN 格式和先行方。",
-		"4k4/9/9/9/9/9/9/9/9/4K4 w - - 0 1": "请调整局面，避免将帅照面",
+		"4k4/9/9/9/9/9/9/9/9/4K4 w - - 0 1": "请隔开将帅，或移动将帅",
 	} {
 		paste(text)
 		wantText(t, g.Tester, "无法粘贴局面")
@@ -273,7 +273,7 @@ func TestEditorPaste(t *testing.T) {
 	click(t, g.Tester, "替换当前局面")
 	g.sync()
 	ed := g.editor()
-	if ed.FEN() != pasteFEN || !ed.Flipped || ed.Start != "" {
+	if ed.FEN() != pasteFEN || !ed.Flipped {
 		t.Errorf("set up %s, flipped %v", ed.FEN(), ed.Flipped)
 	}
 	wantPath(t, g.a, "/game/editor")
@@ -323,7 +323,7 @@ func TestImportLayout(t *testing.T) {
 			e.Resize(w, h)
 			e.a.Skin.Set(skin.Of(id))
 			e.sync()
-			click(t, e.Tester, "更多操作")
+			click(t, e.Tester, "菜单")
 			if keep {
 				e.shot("menu-" + name)
 			}

@@ -36,6 +36,7 @@ func testSession(isNew bool) string {
 type fakeHTTP struct {
 	mu      sync.Mutex
 	replies map[string]any
+	sent    map[string]any // the body last sent to each route
 	// held is the answer to a request whose reply was set as heldReply; a
 	// test runs it on the queue to answer.
 	held func()
@@ -50,8 +51,18 @@ func (f *fakeHTTP) set(route string, reply any) {
 	f.replies[route] = reply
 }
 
-func (f *fakeHTTP) do(method, path string, _ url.Values, _, out any, done func(error)) {
+func (f *fakeHTTP) last(route string) any {
 	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.sent[route]
+}
+
+func (f *fakeHTTP) do(method, path string, _ url.Values, in, out any, done func(error)) {
+	f.mu.Lock()
+	if f.sent == nil {
+		f.sent = map[string]any{}
+	}
+	f.sent[method+" "+path] = in
 	r := f.replies[method+" "+path]
 	f.mu.Unlock()
 	if h, ok := r.(heldReply); ok {
@@ -82,12 +93,17 @@ type savingStorage struct {
 	*mock.Storage
 	mu    sync.Mutex
 	saved []string
+	err   error // what Save returns without saving, when not nil
 }
 
 func (s *savingStorage) Save(key string, data []byte) error {
 	s.mu.Lock()
 	s.saved = append(s.saved, key+"="+string(data))
+	err := s.err
 	s.mu.Unlock()
+	if err != nil {
+		return err
+	}
 	return s.Storage.Save(key, data)
 }
 
