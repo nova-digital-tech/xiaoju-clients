@@ -187,6 +187,7 @@ var reasons = map[rules.Reason]func() string{
 	"quit":        locales.ReasonQuit,
 	"abandoned":   locales.ReasonAbandoned,
 	"draw-agreed": locales.ReasonDrawAgreed,
+	"aborted":     locales.ReasonAborted,
 }
 
 // result says how a game ended and why, "" while it goes on.

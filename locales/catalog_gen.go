@@ -3361,6 +3361,30 @@ func (msgs Messages) Code4005() string {
 	return Catalog.Format(msgs.locale, "code_4005", nil)
 }
 
+// CodeStorageFailed says "保存失败，请检查存储空间"
+// in the language the app shows.
+func CodeStorageFailed() string {
+	return Catalog.Say("code_storage_failed", nil)
+}
+
+// CodeStorageFailed says "保存失败，请检查存储空间"
+// in the language of msgs.
+func (msgs Messages) CodeStorageFailed() string {
+	return Catalog.Format(msgs.locale, "code_storage_failed", nil)
+}
+
+// ReplacedText says "重新连接后，另一台设备会下线"
+// in the language the app shows.
+func ReplacedText() string {
+	return Catalog.Say("replacedText", nil)
+}
+
+// ReplacedText says "重新连接后，另一台设备会下线"
+// in the language of msgs.
+func (msgs Messages) ReplacedText() string {
+	return Catalog.Format(msgs.locale, "replacedText", nil)
+}
+
 // XiangqiRated says "棋力测评"
 // in the language the app shows.
 func XiangqiRated() string {
@@ -3971,6 +3995,18 @@ func ReasonAbandoned() string {
 // in the language of msgs.
 func (msgs Messages) ReasonAbandoned() string {
 	return Catalog.Format(msgs.locale, "reasonAbandoned", nil)
+}
+
+// ReasonAborted says "对局异常中止"
+// in the language the app shows.
+func ReasonAborted() string {
+	return Catalog.Say("reasonAborted", nil)
+}
+
+// ReasonAborted says "对局异常中止"
+// in the language of msgs.
+func (msgs Messages) ReasonAborted() string {
+	return Catalog.Format(msgs.locale, "reasonAborted", nil)
 }
 
 // ReasonDrawAgreed says "双方同意和棋"
@@ -6359,18 +6395,6 @@ func ClearConfirm() string {
 // in the language of msgs.
 func (msgs Messages) ClearConfirm() string {
 	return Catalog.Format(msgs.locale, "clearConfirm", nil)
-}
-
-// DraftFailed says "无法写入本机草稿"
-// in the language the app shows.
-func DraftFailed() string {
-	return Catalog.Say("draftFailed", nil)
-}
-
-// DraftFailed says "无法写入本机草稿"
-// in the language of msgs.
-func (msgs Messages) DraftFailed() string {
-	return Catalog.Format(msgs.locale, "draftFailed", nil)
 }
 
 // PositionReplaced says "已替换当前局面"

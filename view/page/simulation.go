@@ -137,7 +137,7 @@ func (p *study) follow() {
 			p.resuming.Set(true)
 		}
 		if now.DraftFailed && !was.DraftFailed {
-			p.say(locales.DraftFailed)
+			p.say(locales.CodeStorageFailed)
 		}
 	}
 	news(e.Study.Peek(), local.StudySnapshot{})

@@ -7,6 +7,7 @@ import (
 	"log"
 	"reflect"
 	"slices"
+	"strconv"
 	"sync"
 
 	"github.com/egoist/mygo"
@@ -25,6 +26,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"github.com/nova-digital-tech/xiaoju-clients/core/room"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
+	"github.com/nova-digital-tech/xiaoju-clients/locales"
 	"github.com/nova-digital-tech/xiaoju-clients/view/component"
 	"github.com/nova-digital-tech/xiaoju-clients/view/page"
 	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
@@ -64,9 +66,10 @@ type App struct {
 
 	env page.Env // what the pages get
 
-	beforeClose func() bool // of the page shown, nil when it lets the window close
-	closePath   string      // that page's: it may still be there, going, after the route left it
-	quitting    bool        // the user said yes to it: the window closes without asking
+	beforeClose func() bool      // of the page shown, nil when it lets the window close
+	closePath   string           // that page's: it may still be there, going, after the route left it
+	replaced    *ui.Signal[bool] // the account connected elsewhere: ask whether to come back
+	quitting    bool             // the user said yes to it: the window closes without asking
 
 	desk *desk // the desktop window, nil on a phone
 
@@ -104,6 +107,7 @@ func New(c Core) *App {
 	a.Replay = signal[local.ReplaySnapshot](a)
 	a.Version = signal[core.AppVersion](a)
 	a.Skin = ui.NewSignal(skin.Of(""))
+	a.replaced = ui.NewSignal(false)
 	a.env = page.Env{
 		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Room: a.Room, Local: a.Local, Study: a.Study, Draft: a.Draft, Sandbox: a.Sandbox, Online: a.Online, Chat: a.Chat, Record: a.Record, Replay: a.Replay, Skin: a.Skin, Suspends: ui.NewSignal(0),
 		Starting: ui.NewSignal(false), SavingStudy: ui.NewSignal[*page.StudySaving](nil), Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false), JoinFailed: ui.NewSignal(""),
@@ -228,6 +232,8 @@ func (a *App) View() {
 		ui.Shortcut(ui.Alt, ui.KeyRight, func() {})
 	})
 	page.Update(c, a.Version.Get)
+	component.ConfirmDialog(a.replaced, component.Confirm{Title: locales.Code4002, Text: locales.ReplacedText,
+		Cancel: locales.Cancel, Confirm: locales.Reconnect, OnConfirm: a.env.Core.Reconnect})
 }
 
 // vibrate makes a phone vibrate once, lightly; desktops have nothing to
@@ -325,7 +331,8 @@ func (a *App) leaveStart(s account.Snapshot) {
 }
 
 // toast shows the text of a status code. A wrong SMS code and a room number
-// refused show at their input instead, on the page that has it.
+// refused show at their input instead, on the page that has it; an account
+// connected elsewhere asks whether to connect here again.
 func (a *App) toast(code string) {
 	if code == protocol.CodeInvalidCode && a.Router.Path() == target(pages[core.PageLogin].path, page.PhoneArg) {
 		a.env.WrongCode.Set(true)
@@ -333,6 +340,10 @@ func (a *App) toast(code string) {
 	}
 	if slices.Contains(page.JoinFailures, code) && a.Router.Path() == pages[core.PageFriend].path {
 		a.env.JoinFailed.Set(code)
+		return
+	}
+	if code == strconv.Itoa(protocol.CloseReplaced) {
+		a.replaced.Set(true)
 		return
 	}
 	component.ShowToast(a.window, codeText(code))

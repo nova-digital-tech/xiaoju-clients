@@ -53,3 +53,24 @@ func TestUpdateRequired(t *testing.T) {
 		t.Errorf("opened %q", tt.OpenedURLs())
 	}
 }
+
+// An account connected elsewhere is asked about, not only told: 重新连接 connects here again.
+func TestReplacedAsks(t *testing.T) {
+	f, _, tt := start(t)
+	notify(f, tt, core.Navigate{To: core.PageHome})
+	for range 2 { // each time something needs the connection
+		notify(f, tt, core.Toast{Code: "4002"})
+		wantText(t, tt, "账号已在其他设备登录")
+		click(t, tt, "取消")
+		tt.Advance(time.Second)
+		wantNoText(t, tt, "账号已在其他设备登录")
+	}
+	if slices.Contains(f.calls, "reconnect") {
+		t.Fatal("reconnected without being asked")
+	}
+	notify(f, tt, core.Toast{Code: "4002"})
+	click(t, tt, "重新连接")
+	if !slices.Contains(f.calls, "reconnect") {
+		t.Errorf("calls %q", f.calls)
+	}
+}

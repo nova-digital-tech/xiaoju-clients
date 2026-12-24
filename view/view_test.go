@@ -361,7 +361,7 @@ func TestCodes(t *testing.T) {
 	}
 	_, part, _ := strings.Cut(string(doc), "## 1. ")
 	part, _, _ = strings.Cut(part, "\n## ")
-	codes := []string{"4002", "4005"}
+	codes := []string{"4002", "4005", protocol.CodeStorageFailed}
 	for _, m := range regexp.MustCompile("(?m)^\\| `([a-z-]+)`").FindAllStringSubmatch(part, -1) {
 		codes = append(codes, m[1])
 	}
