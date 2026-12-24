@@ -131,7 +131,7 @@ func (p *study) gameUpright() {
 	p.row(p.foot(2), func() {
 		p.menuKey().Style(share(0.44))
 		p.plain(locales.MovesKey, p.toggleMoves).Expanded(p.listing.Get).Style(share(1))
-		p.primary(locales.EndSimulation, func() { p.finish(local.StudyEnd) }).Style(share(1))
+		p.endKey().Style(share(1))
 	})
 }
 
@@ -152,7 +152,7 @@ func (p *study) gameWide() {
 	})
 	p.row(p.sideRow(0.87), func() {
 		p.menuKey().Style(share(0.35))
-		p.plain(locales.EndSimulation, func() { p.finish(local.StudyEnd) }).Style(share(1))
+		p.endKey().Style(share(1))
 	})
 	p.noteBox(0.305, p.nowText, p.moveName, studyLayout.titleSize)
 }
@@ -190,6 +190,14 @@ func (p *study) firstSide(r func() ui.Rect) {
 				}, do: func() { p.e.Core.StudySetSide(c) }}).Role(ui.RoleRadio).Checked(chosen).Style(share(1))
 		}
 	})
+}
+
+// endKey is 结束模拟, in the colours of 退出 in a result.
+func (p *study) endKey() ui.Element {
+	return p.key(workKey{label: locales.EndSimulation, face: func(theme.ResearchColors) keyFace {
+		k := p.e.Skin.Get().Result.Danger
+		return keyFace{k.Face.From, k.Edge, k.Ink, theme.ResearchMain}
+	}, do: func() { p.finish(local.StudyEnd) }})
 }
 
 func (p *study) menuKey() ui.Element {

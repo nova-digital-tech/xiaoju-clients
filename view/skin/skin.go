@@ -328,8 +328,10 @@ var skins = map[string]*Skin{
 	settings.SkinChunxiao: chunxiao(),
 }
 
-// resultDanger is 退出 in a result: red on a light ground in both skins.
-var resultDanger = Button{Face: flat(theme.GameResultDangerBg), Edge: theme.GameResultDangerBorder, Ink: theme.GameResultDangerText}
+// resultDanger is 退出 in a result: light on the red of the skin's danger buttons.
+func resultDanger(c theme.SkinColors) Button {
+	return Button{Face: flat(c.GameResultDangerBg), Edge: c.GameResultDangerBorder, Ink: c.GameResultDangerText}
+}
 
 func flat(c s.Color) ui.LinearGradient { return ui.LinearGradient{From: c, To: c} }
 

@@ -124,7 +124,7 @@ func pavilion() *Skin {
 			Edge: colors.GameResultEdge, Track: colors.GameResultTrack, Bar: colors.GameResultBar,
 			Primary:   Button{Face: down(colors.GameResultPrimaryTop, colors.GameResultPrimaryBottom), Edge: colors.GameResultEdge, Ink: colors.GameResultPrimaryText},
 			Secondary: Button{Face: flat(colors.GameResultKeyBg), Edge: colors.GameResultKeyBorder, Ink: colors.GameResultText},
-			Danger:    resultDanger, Radius: 6,
+			Danger:    resultDanger(colors), Radius: 6,
 		},
 		Research: Research{theme.ResearchOf(colors), 9},
 		Replay:   Replay{theme.ReplayOf(colors), theme.RadiusSheet},

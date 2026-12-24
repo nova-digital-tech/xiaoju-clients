@@ -324,12 +324,6 @@ var (
 	GameShantingTableLegDark = style.Hex("#170f0c")
 	// 山亭夜弈场景的木桌：桌腿上的一道亮线，55% 透明度。
 	GameShantingTableLegHighlight = style.Hex("#8a6248")
-	// 对局结果：「退出」的底，两个皮肤相同。
-	GameResultDangerBg = style.Hex("#fff1e7")
-	// 对局结果：「退出」的边，两个皮肤相同。
-	GameResultDangerBorder = style.Hex("#ca7561")
-	// 对局结果：「退出」的字，两个皮肤相同。
-	GameResultDangerText = style.Hex("#a42b1d")
 	// 山亭夜弈模式牌：金色细边。牌面用深漆渐变 game-shanting-lacquer-…。
 	GameShantingTitleBorder = style.Hex("#d9b56a")
 	// 山亭夜弈气泡：影子，30% 透明度。
@@ -380,10 +374,6 @@ var (
 	GameChunxiaoActionBg = style.Hex("#e2f4ef")
 	// 海棠春晓：横屏左栏：求和、悔棋等按钮的边。
 	GameChunxiaoActionBorder = style.Hex("#82b8ad")
-	// 海棠春晓：横屏左栏：认输按钮的底，字用 chunxiao-crimson-deep。
-	GameChunxiaoResignBg = style.Hex("#fff5ef")
-	// 海棠春晓：横屏左栏：认输按钮的边。
-	GameChunxiaoResignBorder = style.Hex("#cc8890")
 	// 海棠春晓：角键：键下的厚度。
 	GameChunxiaoKeyShadow = style.Hex("#79a99c")
 	// 海棠春晓：聊天面板：对方的气泡。
@@ -402,7 +392,7 @@ var (
 	ChunxiaoInkMuted = style.Hex("#5d6b67")
 	// 海棠春晓：海棠红。胜印、將軍、絕殺和困斃的墨章、上一步角标、将军圈、未读点。
 	ChunxiaoCrimson = style.Hex("#b52d50")
-	// 海棠春晓：深海棠红。「走」印、危险按钮和结果主按钮的底。
+	// 海棠春晓：深海棠红。「走」印和危险按钮的底。
 	ChunxiaoCrimsonDeep = style.Hex("#a32547")
 	// 海棠春晓：危险按钮的描边。
 	ChunxiaoCrimsonEdge = style.Hex("#8a2415")
@@ -540,6 +530,12 @@ type SkinColors struct {
 	GameResultKeyBg style.Color
 	// 对局结果：次按钮的边。
 	GameResultKeyBorder style.Color
+	// 对局结果的「退出」、模拟中的「结束模拟」：底，红底白字。
+	GameResultDangerBg style.Color
+	// 对局结果的「退出」、模拟中的「结束模拟」：边。
+	GameResultDangerBorder style.Color
+	// 对局结果的「退出」、模拟中的「结束模拟」：字。
+	GameResultDangerText style.Color
 	// 对局页模式牌：模式名。山亭夜弈写在深漆小牌上；海棠春晓是一行 14 号半粗的字，没有牌子。
 	GameTitleText style.Color
 	// 对局页气泡：对手说的话的底。
@@ -660,7 +656,7 @@ type SkinColors struct {
 	PlayerCardMute style.Color
 	// 棋手名片：屏蔽键的边。
 	PlayerCardMuteEdge style.Color
-	// 棋手名片：举报键的底。
+	// 棋手名片：举报键的底，红底白字。
 	PlayerCardReport style.Color
 	// 棋手名片：举报键的边。
 	PlayerCardReportEdge style.Color
@@ -715,6 +711,9 @@ var Skins = map[string]SkinColors{
 		GameResultPrimaryText:   style.Hex("#1e322a"),
 		GameResultKeyBg:         style.Hex("#243d37"),
 		GameResultKeyBorder:     style.Hex("#b5935a"),
+		GameResultDangerBg:      style.Hex("#b23a2e"),
+		GameResultDangerBorder:  style.Hex("#7e231b"),
+		GameResultDangerText:    style.Hex("#f8efdc"),
 		GameTitleText:           style.Hex("#f6e7c1"),
 		GameBubbleBg:            style.Hex("#fbf6e6"),
 		GameBubbleBorder:        style.Hex("#c9a45a"),
@@ -775,9 +774,9 @@ var Skins = map[string]SkinColors{
 		PlayerCardClose:         style.Hex("#889e8f"),
 		PlayerCardMute:          style.Hex("#233e3a"),
 		PlayerCardMuteEdge:      style.Hex("#819a89"),
-		PlayerCardReport:        style.Hex("#372e2a"),
-		PlayerCardReportEdge:    style.Hex("#986258"),
-		PlayerCardReportText:    style.Hex("#ffb09b"),
+		PlayerCardReport:        style.Hex("#b23a2e"),
+		PlayerCardReportEdge:    style.Hex("#7e231b"),
+		PlayerCardReportText:    style.Hex("#f8efdc"),
 	},
 	// 海棠春晓
 	"chunxiao": {
@@ -819,11 +818,14 @@ var Skins = map[string]SkinColors{
 		GameResultEdge:          style.Hex("#95b5a9"),
 		GameResultTrack:         style.Hex("#dbe3d9"),
 		GameResultBar:           style.Hex("#35796d"),
-		GameResultPrimaryTop:    style.Hex("#a32547"),
-		GameResultPrimaryBottom: style.Hex("#a32547"),
+		GameResultPrimaryTop:    style.Hex("#274f53"),
+		GameResultPrimaryBottom: style.Hex("#274f53"),
 		GameResultPrimaryText:   style.Hex("#fbf8ed"),
 		GameResultKeyBg:         style.Hex("#faf7eb"),
 		GameResultKeyBorder:     style.Hex("#c4c8b6"),
+		GameResultDangerBg:      style.Hex("#a32547"),
+		GameResultDangerBorder:  style.Hex("#8a2415"),
+		GameResultDangerText:    style.Hex("#f7f2e4"),
 		GameTitleText:           style.Hex("#274f53"),
 		GameBubbleBg:            style.Hex("#e1f6f1"),
 		GameBubbleBorder:        style.Hex("#93bfb6"),
@@ -884,9 +886,9 @@ var Skins = map[string]SkinColors{
 		PlayerCardClose:         style.Hex("#afcfc3"),
 		PlayerCardMute:          style.Hex("#edf6ef"),
 		PlayerCardMuteEdge:      style.Hex("#8dbbb4"),
-		PlayerCardReport:        style.Hex("#fff7f0"),
-		PlayerCardReportEdge:    style.Hex("#dfaaa4"),
-		PlayerCardReportText:    style.Hex("#a93650"),
+		PlayerCardReport:        style.Hex("#a32547"),
+		PlayerCardReportEdge:    style.Hex("#8a2415"),
+		PlayerCardReportText:    style.Hex("#f7f2e4"),
 	},
 }
 
