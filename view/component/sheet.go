@@ -12,7 +12,7 @@ import (
 )
 
 // closeIcon is the icon 「关闭」 of the visual draft.
-var closeIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l12 12M17 5L5 17"/></svg>`))
+var closeIcon = LineIcon(22, 1.55, "M5 5l12 12M17 5L5 17")
 
 // Sheet is a panel (底部弹层) that comes up from the bottom of the window while
 // open is true, with a title and what body makes. The close button, a press

@@ -97,7 +97,7 @@ ui.Column().Style(s.Grow(1), s.Gap(theme.Space8)).Children(func() {
 | 头像 | `component.Avatar(直径, func() *string)`；直径随皮肤变时用 `component.AvatarSized` |
 | 字阶 | `component.TextStyle(theme.Text14)`；页面里用 `text(文字, 字阶, 颜色)` |
 | 整页可滚动的内容 | `page` 包的 `scroll(func() { … })` |
-| 线条图标 | `page` 包的 `icon("路径")`，用 `ui.Icon(图标).Style(s.Size(…), s.TextColor(…))` 显示，颜色跟 `TextColor` |
+| 线条图标 | `page` 包的 `icon("路径")`（22 格、线宽 1.55）；别的格数或线宽用 `component.LineIcon(格数, 线宽, "路径")`，填实的用 `component.FilledIcon`；用 `ui.Icon(图标).Style(s.Size(…), s.TextColor(…))` 显示，颜色跟 `TextColor` |
 | 图片 | 素材嵌入在 `assets` 包；`ui.DecodeBitmap(字节)` 或 `ui.MustParseSVG(字节)` 在包级变量里解一次，`ui.Image(图)` 显示。皮肤的场景图例外，按需解码，见第 8 节「皮肤的场景图」 |
 
 没有外观的底层部件名字以 `Base` 结尾（`ui.ButtonBase`、`ui.TextInputBase`、`ui.CheckboxBase`、`ui.DialogBase`、`ui.ToastViewportBase`）。本应用的外观都从它们做起，不用 MyGo 带外观的成品部件。
@@ -110,7 +110,7 @@ ui.Column().Style(s.Grow(1), s.Gap(theme.Space8)).Children(func() {
 4. 换页：用户点进下一页用 `e.Open(core.PageXxx, 参数)`；返回用 `e.Router.Back`；核心决定的换页由 `App.navigate` 处理，页面不自己做。
 5. 路由是 `ui.Router`：`Push` `Replace` `Back` `CanGoBack` `Path`。`Path` 和 `CanGoBack` 会登记依赖。另有 `ReplaceForward(target)`：替换当前页，但过场按前进的方向走，用于返回不该回去的页面（启动页、登录页之后的第一页）。
 6. 过场由 `Router.Transition` 决定，本应用没有设，用的是默认的 `ui.PageAuto`：路径加深时滑入，其余淡入。我们的路径不是层层嵌套的（`/home`、`/mode`、`/game`），所以现在各页之间都是淡入。`ui.PageSlide` 按前进后退的方向滑动，不看路径。换不换是设计上的决定，没有定之前不要改。
-7. 要拦截系统的返回（对局页）：在页面里 `ui.Shortcut(0, ui.KeyBack, f)`，手机的侧滑也走它。桌面上路由还有自己的返回键，要一起拦：`ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, f)`、`ui.Shortcut(ui.Alt, ui.KeyLeft, f)`。桌面上关窗口就是退出应用，是另一条路，不能当作返回：页面用 `e.BeforeClose(f)` 登记，`f` 返回 `false` 就先不关（自己弹确认框，确认后调用 `e.Quit`）；离开页面时不要登记回 `nil`：旧页在新页建好之后才销毁，会清掉新页刚登记的，而 `MayClose` 只认登记时所在的页面；`main.go` 的 `Window.OnClose` 通过 `App.MayClose` 问它。对局页用 `newExits` 一起处理退出、认输和关闭应用三个确认框。弹层里用 `panel.OverlayShortcut(0, ui.KeyEscape, f)`；Escape 同时就是 Android 的返回键。
+7. 要拦截系统的返回（对局页）：在页面里 `backKeys(f)`，它拦下系统返回（`ui.KeyBack`，手机的侧滑也走它）和桌面上路由自己的两个返回键（Cmd+[、Alt+左）。桌面上关窗口就是退出应用，是另一条路，不能当作返回：页面用 `e.BeforeClose(f)` 登记，`f` 返回 `false` 就先不关（自己弹确认框，确认后调用 `e.Quit`）；离开页面时不要登记回 `nil`：旧页在新页建好之后才销毁，会清掉新页刚登记的，而 `MayClose` 只认登记时所在的页面；`main.go` 的 `Window.OnClose` 通过 `App.MayClose` 问它。对局页用 `newExits` 一起处理退出、认输和关闭应用三个确认框。弹层里用 `panel.OverlayShortcut(0, ui.KeyEscape, f)`；Escape 同时就是 Android 的返回键。
 
 核心在自己的 goroutine 里发快照和通知，`view.listener` 用 `App.post` 把它们转到主线程。页面里不要自己开 goroutine 改信号。
 

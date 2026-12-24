@@ -113,9 +113,7 @@ func (r *ending) orBack(leave func()) func() {
 // not the page.
 func (r *ending) keys(e Env, leave func()) {
 	back := r.orBack(leave)
-	ui.Shortcut(0, ui.KeyBack, back)
-	ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, back)
-	ui.Shortcut(ui.Alt, ui.KeyLeft, back)
+	backKeys(back)
 	ui.Shortcut(0, ui.KeyEscape, func() {
 		if r.peeking.Peek() || !e.LeaveFullScreen() && r.showing.Peek() {
 			back()

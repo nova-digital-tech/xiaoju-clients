@@ -4,6 +4,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/nova-digital-tech/xiaoju-clients/locales"
 	"github.com/nova-digital-tech/xiaoju-clients/view/component"
 	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
@@ -131,4 +132,15 @@ func (p panels) heading(label func() string) {
 		}
 		return s.Of()
 	}))
+}
+
+// nameField is where a dialog asks for the name of a saved game, with what is wrong under it;
+// edited hears of a change, and enter is the key 完成.
+func (p panels) nameField(name *ui.Signal[string], problem func() string, edited func(), busy func() bool, enter func()) {
+	in := component.TextInput(name, locales.SavedName, nil, enter)
+	in.Label(locales.SavedName).Error(problem)
+	in.MaxLength(maxSavedName).ReturnKey(ui.ReturnDone).OnChange(edited).Disabled(busy)
+	in.AutoFocus()
+	ui.Text(problem).AccessHidden(true).Style(component.TextStyle(theme.Text12), s.Height(theme.Space32), s.PaddingY(theme.Space8), s.TextAlign(s.Center), s.FontWeight(s.Semibold),
+		p.ink(inkRed))
 }

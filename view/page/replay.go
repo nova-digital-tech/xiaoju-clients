@@ -12,6 +12,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
+	"github.com/nova-digital-tech/xiaoju-clients/view/component"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
@@ -26,20 +27,18 @@ const noTarget = -1
 
 // The icons of the replay, as the visual draft draws them.
 var (
-	firstIcon    = replayIcon(`fill="none"`, "M5 5V19M19 5L9 12L19 19Z")
-	stepBackIcon = replayIcon(`fill="none"`, "M17 5L7 12l10 7z")
-	stepIcon     = replayIcon(`fill="none"`, "M7 5l10 7L7 19z")
-	lastIcon     = replayIcon(`fill="none"`, "M5 5l10 7L5 19zM19 5v14")
-	playIcon     = replayIcon(`fill="currentColor"`, "M7 4L19 12L7 20Z")
-	haltIcon     = replayIcon(`fill="currentColor"`, "M6 6H18V18H6Z")
-	saveIcon     = replayIcon(`fill="none"`, "M12 6Q8 3 2 4V19Q9 18 12 21Q15 18 22 19V4Q16 3 12 6V21")
-	branchIcon   = replayIcon(`fill="none"`, "M6 17a2.4 2.4 0 1 1-4.8 0a2.4 2.4 0 1 1 4.8 0M6 15l5-5 3 2 6-9m-5 1 5-1 1 5")
-	chooseIcon   = replayIcon(`fill="none"`, "M6 9l6 6 6-6")
+	firstIcon    = replayIcon("M5 5V19M19 5L9 12L19 19Z")
+	stepBackIcon = replayIcon("M17 5L7 12l10 7z")
+	stepIcon     = replayIcon("M7 5l10 7L7 19z")
+	lastIcon     = replayIcon("M5 5l10 7L5 19zM19 5v14")
+	playIcon     = component.FilledIcon(24, 1.8, "M7 4L19 12L7 20Z")
+	haltIcon     = component.FilledIcon(24, 1.8, "M6 6H18V18H6Z")
+	saveIcon     = replayIcon("M12 6Q8 3 2 4V19Q9 18 12 21Q15 18 22 19V4Q16 3 12 6V21")
+	branchIcon   = replayIcon("M6 17a2.4 2.4 0 1 1-4.8 0a2.4 2.4 0 1 1 4.8 0M6 15l5-5 3 2 6-9m-5 1 5-1 1 5")
+	chooseIcon   = replayIcon("M6 9l6 6 6-6")
 )
 
-func replayIcon(fill, path string) *ui.SVG {
-	return ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" ` + fill + ` stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="` + path + `"/></svg>`))
-}
+func replayIcon(path string) *ui.SVG { return component.LineIcon(24, 1.8, path) }
 
 // replay is the replay of a local record (P27) or of a saved game (P29): the
 // board, the keys that play the game and step through it, its moves, 录入棋谱 or

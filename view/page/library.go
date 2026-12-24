@@ -23,15 +23,14 @@ var (
 	bookStartImage = ui.MustParseSVG(assets.BookStart)
 	searchIcon     = icon("M9.5 15a5.5 5.5 0 1 0 0-11a5.5 5.5 0 0 0 0 11M13.5 13.5l5 5")
 	exportAllIcon  = savedMenuIcon("M1 11v5h16v-5M9 12V1M5 5l4-4 4 4")
+	importIcon     = savedMenuIcon("M1 11v5h16v-5M9 1v10M5 7l4 4 4-4")
 	pickIcon       = savedMenuIcon("M2 4v12h14V8M6 7l3 3 8-9")
 	pickedIcon     = icon("M6 11l4 4 6-7")
 )
 
 // savedMenuIcon is an icon of the list's menu, in the visual draft's own
 // 18-unit box.
-func savedMenuIcon(path string) *ui.SVG {
-	return ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="` + path + `"/></svg>`))
-}
+func savedMenuIcon(path string) *ui.SVG { return component.LineIcon(18, 1.6, path) }
 
 // library is the list of the account's saved games (P28, product doc §9.2):
 // by month, with a search, games chosen to export, and the import of a file.
@@ -208,12 +207,8 @@ func (l *library) view() {
 			giveUp()
 		}
 	})
-	for _, k := range []struct {
-		mods ui.Modifiers
-		key  ui.Key
-	}{{0, ui.KeyBack}, {0, ui.KeyEscape}, {ui.Cmd, ui.KeyBracketLeft}, {ui.Alt, ui.KeyLeft}} {
-		ui.Shortcut(k.mods, k.key, l.back)
-	}
+	backKeys(l.back)
+	ui.Shortcut(0, ui.KeyEscape, l.back)
 	l.start = importGame(e, l.batch.begin)
 	l.exportPanel()
 
@@ -227,7 +222,7 @@ func (l *library) view() {
 			})
 			ui.Show(none, l.empty)
 			ui.Show(failed, func() {
-				ui.Column().Style(s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space8), s.PaddingX(theme.Space20)).Children(func() {
+				blank(func() {
 					text(locales.SavedLoadFailed, theme.Text16, theme.Ink)
 					component.PrimaryButton(component.Normal, locales.Retry, e.Core.ListSavedGames).Style(s.MarginTop(theme.Space16)).
 						Disabled(func() bool { return snap.Get().Busy })
@@ -282,12 +277,7 @@ func (l *library) menu() {
 	never := func() bool { return false }
 	component.EndMenu(key, open, locales.EditorMore, theme.SavedMenu, func() {
 		row := func(glyph *ui.SVG, label func() string, off func() bool, line bool, press func()) {
-			component.Pressable(func() {
-				if open.Peek() { // a menu fading out takes no second press
-					open.Set(false)
-					press()
-				}
-			}).Label(label).Disabled(off).Style(s.Width(s.Fill), s.Height(theme.SavedMenuRow)).Children(func() {
+			component.Pressable(once(open, press)).Label(label).Disabled(off).Style(s.Width(s.Fill), s.Height(theme.SavedMenuRow)).Children(func() {
 				grey := s.Disabled(s.TextColor(theme.BtnSecondaryDisabledText))
 				ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Gap(theme.Space16)).Children(func() {
 					ui.Icon(glyph).Style(s.NoShrink(true), s.Size(s.Px(theme.SavedMenuIcon), s.Px(theme.SavedMenuIcon)), s.TextColor(theme.Ink), grey)

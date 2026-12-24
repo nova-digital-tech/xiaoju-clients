@@ -19,9 +19,6 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
-// importIcon is 导入 of the visual draft, in its own 18-unit box.
-var importIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 11v5h16v-5M9 1v10M5 7l4 4 4-4"/></svg>`))
-
 var importTexts = map[record.ImportCode]func() string{
 	record.ImportFile:     locales.ImportNotPgn,
 	record.ImportEmpty:    locales.ImportEmpty,

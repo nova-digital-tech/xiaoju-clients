@@ -532,6 +532,26 @@ func TestRecordWithoutRatingChangeLoads(t *testing.T) {
 
 // A first page asked while a save is under way waits for it, then is fetched
 // and replaces Saved, whether the save worked or not.
+// A save ignored because another request is under way must not find the id of an earlier
+// save once that request ends: the page would say the game is kept.
+func TestSaveIgnored(t *testing.T) {
+	e := newEnv()
+	e.m.Load("u_1", false)
+	e.replies["POST /v1/records"] = saved("r1", "one", 1)
+	e.m.Save(game(1).RecordInput, nil)
+	if e.snap.SavedID != "r1" {
+		t.Fatalf("after the first save %+v", e.snap)
+	}
+	e.replies["GET /v1/records"] = `{"items":[` + saved("r1", "one", 1) + `],"nextCursor":null}`
+	e.hold = true
+	e.m.List()
+	e.m.Save(game(2).RecordInput, nil)
+	e.held()
+	if e.snap.Busy || e.snap.SavedID != "" || len(e.calls) != 2 {
+		t.Fatalf("after the ignored save %+v, calls %v", e.snap, e.calls)
+	}
+}
+
 func TestListWaitsForSave(t *testing.T) {
 	for _, saveOK := range []bool{true, false} {
 		e := newEnv()

@@ -267,8 +267,30 @@ func text[T ui.StringValue](t T, step theme.TextStyle, c s.Color) ui.Element {
 }
 
 // icon parses the drawing of one of the visual draft's 22-unit line icons.
-func icon(path string) *ui.SVG {
-	return ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="` + path + `"/></svg>`))
+func icon(path string) *ui.SVG { return component.LineIcon(22, 1.55, path) }
+
+// backKeys has the system's Back, the swipe on a phone and the router's own keys do back, on a
+// page that has something to ask or shut first.
+func backKeys(back func()) {
+	ui.Shortcut(0, ui.KeyBack, back)
+	ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, back)
+	ui.Shortcut(ui.Alt, ui.KeyLeft, back)
+}
+
+// once is the press of a row or a key in what open shows: it shuts that and does do. Pressed
+// again while that goes, it does nothing.
+func once(open *ui.Signal[bool], do func()) func() {
+	return func() {
+		if open.Peek() {
+			open.Set(false)
+			do()
+		}
+	}
+}
+
+// blank is the middle of a page that has nothing to list, of what content makes.
+func blank(content func()) {
+	ui.Column().Style(s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space8), s.PaddingX(theme.Space20)).Children(content)
 }
 
 var (

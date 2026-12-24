@@ -12,6 +12,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
 	"github.com/nova-digital-tech/xiaoju-clients/view/component"
+	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
@@ -103,21 +104,15 @@ func computerSheet(e Env, open *ui.Signal[bool]) {
 		open.Set(false)
 		e.Open(core.PageGame, ComputerArg)
 	}
-	line := func(label func() string, control func()) {
-		ui.Row().Style(s.Height(theme.RowHeight), s.Align(s.Center), s.Gap(theme.Space16), s.NoShrink(true)).Children(func() {
-			text(label, theme.Text14, theme.Ink).Style(s.FontWeight(s.Semibold), s.NoShrink(true)).AccessHidden(true)
-			ui.Box().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(control)
-		})
-	}
 	component.Sheet(open, locales.ComputerGame, func() {
 		ui.Column().Style(s.PaddingTop(theme.Space8)).Children(func() {
-			line(locales.ComputerLevel, func() { component.Segmented(locales.ComputerLevel, level, local.Levels[:], levelName) })
-			line(locales.ComputerSide, func() { component.Segmented(locales.ComputerSide, chosen, sides, side.String) })
+			setupLine(locales.ComputerLevel, func() { component.Segmented(locales.ComputerLevel, level, local.Levels[:], levelName) })
+			setupLine(locales.ComputerSide, func() { component.Segmented(locales.ComputerSide, chosen, sides, side.String) })
 			// The times are those friend rooms may choose, which come with
 			// the modes; without them the game has no time limit.
 			ui.Show(func() bool { return len(e.Mode.Get().Friend.BaseMs) > 0 }, func() {
 				friend := ui.Untrack(e.Mode.Get).Friend
-				line(locales.GameTime, func() {
+				setupLine(locales.GameTime, func() {
 					component.Segmented(locales.GameTime, base, append([]int64{0}, friend.BaseMs...), minutes)
 				})
 				if len(friend.MoveLimitMs) == 0 {
@@ -127,25 +122,10 @@ func computerSheet(e Env, open *ui.Signal[bool]) {
 					step = ui.NewSignal(friend.MoveLimitMs[0])
 				}
 				ui.Show(func() bool { return base.Get() > 0 }, func() {
-					line(locales.MoveTime, func() { component.Segmented(locales.MoveTime, step, friend.MoveLimitMs, seconds) })
+					setupLine(locales.MoveTime, func() { component.Segmented(locales.MoveTime, step, friend.MoveLimitMs, seconds) })
 				})
 			})
 
-			ui.Row().Style(s.MarginTop(theme.Space12), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
-				text(locales.HandicapTitle, theme.Text16, theme.Ink).Style(s.FontWeight(s.Semibold))
-				text(func() string {
-					if n := given.Get().Count(); n > 0 {
-						return locales.HandicapCount(n)
-					}
-					return locales.HandicapNone()
-				}, theme.Text12, theme.InkMuted).Style(s.Grow(1))
-				ui.Show(func() bool { return given.Get().Count() > 0 }, func() {
-					component.Pressable(func() { given.Set(component.Handicap{}) }).Label(locales.ClearHandicap).Children(func() {
-						text(locales.ClearHandicap, theme.Text14, theme.Ink).Style(component.Sink, s.FontWeight(s.Semibold))
-					})
-				})
-			})
-			text(locales.HandicapHint, theme.Text12, theme.InkMuted).Style(s.MarginBottom(theme.Space12))
 			// The computer's pieces in its colour; Red's, as the squares are
 			// named, while the side is left to chance.
 			computer := func() rules.Color {
@@ -154,11 +134,39 @@ func computerSheet(e Env, open *ui.Signal[bool]) {
 				}
 				return rules.Red
 			}
-			component.HandicapBoard(computer, given.Get, e.Skin.Get, func(sq rules.Square) {
-				given.Update(func(h component.Handicap) component.Handicap { h[sq] = !h[sq]; return h })
-			})
+			handicapField(given, locales.HandicapHint, computer, e.Skin.Get)
 		})
 	}, func() {
 		component.PrimaryButton(component.Normal, locales.StartGame, start).Style(s.MarginTop(theme.Space16))
+	})
+}
+
+// setupLine is a line of the settings of a game: what it sets, and its control.
+func setupLine(label func() string, control func()) {
+	ui.Row().Style(s.Height(theme.RowHeight), s.Align(s.Center), s.Gap(theme.Space16), s.NoShrink(true)).Children(func() {
+		text(label, theme.Text14, theme.Ink).Style(s.FontWeight(s.Semibold), s.NoShrink(true)).AccessHidden(true)
+		ui.Box().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(control)
+	})
+}
+
+// handicapField chooses the pieces given, on a half board of side's.
+func handicapField(given *ui.Signal[component.Handicap], hint func() string, side func() rules.Color, look func() *skin.Skin) {
+	ui.Row().Style(s.MarginTop(theme.Space12), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
+		text(locales.HandicapTitle, theme.Text16, theme.Ink).Style(s.FontWeight(s.Semibold))
+		text(func() string {
+			if n := given.Get().Count(); n > 0 {
+				return locales.HandicapCount(n)
+			}
+			return locales.HandicapNone()
+		}, theme.Text12, theme.InkMuted).Style(s.Grow(1))
+		ui.Show(func() bool { return given.Get().Count() > 0 }, func() {
+			component.Pressable(func() { given.Set(component.Handicap{}) }).Label(locales.ClearHandicap).Children(func() {
+				text(locales.ClearHandicap, theme.Text14, theme.Ink).Style(component.Sink, s.FontWeight(s.Semibold))
+			})
+		})
+	})
+	text(hint, theme.Text12, theme.InkMuted).Style(s.MarginBottom(theme.Space12))
+	component.HandicapBoard(side, given.Get, look, func(sq rules.Square) {
+		given.Update(func(h component.Handicap) component.Handicap { h[sq] = !h[sq]; return h })
 	})
 }

@@ -49,12 +49,7 @@ func (p *study) menuPanel(paste func()) {
 			if danger {
 				ink = inkRed
 			}
-			component.Pressable(func() {
-				if p.menu.Peek() { // pressed already; the menu is going
-					p.menu.Set(false)
-					do()
-				}
-			}).Label(label).Style(s.NoShrink(true), p.high(theme.StudyMenuRow), s.PaddingX(17)).Children(func() {
+			component.Pressable(once(p.menu, do)).Label(label).Style(s.NoShrink(true), p.high(theme.StudyMenuRow), s.PaddingX(17)).Children(func() {
 				ui.Box().AccessHidden(true).Style(s.Position(s.Absolute), s.Insets(0, 17), s.Bottom(s.Auto), s.Height(1), s.Dynamic(func() s.Attr { return s.Background(p.look().Edge) }))
 				ui.Row().Style(component.Sink, s.Grow(1), s.PaddingX(2), s.Align(s.Center), s.Gap(14)).Children(func() {
 					ui.Icon(glyph).Style(s.NoShrink(true), s.Size(s.Px(theme.StudyMenuIcon), s.Px(theme.StudyMenuIcon)), p.ink(ink))
@@ -275,12 +270,7 @@ func (p *study) saveDialog() {
 			return locales.SaveScopeStep(sideName(st.First), n)
 		}, theme.Text14, inkSub, theme.Space8)
 		ui.Box().Style(s.Height(theme.Space12))
-		in := component.TextInput(name, locales.SavedName, nil, submit)
-		in.Label(locales.SavedName).Error(problem.Get)
-		in.MaxLength(maxSavedName).ReturnKey(ui.ReturnDone).OnChange(func() { problem.Set("") }).Disabled(busy)
-		in.AutoFocus()
-		ui.Text(problem.Get).AccessHidden(true).Style(component.TextStyle(theme.Text12), s.Height(theme.Space32), s.PaddingY(theme.Space8), s.TextAlign(s.Center), s.FontWeight(s.Semibold),
-			p.ink(inkRed))
+		p.nameField(name, problem.Get, func() { problem.Set("") }, busy, submit)
 		label := locales.SaveToMine
 		switch {
 		case what.Leave:

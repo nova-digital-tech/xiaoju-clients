@@ -17,7 +17,7 @@ const (
 )
 
 // backIcon is the icon 「返回」 of the visual draft.
-var backIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l-7 7 7 7"/></svg>`))
+var backIcon = LineIcon(22, 1.55, "M14 4l-7 7 7 7")
 
 // Header is the top of a page: its title in the middle, the back button when
 // onBack is not nil, and what action makes on the right (a HeaderAction), nil

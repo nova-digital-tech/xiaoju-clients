@@ -46,12 +46,7 @@ func guestSheet(open *ui.Signal[bool], look func() skin.Overlay, title, why func
 	component.SkinSheet(open, look, title, func() {
 		text(why, theme.Text14, theme.InkMuted).Style(s.PaddingTop(theme.Space20), s.AlignSelf(s.Center), s.TextAlign(s.Center))
 	}, func() {
-		component.SkinButton(look, component.Primary, component.Normal, locales.LogInOrSignUp, func() {
-			if open.Peek() { // pressed already; the sheet is sliding out
-				open.Set(false)
-				login()
-			}
-		}).Style(s.MarginTop(theme.Space20))
+		component.SkinButton(look, component.Primary, component.Normal, locales.LogInOrSignUp, once(open, login)).Style(s.MarginTop(theme.Space20))
 	})
 }
 

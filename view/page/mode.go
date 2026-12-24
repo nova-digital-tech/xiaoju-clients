@@ -58,9 +58,7 @@ func Mode(e Env, arg string) {
 			e.Router.Back()
 		}
 	}
-	ui.Shortcut(0, ui.KeyBack, back)
-	ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, back)
-	ui.Shortcut(ui.Alt, ui.KeyLeft, back)
+	backKeys(back)
 
 	component.Header(modeTitle(game, mode), back, nil)
 	ui.Show(func() bool { return !waiting() }, func() {

@@ -62,9 +62,7 @@ func (p *surface) attend() {
 			p.src.back()
 		}
 	}
-	ui.Shortcut(0, ui.KeyBack, back)
-	ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, back)
-	ui.Shortcut(ui.Alt, ui.KeyLeft, back)
+	backKeys(back)
 	ui.Shortcut(0, ui.KeyEscape, func() {
 		if !p.dismiss() && !p.e.LeaveFullScreen() {
 			p.src.back()

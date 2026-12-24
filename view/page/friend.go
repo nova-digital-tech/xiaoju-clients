@@ -152,43 +152,22 @@ func createSheet(e Env, open *ui.Signal[bool], edit bool) {
 		}
 		e.Core.CreateRoom(rs)
 	}
-	line := func(label func() string, control func()) {
-		ui.Row().Style(s.Height(theme.RowHeight), s.Align(s.Center), s.Gap(theme.Space16), s.NoShrink(true)).Children(func() {
-			text(label, theme.Text14, theme.Ink).Style(s.FontWeight(s.Semibold), s.NoShrink(true)).AccessHidden(true)
-			ui.Box().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(control)
-		})
-	}
 	component.Sheet(open, title, func() {
 		ui.Column().Style(s.PaddingTop(theme.Space8)).Children(func() {
-			line(locales.RoomGameKind, func() { component.Segmented(locales.RoomGameKind, game, roomGames, roomGameName) })
-			line(locales.ComputerSide, func() { component.Segmented(locales.ComputerSide, chosen, sides, side.String) })
+			setupLine(locales.RoomGameKind, func() { component.Segmented(locales.RoomGameKind, game, roomGames, roomGameName) })
+			setupLine(locales.ComputerSide, func() { component.Segmented(locales.ComputerSide, chosen, sides, side.String) })
 			ui.Show(func() bool { return len(friend().BaseMs) > 0 }, func() {
-				line(locales.GameTime, func() {
+				setupLine(locales.GameTime, func() {
 					component.Segmented(locales.GameTime, base, ui.Untrack(friend).BaseMs, minutes)
 				})
 			})
 			ui.Show(func() bool { return len(friend().MoveLimitMs) > 0 }, func() {
-				line(locales.MoveTime, func() {
+				setupLine(locales.MoveTime, func() {
 					component.Segmented(locales.MoveTime, step, ui.Untrack(friend).MoveLimitMs, seconds)
 				})
 			})
 			// A jieqi room gives no pieces (ws.md 4.1).
 			ui.Show(func() bool { return game.Get() == "xiangqi" }, func() {
-				ui.Row().Style(s.MarginTop(theme.Space12), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
-					text(locales.HandicapTitle, theme.Text16, theme.Ink).Style(s.FontWeight(s.Semibold))
-					text(func() string {
-						if n := given.Get().Count(); n > 0 {
-							return locales.HandicapCount(n)
-						}
-						return locales.HandicapNone()
-					}, theme.Text12, theme.InkMuted).Style(s.Grow(1))
-					ui.Show(func() bool { return given.Get().Count() > 0 }, func() {
-						component.Pressable(func() { given.Set(component.Handicap{}) }).Label(locales.ClearHandicap).Children(func() {
-							text(locales.ClearHandicap, theme.Text14, theme.Ink).Style(component.Sink, s.FontWeight(s.Semibold))
-						})
-					})
-				})
-				text(locales.RoomHandicapHint, theme.Text12, theme.InkMuted).Style(s.MarginBottom(theme.Space12))
 				// The host's pieces in the host's colour; Red's while the side
 				// is left to chance, as the squares are named.
 				host := func() rules.Color {
@@ -197,9 +176,7 @@ func createSheet(e Env, open *ui.Signal[bool], edit bool) {
 					}
 					return rules.Red
 				}
-				component.HandicapBoard(host, given.Get, e.Skin.Get, func(sq rules.Square) {
-					given.Update(func(h component.Handicap) component.Handicap { h[sq] = !h[sq]; return h })
-				})
+				handicapField(given, locales.RoomHandicapHint, host, e.Skin.Get)
 			})
 		})
 	}, func() {

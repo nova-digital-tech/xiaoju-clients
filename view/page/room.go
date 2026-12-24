@@ -39,9 +39,7 @@ func Room(e Env) {
 			e.Core.LeaveRoom()
 		}
 	}
-	ui.Shortcut(0, ui.KeyBack, back)
-	ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, back)
-	ui.Shortcut(ui.Alt, ui.KeyLeft, back)
+	backKeys(back)
 
 	createSheet(e, edit, true)
 	component.Sheet(manage, locales.RoomManageTitle, func() {

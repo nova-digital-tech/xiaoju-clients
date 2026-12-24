@@ -8,10 +8,10 @@ import (
 )
 
 // nextIcon is the icon 「进入」 of the visual draft.
-var nextIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l6 6-6 6"/></svg>`))
+var nextIcon = LineIcon(22, 1.55, "M8 5l6 6-6 6")
 
 // checkIcon marks the option chosen in a list, as the visual draft's language list does.
-var checkIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l5 5 9-10"/></svg>`))
+var checkIcon = LineIcon(22, 1.6, "M4 11l5 5 9-10")
 
 // Row is what a ListRow shows.
 type Row struct {

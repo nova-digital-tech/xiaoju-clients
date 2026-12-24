@@ -80,8 +80,7 @@ func rateTicket(e Env, g hubGame, onClick func()) {
 		return rankName(g.id, *level)
 	}
 	component.Pressable(onClick).Label(g.rated).Children(func() {
-		ui.Column().Style(component.Sink, s.Grow(1), s.Radius(theme.RadiusMd), s.BorderWidth(theme.TicketBorder), s.BorderColor(theme.LineCard),
-			s.Background(theme.Paper), s.Shadow(theme.ShadowCard)).Draw(notches(theme.TicketTopRow)).Children(func() {
+		ticketCard(func() float32 { return theme.TicketTopRow }).Children(func() {
 			ui.Row().Style(s.Height(theme.TicketTopRow), s.PaddingLeft(theme.Space24), s.PaddingRight(theme.Space16), s.Align(s.Center), s.Gap(theme.Space20)).Children(func() {
 				ui.Show(guest, func() {
 					ui.Box().Style(s.Size(s.Px(theme.TicketMark), s.Px(theme.TicketMark)), s.NoShrink(true)).Draw(drawEmptyMark)

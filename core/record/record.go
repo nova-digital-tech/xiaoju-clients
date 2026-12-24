@@ -344,6 +344,7 @@ func (m *Records) Find(id int) (Game, bool) {
 // is published, and never after the account changed.
 func (m *Records) Save(in protocol.RecordInput, then func()) {
 	if !m.ready() {
+		m.savedID = "" // of an earlier save: who asked must not take it for this one's
 		return
 	}
 	in = fit(in)

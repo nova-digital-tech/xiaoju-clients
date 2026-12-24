@@ -188,8 +188,7 @@ func Home(e Env) {
 // rating on its stub.
 func homeTicket(e Env, l func() homeLayout, title, note func() string, mark board.Cell, game string, of func(protocol.Ratings) protocol.Strength, onClick func()) {
 	component.Pressable(onClick).Label(title).Style(s.NoShrink(true), s.Align(s.Stretch), s.Dynamic(func() s.Attr { return s.Of(s.Height(l().card), s.MarginBottom(l().under)) })).Children(func() {
-		ui.Column().Style(component.Sink, s.Grow(1), s.Radius(theme.RadiusMd), s.BorderWidth(theme.TicketBorder), s.BorderColor(theme.LineCard),
-			s.Background(theme.Paper), s.Shadow(theme.ShadowCard)).Draw(func(p *ui.Painter, r ui.Rect) { notches(l().cut-theme.TicketBorder)(p, r) }).Children(func() {
+		ticketCard(func() float32 { return l().cut - theme.TicketBorder }).Children(func() {
 			ui.Row().Style(s.Dynamic(func() s.Attr { return s.Height(l().cut - theme.TicketBorder) }), s.PaddingRight(theme.HomeArrowEnd), s.Align(s.Center)).Children(func() {
 				ui.Row().Style(s.NoShrink(true), s.Justify(s.Center), s.PaddingLeft(4), s.PaddingBottom(4), s.Dynamic(func() s.Attr { return s.Width(l().cardX) })).Children(func() {
 					component.Piece(0, skin.Of(""), mark).Style(s.Dynamic(func() s.Attr { return s.Size(s.Px(l().piece), s.Px(l().piece)) }))
@@ -426,8 +425,7 @@ func framedAvatar(diameter, frame float32, avatar func() *string) ui.Element {
 // a note above the dashed line, and two texts on the stub below it.
 func ticket(title, note func() string, mark func(), stubLeft, stubRight func() string, onClick func()) {
 	component.Pressable(onClick).Label(title).Style(s.MarginBottom(theme.Space12)).Children(func() {
-		ui.Column().Style(component.Sink, s.Grow(1), s.Radius(theme.RadiusMd), s.BorderWidth(theme.TicketBorder), s.BorderColor(theme.LineCard),
-			s.Background(theme.Paper), s.Shadow(theme.ShadowCard)).Draw(notches(theme.TicketTop)).Children(func() {
+		ticketCard(func() float32 { return theme.TicketTop }).Children(func() {
 			ui.Row().Style(s.Height(theme.TicketTop), s.PaddingLeft(theme.Space24), s.PaddingRight(theme.Space16), s.Align(s.Center), s.Gap(theme.Space24)).Children(func() {
 				mark()
 				ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(theme.Space4)).Children(func() {
@@ -442,6 +440,12 @@ func ticket(title, note func() string, mark func(), stubLeft, stubRight func() s
 			})
 		})
 	})
+}
+
+// ticketCard is the face of a ticket, its stub top below the inside of its border.
+func ticketCard(top func() float32) ui.Element {
+	return ui.Column().Style(component.Sink, s.Grow(1), s.Radius(theme.RadiusMd), s.BorderWidth(theme.TicketBorder), s.BorderColor(theme.LineCard),
+		s.Background(theme.Paper), s.Shadow(theme.ShadowCard)).Draw(func(p *ui.Painter, r ui.Rect) { notches(top())(p, r) })
 }
 
 // notches draws the dashed line at the top of a ticket's stub, top below the

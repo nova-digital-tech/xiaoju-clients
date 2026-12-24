@@ -36,7 +36,7 @@ func pref(label func() string, control func() ui.Element) {
 	ui.Row().Style(s.Width(s.Fill), s.Height(theme.RowHeight), s.Align(s.Center), s.Justify(s.SpaceBetween), s.NoShrink(true)).Children(func() {
 		text(label, theme.Text16, theme.Ink).Style(s.FontWeight(s.Semibold), s.MinWidth(0), s.SingleLine(true)).AccessHidden(true)
 		control().Style(s.NoShrink(true))
-		ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Bottom(0), s.Height(theme.RowLine), s.Background(theme.Line))
+		rowLine(0)
 	})
 }
 

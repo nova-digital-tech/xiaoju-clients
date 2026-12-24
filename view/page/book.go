@@ -24,9 +24,7 @@ var (
 	binIcon    = manageIcon("M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7")
 )
 
-func manageIcon(path string) *ui.SVG {
-	return ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="` + path + `"/></svg>`))
-}
+func manageIcon(path string) *ui.SVG { return component.LineIcon(24, 1.6, path) }
 
 // savedBook is the saved game a replay shows (P29) and what 棋谱管理 does with
 // it (P31).
@@ -136,12 +134,7 @@ func (b *savedBook) manageDialog() {
 				ink, mark = inkRed, inkRed
 				p.line()
 			}
-			component.Pressable(func() {
-				if b.managing.Peek() { // pressed already; the dialog is going
-					b.managing.Set(false)
-					do()
-				}
-			}).Label(func() string { return strings.TrimSpace(label() + " " + note) }).Style(s.NoShrink(true), p.high(theme.ManageRow+1)).Children(func() {
+			component.Pressable(once(b.managing, do)).Label(func() string { return strings.TrimSpace(label() + " " + note) }).Style(s.NoShrink(true), p.high(theme.ManageRow+1)).Children(func() {
 				ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.PaddingX(theme.Space12), s.Gap(14), s.Align(s.Center)).Children(func() {
 					ui.Icon(glyph).Style(s.NoShrink(true), s.Size(s.Px(theme.ManageIcon), s.Px(theme.ManageIcon)), p.ink(mark))
 					p.text(label, theme.Text14, ink).AccessHidden(true).Style(s.Grow(1), s.Basis(0), s.FontWeight(s.Medium), s.Dynamic(func() s.Attr {
@@ -195,12 +188,7 @@ func (b *savedBook) renameDialog() {
 		save := func() { b.rename(name.Peek()) }
 		p.heading(locales.Rename)
 		ui.Box().Style(s.Height(theme.Space12))
-		in := component.TextInput(name, locales.SavedName, nil, save)
-		in.Label(locales.SavedName).Error(problem)
-		in.MaxLength(maxSavedName).ReturnKey(ui.ReturnDone).OnChange(func() { b.renameFailed.Set(false) }).Disabled(busy)
-		in.AutoFocus()
-		ui.Text(problem).AccessHidden(true).Style(component.TextStyle(theme.Text12), s.Height(theme.Space32), s.PaddingY(theme.Space8), s.TextAlign(s.Center), s.FontWeight(s.Semibold),
-			p.ink(inkRed))
+		p.nameField(name, problem, func() { b.renameFailed.Set(false) }, busy, save)
 		ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space12)).Children(func() {
 			p.choice(locales.Cancel, false, func() { b.renaming.Set(false) }).Style(share(1))
 			p.choice(locales.Save, true, save).KeepFocus().Style(share(1)).

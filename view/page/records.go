@@ -45,7 +45,7 @@ func recordList(e Env) {
 			return locales.PageRecords()
 		}, e.Router.Back, nil)
 		ui.Show(none, func() {
-			ui.Column().Style(s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space8), s.PaddingX(theme.Space20)).Children(func() {
+			blank(func() {
 				ui.Icon(menuIcon).Style(s.Size(s.Px(theme.RowIcon), s.Px(theme.RowIcon)), s.TextColor(theme.InkMuted))
 				text(locales.NoRecords, theme.Text16, theme.Ink)
 				text(locales.NoRecordsNote, theme.Text12, theme.InkMuted).Style(s.TextAlign(s.Center))
@@ -107,23 +107,14 @@ func recordRow(e Env, g record.Game) {
 				recordSeal(o)
 			}
 		})
-		ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Bottom(0), s.Height(theme.RowLine), s.Background(theme.Line))
+		rowLine(0)
 	})
 }
 
 // recordTitle is the kind of game and the opponent. A game against the
 // computer names none: its kind says who the opponent was.
 func recordTitle(g record.Game) string {
-	mode := map[string]func() string{
-		protocol.SourceRated:    locales.XiangqiRated,
-		protocol.SourceFree:     locales.ModeXiangqiFree,
-		protocol.SourceFriend:   locales.PageFriend,
-		protocol.SourceComputer: locales.ComputerGame,
-	}[g.Source]
-	title := ""
-	if mode != nil {
-		title = mode()
-	}
+	title := sourceTitle(g.Source)
 	if o := opponent(g); o != "" {
 		title += " · " + o
 	}

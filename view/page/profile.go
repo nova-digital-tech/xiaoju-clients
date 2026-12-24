@@ -35,9 +35,7 @@ func editProfile(e Env, done func()) {
 			done()
 		}
 	}
-	ui.Shortcut(0, ui.KeyBack, cancel)
-	ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, cancel)
-	ui.Shortcut(ui.Alt, ui.KeyLeft, cancel)
+	backKeys(cancel)
 
 	choose := ui.NewSignal(false)
 	avatarSheet(choose, f.avatar)
