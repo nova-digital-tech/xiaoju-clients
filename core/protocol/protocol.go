@@ -290,7 +290,7 @@ type Clock struct {
 	RedByoyomi   bool    `json:"redByoyomi"`
 	BlackByoyomi bool    `json:"blackByoyomi"`
 	Active       *string `json:"active"`
-	DeadlineAt   int64   `json:"deadlineAt"`
+	DeadlineAt   *int64  `json:"deadlineAt"` // nil while no side is timed
 	Flagged      *string `json:"flagged"`
 }
 

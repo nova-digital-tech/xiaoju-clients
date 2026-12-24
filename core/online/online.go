@@ -774,6 +774,11 @@ func (x *Online) resync(st *game) {
 		if x.cur != st {
 			return
 		}
+		// The server has fewer steps than fromSeq, as after a takeback missed here.
+		if err != nil && protocol.CodeOf(err) == "bad-message" {
+			x.getGame(st)
+			return
+		}
 		m, ok := decode[protocol.Steps](data)
 		if err != nil || !ok {
 			x.synced(st)
@@ -884,8 +889,8 @@ func (x *Online) publish() {
 	// while a move or a sync waits for it.
 	s.Board.CanMove = s.Board.CanMove && !st.status.Over && !st.sent && !st.syncing && !st.offline
 	s.Board.Sending = st.sent && !st.status.Over && !st.offline
-	if a := st.clock.Active; a != nil {
-		s.Clock.Running, s.Clock.Active, s.Clock.Deadline = true, side(*a), x.d.Local(st.clock.DeadlineAt)
+	if a, at := st.clock.Active, st.clock.DeadlineAt; a != nil && at != nil {
+		s.Clock.Running, s.Clock.Active, s.Clock.Deadline = true, side(*a), x.d.Local(*at)
 	}
 	if p := st.pending; p != nil {
 		s.Asking, s.Pending = true, Ask{Kind: p.Kind, From: side(p.From), ExpiresAt: x.d.Local(p.ExpiresAt)}

@@ -62,7 +62,7 @@ func serverGame(t *testing.T, you string, moves ...string) protocol.Game {
 	clock := func() protocol.Clock {
 		active := g.SideToMove().String()
 		return protocol.Clock{RedMs: 600000 - int64(g.Plies())*1000, BlackMs: 600000, Active: &active,
-			DeadlineAt: serverEpoch + 60000 + int64(g.Plies())*1000}
+			DeadlineAt: new(int64(serverEpoch) + 60000 + int64(g.Plies())*1000)}
 	}
 	pg := protocol.Game{GameID: "g_1", Game: "xiangqi", Mode: "free", You: you,
 		Players:  protocol.BySide[protocol.Player]{Red: protocol.Player{ID: "a_1", Name: "红"}, Black: protocol.Player{ID: "a_2", Name: "黑"}},
@@ -150,7 +150,7 @@ func checkPosition(t *testing.T, s online.Snapshot, fen string) {
 
 func checkClock(t *testing.T, s online.Snapshot, pc protocol.Clock) {
 	t.Helper()
-	want := online.Clock{Ms: [2]int64{pc.RedMs, pc.BlackMs}, Running: true, Active: rules.Red, Deadline: pc.DeadlineAt - serverEpoch}
+	want := online.Clock{Ms: [2]int64{pc.RedMs, pc.BlackMs}, Running: true, Active: rules.Red, Deadline: *pc.DeadlineAt - serverEpoch}
 	if *pc.Active == "black" {
 		want.Active = rules.Black
 	}
@@ -265,6 +265,88 @@ func TestOnlineRefusedMoveTakesServerPosition(t *testing.T) {
 	}
 }
 
+// TestOnlineRecoversFromDisagreement: a push that does not fit the position here, or whose
+// digest does not check out, brings the server's position (ws.md 5.4), and a fetch that
+// fails leaves the game able to go on.
+func TestOnlineRecoversFromDisagreement(t *testing.T) {
+	start := []string{"h2e2", "h9g7"}
+	bad := strings.Repeat("0", 32)
+	moved := serverGame(t, "red", append(slices.Clone(start), "b0c2")...)
+	ahead := serverGame(t, "red", append(slices.Clone(start), "b0c2", "b9c7")...)
+	back := serverGame(t, "red")
+
+	unplayable := moveMsg(moved, "")
+	unplayable.Step.Move = "a0a5"
+	wrongDigest := moveMsg(moved, "")
+	wrongDigest.Digest = bad
+	takeback := func(removed int, digest string) protocol.Takeback {
+		return protocol.Takeback{Head: protocol.Head{Type: protocol.TypeTakeback}, Seq: 0, Removed: removed,
+			Fen: back.Fen, Clock: back.Clock, Digest: digest}
+	}
+	for _, tc := range []struct {
+		name   string
+		push   any
+		held   protocol.Game // what the server holds
+		refuse string        // the request the server cannot answer
+		want   []string      // the requests the client sends
+	}{
+		{"a move was missed", moveMsg(ahead, ""), ahead, "", []string{"sync"}},
+		{"a move that cannot be played", unplayable, moved, "", []string{"sync"}},
+		{"a move with another digest", wrongDigest, moved, "", []string{"sync"}},
+		{"more taken back than played", takeback(5, back.Digest), back, "", []string{"sync", "get-game"}},
+		{"too little taken back", takeback(1, back.Digest), back, "", []string{"sync", "get-game"}},
+		{"a takeback with another digest", takeback(2, bad), back, "", []string{"sync"}},
+		{"the steps are refused", wrongDigest, moved, "sync", []string{"sync"}},
+		{"the game cannot be had", takeback(1, back.Digest), back, "get-game", []string{"sync", "get-game"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, gs, server, _ := onlineCore(t, serverGame(t, "red", start...))
+			sc := server.Last()
+			gs.on = func(sc *mock.ServerConn, typ, id string) {
+				if typ == tc.refuse {
+					refuse(sc, id, "unavailable")
+					return
+				}
+				switch typ {
+				case "sync":
+					var req protocol.Sync
+					sent := sc.Sent()
+					json.Unmarshal(sent[len(sent)-1], &req)
+					if req.FromSeq > tc.held.Seq { // as the server does
+						refuse(sc, id, "bad-message")
+						return
+					}
+					push(sc, stepsMsg(tc.held, id, req.FromSeq))
+				case "get-game":
+					push(sc, protocol.GameMsg{Head: protocol.Head{Type: protocol.TypeGame, Re: id}, Game: tc.held})
+				}
+			}
+			push(sc, tc.push)
+			c.Sync()
+			if got := sentTypes(sc); !slices.Equal(got, tc.want) {
+				t.Fatalf("sent %v, want %v", got, tc.want)
+			}
+			s := onlineSnap(c)
+			if tc.refuse == "" {
+				checkPosition(t, s, tc.held.Fen)
+				checkClock(t, s, tc.held.Clock)
+				if len(s.Moves) != tc.held.Seq || s.Board.CanMove != (*tc.held.Clock.Active == "red") {
+					t.Fatalf("moves=%v canMove=%v", s.Moves, s.Board.CanMove)
+				}
+				return
+			}
+			// Not stuck: once the server answers again, its next push is looked at and the
+			// position fetched.
+			tc.refuse = ""
+			next := moveMsg(ahead, "")
+			tc.held = ahead
+			push(sc, next)
+			c.Sync()
+			checkPosition(t, onlineSnap(c), ahead.Fen)
+		})
+	}
+}
+
 func TestOnlineReconnectRestoresServerState(t *testing.T) {
 	c, gs, server, rec := onlineCore(t, serverGame(t, "red"))
 	tap(c, "h2", "e2") // in flight when the connection drops
@@ -273,7 +355,7 @@ func TestOnlineReconnectRestoresServerState(t *testing.T) {
 	held := serverGame(t, "red", "h2e2", "h9g7")
 	held.Requests.Left.Black.Draw = 2
 	held.Requests.Pending = &protocol.PendingAsk{Kind: "draw", From: "black", ExpiresAt: serverEpoch + 15000}
-	held.Clock.RedMs, held.Clock.BlackMs, held.Clock.DeadlineAt = 590000, 580000, serverEpoch+90000
+	held.Clock.RedMs, held.Clock.BlackMs, held.Clock.DeadlineAt = 590000, 580000, new(int64(serverEpoch+90000))
 	gs.resume, gs.game = "game", held
 	server.Last().Drop()
 	c.Sync()

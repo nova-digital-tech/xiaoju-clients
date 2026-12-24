@@ -232,7 +232,7 @@ func TestScenarioDisconnectReconnectSync(t *testing.T) {
 	held, _ := xiangqiGame(t, "free", mateLine[:4])
 	held.Requests.Pending = &protocol.PendingAsk{Kind: "draw", From: "black", ExpiresAt: serverEpoch + 15000}
 	held.Requests.Left.Black.Draw = 2
-	held.Clock.RedMs, held.Clock.DeadlineAt = 585000, serverEpoch+75000
+	held.Clock.RedMs, held.Clock.DeadlineAt = 585000, new(int64(serverEpoch+75000))
 	s.resume, s.game = "game", held
 	played = slices.Clone(mateLine[:4])
 	e.server.Last().Drop()

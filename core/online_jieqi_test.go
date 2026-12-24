@@ -73,7 +73,7 @@ func (js *jieqiServer) play(m rules.Move, re string) protocol.Move {
 		js.t.Fatalf("server move %v: %v", m, err)
 	}
 	active := js.full.SideToMove().String()
-	clock := protocol.Clock{RedMs: 600000, BlackMs: 600000, Active: &active, DeadlineAt: serverEpoch + 60000}
+	clock := protocol.Clock{RedMs: 600000, BlackMs: 600000, Active: &active, DeadlineAt: new(int64(serverEpoch + 60000))}
 	step := protocol.Step{Ply: js.full.Plies(), Move: m.String(), Side: side, Check: js.full.InCheck(), Clock: clock}
 	if p, ok := js.full.LastReveal(); ok {
 		l := p.String()
