@@ -3,8 +3,8 @@ module github.com/nova-digital-tech/xiaoju-clients
 go 1.27.5
 
 require (
-	github.com/coder/websocket v1.8.16
-	github.com/egoist/mygo v1.0.0-beta.14
+	github.com/coder/websocket v1.8.17
+	github.com/egoist/mygo v1.0.0-beta.15
 	github.com/nova-digital-tech/xiaoju-core v0.0.0-20261224144653-a79d2edcd0dc
 	golang.org/x/text v0.43.0
 )
@@ -20,7 +20,6 @@ require (
 	go.digitalxero.dev/rpm v0.3.4 // indirect
 	golang.org/x/crypto v0.57.0 // indirect
 	golang.org/x/image v0.46.0 // indirect
-	golang.org/x/net v0.59.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 )
 
