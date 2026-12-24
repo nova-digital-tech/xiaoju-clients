@@ -123,7 +123,7 @@ func TestReplayPlaysToTarget(t *testing.T) {
 	g.wantPly(18)
 	g.pass(10 * time.Second)
 	g.wantPly(18)
-	if hasLabel(g.Tester, "暂停") || g.HasText("至 18 步") {
+	if hasLabel(g.Tester, "停止") || g.HasText("至 18 步") {
 		t.Fatalf("still playing at the target: %q", g.Texts())
 	}
 
@@ -134,7 +134,7 @@ func TestReplayPlaysToTarget(t *testing.T) {
 	g.wantPly(0)
 	g.pass(1600 * time.Millisecond)
 	g.wantPly(1)
-	g.press("暂停")
+	g.press("停止")
 	g.pass(5 * time.Second)
 	g.wantPly(1)
 	g.press("自动播放") // goes on from the move shown
@@ -207,7 +207,7 @@ func TestReplaySpeed(t *testing.T) {
 	g.wantPly(6)
 	for range 7 { // seven presses: it plays
 		_ = g.Click("自动播放")
-		_ = g.Click("暂停")
+		_ = g.Click("停止")
 	}
 	g.pass(10 * time.Second)
 	g.wantPly(6)
@@ -237,7 +237,7 @@ func TestReplayStops(t *testing.T) {
 		"list":         {do: func(g *computerGame) { g.press("着法") }, back: func(g *computerGame) { g.press("着法") }, ply: 10},
 		"dialog":       {do: func(g *computerGame) { g.press("选择步数 · 10 / 24 步") }, back: func(g *computerGame) { g.press("取消") }, ply: 10},
 		"save":         {do: func(g *computerGame) { g.press("录入棋谱") }, back: func(g *computerGame) { g.Key(0, ui.KeyEscape) }, ply: 10},
-		"trial":        {do: func(g *computerGame) { g.press("从这里下") }, back: func(g *computerGame) { g.press("返回原谱") }, ply: 10},
+		"trial":        {do: func(g *computerGame) { g.press("从这里下") }, back: func(g *computerGame) { g.press("退出沙盘") }, ply: 10},
 		"hidden":       {do: func(g *computerGame) { g.SetWindowHidden(true) }, back: func(g *computerGame) { g.SetWindowHidden(false) }, ply: 10},
 		"background":   {do: func(g *computerGame) { g.a.suspended() }, ply: 10},
 		"another page": {do: func(g *computerGame) { g.a.Router.Push("/settings") }, ply: 0}, // the core's replay closes with it
@@ -256,7 +256,7 @@ func TestReplayStops(t *testing.T) {
 				g.pass(5 * time.Second)
 				g.wantPly(c.ply)
 			}
-			if hasLabel(g.Tester, "暂停") {
+			if hasLabel(g.Tester, "停止") {
 				t.Error("it still says that it plays")
 			}
 			if u := g.Untracked(); len(u) > 0 {
@@ -293,10 +293,10 @@ func TestReplayTrialKeepsTheGame(t *testing.T) {
 	g.pass(time.Second)
 	before := g.a.Replay.Peek().Clone()
 	g.press("从这里下")
-	for _, want := range []string{"沙盘试走", "从第 18 步试走 · 不改变原谱", "轮到红方走 · 试走 0 步"} {
+	for _, want := range []string{"沙盘试走", "源自对局回放 · 第 18 步", "红方行棋　初始局面", "试走 0 步"} {
 		wantText(t, g.Tester, want)
 	}
-	if err := g.Click("撤回一步"); err == nil && g.a.Sandbox.Peek().CanUndo {
+	if err := g.Click("撤回"); err == nil && g.a.Sandbox.Peek().CanUndo {
 		t.Error("something to take back before the first move")
 	}
 	try := func(from, to string) {
@@ -312,25 +312,27 @@ func TestReplayTrialKeepsTheGame(t *testing.T) {
 	}
 	try("a0", "a1")
 	try("a9", "b9")
-	wantText(t, g.Tester, "轮到红方走 · 试走 2 步")
+	wantText(t, g.Tester, "红方行棋　车1平2")
+	wantText(t, g.Tester, "试走 2 步")
 	g.press("着法")
-	for _, want := range []string{"试走记录", "已试走 2 步", "车九进一", "车1平2"} {
+	for _, want := range []string{"试走记录", "车九进一", "车1平2"} {
 		wantText(t, g.Tester, want)
 	}
 	g.press("着法")
-	g.press("撤回一步")
-	wantText(t, g.Tester, "轮到黑方走 · 试走 1 步")
+	g.press("撤回")
+	wantText(t, g.Tester, "黑方行棋　车九进一")
+	wantText(t, g.Tester, "试走 1 步")
 
 	// Neither the layout nor the skin ends the trial.
 	g.Resize(1280, 800)
 	g.a.Skin.Set(skin.Of("chunxiao"))
 	g.pass(time.Second)
-	wantText(t, g.Tester, "原谱第 18 步 · 试走 1 步")
+	wantText(t, g.Tester, "试走 1 步")
 	g.Resize(360, 700)
 	g.pass(time.Second)
-	wantText(t, g.Tester, "轮到黑方走 · 试走 1 步")
+	wantText(t, g.Tester, "黑方行棋　车九进一")
 
-	g.press("返回原谱")
+	g.press("退出沙盘")
 	g.pass(5 * time.Second)
 	if now := g.a.Replay.Peek(); !reflect.DeepEqual(now.Clone(), before) {
 		t.Fatalf("after the trial: %+v, want %+v", now, before)
@@ -338,11 +340,11 @@ func TestReplayTrialKeepsTheGame(t *testing.T) {
 	if g.a.Sandbox.Peek().Active {
 		t.Error("the trial is still open")
 	}
-	for _, want := range []string{"对局回放", "18 / 24 步", "播放速度 · 2×", "自动播放", "轮到红方走"} {
+	for _, want := range []string{"对局回放", "18 / 24 步", "播放速度 · 2×", "自动播放"} {
 		wantText(t, g.Tester, want)
 	}
 	g.press("从这里下") // the moves tried are gone
-	wantText(t, g.Tester, "轮到红方走 · 试走 0 步")
+	wantText(t, g.Tester, "试走 0 步")
 	g.Key(0, ui.KeyBack)
 	g.pass(time.Second)
 	wantPath(t, g.a, "/records/1")
@@ -375,10 +377,9 @@ func TestReplayMoveList(t *testing.T) {
 	if !open() || hasLabel(g.Tester, "收起") {
 		t.Fatalf("the list: %q", g.Texts())
 	}
-	wantText(t, g.Tester, "0 / 12 回合")
 	for name, shut := range map[string]func(){
 		"着法":      func() { g.press("着法") },
-		"outside": func() { g.ClickAt(ui.Point{X: 180, Y: 150}) },
+		"outside": func() { g.ClickAt(ui.Point{X: 180, Y: 10}) },
 		"Escape":  func() { g.Key(0, ui.KeyEscape) },
 		"Back":    func() { g.Key(0, ui.KeyBack) },
 	} {
@@ -396,11 +397,11 @@ func TestReplayMoveList(t *testing.T) {
 	g.press("着法")
 	g.pass(time.Second)
 	panel, _ := g.Find("着法记录")
-	if want := (ui.Rect{X: 10, Y: 209, W: 340, H: 481}); panel != want {
+	if want := (ui.Rect{X: 16, Y: 25, W: 328, H: 650}); panel != want {
 		t.Errorf("the list at %v, want %v", panel, want)
 	}
 	first, _ := g.Find("第 1 步 · 红方 · 炮二平五")
-	if first.Y < 209+105 || first.Y > 209+107 || first.H < 43 || first.W < 100 {
+	if first.Y != 25+84 || first.H < 44 || first.W < 100 {
 		t.Errorf("the first move at %v", first)
 	}
 	g.press("第 8 步 · 黑方 · 车9平8")
@@ -428,8 +429,8 @@ func TestReplayMoveList(t *testing.T) {
 // game that Black ends has both.
 func TestReplayBlackFirst(t *testing.T) {
 	g := replayPage(t, 1280, 800, strings.Replace(rules.StartFEN, " w ", " b ", 1), "h9g7", "h2e2", "b9c7")
-	wantText(t, g.Tester, "轮到黑方走")
-	wantText(t, g.Tester, "共 2 回合")
+	wantText(t, g.Tester, "黑方行棋")
+	wantText(t, g.Tester, "共 3 步")
 	first, _ := g.Find("第 1 步 · 黑方 · 马8进7")
 	second, _ := g.Find("第 2 步 · 红方 · 炮二平五")
 	third, _ := g.Find("第 3 步 · 黑方 · 马2进3")
@@ -446,7 +447,7 @@ func TestReplayWithoutMoves(t *testing.T) {
 			w, h = 1280, 800
 		}
 		g := replayPage(t, w, h, strings.Replace(rules.StartFEN, " w ", " b ", 1))
-		for _, gone := range []string{"起始", "自动播放", "末步", "播放进度", "着法", "选择步数 · 0 / 0 步"} {
+		for _, gone := range []string{"起始", "自动播放", "末步", "播放进度", "选择步数 · 0 / 0 步"} {
 			if hasLabel(g.Tester, gone) {
 				t.Errorf("wide %v: %s without a move", wide, gone)
 			}
@@ -455,15 +456,20 @@ func TestReplayWithoutMoves(t *testing.T) {
 		g.Key(0, ui.KeyRight)
 		g.pass(5 * time.Second)
 		g.wantPly(0)
-		wantText(t, g.Tester, "黑方先行")
 		if wide {
-			wantText(t, g.Tester, "暂无着法")
+			wantText(t, g.Tester, "暂无着法记录")
+			wantText(t, g.Tester, "黑方先行")
+		} else {
+			wantText(t, g.Tester, "黑方先行，可从此局面开始试走")
+			if hasLabel(g.Tester, "着法") {
+				t.Error("着法 without a move")
+			}
 		}
 		g.press("从这里下")
 		g.pass(time.Second)
 		wantText(t, g.Tester, "沙盘试走")
 		if wide {
-			wantText(t, g.Tester, "尚未试走")
+			wantText(t, g.Tester, "等待落子")
 		}
 	}
 }
@@ -599,7 +605,7 @@ func TestReplayLayouts(t *testing.T) {
 					g.Key(0, ui.KeyEscape)
 					g.press(say("从这里下", "Play from here"))
 					g.pass(time.Second)
-					in(say("返回原谱", "Back to replay"))
+					in(say("退出沙盘", "Leave the sandbox"))
 					g.shot(name + "-trial")
 				})
 			}

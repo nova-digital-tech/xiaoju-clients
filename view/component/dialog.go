@@ -105,7 +105,7 @@ func ConfirmDialog(open *ui.Signal[bool], d Confirm) {
 			panel.Description(d.Text)
 		}
 		own := func() bool { return look().Own }
-		box := ui.Column().Style(dialogLook, s.Dynamic(func() s.Attr {
+		box := ui.Column().Style(dialogLook, s.Dynamic(func() s.Attr { return look().Spot.Attr(0.5, 0.5) }), s.Dynamic(func() s.Attr {
 			if o := look(); o.Own {
 				return s.Of(s.Background(o.Face), s.BorderWidth(theme.OverlayEdge), s.BorderColor(o.Edge), s.Radius(theme.RadiusMd))
 			}

@@ -312,7 +312,7 @@ func ComputerGame(e Env) {
 		}
 	})
 
-	res.keys(leave)
+	res.keys(e, leave)
 
 	sandboxKey := sandbox(e, e.Core.LocalToSandbox, over, nil)
 	// 复盘 opens the replay of the local record the finished game became, over
@@ -344,33 +344,19 @@ func ComputerGame(e Env) {
 		review: &resultKey{label: locales.Review, do: review, show: kept},
 	}
 
-	layout := band()
+	layout := gameRoom(e)
 	turn := func(side func() rules.Color) func() bool {
 		return func() bool { b := game.Get().Board; return !b.Status.Over && b.Turn == side() }
 	}
 	bot := component.AvatarComputer
-	theirs := func(form plateForm) {
-		plate(e, form, nil, turn(computer), func() *string { return &bot }, locales.Computer, func() string {
+	plateOf := func(side func() rules.Color, form plateForm) {
+		photo, name, note := func() *string { return &bot }, locales.Computer, func() string {
 			return sideName(computer()) + " · " + levelName(game.Get().Level)
-		}, func() (string, string, int) { return clock(computer()) }, nil)
-	}
-	mine := func(form plateForm) {
-		plate(e, form, nil, turn(user), func() *string { return e.me().Avatar }, func() string { return shownName(e.me().Name, e.me().Guest) }, func() string { return sideName(user()) }, func() (string, string, int) { return clock(user()) }, nil)
-	}
-	// Each side's captures by its plate: those of the computer above the
-	// board, the user's below it.
-	captured := func(by func() rules.Color) {
-		ui.Row().Style(s.PaddingX(theme.Space8), s.NoShrink(true)).Children(func() {
-			component.Captured(func() string { return locales.CapturedBy(sideName(by())) }, func() []board.Cell {
-				var taken []board.Cell
-				for _, c := range game.Get().Board.Captured {
-					if c.Piece.Color != by() {
-						taken = append(taken, c)
-					}
-				}
-				return taken
-			}, e.Skin.Get)
-		})
+		}
+		if ui.Untrack(side) == ui.Untrack(user) { // the user's place stays theirs in every game
+			photo, name, note = func() *string { return e.me().Avatar }, func() string { return shownName(e.me().Name, e.me().Guest) }, func() string { return sideName(user()) }
+		}
+		plate(e, form, nil, turn(side), photo, name, note, func() (string, string, int) { return clock(side()) }, nil)
 	}
 	drawBoard := func() {
 		ui.Show(func() bool { return game.Get().Active }, func() {
@@ -379,7 +365,6 @@ func ComputerGame(e Env) {
 			component.BoardGlow(e.Skin.Get, urgent)
 		})
 	}
-	panel := func() { res.panel(e, layout, parts) }
 	ended := func() string {
 		if over() {
 			return locales.GameEnded()
@@ -407,56 +392,20 @@ func ComputerGame(e Env) {
 		{icon: logOutIcon, label: locales.Leave, danger: true, do: leave},
 	}
 
-	scene(e, layout, res)
-	ui.Show(func() bool { return layout() == bandWide }, func() {
-		threeColumns(e, columns{title: locales.ComputerGame, leave: leave, setting: func() { setting.Set(true) },
-			top: theirs,
-			status: func() string {
-				g := game.Get()
-				switch {
-				case g.Board.Status.Over:
-					return locales.GameEnded()
-				case g.Board.Turn == user():
-					return locales.YourTurn()
-				}
-				return locales.TheirTurn()
-			},
-			note: func() string {
-				if g := game.Get(); !g.Board.Status.Over {
-					return locales.RoundNumber(g.Plies/2+1) + " · " + locales.TakebacksUnlimited()
-				}
-				return ""
-			},
-			actions: func() { actionRow(e, items) },
-			bottom:  mine,
-			board:   func() { res.boardArea(e, layout, nil, parts, nil, drawBoard) },
-			above:   func() { res.hold(e.capturedHeight, func() { captured(computer) }) },
-			below:   func() { res.hold(toolHeight, func() { toolRow(func() { captured(user) }, sandboxKey) }) },
-			ended:   res.ended, result: panel})
-	}, func() {
-		portraitPage(e, layout, res, parts, portrait{title: locales.ComputerGame, theirs: theirs, mine: mine,
-			above: func() { captured(computer) },
-			below: func() { toolRow(func() { captured(user) }, sandboxKey) },
-			keys:  func() { gameMenu(e, menu, items, 3) },
-			board: drawBoard})
-	})
+	gamePage(e, layout, res, parts, gameFrame{title: locales.ComputerGame, leave: leave, setting: func() { setting.Set(true) },
+		them: computer, you: user, plate: plateOf,
+		status: func() string {
+			if game.Get().Board.Turn == user() {
+				return locales.YourTurn()
+			}
+			return locales.TheirTurn()
+		},
+		note: func() string {
+			return locales.RoundNumber(game.Get().Plies/2+1) + " · " + locales.TakebacksUnlimited()
+		},
+		board: drawBoard, tools: sandboxKey, items: items, menu: menu})
 	boardSettings(e, setting)
 }
-
-// toolRow is the row under the board: what left makes, then the board's tools
-// (棋盘功能区) at its right end.
-func toolRow(left, tools func()) {
-	ui.Row().Style(s.NoShrink(true), s.Align(s.Center), s.PaddingX(theme.Space4)).Children(func() {
-		ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(left)
-		tools()
-	})
-}
-
-// toolHeight and capturedHeight are the heights of that row and of the pieces
-// taken.
-func toolHeight() float32 { return theme.ToolKey }
-
-func (e Env) capturedHeight() float32 { return component.CapturedHeight(e.Skin.Get()) }
 
 // clockTick is how often a running clock's text changes.
 const clockTick = 250 * time.Millisecond
@@ -478,8 +427,8 @@ func sideName(c rules.Color) string {
 // modeLabel is the label of the kind of game at the top of a game page. On a
 // skin without a face for it the text stands by itself, larger, more so in a
 // wide window.
-func modeLabel(e Env, title func() string, wide bool) {
-	mode := ui.Row().Style(s.AlignSelf(s.Center), s.PaddingX(theme.Space16), s.Radius(theme.RadiusFull))
+func modeLabel(e Env, title func() string, wide func() bool) {
+	mode := ui.Row().Style(s.AlignSelf(s.Center), s.Justify(s.Center), s.MinWidth(theme.TitleTag), s.PaddingX(theme.Space16), s.Radius(theme.RadiusFull))
 	paint(mode, func() skin.Label { return e.Skin.Get().Scene.Mode }, func(p *ui.Painter, r ui.Rect, l skin.Label) {
 		p.FillGradient(r, l.Face, r.H/2)
 		p.Border(r, l.Edge, 1, r.H/2)
@@ -489,7 +438,7 @@ func modeLabel(e Env, title func() string, wide bool) {
 			l, size := e.Skin.Get().Scene.Mode, theme.Title12
 			switch {
 			case l.Edge.A > 0:
-			case wide:
+			case wide():
 				size = theme.Text16
 			default:
 				size = theme.Text14
@@ -512,61 +461,6 @@ func paint[T any](el ui.Element, look func() T, draw func(*ui.Painter, ui.Rect, 
 // grow is r with d more on every side.
 func grow(r ui.Rect, d float32) ui.Rect {
 	return ui.Rect{X: r.X - d, Y: r.Y - d, W: r.W + 2*d, H: r.H + 2*d}
-}
-
-// toScreenEdges is the place of what lies behind a page, up to the edges of
-// the screen.
-func toScreenEdges() s.Attr {
-	safe := ui.Current().SafeArea()
-	return s.Of(s.Position(s.Absolute), s.Dynamic(func() s.Attr {
-		in := safe.Get()
-		return s.Insets(-in.Top, -in.Right, -in.Bottom, -in.Left)
-	}))
-}
-
-// sceneView is what a page's scene is drawn from.
-type sceneView struct {
-	skin.Scene
-	band int
-}
-
-// scenes are the pictures of the skin in use, those shown so far. They stay
-// decoded between games and as a window is resized back and forth. A page keeps
-// none of its own: the router keeps pages the user left.
-var scenes struct {
-	of            *skin.Picture // the skin's upright picture, telling whose they are
-	upright, wide *ui.Bitmap
-}
-
-// ForgetScenes lets go of the pictures no page shows, when the system is short
-// of memory. The next game decodes its own again.
-func ForgetScenes() { scenes.of, scenes.upright, scenes.wide = nil, nil, nil }
-
-// picture is the picture of the scene in the page's layout.
-func (v sceneView) picture() *ui.Bitmap {
-	if scenes.of != v.Picture {
-		ForgetScenes()
-		scenes.of = v.Picture
-	}
-	from, kept := v.Picture, &scenes.upright
-	if v.Wide != nil && v.band == bandWide {
-		from, kept = v.Wide, &scenes.wide
-	}
-	if *kept == nil {
-		*kept = from.Bitmap()
-	}
-	return *kept
-}
-
-// scene is what lies behind the game, and behind its end once res shows it.
-func scene(e Env, band func() int, res *ending) {
-	back := ui.Box().AccessHidden(true).Style(toScreenEdges())
-	paint(back, func() sceneView { return sceneView{e.Skin.Get().Scene, band()} }, func(p *ui.Painter, r ui.Rect, look sceneView) {
-		res.still = p.ReduceMotion()
-		p.FillGradient(r, look.Back, 0)
-		p.Image(look.picture(), r, ui.Cover)
-	})
-	res.wash(e, band)
 }
 
 // lastSeconds is how many whole seconds of ms are left, counted up, while a
@@ -785,9 +679,9 @@ func plate(e Env, form plateForm, tight, turn func() bool, avatar func() *string
 
 	box.Style(s.NoShrink(true), s.Align(s.Center), s.Gap(theme.Space8), s.Dynamic(func() s.Attr {
 		if look().Long {
-			return s.Of(s.Height(theme.PlateHeightLong), s.Padding(0, theme.Space12, 0, theme.Space4))
+			return s.Of(s.Height(s.Fill), s.Padding(0, theme.Space12, 0, theme.Space4))
 		}
-		return s.Of(s.Height(theme.PlateHeight), s.Padding(0, theme.Space8, 0, theme.Space4))
+		return s.Of(s.Height(s.Fill), s.Padding(0, theme.Space8, 0, theme.Space4))
 	}))
 	box.Children(func() {
 		ui.Row().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {

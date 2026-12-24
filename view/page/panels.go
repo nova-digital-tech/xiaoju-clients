@@ -9,40 +9,49 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
-// panels draws the floating panels, their keys and dialogs of the pages that
-// lie on the skin's scene: a replay, a saved game and the simulation.
+// panels draws the dialogs and the menu over the pages round one board
+// (surface). In an upright page they are laid out for one theme.PopupWidth
+// wide and shown as much larger or smaller as it is; in a wide window they keep
+// their size.
 type panels struct {
-	e      Env
-	c      *ui.Context
-	layout func() int
-	wide   func() bool
+	e    Env // whose sheets and dialogs lie as the page's own do
+	c    *ui.Context
+	l    func() studyLayout
+	wide func() bool
 	// The size of a key's label, in an upright page and in a wide window.
 	keyText, keyTextWide float32
 }
 
 func newPanels(e Env, keyText, keyTextWide float32) panels {
-	layout := band()
-	return panels{e: e, c: ui.Current(), layout: layout, wide: func() bool { return layout() == bandWide }, keyText: keyText, keyTextWide: keyTextWide}
+	size := pageRoom()
+	l := ui.NewMemo(func() studyLayout {
+		v := size()
+		return studyLayoutOf(v.Width, v.Height, e.Skin.Get().Stacked)
+	}).Get
+	p := panels{e: e, c: ui.Current(), l: l, wide: func() bool { return l().band == bandWide }, keyText: keyText, keyTextWide: keyTextWide}
+	safe := p.c.SafeArea()
+	p.e.spot = func() skin.Spot {
+		if p.wide() {
+			return skin.Spot{Middle: true}
+		}
+		in := safe.Get()
+		return skin.Spot{Zoom: l().popup(), High: p.c.Size().Get().Height - in.Top - in.Bottom - 2*theme.SheetEdge}
+	}
+	return p
 }
 
-// ground is the skin's scene behind the page.
-func (p panels) ground() {
-	paint(ui.Box().AccessHidden(true).Style(toScreenEdges()), func() sceneView { return sceneView{p.e.Skin.Get().Scene, p.layout()} }, func(pt *ui.Painter, r ui.Rect, look sceneView) {
-		pt.FillGradient(r, look.Back, 0)
-		pt.Image(look.picture(), r, ui.Cover)
-		pt.Fill(r, p.e.Skin.Peek().Replay.Veil, 0)
-	})
+// popup is how large a panel over the page is shown.
+func (l studyLayout) popup() float32 {
+	if l.band == bandWide {
+		return 1
+	}
+	return min(l.w/theme.PopupWidth, l.h/theme.PopupHeight, theme.PopupMost)
 }
 
-// side is the place of a side panel. A window smaller than the draft's takes
-// from the side panels and from the room over and under them.
-func (p panels) side() s.Attr {
-	size := p.c.Size()
-	return s.Dynamic(func() s.Attr {
-		v := size.Get()
-		edge := max(theme.ReplaySideEdge, theme.ReplaySideTop-max(0, theme.WideHeight-v.Height)/2)
-		return s.Of(s.Width(max(theme.SideColumn, theme.ReplaySide-max(0, theme.WideWidth-v.Width)/2)), s.MarginY(edge))
-	})
+// high is the height of a row of a panel, high of its own units, that still
+// takes a press where the panel is shown smaller.
+func (p panels) high(high float32) s.Attr {
+	return s.Dynamic(func() s.Attr { return s.Height(max(high, theme.ReplayKey/p.l().popup())) })
 }
 
 func (p panels) look() skin.Replay { return p.e.Skin.Get().Replay }
@@ -55,6 +64,7 @@ func (p panels) ink(c func(skin.Replay) s.Color) s.Attr {
 func inkText(k skin.Replay) s.Color   { return k.Text }
 func inkSub(k skin.Replay) s.Color    { return k.Sub }
 func inkAccent(k skin.Replay) s.Color { return k.Accent }
+func inkRed(k skin.Replay) s.Color    { return k.Red }
 
 func (p panels) text(t func() string, step theme.TextStyle, c func(skin.Replay) s.Color) ui.Element {
 	return ui.Text(t).Style(component.TextStyle(step), p.ink(c), s.SingleLine(true))
@@ -72,25 +82,17 @@ func (p panels) line() {
 	ui.Box().AccessHidden(true).Style(s.NoShrink(true), s.Height(1), s.Dynamic(func() s.Attr { return s.Background(p.look().Edge) }))
 }
 
-// key is a key with a face and, when glyph is not nil, an icon before its label.
-func (p panels) key(label func() string, glyph func() *ui.SVG, icon, radius float32, main bool, onClick func()) ui.Element {
-	return p.keyWhen(label, glyph, icon, radius, func() bool { return main }, onClick)
-}
-
-// keyWhen is a key with the look of the main one while main is true.
-func (p panels) keyWhen(label func() string, glyph func() *ui.SVG, icon, radius float32, main func() bool, onClick func()) ui.Element {
-	return component.Pressable(onClick).Label(label).Style(s.Height(theme.ReplayKey)).Children(func() {
-		ui.Row().Style(component.Sink, s.Grow(1), s.Height(s.Fill), s.PaddingX(theme.Space8), s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space8), s.Radius(radius),
+// choice is a key of a dialog; main is the one it is for.
+func (p panels) choice(label func() string, main bool, onClick func()) ui.Element {
+	return component.Pressable(onClick).Label(label).Style(p.high(theme.ReplayKey), s.MinWidth(0)).Children(func() {
+		ui.Row().Style(component.Sink, s.Grow(1), s.Height(s.Fill), s.PaddingX(theme.Space8), s.Align(s.Center), s.Justify(s.Center), s.Radius(theme.ReplayKeyRadius),
 			s.Disabled(s.Opacity(theme.ReplayOff)), s.Dynamic(func() s.Attr {
 				k := p.look()
-				if main() {
+				if main {
 					return s.Of(s.Background(k.Primary), s.TextColor(k.OnMain))
 				}
 				return s.Of(s.Background(k.Wash), s.TextColor(k.Text), s.BorderWidth(1), s.BorderColor(k.Edge))
 			})).Children(func() {
-			if glyph != nil {
-				ui.Icon(glyph).Style(s.Size(s.Px(icon), s.Px(icon)), s.NoShrink(true))
-			}
 			ui.Text(label).AccessHidden(true).Style(component.TextStyle(theme.ReplayLabel), s.NoWrap(true), s.Dynamic(func() s.Attr {
 				if p.wide() {
 					return s.FontSize(p.keyTextWide)
@@ -103,20 +105,20 @@ func (p panels) keyWhen(label func() string, glyph func() *ui.SVG, icon, radius 
 
 // plainKey is a key without a face, of what content makes.
 func (p panels) plainKey(label func() string, width float32, onClick func(), content func()) ui.Element {
-	return component.Pressable(onClick).Label(label).Style(s.NoShrink(true), s.Height(theme.ReplayKey), s.MinWidth(width)).Children(func() {
+	return component.Pressable(onClick).Label(label).Style(s.NoShrink(true), p.high(theme.ReplayKey), s.MinWidth(width)).Children(func() {
 		ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space4), s.Disabled(s.Opacity(theme.ReplayOff))).Children(content)
 	})
 }
 
 // dialog is a panel in the middle of what the keyboard leaves of the window.
-func (p panels) dialog(open *ui.Signal[bool], label func() string, width float32, scrim func(skin.Replay) s.Color, body func(panel ui.Element)) {
+func (p panels) dialog(open *ui.Signal[bool], label func() string, width float32, body func(panel ui.Element)) {
 	safe := p.c.SafeArea()
 	ui.DialogBase(open, func(backdrop, panel ui.Element) {
-		backdrop.Style(s.Align(s.Center), s.Justify(s.Center), s.Dynamic(func() s.Attr {
+		backdrop.Style(s.Background(theme.Scrim), s.Align(s.Center), s.Justify(s.Center), s.Dynamic(func() s.Attr {
 			v := safe.Get()
-			return s.Of(s.Padding(v.Top, theme.Space16, v.Bottom), s.Background(scrim(p.look())))
+			return s.Padding(v.Top, 0, v.Bottom)
 		}))
-		p.panel(panel).Label(label).Style(s.Width(s.Fill), s.MaxWidth(width))
+		p.panel(panel).Label(label).Style(s.Width(width), s.Dynamic(func() s.Attr { return s.Scale(p.l().popup()) }))
 		body(panel)
 	})
 }

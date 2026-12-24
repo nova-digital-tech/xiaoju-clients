@@ -110,9 +110,6 @@ func TestPlayerCardPlace(t *testing.T) {
 				if id == "u1" {
 					h = 252
 				}
-				if wide && !spring {
-					w = min(w, them.W) // the column is a little narrower
-				}
 				if d := card.W - w; d > 1 || d < -1 {
 					t.Errorf("%s: %v wide, want %v", name, card.W, w)
 				}
@@ -207,7 +204,7 @@ func TestPlayerCardPressOutside(t *testing.T) {
 			f, tt := openCard(t, g, look, size[0], size[1])
 			targets := []string{"棋盘", "松风 资料"}
 			if size[0] == 1280 {
-				targets = append(targets, "认输", "退出棋局", "设置", "好棋！")
+				targets = append(targets, "退出棋局", "设置", "好棋！")
 			} else {
 				targets = append(targets, "棋局菜单", "聊天")
 			}

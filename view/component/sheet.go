@@ -53,9 +53,15 @@ func FixedSheet(open *ui.Signal[bool], look func() skin.Overlay, title func() st
 		backdrop.Style(s.Justify(s.End), s.Align(s.Stretch), s.Dynamic(func() s.Attr {
 			// The insets hold the keyboard while it is up, else the system's bar.
 			const edge = theme.SheetEdge
-			v := safe.Get()
-			return s.Of(s.Padding(edge+v.Top, edge+v.Right, edge+v.Bottom, edge+v.Left),
-				s.Background(theme.Scrim))
+			v, spot := safe.Get(), look().Spot
+			place := s.Of(s.Padding(edge+v.Top, edge+v.Right, edge+v.Bottom, edge+v.Left), s.Background(theme.Scrim))
+			switch {
+			case spot.Middle:
+				return s.Of(place, s.Justify(s.Center))
+			case spot.Width > 0:
+				return s.Of(place, s.PaddingLeft(v.Left+spot.Left), s.PaddingBottom(v.Bottom+spot.Foot))
+			}
+			return place
 		}), fade, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)))
 		panel.Label(title).Style(s.Width(s.Fill), s.MaxWidth(theme.SheetMax), s.AlignSelf(s.Center), s.Shrink(1), s.MinHeight(0),
 			s.Padding(0, theme.SheetInset-1, theme.SheetInset-1), s.BorderWidth(1),
@@ -64,7 +70,15 @@ func FixedSheet(open *ui.Signal[bool], look func() skin.Overlay, title func() st
 					return s.Of(s.Background(o.Face), s.BorderColor(o.SheetEdge), s.Radius(o.SheetRadius))
 				}
 				return s.Of(s.Background(theme.Paper), s.BorderColor(theme.DialogBorder), s.Radius(theme.RadiusSheet))
-			}), s.Shadow(theme.ShadowSheet), fade, s.Enter(s.Y(120)), s.Exit(s.Y(120)))
+			}), s.Shadow(theme.ShadowSheet), s.Dynamic(func() s.Attr {
+				switch spot := look().Spot; {
+				case spot.Width > 0:
+					return s.Of(s.Width(spot.Width), s.AlignSelf(s.Start))
+				case spot.Zoom > 0:
+					return s.Of(spot.Attr(0.5, 1), s.Width(theme.PopupSheet), s.MaxHeight(spot.High/spot.Zoom))
+				}
+				return s.Of()
+			}), fade, s.Enter(s.Y(120)), s.Exit(s.Y(120)))
 		ui.Box().AccessHidden(true).Style(s.Size(s.Px(36), s.Px(3)), s.Position(s.Absolute), s.Top(theme.SheetBar), s.Left(s.Percent(50)), s.MarginLeft(-18),
 			s.Radius(theme.RadiusFull), s.Background(theme.Ink.Alpha(0.3)))
 		ui.Row().Style(s.NoShrink(true), s.Height(theme.SheetTop-1), s.PaddingTop(theme.SheetBar+2), s.Align(s.Center)).Children(func() {

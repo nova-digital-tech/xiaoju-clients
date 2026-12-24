@@ -110,7 +110,7 @@ func chunxiao() *Skin {
 
 		KeySize: theme.KeyLong, KeyInset: theme.KeyLongInset,
 		Unread: Label{Face: flat(colors.GameKeyDot), Edge: colors.GameKeyDotEdge},
-		Overlay: Overlay{Scrim: theme.ChunxiaoMint.Alpha(0.7), Face: porcelain, Edge: ink, Text: ink,
+		Overlay: Overlay{Scrim: theme.Scrim, Face: porcelain, Edge: ink, Text: ink,
 			Own: true, Sub: theme.ChunxiaoInkMuted, Line: theme.GameChunxiaoPlateBorder.Alpha(0.6),
 			SheetEdge: theme.ChunxiaoSheetBorder, SheetRadius: theme.RadiusSheetChunxiao,
 			Primary: filled, Secondary: outlined, Danger: danger,
@@ -122,7 +122,8 @@ func chunxiao() *Skin {
 			Secondary: Button{Face: flat(colors.GameResultKeyBg), Edge: colors.GameResultKeyBorder, Ink: colors.GameResultText},
 			Danger:    resultDanger, Radius: theme.OverlayRadius,
 		},
-		Replay: Replay{theme.ReplayOf(colors), theme.RadiusPanelChunxiao, theme.RadiusSheetChunxiao},
+		Research: Research{theme.ResearchOf(colors), 13},
+		Replay:   Replay{theme.ReplayOf(colors), theme.RadiusPanelChunxiao},
 		// Ink keys on the porcelain tray, without faces of their own.
 		Menu: ToolMenu{
 			Tray: porcelain, TrayEdge: ink, Line: ink.Alpha(0.3),

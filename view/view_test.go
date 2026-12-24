@@ -110,15 +110,13 @@ func (f *fakeCore) LocalToSandbox()            { f.calls = append(f.calls, "loca
 func (f *fakeCore) OnlineToSandbox()           { f.calls = append(f.calls, "online sandbox") }
 func (f *fakeCore) SandboxTap(sq rules.Square) { f.calls = append(f.calls, "sandbox tap "+sq.String()) }
 func (f *fakeCore) SandboxUndo()               { f.calls = append(f.calls, "sandbox undo") }
+func (f *fakeCore) SandboxJump(n int)          { f.calls = append(f.calls, fmt.Sprintf("sandbox jump %d", n)) }
 func (f *fakeCore) SandboxReset()              { f.calls = append(f.calls, "sandbox reset") }
 func (f *fakeCore) CloseSandbox()              { f.calls = append(f.calls, "close sandbox") }
 
 func (f *fakeCore) ShowRecords(n int)   { f.calls = append(f.calls, fmt.Sprint("records ", n)) }
 func (f *fakeCore) ReplayRecord(id int) { f.calls = append(f.calls, fmt.Sprint("replay ", id)) }
 func (f *fakeCore) ReplayFirst()        { f.calls = append(f.calls, "replay first") }
-func (f *fakeCore) ReplayPrev()         { f.calls = append(f.calls, "replay prev") }
-func (f *fakeCore) ReplayNext()         { f.calls = append(f.calls, "replay next") }
-func (f *fakeCore) ReplayLast()         { f.calls = append(f.calls, "replay last") }
 func (f *fakeCore) ReplayJump(n int)    { f.calls = append(f.calls, fmt.Sprint("replay jump ", n)) }
 func (f *fakeCore) ReplayToSandbox()    { f.calls = append(f.calls, "replay sandbox") }
 func (f *fakeCore) ReplayToStudy()      { f.calls = append(f.calls, "replay study") }
@@ -244,7 +242,7 @@ func wantPath(t *testing.T, a *App, want string) {
 
 func wantText(t *testing.T, tt *ui.Tester, want string) {
 	t.Helper()
-	if !tt.HasText(want) {
+	if !tt.HasText(want) && !hasLabel(tt, want) { // a line drawn in parts has it as its label
 		t.Errorf("no text %q; the window shows %q", want, tt.Texts())
 	}
 }

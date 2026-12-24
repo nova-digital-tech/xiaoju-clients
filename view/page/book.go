@@ -13,20 +13,15 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
 	"github.com/nova-digital-tech/xiaoju-clients/view/component"
-	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
-// The icons of 棋谱管理 and the book of the left panel, as the visual draft
-// draws them.
+// The icons of 棋谱管理, as the visual draft draws them.
 var (
 	renameIcon = manageIcon("M14 5l5 5M4 20l5-1L21 7l-5-5L4 14Z")
 	exportIcon = manageIcon("M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5")
 	studyIcon  = manageIcon("M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18")
 	binIcon    = manageIcon("M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7")
-	coverIcon  = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 204 72" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">` +
-		`<g opacity=".55"><path d="M1 44h37q7 0 7-5t-7-5q-5-14-15-3M12 39h22M28 49h36M61 55H48M203 44h-37q-7 0-7-5t7-5q5-14 15-3M192 39h-22M176 49h-36M143 55h13"/><circle cx="102" cy="36" r="34" stroke-dasharray="1 3"/></g>` +
-		`<g transform="rotate(-9 102 36)"><rect x="82" y="13" width="40" height="47" rx="3" fill="currentColor" fill-opacity=".1" stroke-width="1.6"/><path d="M82 56h40M89 13v43M80 19h6m-6 8h6m-6 8h6m-6 8h6m-6 8h6" stroke-width="1.4"/><rect x="106" y="18" width="11" height="24" fill="currentColor" stroke="none" rx="1"/><path d="M92 49l6-6 7 7 4-3 6 5H92" opacity=".75"/></g></svg>`))
 )
 
 func manageIcon(path string) *ui.SVG {
@@ -51,6 +46,7 @@ type savedBook struct {
 // the stack.
 func savedGame(e Env, id string) {
 	p := newReplay(e)
+	e = p.e
 	last := protocol.Record{} // stays while the page of a game deleted goes
 	b := &savedBook{p: p, id: id,
 		game: ui.NewMemoFunc(func() protocol.Record {
@@ -111,70 +107,33 @@ func (b *savedBook) arrived() bool {
 // waiting is the page until the saved game has arrived, or failed to.
 func (p *replay) waiting() {
 	failed := func() bool { r := p.e.Record.Get(); return r.OpenFailed == p.book.id && !r.Busy }
-	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Align(s.Center), s.Padding(theme.ReplayEdge)).Children(func() {
-		p.panel(ui.Row()).Style(s.Width(s.Fill), s.MaxWidth(theme.BoardColumn), s.Height(theme.ReplayTop), s.PaddingX(6), s.Align(s.Center)).Children(func() {
-			p.backKey()
-			p.text(p.title, theme.ReplayLabel, inkText).Style(s.Grow(1), s.Basis(0), s.TextAlign(s.Center))
-			ui.Box().Style(s.NoShrink(true), s.Width(theme.ReplayKey))
-		})
-		ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-			p.panel(ui.Column()).Style(s.Width(s.Fill), s.MaxWidth(theme.ManageDialog), s.Padding(theme.Space24, theme.Space16), s.Gap(theme.Space16)).Children(func() {
-				p.text(func() string {
-					if failed() {
-						return locales.SavedOpenFailed()
-					}
-					return locales.LoadingSaved()
-				}, theme.ReplayLabel, inkText).Role(ui.RoleStatus).Style(s.TextAlign(s.Center))
-				ui.Show(failed, func() {
-					p.key(locales.Retry, nil, 0, theme.ReplayKeyRadius, true, func() { p.e.Core.OpenSavedGame(p.book.id) })
-				})
+	ui.Show(p.wide, func() { p.leftColumn(p.source) }, func() { p.head(p.source, func(func() spot) {}) })
+	ui.Column().PassThrough(true).Style(s.Position(s.Absolute), s.Insets(0), s.Align(s.Center), s.Justify(s.Center), s.PaddingX(theme.Space16)).Children(func() {
+		p.panel(ui.Column()).Style(s.Width(s.Fill), s.MaxWidth(theme.ManageDialog), s.Padding(theme.Space24, theme.Space16), s.Gap(theme.Space16)).Children(func() {
+			p.text(func() string {
+				if failed() {
+					return locales.SavedOpenFailed()
+				}
+				return locales.LoadingSaved()
+			}, theme.ReplayLabel, inkText).Role(ui.RoleStatus).Style(s.TextAlign(s.Center))
+			ui.Show(failed, func() {
+				p.choice(locales.Retry, true, func() { p.e.Core.OpenSavedGame(p.book.id) })
 			})
 		})
 	})
 }
 
-// bookCover is what the left panel of a wide window shows in place of the
-// players: a book, the game's name, the day and the length.
-func (p *replay) bookCover(room func(height float32)) {
-	room(31)
-	ui.Box().AccessHidden(true).Style(s.NoShrink(true), s.AlignSelf(s.Center), s.Size(s.Px(theme.ReplayBookWide), s.Px(theme.ReplayBookHigh))).Children(func() {
-		ui.Icon(coverIcon).Style(s.Size(s.Fill, s.Fill), p.ink(inkAccent))
-		// 棋谱 on the book's label, turned with it.
-		ui.Column().Style(s.Position(s.Absolute), s.Left(105), s.Top(18.5), s.Width(theme.ReplaySeal), s.Align(s.Center), s.Rotate(-9)).Children(func() {
-			for _, r := range []string{"棋", "谱"} {
-				p.text(func() string { return r }, theme.ReplaySealText, func(k skin.Replay) s.Color { return k.List.Alpha(1) })
-			}
-		})
-	})
-	long := func() bool { return units(p.book.game().Name) > theme.ReplayLongName }
-	ui.Column().Style(s.NoShrink(true), s.Height(76), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-		// The user's own words: the serif font of the app holds only the app's.
-		sans := component.Font(theme.Text14.Family)
-		ui.Text(func() string { return p.book.game().Name }).Style(p.ink(inkText), s.LetterSpacing(1), s.TextAlign(s.Center), s.MaxLines(2), s.Dynamic(func() s.Attr {
-			if long() {
-				return s.Of(component.TextStyle(theme.ReplayLong), sans, s.MaxWidth(theme.ReplayLongWidth))
-			}
-			return s.Of(component.TextStyle(theme.ReplayName), sans)
-		}))
-	})
-	p.text(p.length, theme.ReplayNote, inkSub).Style(s.TextAlign(s.Center), s.NoShrink(true))
-	room(28)
-}
-
-func manageScrim(k skin.Replay) s.Color { return k.Manage }
-
 // manageDialog is 棋谱管理 (P31).
 func (b *savedBook) manageDialog() {
 	p := b.p
-	p.dialog(b.managing, locales.ManageSaved, theme.ManageDialog, manageScrim, func(panel ui.Element) {
+	p.dialog(b.managing, locales.ManageSaved, theme.ManageDialog, func(panel ui.Element) {
 		panel.Style(s.Padding(theme.Space24-1, theme.SheetInset-1, theme.Space12-1))
 		p.heading(locales.ManageSaved)
 		ui.Text(func() string { return b.game().Name }).Style(component.TextStyle(theme.Text14), p.ink(inkSub), s.TextAlign(s.Center), s.MaxLines(2), s.Margin(6, 0, 13))
 		row := func(glyph *ui.SVG, label func() string, note string, danger bool, do func()) {
 			ink, mark := inkText, inkAccent
 			if danger {
-				ink = func(k skin.Replay) s.Color { return k.Red }
-				mark = ink
+				ink, mark = inkRed, inkRed
 				p.line()
 			}
 			component.Pressable(func() {
@@ -182,7 +141,7 @@ func (b *savedBook) manageDialog() {
 					b.managing.Set(false)
 					do()
 				}
-			}).Label(func() string { return strings.TrimSpace(label() + " " + note) }).Style(s.NoShrink(true), s.Height(theme.ManageRow+1)).Children(func() {
+			}).Label(func() string { return strings.TrimSpace(label() + " " + note) }).Style(s.NoShrink(true), p.high(theme.ManageRow+1)).Children(func() {
 				ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.PaddingX(theme.Space12), s.Gap(14), s.Align(s.Center)).Children(func() {
 					ui.Icon(glyph).Style(s.NoShrink(true), s.Size(s.Px(theme.ManageIcon), s.Px(theme.ManageIcon)), p.ink(mark))
 					p.text(label, theme.Text14, ink).AccessHidden(true).Style(s.Grow(1), s.Basis(0), s.FontWeight(s.Medium), s.Dynamic(func() s.Attr {
@@ -211,7 +170,7 @@ func (b *savedBook) manageDialog() {
 		})
 		row(binIcon, locales.DeleteSavedGame, "", true, func() { b.deleting.Set(true) })
 		p.line()
-		component.Pressable(func() { b.managing.Set(false) }).Label(locales.Cancel).Style(s.NoShrink(true), s.Height(theme.ManageRow)).Children(func() {
+		component.Pressable(func() { b.managing.Set(false) }).Label(locales.Cancel).Style(s.NoShrink(true), p.high(theme.ManageRow)).Children(func() {
 			ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 				p.text(locales.Cancel, theme.Text14, inkSub).AccessHidden(true)
 			})
@@ -224,7 +183,7 @@ func (b *savedBook) manageDialog() {
 func (b *savedBook) renameDialog() {
 	p := b.p
 	busy := func() bool { return p.e.Record.Get().Busy }
-	p.dialog(b.renaming, locales.Rename, theme.ManageDialog, manageScrim, func(panel ui.Element) {
+	p.dialog(b.renaming, locales.Rename, theme.ManageDialog, func(panel ui.Element) {
 		panel.Style(s.Padding(theme.Space24-1, theme.SheetInset-1, theme.Space20))
 		name := ui.NewSignal(ui.Untrack(b.game).Name)
 		problem := func() string {
@@ -241,13 +200,11 @@ func (b *savedBook) renameDialog() {
 		in.MaxLength(maxSavedName).ReturnKey(ui.ReturnDone).OnChange(func() { b.renameFailed.Set(false) }).Disabled(busy)
 		in.AutoFocus()
 		ui.Text(problem).AccessHidden(true).Style(component.TextStyle(theme.Text12), s.Height(theme.Space32), s.PaddingY(theme.Space8), s.TextAlign(s.Center), s.FontWeight(s.Semibold),
-			p.ink(func(k skin.Replay) s.Color { return k.Red }))
-		pair(func() [2]ui.Element {
-			return [2]ui.Element{
-				p.key(locales.Cancel, nil, 0, theme.ReplayKeyRadius, false, func() { b.renaming.Set(false) }).Style(s.Basis(0)),
-				p.key(locales.Save, nil, 0, theme.ReplayKeyRadius, true, save).KeepFocus().Style(s.Basis(0)).
-					Disabled(func() bool { return busy() || strings.TrimSpace(name.Get()) == "" }),
-			}
+			p.ink(inkRed))
+		ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space12)).Children(func() {
+			p.choice(locales.Cancel, false, func() { b.renaming.Set(false) }).Style(share(1))
+			p.choice(locales.Save, true, save).KeepFocus().Style(share(1)).
+				Disabled(func() bool { return busy() || strings.TrimSpace(name.Get()) == "" })
 		})
 	})
 }

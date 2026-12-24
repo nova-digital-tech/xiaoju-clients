@@ -250,12 +250,17 @@ tt.SetLocale("zh-Hans")
 - 弹窗在关闭动画期间还能收到点击，回调里先看 `open.Peek()`。
 - 返回之后路由还留着那一页（最多十页），`ui.OnCleanup` 这时不会运行。离开页面就要停的事，记下自己的路径，用 `ui.Watch` 看 `e.Router.Path()` 是否还是它（`view/page/library.go`、`replay.go`）。
 - `component.Pressable` 是横排：`s.Justify` 管左右，`s.Align` 管上下。
-- 要保留原色的 SVG（如棋谱的书）用 `ui.Image(func() ui.ImageSource { … })`；`ui.Icon` 会把整张图染成一种颜色。
+- 要保留原色的 SVG 用 `ui.Image(func() ui.ImageSource { … })`；`ui.Icon` 会把整张图染成一种颜色。
 - `ui.List` 的行按键复用，键不变而内容变了的行会重做。列表项用能直接比较的小结构体，勾选这类随时变的状态放在行里用信号读（`ui.Set`），长按进入多选时行不会被换掉。
-- 在 `ui.WatchFunc` 的 `apply` 里调用 `component.ShowToast`，窗口里还没有出现过提示时这条提示不显示。随核心快照变化的提示直接画在页面上（如自由摆棋校验失败的原因）；确实要用提示时放进 `c.Post`（`view/page/simulation.go` 的 `say`）。
+- 在 `ui.WatchFunc` 的 `apply` 里调用 `component.ShowToast`，窗口里还没有出现过提示时这条提示不显示。随核心快照变化的提示放进 `c.Post`（`view/page/simulation.go` 的 `say`）。
 - `tt.FingerDown` 等发出的事件 `ev.Pointer` 不是 `ui.PointerTouch`（真机上是），按手指区分的画法在测试里走不到。
-- 界面不整体缩放：页面按窗口的实际宽度（DIP）排，卡片和列表行随宽度拉伸，放不下的页面滚动；页面里不要自己算缩放。唯一的例外是桌面端棋盘页的横版，整窗用 `Context.SetZoom` 缩放（`view/view.go`）。缩放后 `Context.Size` 是换算过的尺寸，要按窗口实际大小判断时用 `page.WindowSize`；重设缩放前先比较，差别在千分之一以内就不设，否则舍入误差会让 effect 无限重跑。
-- 带棋盘的页面按窗口大小换排法：`band()` 给出窄、中、横屏三栏；页面把名牌、吃子、棋盘、菜单项各写成一个函数，竖版和 `threeColumns` 共用（见 `view/page/online.go`）。横屏三栏的左栏是皮肤的面板（`skin.Side`），操作行是文字按钮（`actionRow`），棋盘那一栏画在皮肤的桌面上（`skin.Table`，皮肤没有桌面就不画）。`Row` 的子元素默认不拉满高度，要整高的栏加 `s.Align(s.Stretch)`。`Column` 里的元素不要写 `s.Basis(0)`：那是高度，会把固定高度压成 0。
+- 界面不整体缩放：页面按窗口的实际宽度（DIP）排，卡片和列表行随宽度拉伸，放不下的页面滚动；不用 `Context.SetZoom`。
+- 带棋盘的页面先用纯函数算出各部分的位置（`view/page/layout.go` 的 `gameLayoutOf`、`studyLayoutOf`），元素用 `at(func() ui.Rect)` 绝对定位，取位置的函数读 `pageRoom()`，窗口一变自动重排，元素不重建。新增部分时在算位置的函数里加，不在页面里临时算。
+- 要整块放大或缩小的面板用 `s.Scale` 加 `s.Origin`：排版按原尺寸，画出来和点击区域都跟着缩放。缩小时按钮会不足 44，要加高（`panels.high`）或用 `s.HitSlop` 补。
+- 共用的弹层和确认框（`SkinSheet`、`FixedSheet`、`ConfirmDialog`）的位置和大小由 `skin.Overlay.Spot` 给，零值是默认位置；研究与复盘的页面在 `Env.spot` 里设。
+- `s.Justify(s.End)` 的行，内容比行宽时不会向左溢出，要给行留够宽度（`study.sandboxKey`）。
+- `Row` 的子元素默认不拉满高度，要整高的栏加 `s.Align(s.Stretch)`。`Column` 里的元素不要写 `s.Basis(0)`：那是高度，会把固定高度压成 0。
+- `tt.Find`、`tt.Click` 按读屏顺序取第一个同名元素，标了 `AccessHidden` 的文字也算。标题和按键同名时测试会点错，读屏也分不清，给它们不同的名字。
 - macOS 上 `DisableMaximize` 在开窗时不生效（之后设置的可全屏又把绿色按钮打开了），开窗后要再调一次 `SetMaximizable(false)`，按钮才是灰的。窗口打开后 MyGo 不能再关掉「可全屏」，菜单或快捷键仍可能进全屏：`main.go` 在 `OnEnterFullScreen` 里隔一秒再 `SetFullScreen(false)`；在事件里直接调用不生效。
 - 按下输入框下面的按钮会让输入框失去焦点，键盘收起、页面下滑，这一下就落空了。对同一页或同一弹层里输入框的文字起作用的按钮（加入、发送、登录、保存等）加 `.KeepFocus()`；关闭、返回、取消这类按钮不加，键盘随它们收起。
 - `s.Grow` 的元素从 0 宽开始长，不看内容；要让长文字的按钮多占一点，不要给它 `s.MinWidth(0)`，文字用 `s.NoWrap(true)`（`s.SingleLine(true)` 会缩成省略号），里面那层用 `s.Grow(1)` 而不是 `s.Width(s.Fill)`。

@@ -86,15 +86,13 @@ type Core interface {
 	OnlineToSandbox()
 	SandboxTap(rules.Square)
 	SandboxUndo()
+	SandboxJump(n int)
 	SandboxReset()
 	CloseSandbox()
 
 	ShowRecords(n int)
 	ReplayRecord(id int)
 	ReplayFirst()
-	ReplayPrev()
-	ReplayNext()
-	ReplayLast()
 	ReplayJump(n int)
 	ReplayToSandbox()
 	ReplayToStudy()
@@ -178,6 +176,12 @@ type Env struct {
 	BeforeClose func(func() bool)
 	// Quit ends the app, without asking again.
 	Quit func()
+	// LeaveFullScreen takes the desktop window out of full screen, which is
+	// what Escape does on a page with nothing over it; false when it is not
+	// in it.
+	LeaveFullScreen func() bool
+	// spot is where the page has its sheets and dialogs; nil for their own.
+	spot func() skin.Spot
 
 	// Open puts a page over this one; Go shows one as the core's own
 	// navigation does, leaving the pages as deep.
@@ -222,7 +226,13 @@ type Env struct {
 }
 
 // overlay is the skin's look of the panels over a game.
-func (e Env) overlay() skin.Overlay { return e.Skin.Get().Overlay }
+func (e Env) overlay() skin.Overlay {
+	o := e.Skin.Get().Overlay
+	if e.spot != nil {
+		o.Spot = e.spot()
+	}
+	return o
+}
 
 // me is the account signed in, the zero Me when there is none.
 func (e Env) me() protocol.Me {

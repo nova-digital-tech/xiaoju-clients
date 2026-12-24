@@ -48,7 +48,7 @@ func TestGameLayoutBySize(t *testing.T) {
 	// The board's tools and the captured pieces go with the board, not with
 	// the keys of the left column.
 	tool, _ := tt.Find("沙盘")
-	if tool.Y < board.Y+board.H || tool.X < board.X || tool.X+tool.W > board.X+board.W+1 {
+	if tool.Y+tool.H/2 < board.Y+board.H || tool.X < board.X || tool.X+tool.W/2 > board.X+board.W {
 		t.Errorf("board %v, 沙盘 %v", board, tool)
 	}
 	for _, label := range []string{"黑方吃子", "红方吃子"} {
@@ -57,10 +57,10 @@ func TestGameLayoutBySize(t *testing.T) {
 		}
 	}
 
-	// Too narrow for three columns: portrait, the plates no wider than PlateMax.
+	// Too narrow for three columns: portrait, the plates beside each other.
 	tt.Resize(1000, 800)
 	tt.Frame()
-	if plate, ok := tt.Find("松风"); !has("棋局菜单") || !ok || plate.W > theme.PlateMax {
+	if plate, ok := tt.Find("松风"); !has("棋局菜单") || !ok || plate.W > 1.24*theme.PlateWidth {
 		t.Errorf("at 1000 wide: plate %v; the window shows %q", plate, tt.Texts())
 	}
 	if u := tt.Untracked(); len(u) > 0 {

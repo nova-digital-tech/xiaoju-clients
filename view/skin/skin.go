@@ -49,9 +49,10 @@ type Skin struct {
 	Key, KeyOn   Button  // menu and chat, at the bottom
 	Unread       Label   // the dot on the chat key; no text
 
-	Overlay Overlay
-	Result  Result
-	Replay  Replay
+	Overlay  Overlay
+	Result   Result
+	Research Research
+	Replay   Replay
 
 	Menu ToolMenu
 	// Seals are the colours of the result's seal: a win, a loss and a draw.
@@ -77,6 +78,9 @@ type Scene struct {
 	Back    ui.LinearGradient
 	Mode    Label    // the name of the mode, at the top
 	Wide    *Picture // the picture of a wide window, nil for Picture
+	// Over the picture in the upright layouts: the shade at the top and the
+	// bottom, and the light of its two lamps. Clear for none.
+	Fade, Lamp s.Color
 }
 
 // Side is the panel of a wide window's side column, over the scene.
@@ -106,10 +110,15 @@ type Table struct {
 	Light     ui.RadialGradient // over Top
 	Edge      s.Color
 	Highlight s.Color // along the far edge
-	Inlay     s.Color // the thin frame in the top, the clouds on the apron
+	Inlay     s.Color // the thin frame in the top
+	Groove    s.Color // the line inside it, and between the planks
+	Seam      s.Color // the light along those
+	Side      s.Color // the top's thickness
 	Apron     ui.LinearGradient
 	Leg       ui.LinearGradient
 	LegEdge   s.Color // the apron's too
+	LegLight  s.Color // along the leg
+	Floor     s.Color // the shadow under the table
 }
 
 // Board is the board without its lines, which are SkinColors.BoardLine. The
@@ -242,7 +251,8 @@ type Button struct {
 // Result is how a game ended, on the scene under the board, or on the Side
 // panel in a wide window.
 type Result struct {
-	Wash      s.Color // calms the scene under the text and the keys
+	Shade     ui.LinearGradient // over the whole scene; none for a light one
+	Wash      s.Color           // calms the scene under the text and the keys
 	Text, Sub s.Color
 	Score     s.Color
 	Edge      s.Color // the ornaments beside the result
@@ -253,10 +263,36 @@ type Result struct {
 	Radius                     float32 // of the keys
 }
 
-// Replay is the panels and the keys of a replay, over the scene.
+// Research is the panels and the keys round the board of a page without an
+// opponent.
+type Research struct {
+	theme.ResearchColors
+	Radius float32
+}
+
+// Replay is the dialogs and the menu over such a page.
 type Replay struct {
 	theme.ReplayColors
-	Radius, ListRadius float32 // of the panels, and of the list over an upright page
+	Radius float32
+}
+
+// Spot is how a sheet or a dialog lies in the window where the page has it other
+// than at its own size, and a sheet at the window's foot.
+type Spot struct {
+	Zoom float32 // how large it is shown; 0 for its own size
+	High float32 // the most a sheet takes of the window's height, with Zoom
+	// A sheet lies in the middle of the window, or in the column Width wide
+	// that begins at Left, Foot from the window's.
+	Middle            bool
+	Left, Foot, Width float32
+}
+
+// Attr shows a panel at the spot's size, about the point x, y of its box.
+func (v Spot) Attr(x, y float32) s.Attr {
+	if v.Zoom == 0 {
+		return s.Of()
+	}
+	return s.Of(s.Scale(v.Zoom), s.Origin(x, y))
 }
 
 // Overlay is a sheet or a dialog over the game.
@@ -265,6 +301,7 @@ type Overlay struct {
 	Face  s.Color
 	Edge  s.Color
 	Text  s.Color
+	Spot  Spot
 
 	// The rest is of a skin whose panels have a look of their own; zero for
 	// the app's, and then only Scrim and what the sandbox reads count.

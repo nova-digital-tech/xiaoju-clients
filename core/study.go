@@ -176,6 +176,11 @@ func (c *Core) SandboxReset() {
 	c.onSandbox(func(sb *local.Sandbox) []board.Event { _ = sb.Reset(); return nil })
 }
 
+// SandboxJump shows the position after the first n trial moves.
+func (c *Core) SandboxJump(n int) {
+	c.onSandbox(func(sb *local.Sandbox) []board.Event { sb.Jump(n); return nil })
+}
+
 // CloseSandbox closes the sandbox and discards its trial moves.
 func (c *Core) CloseSandbox() { c.post(func() { c.setSandbox(nil) }) }
 

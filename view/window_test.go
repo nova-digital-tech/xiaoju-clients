@@ -49,13 +49,15 @@ func TestDesktopWindow(t *testing.T) {
 		t.Fatalf("a second game: %+v", w)
 	}
 	w.W, w.H = 1200, 700
+	w.X, w.Y = 40, 60
 	leave()
+	w.X, w.Y = 500, 20
 	open()
-	if w.W != 1200 || w.H != 700 {
+	if w.W != 1200 || w.H != 700 || w.X != 40 || w.Y != 60 {
 		t.Fatalf("the size the user left is not kept: %+v", w)
 	}
 
-	if !boardPath("/records/3") || boardPath("/records") || boardPath("/home") {
+	if !boardPath("/records/3") || !boardPath("/saved-games/g1") || boardPath("/saved-games") || boardPath("/records") || boardPath("/home") {
 		t.Error("boardPath")
 	}
 	if _, h := FixedWindow(700); h != 640 {
@@ -87,51 +89,40 @@ func TestDesktopWindowRestored(t *testing.T) {
 	}
 }
 
-// On a page with a board the wide layout is zoomed with the desktop window and
-// stays in its middle; the other layouts, the other pages and a phone are not
-// zoomed. Right at a limit the layout holds still.
-func TestWideLayoutZoom(t *testing.T) {
+// A game's page is laid out for the window's size and never zoomed, with the
+// board in the middle. Dragged over a limit, the layout changes once, and the
+// core hears of nothing.
+func TestLayoutFollowsWindow(t *testing.T) {
 	f, a, tt := start(t)
 	w := &mock.Window{WorkW: 1366, WorkH: 720, W: 430, H: 660}
 	a.SetWindow(w, mock.NewStorage())
-	g := userGame()
-	a.Local.Set(g)
+	a.Local.Set(userGame())
 	notify(f, tt, core.Navigate{To: core.PageHome})
 	notify(f, tt, core.Navigate{To: core.PageGame, Arg: "computer"})
 	if w.W != 1280 || w.H != 680 { // a small laptop still opens the wide layout
 		t.Errorf("the window opens at %d×%d", w.W, w.H)
 	}
 	for _, c := range []struct {
-		w, h, zoom float32
-		wide       bool
+		w, h float32
+		wide bool
 	}{
-		{1280, 800, 1, true},
-		{1600, 800, 1, true},
-		{1600, 1000, 1.25, true},
-		{1920, 1080, 1.35, true},
-		{2560, 1440, 1.5, true},
-		{1280, 1024, 1, true},
-		{1366, 700, 0.875, true},
-		{1088, 680, 0.85, true},
-		{1280, 680, 0.85, true},
-		{1087, 680, 1, false},
-		{1088, 679, 1, false},
-		{1100, 1200, 1, false},
-		{1024, 768, 1, false},
-		{430, 800, 1, false},
+		{1280, 800, true}, {1600, 1000, true}, {1920, 1080, true}, {2560, 1080, true}, {3440, 1440, true}, {1088, 680, true},
+		{1087, 680, false}, {1088, 679, false}, {1100, 1200, false}, {1024, 768, false}, {600, 900, false}, {599, 900, false}, {430, 800, false}, {320, 548, false},
 	} {
 		tt.Resize(c.w, c.h)
 		tt.Frame()
-		zoom := ui.Untrack(a.window.Zoom)
-		if d := zoom - c.zoom; d > 0.001 || d < -0.001 {
-			t.Errorf("%v×%v: zoom %v, want %v", c.w, c.h, zoom, c.zoom)
+		if zoom := ui.Untrack(a.window.Zoom); zoom != 1 {
+			t.Errorf("%v×%v: zoom %v", c.w, c.h, zoom)
 		}
-		_, menu := tt.Find("棋局菜单")
-		if menu == c.wide {
+		if w.Fullable != c.wide || !w.Resizable {
+			t.Errorf("%v×%v: full screen allowed is %v, resizing %v", c.w, c.h, w.Fullable, w.Resizable)
+		}
+		if _, menu := tt.Find("棋局菜单"); menu == c.wide {
 			t.Errorf("%v×%v: wide is %v, want %v", c.w, c.h, !menu, c.wide)
 		}
-		if board, ok := tt.Find("棋盘"); c.wide && (!ok || board.X+board.W/2-c.w/2 > 1 || board.X+board.W/2-c.w/2 < -1) {
-			t.Errorf("%v×%v: board %v is not in the middle of %v", c.w, c.h, board, c.w)
+		board, _ := tt.Find("棋盘")
+		if d := board.X + board.W/2 - c.w/2; d > 1 || d < -1 || board.Y < 0 || board.Y+board.H > c.h {
+			t.Errorf("%v×%v: board %v", c.w, c.h, board)
 		}
 	}
 	// Dragged through sizes that are no whole numbers, it changes once.
@@ -148,23 +139,65 @@ func TestWideLayoutZoom(t *testing.T) {
 	if changes != 1 {
 		t.Errorf("dragged over the limit, the layout changed %d times", changes)
 	}
-	tt.Resize(1920, 1080)
-	tt.Frame()
-	g.Board.Status.Over = true // nothing to ask on leaving
+	if len(f.calls) > 0 {
+		t.Errorf("resizing calls %q", f.calls)
+	}
+}
+
+// Full screen is for the wide layout of a page with a board. Escape leaves it
+// and not the game; it stays from a result to the replay, and the list, which
+// has no board, ends it.
+func TestFullScreen(t *testing.T) {
+	f, a, tt := start(t)
+	w := &mock.Window{WorkW: 1440, WorkH: 860, W: 430, H: 800}
+	a.SetWindow(w, mock.NewStorage())
+	g := userGame()
 	a.Local.Set(g)
+	notify(f, tt, core.Navigate{To: core.PageHome})
+	if w.Fullable {
+		t.Error("the home page may fill the screen")
+	}
+	notify(f, tt, core.Navigate{To: core.PageGame, Arg: "computer"})
+	tt.Resize(1440, 900)
 	tt.Frame()
-	a.Router.Back()
+	w.Full = true
+	tt.Key(0, ui.KeyEscape)
 	tt.Advance(time.Second)
-	wantPath(t, a, "/home")
-	if z := ui.Untrack(a.window.Zoom); z != 1 {
-		t.Errorf("the home page is zoomed %v", z)
+	if w.Full || len(f.calls) > 0 {
+		t.Errorf("Escape: full screen %v, calls %q", w.Full, f.calls)
+	}
+	wantPath(t, a, "/game/computer")
+
+	// A dialog closes first.
+	w.Full = true
+	click(t, tt, "认输")
+	tt.Advance(time.Second)
+	tt.Key(0, ui.KeyEscape)
+	tt.Advance(time.Second)
+	if !w.Full || hasLabel(tt, "确定") {
+		t.Errorf("Escape over a dialog: full screen %v, %q", w.Full, tt.Texts())
 	}
 
-	// A phone or a tablet, which has no desktop window.
-	a.desk = nil
-	tt.Resize(1920, 1080)
+	g.Board.Status.Over = true
+	a.Local.Set(g)
+	tt.Frame()
+	notify(f, tt, core.Navigate{To: core.PageRecords, Arg: "3"})
+	if !w.Full {
+		t.Error("the replay of a finished game leaves full screen")
+	}
+	notify(f, tt, core.Navigate{To: core.PageRecords})
+	if w.Full || w.Resizable || w.Fullable {
+		t.Errorf("the list of records: %+v", w)
+	}
+
+	// Got in from a layout that may not, the window has no leave by its size.
 	notify(f, tt, core.Navigate{To: core.PageGame, Arg: "computer"})
-	if z := ui.Untrack(a.window.Zoom); z != 1 {
-		t.Errorf("a tablet is zoomed %v", z)
+	tt.Resize(640, 900)
+	tt.Frame()
+	w.Full = true
+	tt.Resize(1440, 900)
+	tt.Frame()
+	if w.Full {
+		t.Error("a window of the upright layout stays in full screen")
 	}
 }

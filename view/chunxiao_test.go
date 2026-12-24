@@ -102,10 +102,14 @@ func TestChunxiaoPortrait(t *testing.T) {
 		const reds, blacks = " 車 車 馬 馬 相 相 仕 仕 炮 炮 兵 兵 兵 兵 兵", " 車 車 馬 馬 象 象 士 士 砲 砲 卒 卒 卒 卒 卒"
 		for _, label := range []string{"松风", "黑方吃子" + reds, "棋盘", "红方吃子" + blacks, "小橘 轮到走棋", "棋局菜单"} {
 			r := find(label)
-			if r.Y < y-0.5 {
-				t.Errorf("%v: %s at %v, over what is above it, down to %v", size, label, r.Y, y)
+			// The rows of the pieces taken are higher than what they draw.
+			if mid := r.Y + r.H/2; mid < y {
+				t.Errorf("%v: the middle of %s at %v, over what is above it, down to %v", size, label, mid, y)
 			}
 			y = r.Y + r.H
+			if strings.Contains(label, "吃子") {
+				y = r.Y + r.H/2
+			}
 		}
 		mine, tool := find("红方吃子"+blacks), find("沙盘")
 		if mine.X+mine.W > tool.X {
@@ -116,9 +120,9 @@ func TestChunxiaoPortrait(t *testing.T) {
 				t.Errorf("%v: %s is %v×%v", size, key, r.W, r.H)
 			}
 		}
-		// What takes a press of the sandbox stays off the plate and the keys.
+		// The sandbox's key as it is drawn stays off the plate and the keys.
 		plate, keys := find("小橘 轮到走棋"), find("聊天")
-		if tool.Y+tool.H > plate.Y+0.5 || plate.Y+plate.H > keys.Y {
+		if tool.Y+tool.H/2+theme.ToolSmall/2*tool.H/theme.ToolKey > plate.Y+0.5 || plate.Y+plate.H > keys.Y {
 			t.Errorf("%v: sandbox %v, plate %v, keys %v", size, tool, plate, keys)
 		}
 	}
@@ -139,7 +143,7 @@ func everyPiece() (out []board.Cell) {
 	return out
 }
 
-// Where the draft has the parts of the upright page of 360 by 700, and how
+// Where the Design System has the parts of the upright page of 360 by 700, and how
 // large its keys are drawn, which is less than what takes a press.
 func TestChunxiaoDraft(t *testing.T) {
 	_, tt := openChunxiao(t, onlineGame(), 360, 700)
@@ -159,26 +163,26 @@ func TestChunxiaoDraft(t *testing.T) {
 	}
 	grid := component.BoardGrid(skin.Of(settings.SkinChunxiao), find("棋盘"))
 	near("the first crossing's x", grid.X, 36)
-	near("the first crossing's y", grid.Y, 156)
-	near("the pitch", grid.W/8, 36)
+	near("the first crossing's y", grid.Y, 157.6)
+	near("the pitch", grid.W/8, 36.2)
 	for _, c := range []struct {
 		label      string
 		x, y, w, h float32
-	}{{"松风", 14, 51, 332, 46}, {"小橘 轮到走棋", 14, 567, 332, 46}} {
+	}{{"松风", 14, 52.4, 332, 47.7}, {"小橘 轮到走棋", 14, 571.2, 332, 47.7}} {
 		r := find(c.label)
 		near(c.label+" x", r.X, c.x)
 		near(c.label+" y", r.Y, c.y)
 		near(c.label+" width", r.W, c.w)
 		near(c.label+" height", r.H, c.h)
 	}
-	for label, at := range map[string]ui.Point{"沙盘": {X: 329, Y: 543}, "棋局菜单": {X: 38, Y: 655}, "聊天": {X: 322, Y: 655}} {
+	for label, at := range map[string]ui.Point{"沙盘": {X: 333.9, Y: 548.7}, "棋局菜单": {X: 32, Y: 666.3}, "聊天": {X: 328, Y: 666.3}} {
 		r := find(label)
 		near(label+" x", r.X+r.W/2, at.X)
 		near(label+" y", r.Y+r.H/2, at.Y)
 	}
 	above, below := find("黑方吃子"), find("红方吃子")
-	near("what Black took", above.Y+above.H/2, 114)
-	near("what Red took", below.Y+below.H/2, 543)
+	near("what Black took", above.Y+above.H/2, 115.4)
+	near("what Red took", below.Y+below.H/2, 548.7)
 
 	// What differs from the scene around each key's middle is the key.
 	im := tt.Image()
@@ -186,22 +190,20 @@ func TestChunxiaoDraft(t *testing.T) {
 		c := im.RGBAAt(x, y)
 		return c.R > 215 && c.G > 200 && c.B > 195
 	}
-	if !face(38-13, 655+9) || !face(329-11, 543-12) {
+	if !face(32-13, 666+9) || !face(334-11, 549-12) {
 		t.Error("a key is not drawn where it is pressed")
 	}
-	edge := theme.Skins["chunxiao"].GameToolBorder
 	from, to := 0, 0
 	for x := 300; x < 352; x++ {
-		c := im.RGBAAt(x, 543)
-		if d := math.Abs(float64(c.R)-float64(edge.R)) + math.Abs(float64(c.G)-float64(edge.G)) + math.Abs(float64(c.B)-float64(edge.B)); d < 60 {
+		if face(x, 549) {
 			if from == 0 {
 				from = x
 			}
 			to = x
 		}
 	}
-	near("the sandbox's left edge", float32(from), 315)
-	near("the sandbox's right edge", float32(to), 342)
+	near("the sandbox's left edge", float32(from), 321)
+	near("the sandbox's right edge", float32(to), 346)
 }
 
 // Without pieces taken the row keeps its place, so the board does not jump at
@@ -298,10 +300,10 @@ func TestChunxiaoWide(t *testing.T) {
 					}
 				}
 			}
-			want("the opponent's plate", top, ui.Rect{X: 41, Y: 183, W: 260, H: 118})
-			want("the user's plate", bottom, ui.Rect{X: 41, Y: 450, W: 260, H: 118})
+			want("the opponent's plate", top, ui.Rect{X: 48.2, Y: 173, W: 260, H: 118})
+			want("the user's plate", bottom, ui.Rect{X: 48.2, Y: 440, W: 260, H: 118})
 			leave := find(map[string]string{"zh-Hans": "退出棋局", "en": "Leave the game", "zh-Hant": "退出棋局"}[lang])
-			want("the arrow", leave, ui.Rect{X: 36, Y: 96, W: 44, H: 44})
+			want("the arrow", leave, ui.Rect{X: 42.2, Y: 88, W: 44, H: 44})
 			b := find(map[string]string{"zh-Hans": "棋盘", "en": "Board", "zh-Hant": "棋盤"}[lang])
 			if math.Abs(float64(b.X+b.W/2-640)) > 1 {
 				t.Errorf("%s %s: the board %v is not in the middle", c.name, lang, b)

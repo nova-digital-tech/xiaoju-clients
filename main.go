@@ -81,12 +81,13 @@ func desktop() bool { return runtime.GOOS != "android" && runtime.GOOS != "ios" 
 // deskWindow is the window as view sizes it (platform.Window).
 type deskWindow struct {
 	w    *mygo.Window
-	free bool // the user may resize and full-screen it
+	free bool // the user may resize and maximize it
+	full bool // the user may full-screen it
 }
 
 // The fixed window's green button is off. MyGo cannot take full screen from
 // a window once it is open, so the menu or the keyboard can still ask for
-// it: the fixed window then leaves it again.
+// it: a window that may not then leaves it again.
 func newDeskWindow(w *mygo.Window) *deskWindow {
 	d := &deskWindow{w: w}
 	// On macOS DisableMaximize does not hold at creation: the window is made
@@ -94,7 +95,7 @@ func newDeskWindow(w *mygo.Window) *deskWindow {
 	w.SetMaximizable(false)
 	w.OnReadyToShow(func() { w.SetMaximizable(false) })
 	w.OnEnterFullScreen(func() {
-		if !d.free {
+		if !d.full {
 			// Not from inside the event: macOS drops a change asked for
 			// while the window is still on its way in.
 			time.AfterFunc(time.Second, func() { w.SetFullScreen(false) })
@@ -116,12 +117,42 @@ func (d *deskWindow) SetContentSize(width, height int) {
 	d.w.SetContentSize(width, height)
 	d.w.Center()
 }
+
+// Position is that of the window with its frame.
+func (d *deskWindow) Position() (int, int) { b := d.w.Bounds(); return b.X, b.Y }
+func (d *deskWindow) MoveTo(x, y int) {
+	b := d.w.Bounds()
+	a := mygo.Screen.DisplayNearestPoint(mygo.Point{X: x + b.Width/2, Y: y + b.Height/2}).WorkArea
+	d.w.SetPosition(max(a.X, min(x, a.X+a.Width-b.Width)), max(a.Y, min(y, a.Y+a.Height-b.Height)))
+}
+
 func (d *deskWindow) SetResizable(on bool) {
 	d.free = on
 	d.w.SetResizable(on)
-	d.w.SetMaximizable(on)
+	d.setMaximizable()
 }
-func (d *deskWindow) Zoomed() bool { return d.w.IsFullScreen() || d.w.IsMaximized() }
+
+func (d *deskWindow) SetFullScreenable(on bool) {
+	if on && !d.full && d.w.IsFullScreen() {
+		return // on its way out again; its size there gives no leave
+	}
+	d.full = on
+	d.setMaximizable()
+	if !on {
+		d.w.SetFullScreen(false)
+	}
+}
+
+// setMaximizable: the green button of macOS is that of full screen.
+// shortcut: with it off a window there is maximized only by its title bar or
+// the menu; give the button back when MyGo can tell the two apart.
+func (d *deskWindow) setMaximizable() {
+	d.w.SetMaximizable(d.free && (d.full || runtime.GOOS != "darwin"))
+}
+
+func (d *deskWindow) FullScreen() bool { return d.w.IsFullScreen() }
+func (d *deskWindow) LeaveFullScreen() { d.w.SetFullScreen(false) }
+func (d *deskWindow) Zoomed() bool     { return d.w.IsFullScreen() || d.w.IsMaximized() }
 
 // Unzoom waits for full screen to be left, which macOS animates, before then.
 func (d *deskWindow) Unzoom(then func()) {

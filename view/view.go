@@ -105,8 +105,9 @@ func New(c Core) *App {
 		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Room: a.Room, Local: a.Local, Study: a.Study, Sandbox: a.Sandbox, Online: a.Online, Chat: a.Chat, Record: a.Record, Replay: a.Replay, Skin: a.Skin, Suspends: ui.NewSignal(0),
 		Starting: ui.NewSignal(false), SavingStudy: ui.NewSignal[*page.StudySaving](nil), Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false), JoinFailed: ui.NewSignal(""),
 		Language: language.chosen, SetLanguage: language.set,
-		BeforeClose: func(ask func() bool) { a.beforeClose, a.closePath = ask, ui.Untrack(a.Router.Path) },
-		Quit:        func() { a.quitting = true; quit() },
+		BeforeClose:     func(ask func() bool) { a.beforeClose, a.closePath = ask, ui.Untrack(a.Router.Path) },
+		Quit:            func() { a.quitting = true; quit() },
+		LeaveFullScreen: func() bool { return a.desk.leaveFull() },
 		Open: func(to core.Page, arg string) {
 			if to == core.PageLogin && arg == "" {
 				a.resume = "" // a log-in of its own, after which home is the place
@@ -212,15 +213,8 @@ func (a *App) View() {
 	ui.Watch(a.Router.Path, a.leftReplay)
 	ui.Watch(func() bool { return boardPath(a.Router.Path()) }, func(now, _ bool) { a.desk.show(now) })
 	ui.Effect(func() {
-		zoom := float32(1)
-		if w, h := page.WindowSize(c); boardPath(a.Router.Path()) && a.desk != nil {
-			zoom = page.WideZoom(w, h)
-		}
-		// Within a thousandth it is right already; setting it again for a
-		// rounding error would run this effect forever.
-		if r := zoom / ui.Untrack(c.Zoom); r < 0.999 || r > 1.001 || zoom == 1 {
-			c.SetZoom(zoom)
-		}
+		v := c.Size().Get()
+		a.desk.fill(boardPath(a.Router.Path()) && page.Wide(v.Width, v.Height))
 	})
 	ui.Column().Style(s.Grow(1)).Children(func() {
 		a.Router.View(a.page)

@@ -25,8 +25,6 @@ const (
 	PlateTightClocks = 95 // the width of the times with their labels
 	PlateTightTurn   = 20
 	PlateTightRow    = 21
-	PanelPlateTight  = 12  // the room over the first plate then
-	PanelCard        = 322 // and between the two
 
 	PlayerCardWidth     = 288
 	PlayerCardWide      = 244 // in a wide window's left column
@@ -48,7 +46,7 @@ const (
 	PlayerCardGapLong   = 6
 	PlayerCardClose     = 12.5 // the radius of the ring of the close key
 	PlayerCardLow       = 340  // a window with less height for it is a low one
-	PlayerCardLowWide   = 772  // the same for the wide panel of 海棠春晓
+	PlayerCardRoom      = 316  // the most it has between the plates of a wide window
 	PlayerCardBadge     = 28
 	PlayerCardLongCount = 4 // a count of more digits is written smaller
 

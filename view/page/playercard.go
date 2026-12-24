@@ -22,10 +22,11 @@ import (
 // avatar, nickname, rank with its badge (none for a guest), and the record in
 // this game's kind; on the opponent's card, blocking and, in a matched game,
 // reporting (product doc §11.1). It lies in the middle of the window, or in a
-// wide one in the middle of slot, a part of the left column, with nothing
+// wide one between the plates of the left panel and in its scale, with nothing
 // dimmed. The game goes on under it, and its end closes it. A press outside
 // closes it and reaches nothing. It returns whether the card is open.
-func playerCard(e Env, game *ui.Signal[online.Snapshot], wide func() bool, slot *ui.Element, muteText, reportText func() string, mute, report func()) func() bool {
+func playerCard(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayout, muteText, reportText func() string, mute, report func()) func() bool {
+	wide := func() bool { return layout().band == bandWide }
 	open := ui.NewSignal(false)
 	// card is the open one, and stays while it fades out.
 	card := ui.NewSignal[*chat.Card](nil)
@@ -61,12 +62,7 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], wide func() bool, slot 
 	safe := c.SafeArea()
 	// In a low window the card is smaller, and then scrolls.
 	low := func() bool {
-		h := c.Size().Get().Height
-		if wide() {
-			return stacked() && h < theme.PlayerCardLowWide
-		}
-		in := safe.Get()
-		return h-in.Top-in.Bottom < theme.PlayerCardLow
+		return !wide() && layout().h < theme.PlayerCardLow
 	}
 	who := func() rules.Color {
 		g := game.Get()
@@ -203,7 +199,7 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], wide func() bool, slot 
 
 	fade := ui.Animate(&ui.Transition{Opacity: true, Pose: true, Animation: ui.Animation{Duration: 180 * time.Millisecond}})
 	ui.DialogBase(open, func(backdrop, panel ui.Element) {
-		backdrop.Placer(cardPlace{backdrop: backdrop, panel: panel, slot: slot, wide: wide, stacked: stacked, safe: safe.Peek}).
+		backdrop.Placer(cardPlace{panel: panel, layout: layout, safe: safe.Peek}).
 			Style(fade, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)), s.Dynamic(func() s.Attr {
 				if wide() {
 					return s.Of()
@@ -211,16 +207,15 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], wide func() bool, slot 
 				return s.Background(look().Scrim)
 			}))
 		ui.Effect(func() {
-			c.Size().Get()
+			layout()
 			safe.Get()
-			stacked()
 			low()
 			mine()
 			game.Get()
 			backdrop.Relayout()
 		})
 		panel.Label(locales.PlayerCard).Style(s.Shadow(theme.ShadowPlayerCard), s.Dynamic(func() s.Attr { return s.Radius(look().Radius) }),
-			fade, s.Enter(s.Opacity(0), s.Scale(0.96)), s.Exit(s.Opacity(0), s.Scale(0.96)))
+			s.Origin(0, 0), s.Dynamic(func() s.Attr { return s.Scale(cardScale(layout())) }), fade, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)))
 		paint(panel, look, component.DrawPlayerCard)
 		// The first to have the focus, so that Enter held or pressed again blocks nobody.
 		component.Pressable(func() { open.Set(false) }).Label(locales.Close).Style(s.Position(s.Absolute), s.Top(3), s.Right(3), s.ZIndex(1),
@@ -269,30 +264,40 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], wide func() bool, slot 
 	return open.Get
 }
 
+// cardScale is the scale of the card: the left panel's in a wide window.
+func cardScale(l gameLayout) float32 {
+	if l.band == bandWide {
+		return l.unit
+	}
+	return 1
+}
+
 // cardPlace places the player card on its backdrop, as high as it is or as
 // the room there is allows.
 type cardPlace struct {
-	backdrop, panel ui.Element
-	slot            *ui.Element
-	wide, stacked   func() bool
-	safe            func() ui.Insets
+	panel  ui.Element
+	layout func() gameLayout
+	safe   func() ui.Insets
 }
 
 func (l cardPlace) ContentSize() (w, h float32) { return 0, 0 }
 
 func (l cardPlace) Place(w, h float32) {
-	in := l.safe()
+	in, v := l.safe(), ui.Untrack(l.layout)
 	const edge = theme.PlayerCardEdge
 	room := ui.Rect{X: in.Left + edge, Y: in.Top + edge, W: w - in.Left - in.Right - 2*edge, H: h - in.Top - in.Bottom - 2*edge}
-	most := float32(theme.PlayerCardWidth)
-	if ui.Untrack(l.wide) {
-		room, most = l.slot.LayoutBounds(), theme.PlayerCardWide
-		if ui.Untrack(l.stacked) {
+	most, k := float32(theme.PlayerCardWidth), cardScale(v)
+	if v.band == bandWide {
+		most = theme.PlayerCardWide
+		if v.stacked {
 			most = theme.PlayerCardWideLong
 		}
+		// Its middle is the draft's, 309 down the panel.
+		const high = theme.PlayerCardRoom
+		room = ui.Rect{X: in.Left + v.left, Y: in.Top + v.panelTop + (309-high/2)*k, W: theme.PanelWidth * k, H: high * k}
 	}
-	cw := min(most, room.W)
+	cw := min(most, room.W/k)
 	_, ch := l.panel.MeasureWithin(cw, 1e30)
-	ch = min(ch, room.H)
-	l.panel.Place(room.X+(room.W-cw)/2, room.Y+(room.H-ch)/2, cw, ch)
+	ch = min(ch, room.H/k)
+	l.panel.Place(room.X+(room.W-cw*k)/2, room.Y+(room.H-ch*k)/2, cw, ch)
 }

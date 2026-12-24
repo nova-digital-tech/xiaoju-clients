@@ -1,19 +1,22 @@
 package theme
 
+import "github.com/egoist/mygo/style"
+
 // The sizes of the game page around the board and of the controls it shares,
 // from the visual spec (3.1, 3.4, 3.5) and the visual draft, at the width the
 // pages are designed for. The Design System has no tokens for them, as for the
 // board's.
 const (
+	PlateWidth  = 168 // of a plate beside the other, laid out at this size
 	PlateHeight = 60
+	TitleRow    = 24 // the name of the mode at the top
+	TitleTag    = 90 // its tag at least
 
 	// An avatar's diameter with its ring, and how wide the ring is.
 	PlateAvatarShanting     = 55
 	PlateAvatarRingShanting = 3.5
 	// The wide plate of 海棠春晓, across the page or a side column.
-	PlateHeightLong     = 46
 	PlateRadiusLong     = 17
-	PlateInsetLong      = 6 // from the board's edges to its own
 	PlateBaseLong       = 1 // the thickness seen below it
 	PlateAvatarLong     = 42
 	PlateAvatarRingLong = 3
@@ -53,12 +56,8 @@ const (
 	MenuKeyIcon        = 22 // on the menu key at the lower left, ToolHeight across
 
 	// The result of a finished game, in the page itself (visual draft,
-	// resultPane). The board's size then, of its own: ResultBoard, or
-	// ResultBoardWide in a wide window.
-	ResultBoard     = 0.8
-	ResultBoardWide = 0.96
-	ResultWidth     = 424 // the text and the keys at most
-	ResultMargin    = 14  // beside them in a phone's window, past the page's own
+	// resultPane, whose sizes for a layout are in view/page).
+	ResultPlate = 162. / PlateWidth // a plate's part of its size
 	// The seal (胜, 负, 和): its character, of its size (ResultSeals); how
 	// much it leans, in degrees; and where its middle is, in columns and rows
 	// of the view: at the board's lower right edge, lower when something
@@ -68,6 +67,7 @@ const (
 	ResultSealCol     = 9.03
 	ResultSealRow     = 8.87
 	ResultSealRowLow  = 10.19
+	ResultSealEdge    = 30 // from its middle to the edge of the page at least
 	ResultKeyHeight   = 46 // the main key; the others are Normal buttons' 44
 	ResultKey2Height  = 44
 	ResultBackWidth   = 134 // 回到结算 and 复盘 under the enlarged board
@@ -94,6 +94,7 @@ const (
 	// The round keys and the sandbox's of 海棠春晓.
 	KeyLong       = 44 // what takes a press; the key is drawn KeyLongInset inside
 	KeyLongInset  = 4
+	KeyInset      = 2 // the same of 山亭夜弈's square ones
 	KeyLongBase   = 1
 	ToolSmall     = 28 // the sandbox's, drawn in the middle of its ToolKey
 	ToolSmallHigh = 30
@@ -103,64 +104,48 @@ const (
 	OverlayEdge   = 1.6
 	CardRadius    = 18 // its panels in a wide window
 
-	// Its upright page, from top to bottom: between the parts around the board,
-	// over the board, the height the row under it takes, and what that leaves
-	// free over the user's plate.
-	StackGap      = 5
-	StackAbove    = 2
-	StackBelow    = 26
-	StackBelowGap = 6
+	// The pieces taken, from the board's edge, and what the user's leave to
+	// the tools at the row's other end.
+	CapturedLeft  = 3
+	CapturedTools = 72
 
 	SegmentedHeight = 36
 	SegmentedInset  = 2
 )
 
-// How a page with a board is laid out for the window's size (product doc §19,
-// the visual draft's 桌面窗口与横屏三栏): from MediumWidth on the portrait
-// layout spreads; a window wider than high that holds the draft's wide window,
-// WideWidth by WideHeight, at WideLeast of its size or more has three columns,
-// scaled with the window up to WideMost.
+// How a page with a board is laid out for the window's size (product doc
+// §15.1.1, the layout spec): from MediumWidth on upright with more room; a
+// window wider than high and at least WideLeastWidth by WideLeastHeight has
+// three columns.
 const (
-	MinWidth    = 360 // the narrowest window the pages are laid out for
-	MediumWidth = 600
-	WideWidth   = 1280
-	WideHeight  = 800
-	WideLeast   = 0.85
-	WideMost    = 1.5
-	SideColumn  = 260 // the least a side column has
-	SideKey     = 44  // 退出棋局 and the settings at its top: what takes a press,
-	SideKeyRing = 30  // and the ring drawn
-	// The panels of 海棠春晓 at both sides of a window of WideWidth, how far
-	// they are from the window's edges and from the board, and in the left one
-	// the room over the first plate, between the plates and around the actions.
-	PanelColumn = 292
-	PanelEdge   = 25
-	PanelGap    = 26
-	PanelTop    = 76
-	PanelBottom = 56
-	PanelPlate  = 36
-	PanelStatus = 149
-	PanelAction = 24
-	StatusRule  = 55  // the short lines beside the status
-	PlateMax    = 210 // a plate's width from MediumWidth on
-	BoardColumn = 720 // the most a page without the scene gives its board and controls
-	SandboxMax  = 480
-	SheetMax    = 480 // a sheet's width in a wide window
-	SheetEdge   = 10  // from a sheet to the window's edges, the keyboard's too
-	SheetInset  = 16  // inside it
-	SheetTop    = 49  // from its top to the line under the title
-	SheetBar    = 8   // from its top to the bar at its middle
-	SheetClose  = 26
-	ImportBoard = 306 // the board of the game to import, where the window has the height
-	ImportLow   = 320 // a height too low for that board
-	PasteBoard  = 322 // that of the position to set up
+	MinWidth        = 320 // the narrowest window the pages are laid out for
+	MediumWidth     = 600
+	WideLeastWidth  = 1088
+	WideLeastHeight = 680
+	WideWidth       = 1280 // the draft's wide window
+	WideHeight      = 800
+	SideKey         = 44  // 退出棋局 and the settings at its top: what takes a press,
+	SideKeyRing     = 30  // and the ring drawn
+	PanelWidth      = 292 // the panels at both sides, before they grow with the window
+	PanelHeight     = 636
+	StatusRule      = 55 // the short lines beside the status
+	SandboxMax      = 480
+	SheetMax        = 480 // a sheet's width in a wide window
+	SheetEdge       = 10  // from a sheet to the window's edges, the keyboard's too
+	SheetInset      = 16  // inside it
+	SheetTop        = 49  // from its top to the line under the title
+	SheetBar        = 8   // from its top to the bar at its middle
+	SheetClose      = 26
+	ImportBoard     = 306 // the board of the game to import, where the window has the height
+	ImportLow       = 320 // a height too low for that board
+	PasteBoard      = 322 // that of the position to set up
 )
 
 // The chat (P35), from the visual draft.
 const (
-	ChatBubbleHeight = 26 // a message at its sender's plate
+	ChatBubbleHeight = 24 // a message at the board's corner on its sender's side
 	ChatBubbleChars  = 9  // a longer message is cut there; the chat has it in full
-	ChatBubbleRise   = 4  // from the plate down to its bubble
+	ChatBubbleTools  = 52 // from the board's edge to the user's, clear of the tools
 	ChatMessage      = 30 // a message in the chat
 	ChatList         = 168
 	ChatUnreadDot    = 9
@@ -175,3 +160,11 @@ var ResultSeals = [3]float32{62, 72, 89}
 
 // StatusPanel is the game's status in the left panel of 海棠春晓.
 var StatusPanel = TextStyle{Family: Text14.Family, Size: 15, LineHeight: 22, Weight: 600}
+
+// The shade over the scene of a finished game in 山亭夜弈, from the visual
+// draft's resultPane; the Design System has no tokens for it.
+var (
+	ResultShadeTop    = style.Hex("#091d1d").Alpha(0.38)
+	ResultShadeMid    = style.Hex("#102023").Alpha(0.04)
+	ResultShadeBottom = style.Hex("#100e0b").Alpha(0.8)
+)

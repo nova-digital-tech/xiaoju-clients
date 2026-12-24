@@ -32,7 +32,7 @@ var (
 	Danger = style.Hex("#b23a2e")
 	// 木褐：木质元素的线条。
 	WoodLine = style.Hex("#6e4f2c")
-	// 遮罩：#10241f，45%。所有弹层、弹框、菜单统一使用。海棠春晓对局页里只有底部弹层用它，确认弹框、菜单和沙盘的遮罩是浅青色。
+	// 遮罩：#10241f，45%。所有弹层、弹框、菜单统一使用，不分皮肤和画幅。棋手名片另用 player-card-scrim。
 	Scrim = style.Hex("#10241f73")
 	// 主按钮、危险按钮上的文字，印章里的字。在 ink 上对比度 10.09。
 	BtnText = style.Hex("#f8efdc")
@@ -284,10 +284,18 @@ var (
 	GameShantingTableSeamLight = style.Hex("#a8826a")
 	// 山亭夜弈场景的木桌：桌面上沿的高光线，70% 透明度。
 	GameShantingTableHighlight = style.Hex("#c9a585")
-	// 山亭夜弈场景的木桌：束腰渐变的上端。
-	GameShantingTableApronTop = style.Hex("#231712")
-	// 山亭夜弈场景的木桌：束腰渐变的下端。
-	GameShantingTableApronBottom = style.Hex("#3a271e")
+	// 山亭夜弈场景的木桌：素木束腰竖向渐变，0% 处。
+	GameShantingTableApronTop = style.Hex("#20140e")
+	// 山亭夜弈场景的木桌：素木束腰竖向渐变，13% 处，上沿最亮的一道。
+	GameShantingTableApronLip = style.Hex("#513728")
+	// 山亭夜弈场景的木桌：素木束腰竖向渐变，21% 处。
+	GameShantingTableApronFace = style.Hex("#3b281e")
+	// 山亭夜弈场景的木桌：素木束腰竖向渐变，66% 处。
+	GameShantingTableApronMid = style.Hex("#302018")
+	// 山亭夜弈场景的木桌：素木束腰竖向渐变，94% 处。
+	GameShantingTableApronLower = style.Hex("#23160f")
+	// 山亭夜弈场景的木桌：素木束腰竖向渐变，100% 处。
+	GameShantingTableApronBottom = style.Hex("#170f0b")
 	// 山亭夜弈场景的木桌：桌腿渐变的亮侧。
 	GameShantingTableLegLight = style.Hex("#4a3226")
 	// 山亭夜弈场景的木桌：桌腿渐变的中段。
@@ -380,7 +388,7 @@ var (
 	ChunxiaoCrimsonEdge = style.Hex("#8a2415")
 	// 海棠春晓：瓷白。弹层、面板、吃子盘的底。
 	ChunxiaoPorcelain = style.Hex("#fffdf5")
-	// 海棠春晓：浅青。确认弹框、菜单和沙盘的遮罩（70%）、角键。
+	// 海棠春晓：浅青。角键、次数角标的外圈。
 	ChunxiaoMint = style.Hex("#e1f6f1")
 	// 海棠春晓：深色底上的白字。
 	ChunxiaoWhite = style.Hex("#f7f2e4")
@@ -388,11 +396,11 @@ var (
 	ChunxiaoSheetBorder = style.Hex("#80b4ae")
 	// 海棠春晓：底部弹层标题下的细线。
 	ChunxiaoSheetLine = style.Hex("#bed9cf")
-	// 对局回放、棋谱详情：「选择步数」弹框的遮罩。
+	// 已停用：2026-12-24 起弹层的遮罩统一用 scrim。留着给还没有升级的客户端。
 	ReplayScrim = style.Hex("#091b1a80")
-	// 对局回放、棋谱详情：竖版着法记录的遮罩。
+	// 已停用：2026-12-24 起弹层的遮罩统一用 scrim。留着给还没有升级的客户端。
 	ReplayListScrim = style.Hex("#091b1a70")
-	// 对局回放、棋谱详情：棋谱管理和修改名称的遮罩。
+	// 已停用：2026-12-24 起弹层的遮罩统一用 scrim。留着给还没有升级的客户端。
 	ReplayManageScrim = style.Hex("#081b1b88")
 	// 海棠春晓：棋手名片头像两侧花枝的枝。
 	PlayerCardChunxiaoBranch = style.Hex("#bc9676")
@@ -544,35 +552,61 @@ type SkinColors struct {
 	GameToolBorder style.Color
 	// 对局页道具键：图标和文字。海棠春晓里文字用 game-chunxiao-tool-text。
 	GameToolInk style.Color
-	// 对局回放、棋谱详情：顶栏、底栏、左右栏和弹框的底，叠在场景图上。
+	// 自由摆棋、模拟棋局、对局回放、棋谱详情的弹层面板的底。
 	ReplayPanel style.Color
-	// 对局回放、棋谱详情：竖版悬浮的着法记录的底。
+	// 已停用：2026-12-24 起竖版着法记录的底改用 research-panel。留着给还没有升级的客户端。
 	ReplayList style.Color
-	// 对局回放、棋谱详情：面板和按钮的边，面板里的分隔线。
+	// 研究与复盘的弹层：面板和按钮的边，面板里的分隔线。
 	ReplayEdge style.Color
-	// 对局回放、棋谱详情：次要按钮和「当前着法」一块的底，着法记录的行线。
+	// 研究与复盘的弹层：次要按钮和「当前着法」一块的底，着法记录的行线。
 	ReplayWash style.Color
-	// 对局回放、棋谱详情：文字。写在 replay-panel、replay-list 上。
+	// 研究与复盘的弹层：文字。写在 replay-panel 上。
 	ReplayText style.Color
-	// 对局回放、棋谱详情：次要文字。
+	// 研究与复盘的弹层：次要文字。
 	ReplaySub style.Color
-	// 对局回放、棋谱详情：强调：当前着法、进度、倍速、「着法」。
+	// 研究与复盘的弹层：强调：当前着法、进度、倍速、「着法」。
 	ReplayAccent style.Color
-	// 对局回放、棋谱详情：着法记录里选中的一步的底，字用 replay-accent。
+	// 已停用：2026-12-24 起着法记录的当前步改用 research-primary。留着给还没有升级的客户端。
 	ReplayPick style.Color
-	// 对局回放、棋谱详情：主按钮的底。
+	// 研究与复盘的弹层：主按钮的底。
 	ReplayPrimary style.Color
-	// 对局回放、棋谱详情：主按钮的字。
+	// 研究与复盘的弹层：主按钮的字。
 	ReplayOnPrimary style.Color
-	// 对局回放、棋谱详情：红方的着法、「删除棋谱」。
+	// 研究与复盘的弹层：红方的着法、「删除棋谱」。
 	ReplayRed style.Color
-	// 对局回放、棋谱详情：盖在场景图上的一层。海棠春晓没有。
+	// 已停用：2026-12-24 起自由摆棋、模拟棋局不再盖这一层。留着给还没有升级的客户端。
 	ReplayVeil style.Color
-	// 自由摆棋：棋子区和移除区的底。
+	// 自由摆棋、模拟棋局、对局回放、棋谱详情：面板的底，叠在场景图上。
+	ResearchPanel style.Color
+	// 自由摆棋、模拟棋局、对局回放、棋谱详情：面板、按钮的边和面板里的分隔线。
+	ResearchEdge style.Color
+	// 自由摆棋、模拟棋局、对局回放、棋谱详情：面板内线，距外边 4。
+	ResearchInner style.Color
+	// 自由摆棋、模拟棋局、对局回放、棋谱详情：文字。写在 research-panel、research-wash 上。
+	ResearchText style.Color
+	// 自由摆棋、模拟棋局、对局回放、棋谱详情：次要文字。
+	ResearchSub style.Color
+	// 自由摆棋、模拟棋局、对局回放、棋谱详情：强调：返回、步进、步数、倍速、「着法」。
+	ResearchAccent style.Color
+	// 自由摆棋、模拟棋局、对局回放、棋谱详情：次按钮和「上一步」一块的底。
+	ResearchWash style.Color
+	// 自由摆棋、模拟棋局、对局回放、棋谱详情：主按钮、当前着法和已播进度的底。
+	ResearchPrimary style.Color
+	// 自由摆棋、模拟棋局、对局回放、棋谱详情：主按钮和当前着法的字。
+	ResearchOnPrimary style.Color
+	// 自由摆棋、模拟棋局、对局回放、棋谱详情：竖版里「红方」标识的底，四种画幅里先手选中红方时的底。字用白色。
+	ResearchRed style.Color
+	// 自由摆棋、模拟棋局、对局回放、棋谱详情：横屏三栏里「红方」两个字。
+	ResearchRedText style.Color
+	// 自由摆棋：先手没有选中红方时「红方」两个字，写在 research-wash 上。
+	ResearchRedIdle style.Color
+	// 自由摆棋、模拟棋局、对局回放、棋谱详情：竖版棋盘下面错开 4 的一层影子。
+	ResearchBoardShadow style.Color
+	// 已停用：2026-12-24 起棋子直接排在底栏或右栏里，不再有独立的底板。留着给还没有升级的客户端。
 	StudyTray style.Color
-	// 自由摆棋：棋子区的外边。装饰用。
+	// 已停用：2026-12-24 起棋子直接排在底栏或右栏里，不再有独立的底板。留着给还没有升级的客户端。
 	StudyTrayEdge style.Color
-	// 自由摆棋：棋子区里面一圈细线。装饰用。
+	// 已停用：2026-12-24 起棋子直接排在底栏或右栏里，不再有独立的底板。留着给还没有升级的客户端。
 	StudyTrayLine style.Color
 	// 棋手名片：竖版和中档窗口里名片后面的遮罩；横屏三栏没有遮罩。
 	PlayerCardScrim style.Color
@@ -689,6 +723,19 @@ var Skins = map[string]SkinColors{
 		ReplayOnPrimary:         style.Hex("#28352d"),
 		ReplayRed:               style.Hex("#ffa891"),
 		ReplayVeil:              style.Hex("#071f2147"),
+		ResearchPanel:           style.Hex("#132927f7"),
+		ResearchEdge:            style.Hex("#92784d"),
+		ResearchInner:           style.Hex("#c6a36130"),
+		ResearchText:            style.Hex("#f8ebce"),
+		ResearchSub:             style.Hex("#bcccbf"),
+		ResearchAccent:          style.Hex("#f2cc85"),
+		ResearchWash:            style.Hex("#223b37"),
+		ResearchPrimary:         style.Hex("#ebcb8c"),
+		ResearchOnPrimary:       style.Hex("#20322e"),
+		ResearchRed:             style.Hex("#b63c33"),
+		ResearchRedText:         style.Hex("#ff9587"),
+		ResearchRedIdle:         style.Hex("#ff9890"),
+		ResearchBoardShadow:     style.Hex("#160e09a0"),
 		StudyTray:               style.Hex("#412e21fa"),
 		StudyTrayEdge:           style.Hex("#b59051"),
 		StudyTrayLine:           style.Hex("#947445"),
@@ -785,6 +832,19 @@ var Skins = map[string]SkinColors{
 		ReplayOnPrimary:         style.Hex("#fffdf5"),
 		ReplayRed:               style.Hex("#ac324e"),
 		ReplayVeil:              style.Hex("#071f2100"),
+		ResearchPanel:           style.Hex("#fffdf5f7"),
+		ResearchEdge:            style.Hex("#9ebfb8"),
+		ResearchInner:           style.Hex("#91b8ae36"),
+		ResearchText:            style.Hex("#214949"),
+		ResearchSub:             style.Hex("#54736f"),
+		ResearchAccent:          style.Hex("#a33752"),
+		ResearchWash:            style.Hex("#e5f1eb"),
+		ResearchPrimary:         style.Hex("#20665e"),
+		ResearchOnPrimary:       style.Hex("#fffdf4"),
+		ResearchRed:             style.Hex("#b52d50"),
+		ResearchRedText:         style.Hex("#ae2643"),
+		ResearchRedIdle:         style.Hex("#ae2643"),
+		ResearchBoardShadow:     style.Hex("#99444c50"),
 		StudyTray:               style.Hex("#fff9f1f7"),
 		StudyTrayEdge:           style.Hex("#c88a89"),
 		StudyTrayLine:           style.Hex("#eac7bb"),

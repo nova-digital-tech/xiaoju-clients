@@ -103,7 +103,7 @@ func TestRecordReplay(t *testing.T) {
 	click(t, tt, "好友对战 · 山月")
 	wantPath(t, a, "/records/3")
 	wantCall(t, f, "replay 3")
-	f.l.Snapshot(local.ReplaySnapshot{Active: true, Board: startBoard(), Total: 2})
+	f.l.Snapshot(local.ReplaySnapshot{Active: true, Board: startBoard(), Total: 2, Moves: local.MoveNames{{"炮二平五", "马8进7"}, {"炮二平五", "馬8進7"}}})
 	tt.Frame()
 	wantText(t, tt, "好友对战 · 山月 · 12月5日 · 共 2 步")
 	wantText(t, tt, "0 / 2 步")
@@ -115,7 +115,7 @@ func TestRecordReplay(t *testing.T) {
 		}
 		click(t, tt, key)
 	}
-	wantCalls(t, f, "replay next", "replay jump 2") // nothing before the start
+	wantCalls(t, f, "replay jump 1", "replay jump 2") // nothing before the start
 	for _, gone := range []string{"局面推演", "沙盘", "收起"} {
 		if hasLabel(tt, gone) {
 			t.Errorf("the replay has %s", gone)

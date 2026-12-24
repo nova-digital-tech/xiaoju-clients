@@ -225,14 +225,10 @@ func OnlineGame(e Env) {
 	})
 
 	sandboxKey := sandbox(e, e.Core.OnlineToSandbox, over, nil)
-	layout := band()
-	wide := func() bool { return layout() == bandWide }
-	talk := newGameChat(e, game, wide)
+	layout := gameRoom(e)
+	talk := newGameChat(e, game, layout)
 	title := func() string { g := game.Get(); return modeTitle(g.Game, g.Mode)() }
-	// A side's plate; in the portrait layouts its newest message hangs below,
-	// or lies in the row beside the board, where the plates are stacked.
-	stacked := func() bool { return !wide() && res.stacked(e) }
-	plateOf := func(side func() rules.Color, form plateForm, bubble bool) {
+	plateOf := func(side func() rules.Color, form plateForm) {
 		player := func() online.Player { return game.Get().Players[side()] }
 		rank := note(side)
 		if form == plateCard { // it has the room to say of which kind the rank is
@@ -249,9 +245,6 @@ func OnlineGame(e Env) {
 		}
 		plate(e, form, talk.showing, turn(side), func() *string { a := player().Avatar; return &a }, func() string { return shownName(player().Name, player().Guest) }, rank,
 			func() (string, string, int) { return clock(side()) }, func() { talk.card(side()) })
-		if bubble {
-			ui.Show(func() bool { return !stacked() }, func() { talk.bubble(side, false) })
-		}
 	}
 	ended := func() string {
 		if over() {
@@ -289,19 +282,6 @@ func OnlineGame(e Env) {
 		{icon: resignIcon, label: locales.Resign, danger: true, off: ended, do: func() { exit.may(exit.resigning) }},
 		{icon: logOutIcon, label: locales.Leave, danger: true, do: leave},
 	}
-	captured := func(by func() rules.Color) {
-		ui.Row().Style(s.PaddingX(theme.Space8), s.NoShrink(true)).Children(func() {
-			component.Captured(func() string { return locales.CapturedBy(sideName(by())) }, func() []board.Cell {
-				var taken []board.Cell
-				for _, c := range game.Get().Board.Captured {
-					if c.Piece.Color != by() {
-						taken = append(taken, c)
-					}
-				}
-				return taken
-			}, e.Skin.Get)
-		})
-	}
 	drawBoard := func() {
 		ui.Show(func() bool { return game.Get().Active }, func() {
 			component.GameBoard(func() board.Snapshot { return game.Get().Board }, e.Skin.Get,
@@ -310,7 +290,7 @@ func OnlineGame(e Env) {
 		})
 		status(e, game, now, leave)
 	}
-	res.keys(leave)
+	res.keys(e, leave)
 	// 复盘 (product doc 12.2) opens the replay of the local record the finished
 	// game became, over this page: Back there returns to the result, and a
 	// friend game's room is not left. The game just kept is the newest
@@ -367,65 +347,24 @@ func OnlineGame(e Env) {
 		{label: locales.Review, do: review, off: func() bool { return !canReview() }, show: xiangqi},
 		{label: locales.Leave, do: leave, danger: true},
 	}, review: &resultKey{label: locales.Review, do: review, show: canReview}}
-	panel := func() { res.panel(e, layout, parts) }
-	scene(e, layout, res)
-	ui.Show(wide, func() {
-		threeColumns(e, columns{title: title, leave: leave, setting: func() { setting.Set(true) },
-			top: func(form plateForm) { plateOf(them, form, false) },
-			status: func() string {
-				g := game.Get()
-				switch {
-				case g.Over:
-					return locales.GameEnded()
-				case g.Board.Turn == g.You:
-					return locales.YourTurn()
-				}
-				return locales.TheirTurn()
-			},
-			note: func() string {
-				g := game.Get()
-				if g.Over {
-					return ""
-				}
-				left := g.AsksLeft[g.You]
-				line := locales.RoundNumber(len(g.Moves)/2+1) + " · " + locales.DrawsLeft(left.Draw)
-				if !noUndo() {
-					line += " · " + locales.TakebacksLeft(left.Takeback)
-				}
-				return line
-			},
-			actions: func() { actionRow(e, items) },
-			bottom:  func(form plateForm) { plateOf(you, form, false) },
-			board:   func() { res.boardArea(e, layout, nil, parts, nil, drawBoard) },
-			above:   func() { res.hold(e.capturedHeight, func() { captured(them) }) },
-			below:   func() { res.hold(toolHeight, func() { toolRow(func() { captured(you) }, tools) }) },
-			card:    talk.showing, slot: talk.slot,
-			right: talk.panel, ended: res.ended, result: panel})
-	}, func() {
-		talking := func(side func() rules.Color) { ui.Show(stacked, func() { talk.bubble(side, true) }) }
-		portraitPage(e, layout, res, parts, portrait{title: title,
-			theirs: func(form plateForm) { plateOf(them, form, true) },
-			mine:   func(form plateForm) { plateOf(you, form, true) },
-			above: func() {
-				// A message is higher than the row, and moves nothing.
-				ui.Row().Style(s.Align(s.Center), s.Dynamic(func() s.Attr { return s.Height(e.capturedHeight()) })).Children(func() {
-					ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() { captured(them) })
-					talking(them)
-				})
-			},
-			below: func() {
-				toolRow(func() { captured(you) }, func() {
-					talking(you)
-					tools()
-				})
-			},
-			keys: func() {
-				gameMenu(e, menu, items, 3)
-				ui.Box().Style(s.Grow(1))
-				talk.key()
-			},
-			board: drawBoard})
-	})
+	gamePage(e, layout, res, parts, gameFrame{title: title, leave: leave, setting: func() { setting.Set(true) },
+		them: them, you: you, plate: plateOf,
+		status: func() string {
+			if g := game.Get(); g.Board.Turn == g.You {
+				return locales.YourTurn()
+			}
+			return locales.TheirTurn()
+		},
+		note: func() string {
+			g := game.Get()
+			left := g.AsksLeft[g.You]
+			line := locales.RoundNumber(len(g.Moves)/2+1) + " · " + locales.DrawsLeft(left.Draw)
+			if !noUndo() {
+				line += " · " + locales.TakebacksLeft(left.Takeback)
+			}
+			return line
+		},
+		board: drawBoard, tools: tools, items: items, menu: menu, chat: &talk})
 	boardSettings(e, setting)
 }
 

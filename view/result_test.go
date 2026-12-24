@@ -31,6 +31,26 @@ func boardSize(t *testing.T, tt *ui.Tester, look *skin.Skin) (w float32, mid ui.
 	return component.BoardGrid(look, r).W, ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2}
 }
 
+// resultGrid is how wide the draft has the lines of a finished game's board in
+// a window w by h: drawn in, or enlarged.
+func resultGrid(id string, w, h float32, peek bool) float32 {
+	pw, ph, k, big := float32(360), float32(700), float32(0.8), float32(1)
+	switch {
+	case w > h && w >= 1088 && h >= 680:
+		pw, ph, k, big = 1280, 800, 1.5, 1.57
+	case w >= 600:
+		pw, ph, k, big = 640, 820, 1.07, 1.34
+	}
+	if peek {
+		k = big
+	}
+	pitch := float32(35)
+	if id == settings.SkinChunxiao {
+		pitch = 36
+	}
+	return 8 * pitch * k * min(w/pw, h/ph, 1.5)
+}
+
 // finish ends g for its players with a rated result, without letting time pass.
 func finish(f *fakeCore, tt *ui.Tester, g *online.Snapshot) {
 	g.Over, g.Final = true, true
@@ -45,9 +65,9 @@ func finish(f *fakeCore, tt *ui.Tester, g *online.Snapshot) {
 func TestResultLayout(t *testing.T) {
 	for _, id := range []string{settings.SkinPavilion, settings.SkinChunxiao} {
 		for _, c := range []struct {
-			w, h, part float32
-			wide       bool
-		}{{360, 700, theme.ResultBoard, false}, {360, 640, 0, false}, {640, 820, theme.ResultBoard, false}, {1280, 800, theme.ResultBoardWide, true}, {1280, 720, theme.ResultBoardWide, true}} {
+			w, h float32
+			wide bool
+		}{{360, 700, false}, {360, 640, false}, {320, 548, false}, {640, 820, false}, {1024, 768, false}, {1280, 800, true}, {1088, 680, true}, {2560, 1080, true}} {
 			t.Run(fmt.Sprintf("%s %v×%v", id, c.w, c.h), func(t *testing.T) {
 				g := onlineGame()
 				g.Mode = "rated"
@@ -57,12 +77,11 @@ func TestResultLayout(t *testing.T) {
 				tt.Resize(c.w, c.h)
 				tt.Frame()
 				tt.Frame()
-				before, _ := boardSize(t, tt, skin.Of(id))
 				finish(f, tt, &g)
 				tt.Advance(time.Second)
 				now, _ := boardSize(t, tt, skin.Of(id))
-				if got := now / before; c.part > 0 && math.Abs(float64(got-c.part)) > 0.015 {
-					t.Errorf("the board is %v of its size, want %v", got, c.part)
+				if want := resultGrid(id, c.w, c.h, false); math.Abs(float64(now-want)) > 1 {
+					t.Errorf("the board is %v wide, want %v", now, want)
 				}
 				area, _ := tt.Find("看棋盘")
 				again, _ := tt.Find("再来一局")
@@ -96,8 +115,8 @@ func TestResultLayout(t *testing.T) {
 					t.Errorf("no chat: %q", tt.Texts())
 				}
 				click(t, tt, "看棋盘")
-				if now, _ := boardSize(t, tt, skin.Of(id)); c.part > 0 && math.Abs(float64(now/before-1)) > 0.015 {
-					t.Errorf("enlarged, the board is %v of its size", now/before)
+				if now, _ := boardSize(t, tt, skin.Of(id)); math.Abs(float64(now-resultGrid(id, c.w, c.h, true))) > 1 {
+					t.Errorf("enlarged, the board is %v wide", now)
 				}
 				if !hasLabel(tt, "胜") {
 					t.Error("the seal is gone from the enlarged board")
@@ -115,6 +134,7 @@ func TestResultAnimation(t *testing.T) {
 	f, _, tt := openOnline(t, g)
 	pavilion := skin.Of(settings.SkinPavilion)
 	full, _ := boardSize(t, tt, pavilion)
+	small := resultGrid(settings.SkinPavilion, 360, 700, false)
 	playing := g
 	finish(f, tt, &g)
 	sealed := func() bool {
@@ -132,7 +152,7 @@ func TestResultAnimation(t *testing.T) {
 		t.Fatalf("a key not yet seen was pressed: %q", f.calls)
 	}
 	tt.Advance(200 * time.Millisecond)
-	if w, _ := boardSize(t, tt, pavilion); w >= full || w <= full*theme.ResultBoard+1 {
+	if w, _ := boardSize(t, tt, pavilion); w >= full || w <= small+1 {
 		t.Errorf("under way the board is %v of %v", w, full)
 	}
 	if sealed() {
@@ -156,13 +176,13 @@ func TestResultAnimation(t *testing.T) {
 	if face() == early {
 		t.Error("the keys show before their time")
 	}
-	if w, _ := boardSize(t, tt, pavilion); math.Abs(float64(w/full-theme.ResultBoard)) > 0.015 || !sealed() {
+	if w, _ := boardSize(t, tt, pavilion); math.Abs(float64(w-small)) > 1 || !sealed() {
 		t.Errorf("at the end: board %v of %v, seal %v", w, full, sealed())
 	}
 
 	// Found over.
 	f, _, tt = openOnline(t, g)
-	if w, _ := boardSize(t, tt, pavilion); math.Abs(float64(w/full-theme.ResultBoard)) > 0.015 || !sealed() {
+	if w, _ := boardSize(t, tt, pavilion); math.Abs(float64(w-small)) > 1 || !sealed() {
 		t.Errorf("found over: board %v, seal %v", w, sealed())
 	}
 	f.calls = nil
@@ -177,7 +197,7 @@ func TestResultAnimation(t *testing.T) {
 	publishSettings(f, tt, settings.Snapshot{Skin: settings.SkinPavilion, Coordinates: true})
 	finish(f, tt, &g)
 	tt.Frame()
-	if w, _ := boardSize(t, tt, pavilion); math.Abs(float64(w/full-theme.ResultBoard)) > 0.015 || !sealed() {
+	if w, _ := boardSize(t, tt, pavilion); math.Abs(float64(w-small)) > 1 || !sealed() {
 		t.Errorf("with less motion: board %v, seal %v", w, sealed())
 	}
 }

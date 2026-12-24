@@ -94,7 +94,12 @@ func SkinButton[T ui.StringValue](look func() skin.Overlay, kind ButtonKind, siz
 		o := look()
 		return [...]skin.Button{Primary: o.Primary, Secondary: o.Secondary, Danger: o.Danger}[kind], o.Own
 	}
-	return button(base, size, label, onClick)
+	return button(base, size, label, onClick).Style(s.Dynamic(func() s.Attr {
+		if z := look().Spot.Zoom; z > 0 && z < 1 { // shown smaller, it takes a press as before
+			return s.HitSlop(theme.ResearchKey * (1/z - 1) / 2)
+		}
+		return s.HitSlop(0)
+	}))
 }
 
 func button[T ui.StringValue](look buttonLook, size ButtonSize, label T, onClick func()) ui.Element {

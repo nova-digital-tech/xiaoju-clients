@@ -221,7 +221,8 @@ func openDetail(t *testing.T, moves ...string) (*fakeCore, *App, *ui.Tester, pro
 	wantCalls(t, f, "saved open r1")
 	detail := protocol.Record{RecordSummary: row, StartFEN: rules.StartFEN, Moves: moves}
 	publishRecords(f, tt, record.Snapshot{Saved: []protocol.RecordSummary{row}, Detail: &detail})
-	f.l.Snapshot(local.ReplaySnapshot{Active: true, Board: startBoard(), Total: len(moves)})
+	names := []string{"炮二平五", "马8进7"}[:len(moves)]
+	f.l.Snapshot(local.ReplaySnapshot{Active: true, Board: startBoard(), Total: len(moves), Moves: local.MoveNames{names, names}})
 	tt.Frame()
 	tt.Advance(time.Second)
 	f.calls = nil
@@ -410,7 +411,7 @@ func TestSavedGameLoading(t *testing.T) {
 	f.l.Snapshot(local.ReplaySnapshot{Active: true, Board: startBoard()})
 	tt.Frame()
 	wantText(t, tt, "棋谱管理")
-	wantText(t, tt, "红方先行")
+	wantText(t, tt, "红方先行，可从此局面开始试走")
 	click(t, tt, "返回")
 	wantPath(t, a, "/saved-games")
 	wantNoNewReads(t, tt)

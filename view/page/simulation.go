@@ -1,7 +1,6 @@
 package page
 
 import (
-	"fmt"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -32,7 +31,6 @@ var (
 	trashIcon = icon("M2 5h18M8 2h6M5 5l1 15h10l1-15M9 9v7m4-7v7")
 	keepIcon  = icon("M2 4q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1zM11 5v15")
 	againIcon = icon("M4 9a8 8 0 1 1 1 7M4 3v6h6")
-	trialIcon = replayIcon(`fill="none"`, "M7 21V6m0 6q10 0 10-10m-4 3 4-3 2 5")
 )
 
 var setupTexts = map[local.SetupCode]func() string{
@@ -67,23 +65,21 @@ type StudySaving struct {
 // with a sandbox beside it (P24). What it shows is the core's; its own are the
 // panels open over the board.
 type study struct {
-	panels
+	surface
 	s  *ui.Signal[local.StudySnapshot] // as last open: the page keeps it as it goes
 	ed *component.Editor
 
-	menu, listing, setting *ui.Signal[bool]
-	clearing, standard     *ui.Signal[bool] // the questions while the position is set up
-	branching              *ui.Signal[bool] // whether another move replaces those after it
-	ending                 *ui.Signal[bool] // whether to end, restart or leave with moves that would be lost
-	resuming               *ui.Signal[bool] // whether to go on with the game of the draft
-	guest                  *ui.Signal[bool]
-	saving                 *ui.Signal[bool]
+	menu, setting      *ui.Signal[bool]
+	clearing, standard *ui.Signal[bool] // the questions while the position is set up
+	branching          *ui.Signal[bool] // whether another move replaces those after it
+	ending             *ui.Signal[bool] // whether to end, restart or leave with moves that would be lost
+	resuming           *ui.Signal[bool] // whether to go on with the game of the draft
+	guest              *ui.Signal[bool]
+	saving             *ui.Signal[bool]
 
 	next *ui.Signal[StudySaving] // what ending asks about
 	save *ui.Signal[StudySaving] // what saving keeps
-	from *ui.Signal[bool]        // the question saving came from and goes back to; nil for none
-	// over is all of them that lie over the whole page.
-	over []*ui.Signal[bool]
+	came *ui.Signal[bool]        // the question saving came from and goes back to; nil for none
 }
 
 // Simulation is the page of the simulation. Whoever opens it opens the core's
@@ -91,30 +87,35 @@ type study struct {
 func Simulation(e Env) {
 	closed := func() *ui.Signal[bool] { return ui.NewSignal(false) }
 	p := &study{
-		panels: newPanels(e, theme.Text14.Size, theme.Text16.Size), s: ui.NewSignalFunc(e.Study.Peek(), nil),
-		menu: closed(), listing: closed(), setting: closed(), clearing: closed(), standard: closed(),
+		s:    ui.NewSignalFunc(e.Study.Peek(), nil),
+		menu: closed(), setting: closed(), clearing: closed(), standard: closed(),
 		branching: closed(), ending: closed(), resuming: closed(), guest: closed(), saving: closed(),
 		next: ui.NewSignal(StudySaving{}), save: ui.NewSignal(StudySaving{}),
 	}
+	p.surface = newSurface(e, p, theme.Text14.Size, theme.Text16.Size)
+	e = p.e
 	p.over = []*ui.Signal[bool]{p.menu, p.setting, p.clearing, p.standard, p.branching, p.ending, p.resuming, p.guest, p.saving}
 	p.ed = component.NewEditor(func() component.Setup {
 		ed := p.s.Get().Editor
 		return component.Setup{Squares: ed.Squares, Remaining: ed.Remaining, Flipped: ed.Flipped}
 	}, e.Skin.Get, component.EditorActions{Place: e.Core.StudyPlace, Move: e.Core.StudyMove, Remove: e.Core.StudyRemove})
 	p.follow()
-	p.keys()
+	p.attend()
+	p.arrows()
 	paste := pastePosition(e)
 	p.menuPanel(paste)
 	p.questions()
 	p.saveDialog()
-	boardSettings(e, p.setting)
+	component.SkinSheet(p.setting, p.columnLook, locales.BoardSettings, func() {
+		ui.Column().Children(func() { boardPrefs(e) })
+	})
 	savedGuestSheet(p.guest, e.overlay, p.logIn)
 	p.resume()
 
 	p.ground()
 	ui.Show(func() bool { return p.s.Get().Active }, func() {
-		p.stage()
-		ui.Show(func() bool { return p.listing.Get() && !p.wide() }, p.movesSheet)
+		p.stage(p.tap, func() { ui.Show(p.editing, p.ed.Cover) }, p.columns, p.upright)
+		ui.Show(p.editing, p.ed.Carried)
 	})
 }
 
@@ -150,13 +151,22 @@ func (p *study) follow() {
 	// Closed without an answer, the moves stay. A save made first comes back
 	// to the question.
 	ui.Watch(p.branching.Get, func(now, _ bool) {
-		if !now && p.from != p.branching && p.s.Peek().Replacing > 0 {
+		if !now && p.came != p.branching && p.s.Peek().Replacing > 0 {
 			e.Core.StudyBranch(false)
 		}
 	})
-	ui.Watch(p.wide, func(_, _ bool) { p.listing.Set(false) })
 	ui.Watch(p.editing, func(_, _ bool) { p.listing.Set(false) })
-	ui.Watch(p.trying, func(_, _ bool) { p.listing.Set(false) })
+	// A piece that cannot stand where it was put stays where it was.
+	ui.Watch(func() *local.SetupError {
+		if ed := p.s.Get().Editor; ed.Error != ed.Problem {
+			return ed.Error
+		}
+		return nil
+	}, func(err, _ *local.SetupError) {
+		if err != nil {
+			p.say(setupTexts[err.Code])
+		}
+	})
 	// The router keeps this page under the log-in page.
 	path := ui.Untrack(e.Router.Path)
 	ui.Watch(func() bool { return e.Router.Path() == path }, func(back, _ bool) {
@@ -179,53 +189,36 @@ func (p *study) resume() {
 	}
 	if next.Then != local.StudyStay || next.Leave {
 		p.next.Set(*next)
-		p.from = p.ending
+		p.came = p.ending
 	}
 	p.save.Set(*next)
 	p.saving.Set(true)
 }
 
-// keys are the keyboard's: Back and Escape close what is on top, then the
-// sandbox, and then leave the page; the arrows step through the game.
-func (p *study) keys() {
-	ui.Shortcut(0, ui.KeyBack, p.back)
-	ui.Shortcut(0, ui.KeyEscape, p.back)
-	ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, p.back)
-	ui.Shortcut(ui.Alt, ui.KeyLeft, p.back)
-	step := func(by int) func() {
+// arrows are the keyboard's, which step through the moves.
+func (p *study) arrows() {
+	step := func(i int) func() {
 		return func() {
-			for _, o := range p.over {
-				if o.Peek() {
-					return
-				}
-			}
-			if st := p.s.Peek(); st.Playing && !p.e.Sandbox.Peek().Active {
-				p.e.Core.StudyJump(st.Ply + by)
+			if p.free() && !ui.Untrack(p.editing) {
+				p.step(i)
 			}
 		}
 	}
-	ui.Shortcut(0, ui.KeyLeft, step(-1))
-	ui.Shortcut(0, ui.KeyRight, step(1))
+	ui.Shortcut(0, ui.KeyLeft, step(1))
+	ui.Shortcut(0, ui.KeyRight, step(2))
 }
 
+// back leaves the sandbox, or else the page, which asks first when that loses
+// moves.
 func (p *study) back() {
-	for _, o := range p.over {
-		if o.Peek() {
-			o.Set(false)
-			return
-		}
-	}
+	st := p.s.Peek()
 	switch {
-	case p.listing.Peek():
-		p.listing.Set(false)
 	case p.e.Sandbox.Peek().Active:
 		p.e.Core.CloseSandbox()
+	case st.Unsaved && !st.Kept:
+		p.next.Set(StudySaving{Whole: true, Leave: true})
+		p.ending.Set(true)
 	default:
-		if st := p.s.Peek(); st.Unsaved && !st.Kept {
-			p.next.Set(StudySaving{Whole: true, Leave: true})
-			p.ending.Set(true)
-			return
-		}
 		p.leave()
 	}
 }
@@ -283,7 +276,7 @@ func (p *study) askSave(what StudySaving, from *ui.Signal[bool]) {
 	p.save.Set(what)
 	switch {
 	case !p.e.me().Guest:
-		p.from = from
+		p.came = from
 		p.saving.Set(true)
 		if from != nil {
 			from.Set(false)
@@ -321,222 +314,244 @@ func (p *study) tap(sq rules.Square) {
 	}
 }
 
-// moves are the moves of the list, who made the first, and how many of them
-// led to the position shown.
-func (p *study) moves() (names []string, first rules.Color, at int) {
+func (p *study) moves() ([]string, rules.Color) {
 	if p.trying() {
 		sb := p.e.Sandbox.Get()
-		names = sb.Moves[script()]
-		return names, sb.First, len(names)
+		return sb.Moves[script()], sb.First
 	}
 	st := p.s.Get()
-	return st.Moves[script()], st.First, st.Ply
+	return st.Moves[script()], st.First
 }
 
-// status is what the board is for, who moves, or how the game ended.
-func (p *study) status() string {
-	if p.editing() {
-		return locales.EditorTitle()
+func (p *study) at() int {
+	if p.trying() {
+		return p.e.Sandbox.Get().Ply
 	}
-	b := p.board()
-	switch st := b.Status; {
-	case st.Over && !st.Drawn && st.Reason == rules.ReasonCheckmate:
-		return locales.StudyMated(sideName(st.Winner.Opponent()))
-	case st.Over && !st.Drawn && st.Reason == rules.ReasonStalemate:
-		return locales.StudyStalemated(sideName(st.Winner.Opponent()))
-	case st.Over:
-		return result(st)
-	case b.InCheck:
-		return locales.StudyCheck(sideName(b.Turn))
-	}
-	return locales.StudyTurn(sideName(b.Turn))
+	return p.s.Get().Ply
 }
+
+func (p *study) seek(n int) {
+	p.listing.Set(false)
+	if p.e.Sandbox.Peek().Active {
+		p.e.Core.SandboxJump(n)
+	} else {
+		p.e.Core.StudyJump(n)
+	}
+}
+
+func (p *study) source() string { return locales.Simulation() }
+func (p *study) from() int      { return p.s.Get().Ply }
 
 func (p *study) count() string {
-	if p.trying() {
-		_, _, n := p.moves()
-		return locales.TrialCount(n)
-	}
 	st := p.s.Get()
 	return locales.StudyStep(st.Ply, st.Total)
 }
 
-// lastMove is the move that led to the position shown, "" for none.
-func (p *study) lastMove() string {
-	if names, _, n := p.moves(); n > 0 && n <= len(names) {
-		return names[n-1]
-	}
-	return ""
+// upright is the head and the foot of an upright page.
+func (p *study) upright() {
+	ui.Show(p.editing, p.setupUpright, func() { ui.Show(p.trying, p.trialUpright, p.gameUpright) })
 }
 
-func (p *study) title() string {
-	if p.trying() {
-		return locales.TrialTitle()
-	}
-	return locales.Simulation()
-}
-
-// stage is the page: the board, which is the same element in the same place
-// whatever is done on it, with a panel over and under it, or in a wide window
-// one at each side.
-func (p *study) stage() {
-	covered := func() bool { return p.listing.Get() && !p.wide() }
-	stage := ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Align(s.Center), s.Justify(s.Center))
-	stage.Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Align(s.Stretch), s.Dynamic(func() s.Attr {
-			if p.wide() {
-				return s.Of(s.MaxWidth(theme.WideWidth), s.MaxHeight(theme.WideHeight), s.PaddingX(theme.ReplaySideEdge))
-			}
-			return s.MaxWidth(theme.BoardColumn)
-		})).Children(func() {
-			side := p.side()
-			ui.Show(p.wide, func() { p.panel(ui.Column()).Style(side, s.Padding(10, 19, 34)).Children(p.sidePanel) })
-			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Dynamic(func() s.Attr {
-				if p.wide() {
-					return s.Padding(theme.StudyWideTop, 0, theme.StudyWideFoot)
-				}
-				return s.Padding(theme.ReplayEdge-1, theme.ReplayEdge, theme.StudyFoot)
-			})).Children(func() {
-				ui.Show(func() bool { return !p.wide() }, func() {
-					p.panel(ui.Column()).Style(s.Height(theme.StudyTop)).Children(p.topPanel)
-				})
-				ui.Box().IgnoreInput(covered).Style(s.Grow(1), s.MinHeight(0), s.Dynamic(func() s.Attr {
-					if p.wide() {
-						return s.Of()
-					}
-					return s.Margin(theme.Space4, -7)
-				})).Children(func() {
-					component.Board(p.board, p.e.Skin.Get, func() bool { return p.e.Settings.Get().Coordinates }, p.tap, p.e.Lifted, p.e.Landed, p.e.Refused)
-					ui.Show(p.editing, p.ed.Cover)
-				})
-				ui.Show(func() bool { return !p.wide() }, func() {
-					ui.Column().Style(s.NoShrink(true), s.Height(theme.StudyBottom)).Children(func() {
-						ui.Show(p.editing, p.setupPanel, func() {
-							p.panel(ui.Column()).Style(s.Size(s.Fill, s.Fill), s.Padding(6, 9, 0)).Children(p.gamePanel)
-						})
-					})
-				}, func() {
-					ui.Show(p.canTry, func() {
-						p.trialKey(theme.StudyTrialWide).Style(s.Position(s.Absolute), s.Right(theme.StudyTrialRight), s.Bottom(theme.StudyTrialBottom))
-					})
-				})
-			})
-			ui.Show(p.wide, func() {
-				p.panel(ui.Column()).Style(side).Children(func() {
-					ui.Show(p.editing, p.trayPanel, func() { p.moveList(true) })
-				})
-			})
-		})
-		ui.Show(p.editing, p.ed.Carried)
+// columns are the two of a wide window.
+func (p *study) columns() {
+	ui.Show(p.editing, p.setupWide, func() {
+		ui.Show(p.trying, p.trialWide, p.gameWide)
+		p.movesColumn()
 	})
 }
 
-// canTry is whether 沙盘 shows: not in it, nor where no move is left to try.
-func (p *study) canTry() bool { return !p.editing() && !p.trying() && !p.ended() }
-
-func (p *study) backKey() {
-	p.plainKey(func() string {
-		if p.trying() {
-			return locales.LeaveTrial()
+func (p *study) setupUpright() {
+	p.face(p.in(studyLayout.headRect))
+	p.backKey()
+	line := func(down float32, size func(studyLayout) float32) func() spot {
+		return func() spot {
+			l := p.l()
+			h := l.headRect()
+			return spot{h.X + 48, h.Y + h.H/2 + down, h.W - 48 - 164, size(l)}
 		}
-		return locales.Back()
-	}, theme.ReplayKey, p.back, func() {
-		ui.Icon(exitIcon).Style(s.Size(s.Px(theme.MenuKeyIcon), s.Px(theme.MenuKeyIcon)), p.ink(inkText))
+	}
+	small := func(studyLayout) float32 { return 12 }
+	p.word(locales.Simulation, toneText, s.Start, line(-2, studyLayout.titleSize)).Style(s.FontWeight(s.Semibold))
+	p.word(locales.EditorTitle, toneSub, s.Start, line(17, small))
+	p.word(locales.FirstSide, toneSub, s.End, func() spot {
+		h := p.l().headRect()
+		return spot{h.X + h.W - 170, h.Y + h.H/2 + 5, 40, 13}
+	}).AccessHidden(true)
+	p.firstSide(p.in(func(l studyLayout) ui.Rect {
+		h := l.headRect()
+		return ui.Rect{X: h.X + h.W - theme.ResearchFirst - 11, Y: h.Y + (h.H-theme.ResearchKey)/2, W: theme.ResearchFirst, H: theme.ResearchKey}
+	}))
+
+	p.face(p.in(studyLayout.footRect))
+	for c := rules.Red; c <= rules.Black; c++ {
+		ui.Box().Style(at(p.in(func(l studyLayout) ui.Rect {
+			r := l.footRow(int(c), 0)
+			r.Y--
+			return r
+		}))).Children(func() { p.ed.Tray(c, 6, theme.TrayMost) })
+	}
+	p.row(p.foot(2), func() {
+		p.menuKey().Style(share(0.64))
+		p.undoKey().Style(share(0.85))
+		p.standardKey().Style(share(1.23))
+		p.primary(locales.StartSimulation, p.start).Style(share(1.42))
 	})
 }
 
-// topPanel is the panel over the board of an upright page.
-func (p *study) topPanel() {
-	ui.Row().Style(s.NoShrink(true), s.Height(theme.ReplayKey), s.PaddingX(3), s.Align(s.Center)).Children(func() {
-		p.backKey()
-		p.text(p.title, theme.Title18, inkText).Style(s.Grow(1), s.Basis(0), s.TextAlign(s.Center), s.LetterSpacing(1))
-		ui.Box().Style(s.NoShrink(true), s.Width(theme.ReplayKey))
+func (p *study) setupWide() {
+	p.leftColumn(locales.Simulation)
+	p.status(locales.EditorTitle, 0.20)
+	p.sideWord(0.28, 0, toneSub, locales.FirstMover).AccessHidden(true)
+	p.firstSide(p.sideRow(0.31))
+	p.noteBox(0.45, locales.SetupNote, func() string {
+		switch onBoard, inTray := p.ed.Picked(); {
+		case onBoard:
+			return locales.SetupMovePicked()
+		case inTray:
+			return locales.SetupPlacePicked()
+		}
+		return locales.SetupPick()
+	}, studyLayout.sideSize)
+	p.row(p.sideRow(0.66), func() {
+		p.menuKey().Style(share(0.64))
+		p.undoKey().Style(share(0.85))
 	})
-	// What takes a press of the two sides reaches over the row.
-	ui.Row().Style(s.NoShrink(true), s.Height(theme.StudySegmentTap), s.MarginTop(-11), s.Padding(0, 11, 0, 18), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
-		p.text(p.status, theme.Text14, func(k skin.Replay) s.Color {
-			if p.editing() {
-				return k.Text
-			}
-			return k.Accent
-		}).Style(s.Grow(1), s.Basis(0), s.FontWeight(s.Semibold))
-		ui.Show(p.editing, func() {
-			p.text(locales.FirstSide, theme.Text12, inkSub).AccessHidden(true).Style(s.NoShrink(true))
-			p.firstSide(theme.StudySegments)
-		}, func() {
-			p.text(p.count, theme.ReplayNote, inkSub).Style(s.NoShrink(true), s.PaddingRight(theme.Space8))
+	p.standardKey().Style(at(p.sideRow(0.765)))
+	p.primary(locales.StartSimulation, p.start).Style(at(p.sideRow(0.87)))
+
+	right := func(l studyLayout) float32 { return l.right }
+	p.column(right, locales.TrayTitle, 0)
+	for c := rules.Red; c <= rules.Black; c++ {
+		top := 0.20 + 0.39*float32(c)
+		p.sided(func() string { return sideName(c) }, toneText, s.Center, func() spot {
+			l := p.l()
+			return spot{l.right, l.sideY(top), l.side(), l.sideSize()}
+		}).Style(s.FontWeight(s.Semibold))
+		for _, x := range []float32{0.066, 0.66} {
+			p.rule(func() (float32, float32, float32) {
+				l := p.l()
+				return l.right + l.side()*x, l.sideY(top) - 5, l.side() * (0.34 - 0.066)
+			})
+		}
+		ui.Box().Style(at(p.in(func(l studyLayout) ui.Rect {
+			r := l.sideRow(top + 0.035)
+			r.X += l.right - l.left
+			r.H = l.sideRect(0).H * 0.30
+			return r
+		}))).Children(func() { p.ed.Tray(c, 3, theme.TrayMostWide) })
+	}
+}
+
+func (p *study) gameUpright() {
+	p.head(locales.Simulation, func(place func() spot) {
+		p.sided(func() string { return p.state() + " · " + p.count() }, toneSub, s.Center, place)
+	})
+	p.face(p.in(studyLayout.footRect))
+	p.word(func() string {
+		if p.at() == 0 {
+			return locales.StartPosition()
+		}
+		return locales.LastMove() + "　" + p.moveName()
+	}, toneText, s.Start, func() spot {
+		r := p.l().footRow(0, 0)
+		return spot{r.X + 5, r.Y + r.H/2 + 5, r.W - 60, p.fs()}
+	}).Style(s.FontWeight(s.Semibold))
+	ui.Show(p.canTry, func() {
+		p.sandboxKey(func() (x, y, k float32) {
+			r := p.l().footRow(0, 0)
+			return r.X + r.W - 24, r.Y + r.H/2, min(1.06, r.H/theme.ToolKey) // not onto the row under it
 		})
+	})
+	p.row(p.foot(1), func() { p.steps(0, 4) })
+	p.row(p.foot(2), func() {
+		p.menuKey().Style(share(0.44))
+		p.plain(locales.MovesKey, p.toggleMoves).Expanded(p.listing.Get).Style(share(1))
+		p.primary(locales.EndSimulation, func() { p.finish(local.StudyEnd) }).Style(share(1))
+	})
+}
+
+func (p *study) gameWide() {
+	p.leftColumn(locales.Simulation)
+	p.status(p.state, 0.193)
+	p.word(p.count, toneSub, s.Center, p.detail)
+	p.row(p.sideRow(0.52), func() { p.steps(0, 2) })
+	p.row(p.sideRow(0.625), func() { p.steps(2, 4) })
+	ui.Show(p.canTry, func() {
+		p.sideWord(0.79, 1, toneSub, locales.SandboxAnyStep)
+		p.sandboxKey(func() (x, y, k float32) {
+			l := p.l()
+			ref := refOf(l.stacked)
+			k = clamp(l.k, 0.93, 1.35)
+			return l.w/2 + ref.w*l.k/2 - 17*k, l.top + ref.h*l.k + 26*k, k
+		})
+	})
+	p.row(p.sideRow(0.87), func() {
+		p.menuKey().Style(share(0.35))
+		p.plain(locales.EndSimulation, func() { p.finish(local.StudyEnd) }).Style(share(1))
+	})
+	p.noteBox(0.305, p.nowText, p.moveName, studyLayout.titleSize)
+}
+
+// canTry is whether 沙盘 shows: not where no move is left to try.
+func (p *study) canTry() bool { return !p.ended() }
+
+// sandboxKey is 沙盘 as a game's page has it, its middle at x, y and k times
+// its size. A longer word in another language makes it wider to the left.
+func (p *study) sandboxKey(place func() (x, y, k float32)) {
+	const d, more = theme.ToolKey, 2 * theme.ToolKey
+	ui.Row().PassThrough(true).Style(s.Align(s.Center), s.Justify(s.End), at(func() ui.Rect {
+		x, y, _ := place()
+		return ui.Rect{X: x - d/2 - more, Y: y - d/2, W: d + more, H: d}
+	}), s.Dynamic(func() s.Attr { _, _, k := place(); return s.Of(s.Scale(k), s.Origin((more+d/2)/(d+more), 0.5)) })).Children(func() {
+		boardTool(p.e, sandboxIcon, locales.Sandbox, func() bool { return false }, p.e.Core.StudyToSandbox)
 	})
 }
 
 // firstSide is who moves first.
-func (p *study) firstSide(width float32) {
-	ui.Row().Role(ui.RoleRadioGroup).Label(locales.FirstSide).Style(s.NoShrink(true), s.Width(width), s.Height(theme.StudySegmentTap), s.Gap(2)).Children(func() {
+func (p *study) firstSide(r func() ui.Rect) {
+	ui.Row().Role(ui.RoleRadioGroup).Label(locales.FirstSide).Style(at(r), s.Align(s.Stretch), s.Gap(theme.ResearchKeyGap)).Children(func() {
 		for _, c := range []rules.Color{rules.Red, rules.Black} {
 			chosen := func() bool { return p.s.Get().Editor.Side == c }
-			component.Pressable(func() { p.e.Core.StudySetSide(c) }).Role(ui.RoleRadio).Checked(chosen).Label(func() string { return locales.SideFirst(sideName(c)) }).
-				Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Height(s.Fill), s.Justify(s.Center)).Children(func() {
-				ui.Row().Style(component.Sink, s.Width(s.Fill), s.Height(theme.StudySegment), s.Align(s.Center), s.Justify(s.Center), s.Radius(theme.StudySegmentR), s.BorderWidth(1), s.Dynamic(func() s.Attr {
-					k := p.look()
+			p.key(workKey{label: func() string { return locales.SideFirst(sideName(c)) }, shown: func() string { return sideName(c) },
+				face: func(k theme.ResearchColors) keyFace {
 					switch {
-					case !chosen():
-						return s.Of(s.Background(k.Wash), s.BorderColor(k.Edge), s.TextColor(k.Sub))
-					case c == rules.Red:
-						return s.Of(s.Background(theme.Danger), s.BorderColor(theme.Danger), s.TextColor(theme.BtnText))
+					case chosen() && c == rules.Red:
+						return keyFace{k.Red, k.Red, k.OnRed, theme.ResearchRed}
+					case chosen():
+						return mainFace(k)
 					}
-					return s.Of(s.Background(theme.Ink), s.BorderColor(theme.Ink), s.TextColor(theme.BtnText))
-				})).Children(func() {
-					ui.Text(func() string { return sideName(c) }).AccessHidden(true).Style(component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.SingleLine(true))
-				})
-			})
+					f := plainFace(k)
+					if c == rules.Red {
+						f.ink = k.RedIdle
+					}
+					return f
+				}, do: func() { p.e.Core.StudySetSide(c) }}).Role(ui.RoleRadio).Checked(chosen).Style(share(1))
 		}
 	})
 }
 
-// hint is why the position cannot stand as it is, or how to change it.
-func (p *study) hint(usual func() string, step theme.TextStyle) {
-	wrong := func() *local.SetupError { return p.s.Get().Editor.Error }
-	ui.Text(func() string {
-		if err := wrong(); err != nil {
-			return setupTexts[err.Code]()
+func (p *study) menuKey() ui.Element {
+	return p.key(workKey{label: locales.MenuKey, glyph: icons(menuIcon), alone: true, face: plainFace, do: func() { p.menu.Set(true) }})
+}
+
+// undoKey is 撤销, and 移走 while a piece of the board that can go is picked.
+func (p *study) undoKey() ui.Element {
+	return p.plain(func() string {
+		if p.ed.CanRemove() {
+			return locales.EditorRemove()
 		}
-		return usual()
-	}).Role(ui.RoleStatus).Style(component.TextStyle(step), s.TextAlign(s.Center), p.ink(func(k skin.Replay) s.Color {
-		if wrong() != nil {
-			return k.Accent
+		return locales.EditorUndo()
+	}, func() {
+		if ui.Untrack(p.ed.CanRemove) {
+			p.ed.Remove()
+			return
 		}
-		return k.Sub
-	}))
-}
-
-// face is a key of the page.
-func (p *study) face(label func() string, main bool, do func()) ui.Element {
-	return p.key(label, nil, 0, theme.ReplayKeyRadius, main, do).Style(s.MinWidth(0))
-}
-
-// share gives a key its part of the row's width.
-func share(of float32) s.Attr { return s.Of(s.Grow(of), s.Basis(0)) }
-
-func (p *study) menuKey() {
-	open := func() {
-		p.listing.Set(false)
-		p.menu.Set(true)
-	}
-	component.Pressable(open).Label(locales.MenuKey).Style(s.NoShrink(true), s.Size(s.Px(theme.StudyMenuKey), s.Px(theme.ReplayKey))).Children(func() {
-		ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Radius(theme.ReplayKeyRadius), s.BorderWidth(1), s.Dynamic(func() s.Attr {
-			return s.Of(s.Background(p.look().Wash), s.BorderColor(p.look().Edge))
-		})).Children(func() {
-			ui.Icon(menuIcon).Style(s.Size(s.Px(theme.MenuKeyIcon), s.Px(theme.MenuKeyIcon)), p.ink(inkText))
-		})
-	})
-}
-
-func (p *study) undoKey(label func() string) ui.Element {
-	return p.face(label, false, p.e.Core.StudyUndo).Disabled(func() bool { return !p.s.Get().Editor.CanUndo })
+		p.e.Core.StudyUndo()
+	}).Disabled(func() bool { return !p.ed.CanRemove() && !p.s.Get().Editor.CanUndo })
 }
 
 func (p *study) standardKey() ui.Element {
-	return p.face(locales.StandardStart, false, func() {
+	return p.plain(locales.StandardStart, func() {
 		ed := p.s.Peek().Editor
 		if bare(ed) || ed.Squares == standardSquares {
 			p.e.Core.StudyStandard()
@@ -556,303 +571,19 @@ func bare(ed local.EditorSnapshot) bool {
 	return true
 }
 
-// setupPanel is under the board of an upright page while the position is set
-// up: the pieces, then the keys.
-func (p *study) setupPanel() {
-	ui.Box().Style(s.NoShrink(true), s.Height(theme.TrayHeight)).Children(func() { p.ed.Tray(false) })
-	ui.Box().Style(s.Grow(1))
-	p.panel(ui.Column()).Style(s.Height(theme.StudySetup), s.PaddingX(theme.Space8), s.PaddingTop(7), s.Gap(3)).Children(func() {
-		p.hint(locales.EditorHint, theme.Text12)
-		ui.Row().Style(s.NoShrink(true), s.Gap(7)).Children(func() {
-			p.menuKey()
-			p.undoKey(locales.EditorUndo).Style(share(60))
-			p.standardKey().Style(share(83))
-			p.face(locales.StartSimulation, true, p.start).Style(share(112))
-		})
-	})
+// menuSpot is where the menu and what it opens lie over the left column of a
+// wide window.
+func (l studyLayout) menuSpot() skin.Spot {
+	return skin.Spot{Left: l.left + theme.StudyMenuEdge, Foot: l.panelTop + theme.StudyMenuFoot, Width: l.side() - 2*theme.StudyMenuEdge}
 }
 
-// steps are the keys from and up to to of the four that go through the game.
-func (p *study) steps(from, to int) {
-	for i, k := range []struct {
-		label func() string
-		to    func(st local.StudySnapshot) int
-	}{
-		{locales.ReplayFirst, func(local.StudySnapshot) int { return 0 }},
-		{locales.ReviewPrev, func(st local.StudySnapshot) int { return st.Ply - 1 }},
-		{locales.ReviewNext, func(st local.StudySnapshot) int { return st.Ply + 1 }},
-		{locales.ReplayLast, func(st local.StudySnapshot) int { return st.Total }},
-	} {
-		if i < from || i >= to {
-			continue
-		}
-		p.face(k.label, false, func() {
-			p.listing.Set(false)
-			p.e.Core.StudyJump(k.to(p.s.Peek()))
-		}).Style(share(1)).Disabled(func() bool {
-			st := p.s.Get()
-			if i < 2 {
-				return st.Ply == 0
-			}
-			return st.Ply == st.Total
-		})
+func (p *study) columnLook() skin.Overlay {
+	o := p.e.overlay()
+	if p.wide() {
+		o.Spot = p.l().menuSpot()
 	}
+	return o
 }
-
-func (p *study) finishKey() ui.Element {
-	return p.face(locales.EndSimulation, false, func() {
-		p.listing.Set(false)
-		p.finish(local.StudyEnd)
-	})
-}
-
-// trialKey is 沙盘.
-func (p *study) trialKey(width float32) ui.Element {
-	return component.Pressable(p.e.Core.StudyToSandbox).Label(locales.Sandbox).Style(s.NoShrink(true), s.Height(theme.ReplayKey), s.MinWidth(width)).Children(func() {
-		ui.Row().Style(component.Sink, s.Grow(1), s.Height(s.Fill), s.PaddingX(theme.Space8), s.Align(s.Center), s.Justify(s.Center), s.Gap(6), s.Radius(theme.StudyTrialR), s.BorderWidth(1), s.Dynamic(func() s.Attr {
-			return s.Of(s.Background(p.look().Panel), s.BorderColor(p.look().Edge))
-		})).Children(func() {
-			ui.Icon(trialIcon).Style(s.NoShrink(true), s.Size(s.Px(theme.ReplayIcon), s.Px(theme.ReplayIcon)), p.ink(inkAccent))
-			p.text(locales.Sandbox, theme.ReplayNote, inkAccent).AccessHidden(true).Style(s.FontWeight(s.Semibold))
-		})
-	})
-}
-
-// trialKeys are what can be done in the sandbox.
-func (p *study) trialKeys() {
-	none := func() bool { return !p.e.Sandbox.Get().CanUndo }
-	ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space8)).Children(func() {
-		p.face(locales.SandboxUndo, false, p.e.Core.SandboxUndo).Style(share(1)).Disabled(none)
-		p.face(locales.SandboxReset, false, p.e.Core.SandboxReset).Style(share(1)).Disabled(none)
-	})
-	ui.Box().Style(s.Height(14), s.MinHeight(0), s.Shrink(1))
-	p.face(locales.LeaveTrial, true, p.e.Core.CloseSandbox)
-}
-
-// gamePanel is under the board of an upright page during the game.
-func (p *study) gamePanel() {
-	ui.Row().Style(s.NoShrink(true), s.Height(theme.ReplayKey), s.PaddingLeft(7), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
-		p.text(func() string {
-			if p.trying() {
-				return locales.TrialKeeps(p.s.Get().Ply)
-			}
-			if m := p.lastMove(); m != "" {
-				return locales.LastMove() + "　" + m
-			}
-			return locales.StartPosition()
-		}, theme.Text14, inkText).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.FontWeight(s.Semibold))
-		ui.Show(p.canTry, func() { p.trialKey(theme.StudyTrial) })
-	})
-	ui.Show(p.trying, func() {
-		ui.Box().Style(s.Height(14))
-		p.trialKeys()
-	}, func() {
-		ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space8), s.MarginTop(10)).Children(func() {
-			p.steps(0, 4)
-		})
-		ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space8), s.MarginTop(23)).Children(func() {
-			p.menuKey()
-			p.keyWhen(locales.MovesKey, nil, 0, theme.ReplayKeyRadius, p.listing.Get, func() { p.listing.Set(!p.listing.Peek()) }).
-				Expanded(p.listing.Get).Style(share(1), s.MinWidth(0))
-			p.finishKey().Style(share(1))
-		})
-	})
-}
-
-// sidePanel is the left panel of a wide window.
-func (p *study) sidePanel() {
-	// Where the panel is lower than the draft's, the room between gives way.
-	room := func(height float32) { ui.Box().Style(s.Height(height), s.MinHeight(0), s.Shrink(1)) }
-	ui.Row().Style(s.NoShrink(true), s.Height(theme.ReplayKey), s.MarginX(-11), s.Align(s.Center)).Children(func() {
-		p.backKey()
-		p.text(p.title, theme.ReplayTitle, inkText).Style(s.Grow(1), s.Basis(0), s.TextAlign(s.Center), s.LetterSpacing(1))
-		ui.Box().Style(s.NoShrink(true), s.Width(theme.ReplayKey))
-	})
-	room(11)
-	p.line()
-	room(30)
-	p.text(p.status, theme.Title22, inkAccent).Style(s.NoShrink(true), s.TextAlign(s.Center), s.LetterSpacing(1))
-	ui.Show(p.editing, func() {
-		room(18)
-		p.text(locales.FirstMover, theme.Text14, inkSub).AccessHidden(true).Style(s.NoShrink(true), s.TextAlign(s.Center))
-		room(10)
-		ui.Row().Style(s.NoShrink(true), s.Justify(s.Center)).Children(func() { p.firstSide(theme.StudySegmentWide) })
-		room(54)
-		ui.Column().Style(s.NoShrink(true), s.Gap(theme.Space12)).Children(func() {
-			p.standardKey()
-			p.face(locales.FlipBoard, false, p.e.Core.StudyFlip)
-			p.undoKey(locales.EditorUndoWide)
-		})
-		ui.Box().Style(s.Grow(1), s.MinHeight(theme.Space4))
-		p.hint(locales.EditorHintWide, theme.Text14)
-		ui.Box().Style(s.Grow(2), s.MinHeight(theme.Space4))
-		p.lastRow(func() ui.Element { return p.face(locales.StartSimulation, true, p.start) })
-	}, func() {
-		room(16)
-		p.text(p.count, theme.ReplayLabel, inkSub).Style(s.NoShrink(true), s.TextAlign(s.Center), s.FontWeight(s.Medium))
-		room(14)
-		ui.Column().Style(s.NoShrink(true), s.Height(theme.StudyNow), s.PaddingX(theme.Space8), s.Justify(s.Center), s.Gap(theme.Space8), s.Radius(theme.ReplayKeyRadius), s.BorderWidth(1), s.Dynamic(func() s.Attr {
-			return s.Of(s.Background(p.look().Wash), s.BorderColor(p.look().Edge))
-		})).Children(func() {
-			p.text(func() string {
-				if p.lastMove() == "" {
-					return locales.StudyOrigin()
-				}
-				return locales.LastMove()
-			}, theme.ReplayNote, inkSub).Style(s.TextAlign(s.Center))
-			p.text(func() string {
-				if m := p.lastMove(); m != "" {
-					return m
-				}
-				if p.trying() {
-					return locales.TrialStart()
-				}
-				return locales.StartPosition()
-			}, theme.StudyMove, inkAccent).Style(s.TextAlign(s.Center), s.LetterSpacing(1))
-		})
-		room(29)
-		ui.Show(p.trying, func() {
-			room(6)
-			p.text(func() string { return locales.TrialKeepsWide(p.s.Get().Ply) }, theme.ReplayLabel, inkSub).Style(s.NoShrink(true), s.TextAlign(s.Center), s.FontWeight(s.Medium))
-			room(74)
-			p.trialKeys()
-		}, func() {
-			ui.Column().Style(s.NoShrink(true), s.Gap(10)).Children(func() {
-				ui.Row().Style(s.Gap(6)).Children(func() { p.steps(0, 2) })
-				ui.Row().Style(s.Gap(6)).Children(func() { p.steps(2, 4) })
-			})
-			ui.Box().Style(s.Grow(1), s.MinHeight(theme.Space4))
-			p.text(locales.ArrowHint, theme.Text14, inkSub).Style(s.TextAlign(s.Center))
-			ui.Box().Style(s.Grow(1), s.MinHeight(theme.Space4))
-			p.lastRow(p.finishKey)
-		})
-	})
-}
-
-// lastRow is the menu and the main thing to do, at the foot of the left panel.
-func (p *study) lastRow(key func() ui.Element) {
-	ui.Row().Style(s.NoShrink(true), s.Gap(10)).Children(func() {
-		p.menuKey()
-		key().Style(s.Grow(1), s.Basis(0))
-	})
-}
-
-// trayPanel is the right panel of a wide window while the position is set up.
-func (p *study) trayPanel() {
-	p.listHead(locales.TrayTitle, theme.StudyConfirm, 66)
-	ui.Box().Style(s.Height(theme.TrayHeightWide+34), s.MinHeight(0), s.Shrink(1), s.Padding(17, 14)).Children(func() { p.ed.Tray(true) })
-	p.text(locales.TrayHint, theme.Text14, inkSub).Style(s.NoShrink(true), s.TextAlign(s.Center), s.MarginTop(theme.Space8))
-}
-
-// listHead is the title of the right panel or of the list, with a rule.
-func (p *study) listHead(title func() string, step theme.TextStyle, height float32) {
-	ui.Column().Style(s.NoShrink(true), s.Height(height), s.PaddingX(theme.Space20-1), s.Justify(s.SpaceBetween)).Children(func() {
-		ui.Box().Style(s.Height(1))
-		p.text(title, step, inkText).Style(s.TextAlign(s.Center), s.LetterSpacing(1))
-		p.line()
-	})
-}
-
-// movesSheet is the list of moves over the board of an upright page. A press
-// outside it closes it, as a second one on 着法 does, which it leaves free.
-func (p *study) movesSheet() {
-	safe := p.c.SafeArea()
-	ui.Column().Style(s.Position(s.Absolute), s.Justify(s.End), s.Align(s.Center), s.PaddingX(theme.ReplayEdge), s.PaddingTop(theme.ReplayEdge), s.PaddingBottom(theme.StudyListFoot-theme.StudyListScrim), s.Dynamic(func() s.Attr {
-		in := safe.Get()
-		return s.Insets(-in.Top, -in.Right, theme.StudyListScrim, -in.Left)
-	})).Children(func() {
-		ui.Box().AccessHidden(true).Style(s.Position(s.Absolute), s.Insets(0), s.Dynamic(func() s.Attr { return s.Background(p.look().ListScrim) })).
-			OnClick(func() { p.listing.Set(false) })
-		p.panel(ui.Column()).Label(locales.MovesTitle).Style(s.Width(s.Fill), s.MaxWidth(theme.BoardColumn), s.Height(theme.StudyList), s.Shrink(1), s.MinHeight(0), s.Dynamic(func() s.Attr {
-			return s.Background(p.look().List)
-		})).Children(func() { p.moveList(false) })
-	})
-}
-
-// moveList is the moves of the game or of the sandbox. The one shown comes
-// into view with each new move; between them the user scrolls as they like.
-func (p *study) moveList(wide bool) {
-	head, columns, height, move, before := float32(52), float32(35), float32(theme.StudyRow), theme.Text14, 2
-	if wide {
-		height, move, before = theme.StudyRowWide, theme.Text16, 5
-	}
-	p.listHead(func() string {
-		if p.trying() {
-			return locales.TrialMoves()
-		}
-		return locales.MovesTitle()
-	}, theme.Title18, head)
-	row := func(height float32, number, red, black func()) {
-		ui.Row().Style(s.NoShrink(true), s.Height(height), s.PaddingRight(theme.Space12), s.Align(s.Center)).Children(func() {
-			ui.Row().Style(s.NoShrink(true), s.Width(theme.StudyRound), s.Justify(s.Center)).Children(number)
-			for _, cell := range []func(){red, black} {
-				ui.Row().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center)).Children(cell)
-			}
-		})
-	}
-	row(columns, func() { p.text(locales.Round, theme.Text12, inkSub) },
-		func() { p.text(locales.SideRed, theme.ReplayNote, inkAccent) }, func() { p.text(locales.SideBlack, theme.ReplayNote, inkText) })
-	type size struct {
-		count int
-		first rules.Color
-	}
-	now := ui.NewMemo(func() size { names, first, _ := p.moves(); return size{len(names), first} })
-	rows := ui.NewMemoFunc(func() []round { return rounds(now.Get().count, now.Get().first) }, nil)
-	ui.Show(func() bool { return now.Get().count == 0 }, func() {
-		p.text(locales.StudyNoMoves, theme.Text14, inkSub).Style(s.TextAlign(s.Center), s.MarginTop(47))
-	}, func() {
-		list := ui.List(rows.Get, func(r round) round { return r }, func(r round, _ ui.ListRow) {
-			row(height, func() { p.text(func() string { return fmt.Sprint(r.n) }, theme.ReplayNote, inkSub) },
-				func() { p.cell(r.red, move, inkAccent) }, func() { p.cell(r.black, move, inkText) })
-		}).RowHeight(height)
-		list.Style(s.Grow(1), s.MinHeight(0), s.MarginBottom(theme.Space20))
-		ui.Watch(func() int { // the row of the move shown
-			_, first, n := p.moves()
-			if first == rules.Black {
-				n++
-			}
-			return (n+1)/2 - 1
-		}, func(row, _ int) {
-			if row < len(rows.Peek()) {
-				list.ScrollTo(max(0, row-before), s.Start) // whole rows from the top
-			}
-		})
-	})
-}
-
-// cell is the move n in the list, 0 for none; a press on it goes there. The
-// moves of the sandbox only show.
-func (p *study) cell(n int, step theme.TextStyle, c func(skin.Replay) s.Color) {
-	if n == 0 {
-		return
-	}
-	name := func() string {
-		if names, _, _ := p.moves(); n <= len(names) {
-			return names[n-1]
-		}
-		return ""
-	}
-	shown := func() bool { _, _, at := p.moves(); return at == n }
-	component.Pressable(func() {
-		p.listing.Set(false)
-		p.e.Core.StudyJump(n)
-	}).Label(func() string {
-		_, first, _ := p.moves()
-		return locales.StepBy(n, sideName(mover(first, n))) + " · " + name()
-	}).AccessSelected(shown).Disabled(p.trying).Style(s.Width(s.Fill), s.MaxWidth(theme.StudyPickWidth), s.Height(s.Fill), s.Justify(s.Center)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Height(theme.StudyPick), s.Align(s.Center), s.Justify(s.Center), s.Radius(theme.StudyPickR), s.BorderWidth(1), p.ink(c), s.Dynamic(func() s.Attr {
-			k := p.look()
-			if shown() {
-				return s.Of(s.Background(k.Wash), s.BorderColor(k.Edge), s.FontWeight(s.Semibold))
-			}
-			return s.Of(s.BorderColor(k.Edge.Alpha(0)), s.FontWeight(s.Medium))
-		})).Children(func() {
-			ui.Text(name).AccessHidden(true).Style(s.FontSize(step.Size), s.FixedLineHeight(step.LineHeight), s.SingleLine(true))
-		})
-	})
-}
-
-func studyScrim(k skin.Replay) s.Color { return k.Manage }
 
 // copyFEN copies the position shown, with the side to move.
 func (p *study) copyFEN() {
@@ -882,20 +613,20 @@ func (p *study) menuPanel(paste func()) {
 		if editing {
 			title = locales.EditMenu
 		}
-		backdrop.Style(s.Justify(s.End), s.Dynamic(func() s.Attr {
-			v, in := size.Get(), safe.Get()
-			look := s.Background(studyScrim(p.look()))
-			if p.wide() { // over the foot of the left panel
-				return s.Of(look, s.Align(s.Start), s.Padding(theme.ReplayEdge, 0,
-					theme.StudyMenuFoot+max(0, v.Height-theme.WideHeight)/2, theme.StudyMenuLeft+max(0, v.Width-theme.WideWidth)/2))
-			}
-			return s.Of(look, s.Align(s.Center), s.Padding(in.Top+theme.ReplayEdge, theme.ReplayEdge, in.Bottom+13))
-		}))
-		p.panel(panel).Label(title).Style(s.Width(s.Fill), s.Shrink(1), s.MinHeight(0), s.PaddingBottom(theme.Space12-1), s.Dynamic(func() s.Attr {
+		backdrop.Style(s.Background(theme.Scrim), s.Justify(s.End), s.Dynamic(func() s.Attr {
+			in := safe.Get()
 			if p.wide() {
-				return s.MaxWidth(theme.StudyMenuWide)
+				v := p.l().menuSpot()
+				return s.Of(s.Align(s.Start), s.Padding(in.Top+theme.ReplayEdge, 0, in.Bottom+v.Foot, in.Left+v.Left))
 			}
-			return s.MaxWidth(theme.BoardColumn)
+			return s.Of(s.Align(s.Center), s.Padding(in.Top+theme.ReplayEdge, 0, in.Bottom+13*p.l().popup()))
+		}))
+		p.panel(panel).Label(title).Style(s.MinHeight(0), s.PaddingBottom(theme.Space12-1), s.Dynamic(func() s.Attr {
+			if p.wide() {
+				return s.Of(s.Shrink(1), s.Width(p.l().menuSpot().Width), s.Scale(1))
+			}
+			in, k := safe.Get(), p.l().popup()
+			return s.Of(s.Width(theme.PopupSheet), s.Scale(k), s.Origin(0.5, 1), s.MaxHeight((size.Get().Height-in.Top-in.Bottom-2*theme.ReplayEdge)/k))
 		}))
 		ui.Row().Style(s.NoShrink(true), s.Height(53), s.Padding(0, 5, 0, 20), s.Align(s.Center)).Children(func() {
 			p.text(title, theme.Title18, inkText).Style(s.Grow(1), s.Basis(0), s.LetterSpacing(1))
@@ -906,14 +637,14 @@ func (p *study) menuPanel(paste func()) {
 		row := func(glyph *ui.SVG, label, note func() string, danger bool, do func()) {
 			ink := inkText
 			if danger {
-				ink = func(k skin.Replay) s.Color { return k.Red }
+				ink = inkRed
 			}
 			component.Pressable(func() {
 				if p.menu.Peek() { // pressed already; the menu is going
 					p.menu.Set(false)
 					do()
 				}
-			}).Label(label).Style(s.NoShrink(true), s.Height(theme.StudyMenuRow), s.PaddingX(17)).Children(func() {
+			}).Label(label).Style(s.NoShrink(true), p.high(theme.StudyMenuRow), s.PaddingX(17)).Children(func() {
 				ui.Box().AccessHidden(true).Style(s.Position(s.Absolute), s.Insets(0, 17), s.Bottom(s.Auto), s.Height(1), s.Dynamic(func() s.Attr { return s.Background(p.look().Edge) }))
 				ui.Row().Style(component.Sink, s.Grow(1), s.PaddingX(2), s.Align(s.Center), s.Gap(14)).Children(func() {
 					ui.Icon(glyph).Style(s.NoShrink(true), s.Size(s.Px(theme.StudyMenuIcon), s.Px(theme.StudyMenuIcon)), p.ink(ink))
@@ -953,7 +684,7 @@ func (p *study) menuPanel(paste func()) {
 
 // ask is a dialog with a title and what body makes under it.
 func (p *study) ask(open *ui.Signal[bool], title func() string, body func()) {
-	p.dialog(open, title, theme.StudyDialog, studyScrim, func(panel ui.Element) {
+	p.dialog(open, title, theme.StudyDialog, func(panel ui.Element) {
 		panel.Style(s.Padding(theme.Space20, theme.Space20-1), s.Align(s.Stretch))
 		p.text(title, theme.StudyConfirm, inkText).Style(s.TextAlign(s.Center), s.LetterSpacing(1))
 		body()
@@ -967,8 +698,8 @@ func (p *study) note(t func() string, step theme.TextStyle, c func(skin.Replay) 
 // answers are the keys of a question: 取消, which closes it, and yes.
 func (p *study) answers(open *ui.Signal[bool], yes func() string, main bool, do func()) {
 	ui.Row().Style(s.NoShrink(true), s.Gap(10)).Children(func() {
-		p.face(locales.Cancel, false, func() { open.Set(false) }).Style(share(2))
-		p.face(yes, main, func() {
+		p.choice(locales.Cancel, false, func() { open.Set(false) }).Style(share(2))
+		p.choice(yes, main, func() {
 			if open.Peek() { // pressed already; the dialog is going
 				do()
 				open.Set(false)
@@ -1025,11 +756,11 @@ func (p *study) questions() {
 		}
 		p.note(why, theme.ReplayNote, inkSub, theme.Space8)
 		ui.Box().Style(s.Height(theme.Space20))
-		p.face(save, true, func() { p.askSave(p.next.Peek(), p.ending) })
+		p.choice(save, true, func() { p.askSave(p.next.Peek(), p.ending) })
 		ui.Box().Style(s.Height(14))
 		ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space12)).Children(func() {
-			p.face(locales.Cancel, false, func() { p.ending.Set(false) }).Style(share(1))
-			p.face(or(locales.EndNow, locales.RestartNow, locales.QuitNow), false, func() {
+			p.choice(locales.Cancel, false, func() { p.ending.Set(false) }).Style(share(1))
+			p.choice(or(locales.EndNow, locales.RestartNow, locales.QuitNow), false, func() {
 				if p.ending.Peek() {
 					p.ending.Set(false)
 					p.goOn(p.next.Peek())
@@ -1051,7 +782,7 @@ func (p *study) questions() {
 		}
 		ui.Box().Style(s.Height(theme.Space20))
 		ui.Row().Style(s.NoShrink(true), s.Gap(theme.Space12)).Children(func() {
-			p.face(locales.SetUpAgain, false, func() {
+			p.choice(locales.SetUpAgain, false, func() {
 				if p.resuming.Peek() {
 					p.resuming.Set(false)
 					if st.Playing {
@@ -1062,7 +793,7 @@ func (p *study) questions() {
 					}
 				}
 			}).Style(share(1))
-			p.face(locales.ResumeStudy, true, func() { p.resuming.Set(false) }).Style(share(1))
+			p.choice(locales.ResumeStudy, true, func() { p.resuming.Set(false) }).Style(share(1))
 		})
 	})
 }
@@ -1081,7 +812,7 @@ func (p *study) saveDialog() {
 		}
 		what := p.save.Peek()
 		if what.Then != local.StudyStay || what.Leave {
-			p.from = nil
+			p.came = nil
 		}
 		p.saving.Set(false)
 		if what.Leave {
@@ -1095,10 +826,10 @@ func (p *study) saveDialog() {
 			problem.Set("")
 		case e.Record.Peek().Busy:
 			p.saving.Set(true) // what is under way cannot be called back
-		case p.from != nil:
-			from := p.from
+		case p.came != nil:
+			from := p.came
 			from.Set(true)
-			p.from = nil
+			p.came = nil
 		}
 	})
 	p.ask(p.saving, locales.SaveStudy, func() {
@@ -1139,7 +870,7 @@ func (p *study) saveDialog() {
 		in.MaxLength(maxSavedName).ReturnKey(ui.ReturnDone).OnChange(func() { problem.Set("") }).Disabled(busy)
 		in.AutoFocus()
 		ui.Text(problem.Get).AccessHidden(true).Style(component.TextStyle(theme.Text12), s.Height(theme.Space32), s.PaddingY(theme.Space8), s.TextAlign(s.Center), s.FontWeight(s.Semibold),
-			p.ink(func(k skin.Replay) s.Color { return k.Red }))
+			p.ink(inkRed))
 		label := locales.SaveToMine
 		switch {
 		case what.Leave:
@@ -1150,8 +881,8 @@ func (p *study) saveDialog() {
 			label = locales.SaveAndRestart
 		}
 		ui.Row().Style(s.NoShrink(true), s.Gap(10)).Children(func() {
-			p.face(locales.Cancel, false, func() { p.saving.Set(false) }).Style(share(2)).Disabled(busy)
-			p.face(label, true, submit).KeepFocus().Style(share(3)).Disabled(busy)
+			p.choice(locales.Cancel, false, func() { p.saving.Set(false) }).Style(share(2)).Disabled(busy)
+			p.choice(label, true, submit).KeepFocus().Style(share(3)).Disabled(busy)
 		})
 	})
 }

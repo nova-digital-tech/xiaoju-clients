@@ -110,9 +110,20 @@ type Window interface {
 	// ContentSize is the size of the page area.
 	ContentSize() (width, height int)
 	SetContentSize(width, height int)
-	// SetResizable says whether the user may resize, maximize and full-screen
-	// the window.
+	// Position is the window's corner among the displays; MoveTo puts it
+	// there, or as near as a display shows the whole window.
+	Position() (x, y int)
+	MoveTo(x, y int)
+	// SetResizable says whether the user may resize and maximize the window.
 	SetResizable(on bool)
+	// SetFullScreenable says whether the window may fill the screen, and takes
+	// it out when it may not. A window that got in without leave does not get
+	// it there.
+	SetFullScreenable(on bool)
+	// FullScreen reports whether the window is in full screen.
+	FullScreen() bool
+	// LeaveFullScreen gives the window back the size it had before.
+	LeaveFullScreen()
 	// Zoomed reports whether the window is maximized or in full screen.
 	Zoomed() bool
 	// Unzoom leaves full screen and the maximized state and then calls then,

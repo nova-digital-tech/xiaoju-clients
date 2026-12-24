@@ -783,8 +783,6 @@
       }
     }
   },
-  "removeTap": "点这里移除",
-  "removeDrop": "拖到这里移除",
   "firstSide": "先手",
   "editorMore": "更多操作",
   "flipBoard": "翻转棋盘",
@@ -805,12 +803,8 @@
   "playMenu": "模拟操作",
   "boardFlipped": "已翻转",
   "editorUndo": "撤销",
-  "editorUndoWide": "撤销摆放",
   "firstMover": "先行方",
-  "editorHint": "拖动棋子，或点选后放置",
-  "editorHintWide": "拖入棋子，或点选后放置",
-  "trayTitle": "棋子盒",
-  "trayHint": "拖动或点选棋子放置",
+  "trayTitle": "备选棋子",
   "studyTurn": "{side}行棋",
   "@studyTurn": {
     "placeholders": {
@@ -819,7 +813,7 @@
       }
     }
   },
-  "studyCheck": "{side}行棋 · 被将军",
+  "studyCheck": "{side}被将军",
   "@studyCheck": {
     "placeholders": {
       "side": {
@@ -827,7 +821,7 @@
       }
     }
   },
-  "studyMated": "绝杀 · {side}负",
+  "studyMated": "{side}被绝杀",
   "@studyMated": {
     "placeholders": {
       "side": {
@@ -835,7 +829,7 @@
       }
     }
   },
-  "studyStalemated": "困毙 · {side}负",
+  "studyStalemated": "{side}困毙",
   "@studyStalemated": {
     "placeholders": {
       "side": {
@@ -855,19 +849,58 @@
     }
   },
   "lastMove": "上一步",
-  "studyOrigin": "起点",
-  "arrowHint": "可用方向键回看走法",
   "studyNoMoves": "等待落子",
-  "trialKeeps": "原局第 {n} 步 · 不改变原谱",
-  "@trialKeeps": {
+  "editorRemove": "移走",
+  "setupNote": "摆棋提示",
+  "setupPick": "选择右侧棋子放入棋盘",
+  "setupMovePicked": "点空位移动棋子",
+  "setupPlacePicked": "点空位放置棋子",
+  "sandboxAnyStep": "可从任意一步进入沙盘",
+  "trialSource": "源自{source} · 第 {n} 步",
+  "@trialSource": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "tryKeepsPosition": "试走不改变原局面",
+  "tryKeepsGame": "试走不改变原谱",
+  "currentPosition": "当前局面",
+  "gameKind": "棋谱类型",
+  "positionOnly": "仅保存了局面",
+  "positionOnlyNote": "{side}先行，可从此局面开始试走",
+  "@positionOnlyNote": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "positionInfo": "局面信息",
+  "positionKind": "类型",
+  "moveCount": "{n} 步",
+  "@moveCount": {
     "placeholders": {
       "n": {
         "type": "int"
       }
     }
   },
-  "trialKeepsWide": "保留原局第 {n} 步",
-  "@trialKeepsWide": {
+  "pieceCount": "{n} 子",
+  "@pieceCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "stopHint": "点击步数设置自动停止",
+  "stopsAt": "停在第 {n} 步",
+  "@stopsAt": {
     "placeholders": {
       "n": {
         "type": "int"
@@ -1027,20 +1060,6 @@
   "prevPage": "‹ 上一页",
   "nextPage": "下一页 ›",
   "replayTitle": "对局回放",
-  "replayInfo": "{title} · {date, date, ::MMMd} · 共 {plies} 步",
-  "@replayInfo": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      },
-      "date": {
-        "type": "DateTime"
-      },
-      "plies": {
-        "type": "int"
-      }
-    }
-  },
   "toEditor": "局面推演",
   "replayFirst": "起始",
   "replayLast": "末步",
@@ -1059,17 +1078,9 @@
   "movesKey": "着法",
   "movesTitle": "着法记录",
   "trialMoves": "试走记录",
-  "roundsTotal": "共 {n} 回合",
-  "@roundsTotal": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
   "round": "回合",
   "autoPlay": "自动播放",
-  "pausePlay": "暂停",
+  "pausePlay": "停止",
   "replayAgain": "重播",
   "playFromHere": "从这里下",
   "replayStep": "{ply} / {total} 步",
@@ -1128,38 +1139,7 @@
       }
     }
   },
-  "opening": "开局",
   "startPosition": "初始局面",
-  "trialStart": "开始试走",
-  "sideToPlay": "轮到{side}走",
-  "@sideToPlay": {
-    "placeholders": {
-      "side": {
-        "type": "String"
-      }
-    }
-  },
-  "replayOver": "回放结束",
-  "trialOver": "试走已终局",
-  "trialOrigin": "原谱第 {from} 步 · 试走 {n} 步",
-  "@trialOrigin": {
-    "placeholders": {
-      "from": {
-        "type": "int"
-      },
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "trialFrom": "从第 {n} 步试走 · 不改变原谱",
-  "@trialFrom": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
   "trialCount": "试走 {n} 步",
   "@trialCount": {
     "placeholders": {
@@ -1168,9 +1148,6 @@
       }
     }
   },
-  "trialHint": "先点棋子，再点落点",
-  "trialUndo": "撤回一步",
-  "backToRecord": "返回原谱",
   "saveGame": "录入棋谱",
   "gameSaved": "已录入 ✓",
   "savedToast": "已保存到我的棋谱",
@@ -1232,11 +1209,8 @@
   "guestSavedTitle": "登录后可使用棋谱",
   "guestSavedText": "录入、查看和管理棋谱需要登录",
   "savedLoadFailed": "棋谱没有加载出来",
-  "noMoves": "暂无着法",
-  "noMovesNote": "可从当前局面开始试走",
-  "trialNone": "尚未试走",
-  "trialNoneNote": "在棋盘上选择棋子试走",
-  "endgamePractice": "残局练习",
+  "noMoves": "暂无着法记录",
+  "noMovesNote": "可从当前局面试走",
   "manageSaved": "棋谱管理",
   "exportSaved": "导出棋谱",
   "exported": "棋谱已导出",
@@ -1244,25 +1218,6 @@
   "exportFailed": "导出失败，请重试",
   "loadingSaved": "正在加载棋谱…",
   "savedOpenFailed": "棋谱没有打开，请重试",
-  "roundOf": "{n} / {total} 回合",
-  "@roundOf": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "trialDone": "已试走 {n} 步",
-  "@trialDone": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
   "endgameDate": "{date, date, ::MMMd} · 残局",
   "@endgameDate": {
     "placeholders": {

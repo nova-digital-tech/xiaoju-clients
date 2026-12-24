@@ -98,7 +98,7 @@ func square(t *testing.T, name string) rules.Square {
 
 // boardWidth and boardHeight are the size of the wooden board, which most of
 // the tests draw.
-var boardWidth, boardHeight = boardSize(skin.Of(settings.SkinPavilion))
+var boardWidth, boardHeight = BoardSize(skin.Of(settings.SkinPavilion))
 
 // at is where a square is in the window.
 func (b *boardTest) at(name string) ui.Point {

@@ -374,13 +374,13 @@ func (b *boardView) pointer(ev ui.PointerEvent) {
 type grid struct{ k, x, y float32 }
 
 func fit(look *skin.Skin, r ui.Rect) grid {
-	w, h := boardSize(look)
+	w, h := BoardSize(look)
 	k := min(r.W/w, r.H/h)
 	return grid{k, r.X + (r.W-w*k)/2 + look.Board.Sides*k, r.Y + (r.H-h*k)/2 + look.Board.Top*k}
 }
 
-// boardSize is the size of a board of look, at its own scale.
-func boardSize(look *skin.Skin) (w, h float32) {
+// BoardSize is the size of a board of look, at its own scale.
+func BoardSize(look *skin.Skin) (w, h float32) {
 	b := look.Board
 	return gridWidth + 2*b.Sides, gridHeight + b.Top + b.Bottom + b.Thickness + b.Drop
 }
@@ -400,7 +400,7 @@ func BoardGrid(look *skin.Skin, r ui.Rect) ui.Rect {
 
 // BoardAspect is the board's width for its height, as Board draws it.
 func BoardAspect(look *skin.Skin) float32 {
-	w, h := boardSize(look)
+	w, h := BoardSize(look)
 	return w / h
 }
 

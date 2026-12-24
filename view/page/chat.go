@@ -53,22 +53,20 @@ func said(m chat.Message) string {
 }
 
 // gameChat is the chat of an online game (P35) and the player card: the chat
-// key with its unread mark, the chat sheet, a bubble at the sender's plate
-// for each new message, the report sheet and the card (playercard.go). key puts the chat key
-// in its place; bubble puts a side's bubble below its plate, or in a row beside it. card opens the
+// key with its unread mark, the chat sheet, a bubble at the board's corner on
+// the sender's side for each new message, the report sheet and the card
+// (playercard.go). bubble puts a side's bubble in its place; card opens the
 // card of a side.
 type gameChat struct {
-	key    func()
-	panel  func() // the chat in place, for the right column of a wide window
-	bubble func(side func() rules.Color, inRow bool)
-	card   func(side rules.Color)
-	// showing is whether a card is open; in a wide window it lies over slot,
-	// which the left column sets.
-	showing func() bool
-	slot    *ui.Element
+	key     func()
+	panel   func() // the chat in place, for the right column of a wide window
+	bubble  func(side func() rules.Color)
+	card    func(side rules.Color)
+	showing func() bool // whether a card is open
 }
 
-func newGameChat(e Env, game *ui.Signal[online.Snapshot], wide func() bool) gameChat {
+func newGameChat(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayout) gameChat {
+	wide := func() bool { return layout().band == bandWide }
 	c := ui.Current()
 	open, reporting := ui.NewSignal(false), ui.NewSignal(false)
 	// In a wide window the chat is in sight all the time, and the sheet is not used.
@@ -151,8 +149,8 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot], wide func() bool) game
 	component.FixedSheet(open, e.overlay, func() string { return locales.ChatTitle(shownName(opponent().Name, opponent().Guest)) }, func() {
 		chatBody(e, open, func() skin.Chat { return sheetChat(e) }, muteText(locales.Mute), reportText, mute, report)
 	})
-	g := gameChat{slot: new(ui.Element)}
-	g.showing = playerCard(e, game, wide, g.slot, muteText(locales.MuteMessages), reportText, mute, report)
+	var g gameChat
+	g.showing = playerCard(e, game, layout, muteText(locales.MuteMessages), reportText, mute, report)
 	g.panel = func() {
 		// The same panel as the left column's, in the skin's colours.
 		look := func() skin.Chat { return e.Skin.Get().Chat }
@@ -187,7 +185,7 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot], wide func() bool) game
 			})
 		})
 	}
-	g.bubble = func(side func() rules.Color, inRow bool) {
+	g.bubble = func(side func() rules.Color) {
 		text := func() string { return said(bubbles[side()].Get()) }
 		mine := func() bool { return side() == game.Get().You }
 		look := func() skin.Label {
@@ -208,13 +206,13 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot], wide func() bool) game
 				s.Dynamic(func() s.Attr {
 					l := look()
 					colors := s.Of(s.Background(l.Face.From), s.BorderColor(l.Edge))
-					switch {
-					case inRow:
-						return colors
-					case mine():
-						return s.Of(colors, s.Position(s.Absolute), s.Top(theme.PlateHeight+theme.ChatBubbleRise), s.Right(0))
+					// Clear of the tools on the user's side.
+					v := layout()
+					right, y := float32(theme.Space4), v.aboveY()
+					if mine() {
+						right, y = theme.ChatBubbleTools, v.tools
 					}
-					return s.Of(colors, s.Position(s.Absolute), s.Top(theme.PlateHeight+theme.ChatBubbleRise), s.Left(0))
+					return s.Of(colors, s.Position(s.Absolute), s.Top(y-theme.ChatBubbleHeight/2), s.Right(v.edge()+right))
 				})).Children(func() {
 				ui.Text(cut).AccessHidden(true).Style(component.TextStyle(theme.Text12), s.NoWrap(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Text) }))
 			})

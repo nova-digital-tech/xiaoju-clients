@@ -125,6 +125,7 @@ func TestScenesOnDemand(t *testing.T) {
 	resize(640, 820)
 	resize(w, h)
 	want("the same skin in every layout")
+	tt.Advance(time.Second)
 	before := bytes.Clone(tt.Image().Pix)
 
 	use(settings.SkinChunxiao)
@@ -140,6 +141,7 @@ func TestScenesOnDemand(t *testing.T) {
 	resize(w, h)
 	use(settings.SkinPavilion)
 	want("the skin let go of", "pavilion")
+	tt.Advance(time.Second)
 	if !bytes.Equal(tt.Image().Pix, before) {
 		t.Error("the scene that came back is drawn otherwise")
 	}

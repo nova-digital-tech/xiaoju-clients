@@ -656,3 +656,55 @@ func TestStudyDraft(t *testing.T) {
 		}
 	}
 }
+
+// The trial goes back and forth through its moves; another move replaces those
+// after the position shown, the same one too, and 撤回 there drops them.
+func TestSandboxSteps(t *testing.T) {
+	sb, err := NewSandbox(rules.StartFEN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	play := func(from, to string) {
+		t.Helper()
+		for _, at := range []string{from, to} {
+			sq, err := rules.ParseSquare(at)
+			if err != nil {
+				t.Fatal(err)
+			}
+			sb.Tap(sq)
+		}
+	}
+	want := func(ply, total int, canUndo bool) SandboxSnapshot {
+		t.Helper()
+		s := sb.Snapshot()
+		if s.Ply != ply || s.Total != total || s.CanUndo != canUndo || len(s.Moves[0]) != total || len(s.Moves[1]) != total {
+			t.Fatalf("move %d of %d, undo %v, %q; want %d of %d, %v", s.Ply, s.Total, s.CanUndo, s.Moves[0], ply, total, canUndo)
+		}
+		return s
+	}
+	play("h2", "e2")
+	play("h9", "g7")
+	play("h0", "g2")
+	end := want(3, 3, true)
+	sb.Jump(-1)
+	want(0, 3, false)
+	sb.Jump(9)
+	if got := want(3, 3, true); got.Board.Squares != end.Board.Squares {
+		t.Fatal("not the position it was")
+	}
+	sb.Jump(1)
+	play("b9", "c7")
+	if now := want(2, 2, true); now.Moves[0][1] == end.Moves[0][1] || end.Moves[0][1] != "马8进7" {
+		t.Fatalf("moves %q, before %q", now.Moves[0], end.Moves[0])
+	}
+	play("b0", "c2")
+	sb.Jump(2)
+	if !sb.Undo() {
+		t.Fatal("nothing to take back")
+	}
+	want(1, 1, true)
+	if err := sb.Reset(); err != nil {
+		t.Fatal(err)
+	}
+	want(0, 0, false)
+}

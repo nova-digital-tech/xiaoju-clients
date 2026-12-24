@@ -141,15 +141,16 @@ func TestEditorTrayLimit(t *testing.T) {
 }
 
 // A king moves by a drag and by taps, and cannot be removed; another piece
-// can, by a tap on the removal area or a drag into it.
+// can, by 移走 while it is picked or a drag back to the trays, and 撤销 puts it
+// back. A piece picked in a tray leaves 撤销 as it is.
 func TestEditorMoveAndRemove(t *testing.T) {
 	g := startEditor(t)
 	g.Drag(g.at(sq(4, 0)), g.at(sq(3, 0)))
 	g.sync()
 	g.ClickAt(g.at(sq(4, 9)))
 	g.sync()
-	if hasLabel(g.Tester, "点这里移除") {
-		t.Fatal("removal area for a king")
+	if hasLabel(g.Tester, "移走") {
+		t.Fatal("移走 for a king")
 	}
 	g.ClickAt(g.at(sq(5, 9)))
 	g.sync()
@@ -168,21 +169,53 @@ func TestEditorMoveAndRemove(t *testing.T) {
 	g.sync()
 	g.ClickAt(g.at(sq(0, 0)))
 	g.sync()
-	g.ClickAt(g.center("点这里移除"))
+	if hasLabel(g.Tester, "撤销") {
+		t.Fatal("撤销 beside 移走")
+	}
+	click(t, g.Tester, "移走")
 	g.sync()
 	if g.editor().Squares[sq(0, 0)] != (rules.Piece{}) {
-		t.Fatal("tapped rook not removed")
+		t.Fatal("picked rook not removed")
 	}
-	// Dragged into the removal area, which shows once the drag begins.
-	from := g.at(sq(8, 0))
-	g.Press(from, 0)
-	g.MoveTo(ui.Point{X: from.X, Y: from.Y - 20})
-	g.Frame()
-	bin := g.center("拖到这里移除")
-	g.MoveTo(bin)
-	g.Release(bin)
+	click(t, g.Tester, "撤销")
 	g.sync()
-	if g.editor().Squares[sq(8, 0)] != (rules.Piece{}) || g.editor().Remaining[rules.Red][rules.Rook] != 2 {
+	if g.editor().Squares[sq(0, 0)] != redRook {
+		t.Fatal("撤销 did not put the rook back")
+	}
+	g.ClickAt(g.center("红方馬，还可放 2 枚"))
+	g.sync()
+	if hasLabel(g.Tester, "移走") || !hasLabel(g.Tester, "撤销") {
+		t.Fatal("移走 for a piece of the tray")
+	}
+	g.ClickAt(g.center("红方馬，还可放 2 枚"))
+	g.sync()
+	// Turned round, the board still gives the piece under the pointer.
+	g.core.StudyFlip()
+	g.sync()
+	turned := func(q rules.Square) ui.Point { return g.at(sq(8-int(q.File()), 9-int(q.Rank()))) }
+	for _, to := range []string{"红方車已用完", "黑方卒，还可放 5 枚"} { // either side's tray
+		from := sq(8, 0)
+		if to != "红方車已用完" {
+			from = sq(0, 0)
+		}
+		g.Drag(turned(from), g.center(to))
+		g.sync()
+		if g.editor().Squares[from] != (rules.Piece{}) {
+			t.Fatalf("the rook dragged to %s was not removed", to)
+		}
+	}
+	click(t, g.Tester, "撤销")
+	g.sync()
+	click(t, g.Tester, "撤销")
+	g.sync()
+	if g.editor().Squares[sq(8, 0)] != redRook || g.editor().Squares[sq(0, 0)] != redRook {
+		t.Fatal("撤销 did not put the dragged rooks back")
+	}
+	for _, from := range []rules.Square{sq(8, 0), sq(0, 0)} {
+		g.Drag(turned(from), g.center("红方兵，还可放 5 枚"))
+		g.sync()
+	}
+	if g.editor().Remaining[rules.Red][rules.Rook] != 2 {
 		t.Fatal("dragged rook not removed")
 	}
 	if !hasLabel(g.Tester, "红方車，还可放 2 枚") {
@@ -190,24 +223,29 @@ func TestEditorMoveAndRemove(t *testing.T) {
 	}
 }
 
-// A position the rules refuse does not start and says why where the hint is;
+// A position the rules refuse does not start and says why;
 // the board still takes the change that mends it.
 func TestEditorRefusedStart(t *testing.T) {
 	g := startEditor(t)
-	wantText(t, g.Tester, "请隔开将帅，或移动将帅")
-	click(t, g.Tester, "开始模拟")
+	if err := g.Click("开始模拟"); err != nil {
+		t.Fatal(err)
+	}
 	g.sync()
+	wantText(t, g.Tester, "请隔开将帅，或移动将帅")
 	if g.study().Playing {
 		t.Fatal("started")
 	}
+	g.Advance(3 * time.Second)
+	g.Drag(g.center("红方兵，还可放 5 枚"), g.at(sq(0, 0))) // where no pawn can be
+	g.sync()
+	wantText(t, g.Tester, "请调整兵、卒的位置")
 	g.Drag(g.at(sq(4, 9)), g.at(sq(3, 9)))
 	g.sync()
 	g.Drag(g.center("红方車，还可放 2 枚"), g.at(sq(0, 0)))
 	g.sync()
-	wantText(t, g.Tester, "拖动棋子，或点选后放置")
 	click(t, g.Tester, "开始模拟")
 	g.sync()
-	if !g.study().Playing || !g.HasText("红方行棋") {
+	if !g.study().Playing || !hasLabel(g.Tester, "红方行棋 · 第 0 / 0 步") {
 		t.Fatalf("not started: %q", g.Texts())
 	}
 }
@@ -229,7 +267,7 @@ func TestSimulationPlay(t *testing.T) {
 	if now, _ := g.Find("棋盘"); now != board {
 		t.Errorf("the board moved from %v to %v", board, now)
 	}
-	wantText(t, g.Tester, "黑方行棋")
+	wantText(t, g.Tester, "黑方行棋 · 第 0 / 0 步")
 	click(t, g.Tester, "结束模拟")
 	g.sync()
 	if g.study().Playing || g.HasText("结束模拟？") {
@@ -338,7 +376,7 @@ func TestSimulationEndOfGame(t *testing.T) {
 	g := startMate(t)
 	g.play("a0a9")
 	g.Advance(3 * time.Second)
-	wantText(t, g.Tester, "绝杀 · 黑方负")
+	wantText(t, g.Tester, "黑方被绝杀 · 第 1 / 1 步")
 	if g.HasText("红方胜 · 绝杀") || hasLabel(g.Tester, "沙盘") || g.a.Record.Peek().Total > 0 {
 		t.Fatalf("a result, a sandbox or a record: %q", g.Texts())
 	}
@@ -348,7 +386,7 @@ func TestSimulationEndOfGame(t *testing.T) {
 	}
 	click(t, g.Tester, "上一步")
 	g.sync()
-	wantText(t, g.Tester, "红方行棋")
+	wantText(t, g.Tester, "红方行棋 · 第 0 / 1 步")
 	click(t, g.Tester, "沙盘")
 	g.sync()
 	g.play("a0a5")

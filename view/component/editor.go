@@ -32,8 +32,6 @@ type EditorActions struct {
 // trayKinds are the kinds in a tray, in the draft's order: 车马相仕炮兵.
 var trayKinds = []rules.Kind{rules.Rook, rules.Knight, rules.Bishop, rules.Advisor, rules.Cannon, rules.Pawn}
 
-var removeIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4h18M7 4V1h6v3M3 5l1 15h12l1-15M8 8v8m4-8v8"/></svg>`))
-
 // pick is what the user has picked by tapping: a piece of a tray, or the piece
 // on a square.
 type pick struct {
@@ -44,24 +42,24 @@ type pick struct {
 var nothing = pick{sq: board.NoSquare}
 
 // Editor sets up a position (P22) on a Board of the page, which shows Shown.
-// Three parts go with it: Cover over that board, the pieces' Tray wherever the
-// page has room for it, and Carried over both. A piece goes onto the board by
-// dragging it, or by tapping it and then a point; it stays picked while some
-// are left. A piece on the board moves the same way. While a piece of the
-// board other than a king is picked or dragged, the removal area takes the
-// tray's place.
+// Three parts go with it: Cover over that board, a Tray of each side's pieces
+// wherever the page has room for it, and Carried over them all. A piece goes
+// onto the board by dragging it, or by tapping it and then a point; it stays
+// picked while some are left. A piece on the board moves the same way, and
+// leaves it when dragged back to the trays or, once picked, by Remove; a king
+// stays.
 type Editor struct {
 	data func() Setup
 	look func() *skin.Skin
 	act  EditorActions
 	now  Setup // data as last drawn
 
-	board, removal, over ui.Element
-	trays                [2][]ui.Element // by colour, in trayKinds' order
+	board, over ui.Element
+	trays       [2]ui.Element // by colour
+	across      [2]int        // how many of its pieces are side by side
 
 	picked *ui.Signal[pick]
 	lifted *ui.Signal[rules.Square] // the square whose piece is dragged, NoSquare for none
-	hot    *ui.Signal[bool]         // a dragged piece is over the removal area
 	drag   *editorPress
 	draw   *boardView // draws the dragged piece
 }
@@ -72,7 +70,6 @@ func NewEditor(data func() Setup, look func() *skin.Skin, act EditorActions) *Ed
 		data: data, look: look, act: act,
 		picked: ui.NewSignal(nothing),
 		lifted: ui.NewSignal(board.NoSquare),
-		hot:    ui.NewSignal(false),
 		draw:   &boardView{names: names{}},
 	}
 	// A pick goes when its piece does: the last of its kind placed, or the
@@ -102,7 +99,6 @@ func (v *Editor) Drop() {
 	v.drag = nil
 	v.picked.Set(nothing)
 	v.lifted.Set(board.NoSquare)
-	v.hot.Set(false)
 }
 
 // Cover takes the presses of the board under it, whose bounds it has, while
@@ -125,10 +121,9 @@ func (v *Editor) Carried() {
 // editorPress is the primary button or a finger held down.
 type editorPress struct {
 	// What it went down on: a tray's piece, a point with a piece or without,
-	// the removal area, or nothing of these.
-	tray    rules.Piece
-	sq      rules.Square
-	removal bool
+	// or neither.
+	tray rules.Piece
+	sq   rules.Square
 
 	start, at ui.Point // in the window
 	finger    bool     // a finger, which hides what it drags
@@ -144,155 +139,104 @@ func (v *Editor) removable(sq rules.Square) bool {
 	return k != rules.NoKind && k != rules.King
 }
 
-// removing reports whether the removal area shows in the tray's place.
-func (v *Editor) removing() bool {
-	return v.removable(v.lifted.Get()) || v.removable(v.picked.Get().sq)
+// CanRemove is whether the piece picked is one of the board that Remove takes
+// off it.
+func (v *Editor) CanRemove() bool { return v.removable(v.picked.Get().sq) }
+
+// Picked is what is picked: a piece of the board, or one of the trays.
+func (v *Editor) Picked() (onBoard, inTray bool) {
+	p := v.picked.Get()
+	return p.sq.Valid(), p.tray.Kind != rules.NoKind
 }
 
-func (v *Editor) removeText() string {
-	if v.lifted.Get().Valid() {
-		return locales.RemoveDrop()
+// Remove takes the piece picked off the board.
+func (v *Editor) Remove() {
+	if sq := v.picked.Peek().sq; v.removable(sq) {
+		v.picked.Set(nothing)
+		v.act.Remove(sq)
 	}
-	return locales.RemoveTap()
 }
 
-// Tray is the box of the pieces that can be placed, as large as its parent:
-// a row for each side, or in the side panel of a wide window two of three.
-// Each piece has how many are left, and is grey when none is.
-func (v *Editor) Tray(wide bool) {
-	face := func(el ui.Element) ui.Element {
-		return el.Style(s.Position(s.Absolute), s.Insets(0), s.Radius(theme.TrayRadius), s.Dynamic(func() s.Attr { return s.Background(v.look().StudyTray) }))
-	}
-	v.trays = [2][]ui.Element{}
-	// The box takes the presses: a gesture that begins in it goes on over the
-	// board, even once the removal area took the trays' place.
-	box := ui.Box().Style(s.Size(s.Fill, s.Fill)).OnPointer(v.pointer)
-	box.Children(func() {
-		tray := face(ui.Column()).Hidden(v.removing)
-		edge := s.Dynamic(func() s.Attr { return s.BorderColor(v.look().StudyTrayEdge) })
-		tray.Style(s.BorderWidth(1), edge, s.Justify(s.SpaceEvenly), s.PaddingY(theme.TrayPad)).Children(func() {
-			ui.Box().AccessHidden(true).Style(s.Position(s.Absolute), s.Insets(theme.TrayInset), s.Radius(theme.TrayRadius-3), s.BorderWidth(1),
-				s.Dynamic(func() s.Attr { return s.BorderColor(v.look().StudyTrayLine) }))
-			for c := rules.Red; c <= rules.Black; c++ {
-				v.side(c, wide)
-			}
-		})
-		v.removal = face(ui.Column()).Hidden(func() bool { return !v.removing() }).Label(v.removeText)
-		ink := func() s.Color {
-			if v.hot.Get() {
-				return v.look().Replay.Red
-			}
-			return v.look().Replay.Text
-		}
-		v.removal.Style(s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space8), s.Dynamic(func() s.Attr {
-			if v.hot.Get() {
-				return s.Of(s.BorderWidth(2), s.BorderColor(ink()))
-			}
-			return s.Of(s.BorderWidth(1), s.BorderColor(ink()))
-		})).Children(func() {
-			tint := s.Dynamic(func() s.Attr { return s.TextColor(ink()) })
-			ui.Icon(removeIcon).Style(s.Size(s.Px(theme.RemoveIcon), s.Px(theme.RemoveIcon)), tint)
-			ui.Text(v.removeText).AccessHidden(true).Style(TextStyle(theme.Text14), s.FontWeight(s.Semibold), tint)
-		})
-	})
-}
-
-// side is the pieces of colour c that can be placed.
-func (v *Editor) side(c rules.Color, wide bool) {
+// Tray is the pieces of colour c that can be placed, across of them side by
+// side, as large as its parent. Each has how many are left; one that is used up
+// keeps its look and cannot be taken. A piece counts for no more room than most.
+// The tray takes the presses: a gesture that begins in it goes on over the board.
+func (v *Editor) Tray(c rules.Color, across int, most float32) {
 	side := locales.SideRed
 	if c == rules.Black {
 		side = locales.SideBlack
 	}
-	label := func(name func() string, look ...s.Attr) {
-		ui.Text(name).AccessHidden(true).Style(TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.TextAlign(s.Center), s.SingleLine(true), s.Dynamic(func() s.Attr {
-			if c == rules.Red {
-				return s.TextColor(v.look().Replay.Red)
-			}
-			return s.TextColor(v.look().Replay.Text)
-		})).Style(look...)
-	}
-	if wide {
-		ui.Column().Style(s.NoShrink(true)).Children(func() {
-			label(side)
-			for i := 0; i < len(trayKinds); i += 3 {
-				ui.Row().Style(s.Height(theme.TrayRowWide), s.PaddingX(theme.TrayPad)).Children(func() { v.pieces(c, side, trayKinds[i:i+3], true) })
-			}
-		})
-		return
-	}
-	ui.Row().Style(s.NoShrink(true), s.Height(theme.TrayRow), s.Align(s.Center), s.PaddingRight(theme.TrayPad/2)).Children(func() {
-		label(func() string { return string([]rune(side())[0]) }, s.NoShrink(true), s.Width(theme.TrayLabel))
-		v.pieces(c, side, trayKinds, false)
+	v.across[c] = across
+	v.trays[c] = ui.Column().Style(s.Size(s.Fill, s.Fill)).OnPointer(v.pointer).Children(func() {
+		for i := 0; i < len(trayKinds); i += across {
+			ui.Row().Style(s.Grow(1), s.Basis(0), s.Align(s.Stretch)).Children(func() {
+				for _, k := range trayKinds[i : i+across] {
+					v.piece(rules.Piece{Kind: k, Color: c}, side, most)
+				}
+			})
+		}
 	})
 }
 
-func (v *Editor) pieces(c rules.Color, side func() string, kinds []rules.Kind, wide bool) {
-	across, count, digits := float32(theme.TrayPiece), float32(theme.TrayCount), theme.Text10.Size
-	if wide {
-		across, count, digits = theme.TrayPieceWide, theme.TrayCountWide, theme.Text12.Size
-	}
-	for _, k := range kinds {
-		p := rules.Piece{Kind: k, Color: c}
-		left := func() int { return v.data().Remaining[c][k] }
-		name := func() string { return side() + string(pieceNames[c][k-rules.King]) }
-		draw := &boardView{names: names{}}
-		var picked bool
-		var n int
-		slot := ui.Box().Label(func() string {
-			if left() == 0 {
-				return locales.TrayPieceGone(name())
-			}
-			return locales.TrayPiece(name(), left())
-		}).Style(s.Grow(1), s.Basis(0), s.Height(s.Fill), s.Dynamic(func() s.Attr {
-			if left() == 0 {
-				return s.Opacity(theme.TrayGone)
-			}
-			return s.Opacity(1)
-		})).Draw(func(pt *ui.Painter, r ui.Rect) {
-			x, y := r.X+r.W/2, r.Y+r.H/2
-			draw.drawPiece(pt, across/(2*theme.PieceRadius), x, y, 0, board.Cell{Piece: p})
-			if picked {
-				ring(pt, x, y, across/2+theme.TrayPick, theme.TrayPickW, draw.skin.Replay.Accent)
-			}
-			if n == 0 {
-				return
-			}
-			bx, by := x+across*0.42, y-across*0.4
-			pt.Fill(disc(bx, by, count/2), theme.Ink, count/2)
-			pt.Border(disc(bx, by, count/2), theme.Paper, 1, count/2)
-			l := draw.name(strconv.Itoa(n), digits)
-			pt.Text(l, bx-l.Width/2, by-l.Height/2, theme.Paper)
-		})
-		ui.Effect(func() {
-			draw.skin, picked, n = v.look(), v.picked.Get().tray == p, left()
-			slot.Repaint()
-		})
-		v.trays[c] = append(v.trays[c], slot)
-	}
+func (v *Editor) piece(p rules.Piece, side func() string, most float32) {
+	left := func() int { return v.data().Remaining[p.Color][p.Kind] }
+	name := func() string { return side() + string(pieceNames[p.Color][p.Kind-rules.King]) }
+	draw := &boardView{names: names{}}
+	var picked bool
+	var n int
+	slot := ui.Box().Label(func() string {
+		if left() == 0 {
+			return locales.TrayPieceGone(name())
+		}
+		return locales.TrayPiece(name(), left())
+	}).Style(s.Grow(1), s.Basis(0), s.Height(s.Fill)).Draw(func(pt *ui.Painter, r ui.Rect) {
+		k := draw.skin.Research
+		if picked {
+			back := ui.Rect{X: r.X + 2, Y: r.Y + 1, W: r.W - 4, H: r.H - 2}
+			pt.Fill(back, k.Wash, theme.TrayPickR)
+			pt.Border(back, k.Accent, 1, theme.TrayPickR)
+		}
+		x, y, z := r.X+r.W/2, r.Y+r.H/2, min(r.H*0.76, r.W*0.77, most)/theme.TrayUnit
+		if z != draw.nameScale {
+			draw.names, draw.nameScale = names{}, z
+		}
+		draw.drawPiece(pt, z, x, y, 0, board.Cell{Piece: p})
+		x, y = x+theme.TrayCountX*z, y+theme.TrayCountY*z
+		pt.Fill(disc(x, y, theme.TrayCountR*z), k.Primary, theme.TrayCountR*z)
+		pt.Border(disc(x, y, theme.TrayCountR*z), k.Panel, 1, theme.TrayCountR*z)
+		l := draw.name(strconv.Itoa(n), theme.TrayDigits*z)
+		pt.Text(l, x-l.Width/2, y-l.Height/2, k.OnPrimary)
+	})
+	ui.Effect(func() {
+		draw.skin, picked, n = v.look(), v.picked.Get().tray == p, left()
+		slot.Repaint()
+	})
 }
 
 // at is what lies at pt in the window: a point of the board, a tray's piece
-// some of which are left, or the removal area.
-func (v *Editor) at(pt ui.Point) (sq rules.Square, tray rules.Piece, removal bool) {
+// some of which are left, and whether it is in the trays or between them.
+func (v *Editor) at(pt ui.Point) (sq rules.Square, tray rules.Piece, back bool) {
 	sq = board.NoSquare
-	if v.removing() {
-		removal = v.removal.Bounds().Contains(pt)
-	} else {
-		for c, row := range v.trays {
-			for i, el := range row {
-				p := rules.Piece{Kind: trayKinds[i], Color: rules.Color(c)}
-				if el.Bounds().Contains(pt) && v.data().Remaining[c][p.Kind] > 0 {
-					tray = p
-				}
-			}
+	for c, el := range v.trays {
+		r, across := el.Bounds(), v.across[c]
+		if !r.Contains(pt) {
+			continue
+		}
+		rows := len(trayKinds) / across
+		col, row := min(across-1, int((pt.X-r.X)/r.W*float32(across))), min(rows-1, int((pt.Y-r.Y)/r.H*float32(rows)))
+		if p := (rules.Piece{Kind: trayKinds[row*across+col], Color: rules.Color(c)}); v.data().Remaining[c][p.Kind] > 0 {
+			tray = p
 		}
 	}
+	red, black := v.trays[rules.Red].Bounds(), v.trays[rules.Black].Bounds()
+	red.H = black.Y + black.H - red.Y
+	back = red.Contains(pt)
 	g := fit(v.draw.skin, v.board.Bounds())
 	if g.k > 0 && v.board.Bounds().Contains(pt) {
 		col, row := g.place(pt.X, pt.Y)
 		sq = board.FromView(int(math.Round(float64(col))), int(math.Round(float64(row))), v.data().Flipped)
 	}
-	return sq, tray, removal
+	return sq, tray, back
 }
 
 func (v *Editor) pointer(ev ui.PointerEvent) {
@@ -301,8 +245,8 @@ func (v *Editor) pointer(ev ui.PointerEvent) {
 	}
 	pt := ev.Window
 	if ev.Kind == ui.PointerPress {
-		sq, tray, removal := v.at(pt)
-		v.drag = &editorPress{tray: tray, sq: sq, removal: removal, start: pt, at: pt, finger: ev.Pointer == ui.PointerTouch}
+		sq, tray, _ := v.at(pt)
+		v.drag = &editorPress{tray: tray, sq: sq, start: pt, at: pt, finger: ev.Pointer == ui.PointerTouch}
 		return
 	}
 	d := v.drag
@@ -321,8 +265,6 @@ func (v *Editor) pointer(ev ui.PointerEvent) {
 			v.lifted.Set(from)
 		}
 		if d.dragging {
-			_, _, removal := v.at(pt)
-			v.hot.Set(removal)
 			v.over.Repaint()
 		}
 		return
@@ -330,17 +272,16 @@ func (v *Editor) pointer(ev ui.PointerEvent) {
 
 	v.drag = nil
 	if d.dragging {
-		sq, _, removal := v.at(pt) // before the removal area goes
 		v.lifted.Set(board.NoSquare)
-		v.hot.Set(false)
 		v.over.Repaint()
+		sq, _, back := v.at(pt)
 		switch {
 		case ev.Kind == ui.PointerCancel:
 		case sq.Valid() && v.data().Squares[sq].Kind == rules.NoKind && d.tray.Kind != rules.NoKind:
 			v.act.Place(d.tray, sq)
 		case sq.Valid() && v.data().Squares[sq].Kind == rules.NoKind:
 			v.act.Move(from, sq)
-		case removal && v.removable(from):
+		case back && v.removable(from):
 			v.act.Remove(from)
 		}
 		return
@@ -356,11 +297,6 @@ func (v *Editor) pointer(ev ui.PointerEvent) {
 		} else {
 			v.picked.Set(pick{tray: d.tray, sq: board.NoSquare})
 		}
-	case d.removal:
-		if v.removable(p.sq) {
-			v.act.Remove(p.sq)
-		}
-		v.picked.Set(nothing)
 	case from.Valid():
 		if p.sq == from {
 			v.picked.Set(nothing)

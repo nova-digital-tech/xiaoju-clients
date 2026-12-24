@@ -47,6 +47,7 @@ type ending struct {
 	live             bool      // the page has shown the game going on
 	still            bool      // the system asks for less motion, as last drawn
 	at               time.Time // when the result came up; zero for one that shows at once
+	moved            time.Time // when the board last began to change its size
 }
 
 func newEnding() *ending {
@@ -68,11 +69,13 @@ func (r *ending) over(now bool) {
 			r.at = r.c.Now()
 		}
 	}
+	r.moved = r.c.Now()
 	r.peeking.Set(false)
 	r.showing.Set(now)
 }
 
 func (r *ending) peek() {
+	r.moved = r.c.Now()
 	r.peeking.Set(true)
 	r.showing.Set(false)
 }
@@ -106,18 +109,15 @@ func (r *ending) orBack(leave func()) func() {
 }
 
 // keys are the system's Back, the swipe on a phone and the router's own keys;
-// on a result Escape does the same.
-func (r *ending) keys(leave func()) {
+// on a result Escape does the same. In full screen Escape leaves that, and
+// not the page.
+func (r *ending) keys(e Env, leave func()) {
 	back := r.orBack(leave)
 	ui.Shortcut(0, ui.KeyBack, back)
 	ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, back)
 	ui.Shortcut(ui.Alt, ui.KeyLeft, back)
-	r.escape(back)
-}
-
-func (r *ending) escape(back func()) {
 	ui.Shortcut(0, ui.KeyEscape, func() {
-		if r.showing.Peek() || r.peeking.Peek() {
+		if r.peeking.Peek() || !e.LeaveFullScreen() && r.showing.Peek() {
 			back()
 		}
 	})
@@ -143,113 +143,70 @@ type resultParts struct {
 	review  *resultKey // beside 回到结算; nil for none
 }
 
-// boardWidth is how wide the board of a portrait window is during a game, where
-// the page's other parts take rows of the height.
-func (r *ending) boardWidth(e Env, rows float32) float32 {
-	v, in := r.c.Size().Get(), r.c.SafeArea().Get()
-	return max(0, min(v.Width-in.Left-in.Right-2*theme.Space8, component.BoardAspect(e.Skin.Get())*(v.Height-in.Top-in.Bottom-rows)))
-}
-
-// boardArea is the board, which content makes, in the middle of its parent, with
-// above, when not nil, over it while the game goes on. rows is how much of a
-// portrait window's height the page's other parts take during a game: the
-// result's board is a part of the size that leaves. In a wide window it is nil.
-func (r *ending) boardArea(e Env, layout func() int, rows func() float32, p resultParts, above, content func()) {
-	stacked := func() bool { return rows != nil && r.stacked(e) }
-	ui.Column().Style(s.Width(s.Fill), s.Dynamic(func() s.Attr {
-		if stacked() {
-			return s.Height(s.Auto)
+// boardArea is the board, which content makes, in its place: during the game,
+// once it ended, or enlarged again. The change from one to the next moves it;
+// another size of the window does not.
+func (r *ending) boardArea(e Env, layout func() gameLayout, p resultParts, content func()) {
+	ui.Box().Style(at(func() ui.Rect {
+		l, k := layout(), e.Skin.Get()
+		if r.ended() {
+			return l.result().board(k, r.peeking.Get())
 		}
-		return s.Height(s.Fill)
-	}), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-		if above != nil {
-			ui.Show(func() bool { return !r.ended() }, func() {
-				ui.Box().Style(s.Width(s.Fill), s.NoShrink(true), s.Dynamic(func() s.Attr {
-					if stacked() {
-						return s.MarginBottom(theme.StackAbove)
-					}
-					return s.MarginBottom(theme.Space8)
-				})).Children(above)
-			})
+		return boardAt(k, l.w/2, l.top, l.k)
+	}), s.Dynamic(func() s.Attr {
+		layout() // a new size takes the movement away
+		if !r.ended() || r.c.Now().Sub(r.moved) >= resultShrinkAt+resultShrink {
+			return s.Of()
 		}
-		ui.Box().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Dynamic(func() s.Attr {
-			if stacked() {
-				w := r.boardWidth(e, rows())
-				return s.Of(s.Grow(0), s.NoShrink(true), s.Height(w/component.BoardAspect(e.Skin.Get())))
-			}
-			if !r.ended() {
-				return s.Of()
-			}
-			a := ui.Animation{Duration: resultShrink, Ease: resultEase}
-			if r.showing.Get() && r.age(r.c.Now()) < resultShrinkAt {
-				a.Delay = resultShrinkAt
-			}
-			move := ui.Animate(&ui.Transition{Position: true, Size: true, Animation: a})
-			if layout() == bandWide {
-				part := float32(100)
-				if r.showing.Get() {
-					part *= theme.ResultBoardWide
-				}
-				return s.Of(s.Width(s.Percent(part)), s.MaxHeight(s.Percent(part)), move)
-			}
-			w := r.boardWidth(e, rows())
-			if r.showing.Get() {
-				w *= theme.ResultBoard
-			}
-			return s.Of(s.Width(w), s.MaxHeight(w/component.BoardAspect(e.Skin.Get())), move)
-		})).Children(func() {
-			content()
-			ui.Show(r.ended, func() {
-				if p.outcome != nil {
-					r.seal(e, layout, p)
-				}
-				component.Pressable(r.do(func() {
-					if r.peeking.Peek() {
-						r.back()
-					} else {
-						r.peek()
-					}
-				})).Label(func() string {
-					if r.peeking.Get() {
-						return locales.BackToResult()
-					}
-					return locales.LookAtBoard()
-				}).Style(s.Position(s.Absolute), s.Insets(0))
+		a := ui.Animation{Duration: resultShrink, Ease: resultEase}
+		if r.showing.Get() && r.age(r.c.Now()) < resultShrinkAt {
+			a.Delay = resultShrinkAt
+		}
+		return ui.Animate(&ui.Transition{Position: true, Size: true, Animation: a})
+	})).Children(func() {
+		ui.Show(func() bool { return r.ended() && len(e.Skin.Get().Table.Top.Stops) > 0 }, func() {
+			paint(ui.Box().AccessHidden(true).Style(s.Position(s.Absolute), s.Insets(0)), e.Skin.Get, func(p *ui.Painter, b ui.Rect, k *skin.Skin) {
+				drawTray(p, component.BoardGrid(k, b), k.Table)
 			})
+		})
+		content()
+		ui.Show(r.ended, func() {
+			if p.outcome != nil {
+				r.seal(e, layout, p)
+			}
+			component.Pressable(r.do(func() {
+				if r.peeking.Peek() {
+					r.back()
+				} else {
+					r.peek()
+				}
+			})).Label(func() string {
+				if r.peeking.Get() {
+					return locales.BackToResult()
+				}
+				return locales.LookAtBoard()
+			}).Style(s.Position(s.Absolute), s.Insets(0))
 		})
 	})
 }
 
-// hold shows row, height high, while the game goes on, and keeps its place
-// after.
-func (r *ending) hold(height func() float32, row func()) {
-	ui.Show(func() bool { return !r.ended() }, row, func() { ui.Box().Style(s.Dynamic(func() s.Attr { return s.Height(height()) }), s.NoShrink(true)) })
-}
-
 // seal is the seal of how the game ended for the user (seal.html), at the lower
 // right edge of the board, over which it lies.
-func (r *ending) seal(e Env, layout func() int, p resultParts) {
-	window, safe := r.c.Size(), r.c.SafeArea()
+func (r *ending) seal(e Env, layout func() gameLayout, p resultParts) {
+	safe := r.c.SafeArea()
 	type look struct {
 		sealLook
 		skin        *skin.Skin
-		size, right float32
+		size, right float32 // its middle goes no further than right
 		low         bool
-		reach       float32 // how far beside the board it may go in a wide window, 0 elsewhere
 	}
 	el := ui.Box().Label(func() string { return sealText[p.outcome()]() }).Style(s.Position(s.Absolute), s.Insets(0))
 	paint(el, func() look {
 		k, o, b := e.Skin.Get(), p.outcome(), p.board()
 		corner := board.FromView(8, 9, b.Flipped)
-		reach := float32(0)
-		if layout() == bandWide { // the chat is beside it, or the table's edge
-			reach = theme.Space32
-			if len(k.Table.Top.Stops) > 0 {
-				reach = theme.Space16
-			}
-		}
-		return look{sealLook{k.Seals[o], k.Seal, o}, k, theme.ResultSeals[layout()], window.Get().Width - safe.Get().Right,
-			!b.Squares[corner].Empty() || b.HasLast && b.LastMove.From == corner, reach}
+		v := layout().result()
+		return look{sealLook{k.Seals[o], k.Seal, o}, k, theme.ResultSeals[layout().band] * v.z, safe.Get().Left + v.x + (v.w-theme.ResultSealEdge)*v.z,
+			!b.Squares[corner].Empty() || b.HasLast && b.LastMove.From == corner}
 	}, func(p *ui.Painter, box ui.Rect, l look) {
 		scale, turn, alpha := float32(1), float32(0), float32(1)
 		if e := r.age(p.Now()) - resultSealAt; e < resultSeal && !p.ReduceMotion() {
@@ -271,10 +228,7 @@ func (r *ending) seal(e Env, layout func() int, p resultParts) {
 		if l.low {
 			row = theme.ResultSealRowLow
 		}
-		if l.reach > 0 {
-			l.right = box.X + box.W + l.reach
-		}
-		x, y := min(g.X+theme.ResultSealCol*pitch, l.right-l.size/2), g.Y+row*pitch
+		x, y := min(g.X+theme.ResultSealCol*pitch, l.right), g.Y+row*pitch
 		l.face, l.paper = l.face.Alpha(alpha), l.paper.Alpha(alpha)
 		p.Transform(ui.Rotation(theme.ResultSealTilt+turn).Then(ui.Scaling(scale, scale)).Around(x, y), func() {
 			drawSeal(p, ui.Rect{X: x - l.size/2, Y: y - l.size/2, W: l.size, H: l.size}, l.sealLook)
@@ -284,14 +238,31 @@ func (r *ending) seal(e Env, layout func() int, p resultParts) {
 	})
 }
 
-// wash calms the scene under the result of a portrait window.
-func (r *ending) wash(e Env, layout func() int) {
-	ui.Show(func() bool { return r.ended() && layout() != bandWide }, func() {
+// wash calms the scene under the result: the skin's shade over all of it, and
+// in the upright layouts more under the text and the keys.
+func (r *ending) wash(e Env, layout func() gameLayout) {
+	safe := r.c.SafeArea()
+	ui.Show(r.ended, func() {
+		type look struct {
+			skin.Result
+			top float32 // of the wash, 0 for none
+		}
 		box := ui.Box().AccessHidden(true).Style(toScreenEdges(), r.fadeIn())
-		paint(box, func() s.Color { return e.Skin.Get().Result.Wash }, func(p *ui.Painter, b ui.Rect, c s.Color) {
-			top := b.H * theme.ResultWash
-			p.FillGradient(ui.Rect{X: b.X, Y: b.Y + top, W: b.W, H: b.H - top}, ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-				{Color: c.Alpha(0)}, {Color: c.Alpha(0.86), At: theme.ResultWashFull}, {Color: c.Alpha(0.46), At: 1}}}, 0)
+		paint(box, func() look {
+			l, v := layout(), look{Result: e.Skin.Get().Result}
+			if l.band != bandWide {
+				p := l.result()
+				v.top = safe.Get().Top + p.y + theme.ResultWash*p.h*p.z
+			}
+			return v
+		}, func(p *ui.Painter, b ui.Rect, v look) {
+			if len(v.Shade.Stops) > 0 {
+				p.FillGradient(b, v.Shade, 0)
+			}
+			if c := v.Wash; v.top > 0 {
+				p.FillGradient(ui.Rect{X: b.X, Y: b.Y + v.top, W: b.W, H: b.H - v.top}, ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+					{Color: c.Alpha(0)}, {Color: c.Alpha(0.86), At: theme.ResultWashFull}, {Color: c.Alpha(0.46), At: 1}}}, 0)
+			}
 		})
 	})
 }
@@ -309,52 +280,57 @@ func (r *ending) fadeIn() s.Attr {
 // panel is the result with what to do next, or while the board is enlarged
 // 回到结算 and what review says: under the board, or in the left column of a
 // wide window.
-func (r *ending) panel(e Env, layout func() int, p resultParts) {
-	wide := ui.Untrack(layout) == bandWide
+func (r *ending) panel(e Env, layout func() gameLayout, p resultParts) {
 	look := func() skin.Result { return e.Skin.Get().Result }
-	ui.Column().Style(s.Width(s.Fill), s.MaxWidth(theme.ResultWidth), s.AlignSelf(s.Center), s.NoShrink(true), r.fadeIn()).Children(func() {
-		ui.Show(r.peeking.Get, func() {
-			ui.Row().Style(s.Justify(s.Center), s.Gap(theme.Space8), s.PaddingBottom(theme.Space16)).Children(func() {
+	upright := func() bool { return layout().band != bandWide }
+	// part is a column across the result's own at the height of.
+	part := func(of func(resultLayout) float32) ui.Element {
+		return ui.Column().Style(scaled(func() (ui.Rect, float32) {
+			v := layout().result()
+			return ui.Rect{X: v.x + (v.mid-v.across/2)*v.z, Y: v.y + of(v)*v.z, W: v.across}, v.z
+		}), s.Dynamic(func() s.Attr { return s.Height(s.Auto) }), r.fadeIn())
+	}
+	ui.Show(r.peeking.Get, func() {
+		part(func(v resultLayout) float32 { return v.back }).Children(func() {
+			ui.Row().Style(s.Justify(s.Center), s.Gap(theme.Space8)).Children(func() {
 				r.key(look, resultKey{label: locales.BackToResult, do: r.back}, true).Style(s.Width(theme.ResultBackWidth))
 				if p.review != nil {
 					ui.Show(p.review.show, func() { r.key(look, *p.review, false).Style(s.Width(theme.ResultReviewWidth)) })
 				}
 			})
-		}, func() {
-			in := ui.Column().Style(s.Gap(theme.Space12))
-			if !wide {
-				in.Style(s.Padding(0, theme.ResultMargin, theme.Space16))
-			}
-			in.Children(func() {
+		})
+	}, func() {
+		part(func(v resultLayout) float32 { return v.text }).Children(func() {
+			// The keys have their place, lower only when the text needs the room.
+			ui.Column().Style(s.PaddingBottom(theme.Space4), s.Dynamic(func() s.Attr {
+				v := layout().result()
+				return s.Of(s.MinHeight(v.keys-v.text), s.Gap(v.detail-v.text-theme.Title22.LineHeight))
+			})).Children(func() {
 				ui.Row().Role(ui.RoleStatus).Style(s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space12)).Children(func() {
-					if !wide {
-						ornament(look, false)
-					}
+					ui.Show(upright, func() { ornament(look, false) })
 					ui.Text(p.result).Style(s.TextAlign(s.Center), s.MinWidth(0), s.Dynamic(func() s.Attr {
-						if layout() == bandNarrow {
+						if layout().band == bandNarrow {
 							return component.TextStyle(theme.Title18)
 						}
 						return component.TextStyle(theme.Title22)
 					}), s.Dynamic(func() s.Attr { return s.TextColor(look().Text) }))
-					if !wide {
-						ornament(look, true)
-					}
+					ui.Show(upright, func() { ornament(look, true) })
 				})
 				if p.detail != nil {
 					p.detail()
 				}
-				ui.Column().Style(s.Gap(theme.Space8)).Children(func() {
-					r.key(look, p.first, true)
-					ui.Row().Style(s.Gap(theme.Space8)).Children(func() {
-						for _, k := range p.rest {
-							make := func() { r.key(look, k, false).Style(s.Grow(1), s.Basis(0), s.MinWidth(0)) }
-							if k.show == nil {
-								make()
-							} else {
-								ui.Show(k.show, make)
-							}
+			})
+			ui.Column().Style(s.Gap(theme.Space8)).Children(func() {
+				r.key(look, p.first, true)
+				ui.Row().Style(s.Gap(theme.Space8)).Children(func() {
+					for _, k := range p.rest {
+						make := func() { r.key(look, k, false).Style(s.Grow(1), s.Basis(0), s.MinWidth(0)) }
+						if k.show == nil {
+							make()
+						} else {
+							ui.Show(k.show, make)
 						}
-					})
+					}
 				})
 			})
 		})
