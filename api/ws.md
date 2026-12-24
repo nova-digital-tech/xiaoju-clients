@@ -44,7 +44,7 @@
 
 ### 2.1 握手
 
-连接建立后，客户端的第一条消息必须是 `hello`。在收到 `hello-ok` 之前发其他消息，回 `bad-message`。
+连接建立后，客户端的第一条消息必须是 `hello`。在收到 `hello-ok` 之前发其他消息，回 `bad-message`。连接建立后 10 秒内没有完成握手，服务端关闭连接（4001）。
 
 ```json
 { "type": "hello", "id": "c1", "v": 1, "token": "…",
@@ -57,7 +57,7 @@
 | `v` | 是 | 协议版本号 |
 | `token` | 是 | 登录后得到的会话令牌。游客也有令牌 |
 | `app.platform` | 是 | `android`、`ios`、`windows`、`macos`、`linux` |
-| `app.version` | 是 | 客户端版本号，`主.次.修订` |
+| `app.version` | 是 | 客户端版本号，`主.次.修订`。测试包可以带后缀，如 `0.1.0-test`，服务端忽略后缀 |
 | `core` | 是 | 客户端引用的 `xiaoju-core` 版本号 |
 
 ```json
@@ -119,7 +119,8 @@
 
 - 局时、步时由服务端按 `game` 和 `mode` 决定，客户端不传。
 - 四个队列（两种棋 × 两种模式）互不相通。
-- 排队没有服务端的超时。等待较久时给出什么提示由客户端决定。
+- 在线时排队没有服务端的超时。等待较久时给出什么提示由客户端决定。
+- 掉线期间保留位置，但不参与配对。掉线满 60 秒移出队列，之后重连，握手的 `resume` 为 `none`。
 - 重连后 `resume` 为 `queue` 时，服务端推送一条不带 `re` 的 `queued`。
 
 失败的状态码：
@@ -175,7 +176,7 @@
 | `settings.hostSide` | 房主执 `red`、`black` 或 `random`（开局时由服务端随机） |
 | `settings.baseMs` | 局时 |
 | `settings.moveLimitMs` | 步时，0 表示不限 |
-| `settings.handicap` | 房主让出的棋子，只有象棋房可以不为空。按房主执红时的标准开局写格子（第 0–4 行）；房主执黑时服务端换算到黑方一侧。不能包含帅的格子 `e0` |
+| `settings.handicap` | 房主让出的棋子，只有象棋房可以不为空。按房主执红时的标准开局写格子（第 0–4 行）；房主执黑时服务端把棋盘转 180 度换算到黑方一侧，`a0` 对应 `i9`：同一个格子始终是房主自己左手起的同一枚棋子。不能包含帅的格子 `e0` |
 | `guest` | 没有人入座时为 `null` |
 
 ### 4.2 消息
@@ -242,7 +243,7 @@
 | `redMs`、`blackMs` | 双方显示的剩余时间 |
 | `redByoyomi`、`blackByoyomi` | 是否已进入读秒 |
 | `active` | 正在计时的一方；开局前和结束后为 `null` |
-| `deadlineAt` | 正在计时的一方超时判负的时刻。客户端用它和握手时得到的时间差在本机倒计时 |
+| `deadlineAt` | 正在计时的一方超时判负的时刻。客户端用它和握手时得到的时间差在本机倒计时。没有在计时时（`active` 为 `null`）为 `null` |
 | `flagged` | 超时的一方；没有为 `null` |
 
 **`Step`**：一步棋。
@@ -331,7 +332,7 @@ gameId|seq|fen|over|winner|reason
 | 步骤 | 请求 | 回应 |
 |---|---|---|
 | 1 | `{ "type": "sync", "id": "…", "fromSeq": 12 }` | `{ "type": "steps", "re": "…", "fromSeq": 12, "seq": 15, "steps": [ … ], "fen": "…", "clock": Clock, "digest": "…" }`，给出第 12 步之后的各步 |
-| 2 | 仍不一致：`{ "type": "get-game", "id": "…" }` | `{ "type": "game", "re": "…", "game": Game }` |
+| 2 | 仍不一致，或 `fromSeq` 比服务端的步数多而回 `bad-message`：`{ "type": "get-game", "id": "…" }` | `{ "type": "game", "re": "…", "game": Game }` |
 
 ### 5.5 认输和退出
 
@@ -511,7 +512,7 @@ gameId|seq|fen|over|winner|reason
 | `winner` | `red`、`black`；和棋为 `null` |
 | `reason` | 结束原因，见 8.2 |
 | `seq`、`digest` | 结束时的步数和校验值 |
-| `rating` | 只有测评有，其他为 `null`。内容是接收者自己的变化，不含对手的 |
+| `rating` | 只有测评有，其他为 `null`；原因是 `aborted` 时也为 `null`。内容是接收者自己的变化，不含对手的 |
 | `deal` | 只有揭棋有：`{ "commitment": "…", "start": "…", "salt": "…" }`，公布发牌结果供核对 |
 
 `rating` 的字段：
@@ -541,6 +542,7 @@ gameId|seq|fen|over|winner|reason
 | `step-limit` | 全局满 400 步 | 和 |
 | `insufficient-material` | 子力不足 | 和 |
 | `draw-agreed` | 双方同意和棋 | 和 |
+| `aborted` | 服务端出错，对局中止 | 和，任何模式都不计分、不计战绩 |
 
 ### 8.3 结束之后
 

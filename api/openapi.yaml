@@ -894,10 +894,10 @@ components:
       name: X-App
       in: header
       required: true
-      description: 客户端信息，`<平台>/<版本号>`，如 `android/1.0.0`
+      description: 客户端信息，`<平台>/<版本号>`，如 `android/1.0.0`；版本号可以带后缀，如 `0.1.0-test`，服务端忽略后缀
       schema:
         type: string
-        pattern: '^(android|ios|windows|macos|linux)/\d+\.\d+\.\d+$'
+        pattern: '^(android|ios|windows|macos|linux)/\d+\.\d+\.\d+(-.*)?$'
     RecordId:
       name: id
       in: path
@@ -1304,7 +1304,8 @@ components:
     RecordName:
       type: string
       minLength: 1
-      description: 棋谱名称
+      maxLength: 50
+      description: 棋谱名称，最多 50 个字符
 
     RecordSource:
       type: string
@@ -1323,6 +1324,7 @@ components:
           description: 胜方；和棋或没有分出胜负为 `null`
         reason:
           type: [string, 'null']
+          maxLength: 32
           description: 对局结束原因的代码（api/codes.md 第 2 节）；没有时为 `null`
 
     RecordPlayers:
@@ -1332,8 +1334,10 @@ components:
       properties:
         red:
           type: string
+          maxLength: 20
         black:
           type: string
+          maxLength: 20
 
     RecordInput:
       type: object

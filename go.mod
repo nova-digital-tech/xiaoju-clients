@@ -5,7 +5,7 @@ go 1.27.5
 require (
 	github.com/coder/websocket v1.8.16
 	github.com/egoist/mygo v1.0.0-beta.14
-	github.com/nova-digital-tech/xiaoju-core v0.0.0-20261220020943-7acf13ecdd57
+	github.com/nova-digital-tech/xiaoju-core v0.0.0-20261224141726-11971635b176
 	golang.org/x/text v0.43.0
 )
 

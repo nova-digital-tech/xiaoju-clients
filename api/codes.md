@@ -75,6 +75,7 @@ HTTP 接口里各代码对应的 HTTP 状态码见 `docs/api.md` 第 3.8 节。
 | `step-limit` | 全局满 400 步 | 和 |
 | `insufficient-material` | 子力不足 | 和 |
 | `draw-agreed` | 双方同意和棋 | 和 |
+| `aborted` | 服务端出错，对局中止 | 和，任何模式都不计分、不计战绩 |
 
 `perpetual-check` 既是错误代码（这一步被禁），也是结束原因（所有着法都被禁）。
 

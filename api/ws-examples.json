@@ -1011,6 +1011,116 @@
       }
     },
     {
+      "name": "game.push.over",
+      "kind": "push",
+      "note": "Pushed after a handshake to red, who was offline when black resigned; game-end follows. No side is being timed.",
+      "message": {
+        "type": "game",
+        "game": {
+          "gameId": "g_5c1a",
+          "game": "xiangqi",
+          "mode": "rated",
+          "roomCode": null,
+          "you": "red",
+          "players": {
+            "red": {
+              "id": "a_83f2",
+              "name": "松风",
+              "avatar": "https://example.com/avatars/a_83f2.jpg",
+              "guest": false,
+              "level": null
+            },
+            "black": {
+              "id": "a_1b7c",
+              "name": "听雨",
+              "avatar": null,
+              "guest": false,
+              "level": 7
+            }
+          },
+          "online": {
+            "red": true,
+            "black": true
+          },
+          "control": {
+            "baseMs": 600000,
+            "moveLimitMs": 60000,
+            "byoyomiMs": 0,
+            "incrementMs": 0
+          },
+          "startFen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+          "seq": 2,
+          "fen": "rnbakab1r/9/1c4nc1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR w - - 2 2",
+          "steps": [
+            {
+              "ply": 1,
+              "move": "h2e2",
+              "side": "red",
+              "captured": null,
+              "check": false,
+              "revealed": null,
+              "clock": {
+                "redMs": 598000,
+                "blackMs": 600000,
+                "redByoyomi": false,
+                "blackByoyomi": false,
+                "active": "black",
+                "deadlineAt": 1797000102000,
+                "flagged": null
+              }
+            },
+            {
+              "ply": 2,
+              "move": "h9g7",
+              "side": "black",
+              "captured": null,
+              "check": false,
+              "revealed": null,
+              "clock": {
+                "redMs": 598000,
+                "blackMs": 595000,
+                "redByoyomi": false,
+                "blackByoyomi": false,
+                "active": "red",
+                "deadlineAt": 1797000107000,
+                "flagged": null
+              }
+            }
+          ],
+          "clock": {
+            "redMs": 598000,
+            "blackMs": 595000,
+            "redByoyomi": false,
+            "blackByoyomi": false,
+            "active": null,
+            "deadlineAt": null,
+            "flagged": null
+          },
+          "requests": {
+            "left": {
+              "red": {
+                "draw": 3,
+                "takeback": 3
+              },
+              "black": {
+                "draw": 2,
+                "takeback": 3
+              }
+            },
+            "pending": null
+          },
+          "chatMuted": false,
+          "status": {
+            "over": true,
+            "winner": "red",
+            "reason": "resign"
+          },
+          "digest": "c19af7b25f0cc8f363a04c9a9f82704f",
+          "deal": null
+        }
+      }
+    },
+    {
       "name": "resign",
       "kind": "request",
       "message": {
