@@ -164,6 +164,9 @@ func (a *Account) Start() {
 // Agree keeps that the user agreed to the two agreements.
 func (a *Account) Agree() { a.setLocal(func(l *Local) { l.Agreed = true }) }
 
+// Agreed says whether the user agreed to the two agreements; to log in they had to.
+func (a *Account) Agreed() bool { return a.local.Agreed || a.state == SignedIn }
+
 // SetLocalProfile keeps the nickname and the preset avatar used without an
 // account.
 func (a *Account) SetLocalProfile(name, avatar string) {

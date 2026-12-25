@@ -47,6 +47,8 @@ type Core struct {
 
 	p       Platform
 	version AppVersion
+	// versionAsked: the check of the version is under way or has worked.
+	versionAsked bool
 	// clock, socket and login are p's with their callbacks moved onto the queue.
 	clock  platform.Clock
 	socket platform.Socket
@@ -124,6 +126,7 @@ func newCore(p Platform, httpDo protocol.Do) *Core {
 	c.post(func() {
 		c.useAccount("") // an account found takes over
 		c.account.Start()
+		c.checkVersion()
 	})
 	go c.loop()
 	return c
@@ -180,11 +183,15 @@ func (c *Core) Sync() {
 
 // SetForeground tells the core the app went to the background (false) or
 // came back to the foreground (true). Coming back checks the connection
-// once; a reconnect brings the game in progress with it (ws.md 2.1).
+// once; a reconnect brings the game in progress with it (ws.md 2.1). It also
+// checks the version if that has not worked yet.
 func (c *Core) SetForeground(fg bool) {
 	c.post(func() {
-		if fg && !c.foreground && c.conn != nil {
-			c.conn.Check()
+		if fg && !c.foreground {
+			if c.conn != nil {
+				c.conn.Check()
+			}
+			c.checkVersion()
 		}
 		c.foreground = fg
 	})

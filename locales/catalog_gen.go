@@ -2449,6 +2449,18 @@ func (msgs Messages) UpdateRequiredText() string {
 	return Catalog.Format(msgs.locale, "updateRequiredText", nil)
 }
 
+// UpdateLocalText says "升级后才能登录和联网对弈。人机对战不受影响，可以继续。"
+// in the language the app shows.
+func UpdateLocalText() string {
+	return Catalog.Say("updateLocalText", nil)
+}
+
+// UpdateLocalText says "升级后才能登录和联网对弈。人机对战不受影响，可以继续。"
+// in the language of msgs.
+func (msgs Messages) UpdateLocalText() string {
+	return Catalog.Format(msgs.locale, "updateLocalText", nil)
+}
+
 // UpdateAvailable says "发现新版本"
 // in the language the app shows.
 func UpdateAvailable() string {

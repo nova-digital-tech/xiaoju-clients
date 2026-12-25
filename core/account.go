@@ -25,7 +25,7 @@ func (c *Core) SendSmsCode(phone, purpose string) {
 // Agree keeps that the user agreed to the two agreements, SetLocalProfile the
 // nickname and the avatar used without an account, and CloseInvite that the
 // hint of account.Snapshot.Invite was closed. They stay on the device.
-func (c *Core) Agree() { c.post(c.account.Agree) }
+func (c *Core) Agree() { c.post(func() { c.account.Agree(); c.checkVersion() }) }
 func (c *Core) SetLocalProfile(name, avatar string) {
 	c.post(func() { c.account.SetLocalProfile(name, avatar) })
 }

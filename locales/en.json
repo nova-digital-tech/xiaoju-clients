@@ -230,6 +230,7 @@
   "playAgain": "Play again",
   "updateRequired": "Update required",
   "updateRequiredText": "This version is no longer supported. Please update to the latest version.",
+  "updateLocalText": "Update to log in and play online. Games against the computer still work.",
   "updateAvailable": "Update available",
   "updateAvailableText": "Version {version} is available.",
   "updateNow": "Update",

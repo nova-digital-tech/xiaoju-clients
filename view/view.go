@@ -70,6 +70,7 @@ type App struct {
 
 	beforeClose func() bool      // of the page shown, nil when it lets the window close
 	closePath   string           // that page's: it may still be there, going, after the route left it
+	outdated    *ui.Signal[bool] // too old to log in: tell the user, who has no account
 	replaced    *ui.Signal[bool] // the account connected elsewhere: ask whether to come back
 	quitting    bool             // the user said yes to it: the window closes without asking
 
@@ -110,7 +111,7 @@ func New(c Core) *App {
 	a.Version = signal[core.AppVersion](a)
 	a.Link = signal[core.Link](a)
 	a.Skin = ui.NewSignal(skin.Of(""))
-	a.replaced = ui.NewSignal(false)
+	a.outdated, a.replaced = ui.NewSignal(false), ui.NewSignal(false)
 	a.env = page.Env{
 		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Room: a.Room, Local: a.Local, Study: a.Study, Draft: a.Draft, Sandbox: a.Sandbox, Online: a.Online, Chat: a.Chat, Record: a.Record, Replay: a.Replay, Link: a.Link, Skin: a.Skin, Suspends: ui.NewSignal(0),
 		Starting: ui.NewSignal(false), Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false), JoinFailed: ui.NewSignal(""),
@@ -119,12 +120,18 @@ func New(c Core) *App {
 		Quit:            func() { a.quitting = true; quit() },
 		LeaveFullScreen: func() bool { return a.desk.leaveFull() },
 		Open: func(to core.Page, arg string) {
+			if to == core.PageLogin && a.tooOld() {
+				return
+			}
 			if to == core.PageLogin && arg == "" {
 				a.resume = nil // a log-in of its own, after which home is the place
 			}
 			a.Router.Push(target(pages[to].path, arg))
 		},
 		LogIn: func(then func()) {
+			if a.tooOld() {
+				return
+			}
 			a.Router.Push(target(pages[core.PageLogin].path, ""))
 			a.resume = then
 		},
@@ -234,9 +241,27 @@ func (a *App) View() {
 		ui.Shortcut(ui.Cmd, ui.KeyBracketRight, func() {})
 		ui.Shortcut(ui.Alt, ui.KeyRight, func() {})
 	})
-	page.Update(c, a.Version.Get)
+	page.Update(c, a.Version.Get, func() bool { return a.Account.Get().State == account.SignedIn }, a.outdated, a.leaveLogIn)
 	component.ConfirmDialog(a.replaced, component.Confirm{Title: locales.Code4002, Text: locales.ReplacedText,
 		Cancel: locales.Cancel, Confirm: locales.Reconnect, OnConfirm: a.env.Core.Reconnect})
+}
+
+// tooOld says whether the server takes no log-in from this version, and tells
+// the user so.
+func (a *App) tooOld() bool {
+	old := a.Version.Peek().TooOld
+	if old {
+		a.outdated.Set(true)
+	}
+	return old
+}
+
+// leaveLogIn goes back from the log-in pages, where this version gets no further.
+func (a *App) leaveLogIn() {
+	for strings.HasPrefix(a.Router.Path(), pages[core.PageLogin].path) && a.Router.CanGoBack() {
+		a.resume = nil
+		a.Router.Back()
+	}
 }
 
 // vibrate makes a phone vibrate once, lightly; desktops have nothing to

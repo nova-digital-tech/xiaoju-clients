@@ -38,9 +38,9 @@ func TestUpdateAvailable(t *testing.T) {
 	wantNoText(t, tt, "发现新版本")
 }
 
-// Below the minimum the dialog cannot be closed: it has 去升级 only, which stays.
+// Below the minimum, with an account, the dialog cannot be closed: it has 去升级 only, which stays.
 func TestUpdateRequired(t *testing.T) {
-	f, _, tt := start(t)
+	f, _, tt := startHome(t, newMe)
 	publishVersion(f, tt, core.AppVersion{TooOld: true, DownloadURL: "https://example.com/a"})
 	wantText(t, tt, "版本过旧")
 	wantNoText(t, tt, "以后再说")
@@ -51,6 +51,51 @@ func TestUpdateRequired(t *testing.T) {
 	wantText(t, tt, "版本过旧")
 	if !slices.Equal(tt.OpenedURLs(), []string{"https://example.com/a"}) {
 		t.Errorf("opened %q", tt.OpenedURLs())
+	}
+}
+
+// Without an account the same notice can be closed, and the app goes on; only a log-in
+// brings it back, and does not open.
+func TestUpdateWithoutAccount(t *testing.T) {
+	old := core.AppVersion{TooOld: true, DownloadURL: "https://example.com/a"}
+	f, a, tt := start(t)
+	publish(f, tt, localUser)
+	publishVersion(f, tt, old)
+	wantText(t, tt, "升级后才能登录和联网对弈")
+	click(t, tt, "以后再说")
+	tt.Advance(time.Second)
+	wantNoText(t, tt, "版本过旧")
+	click(t, tt, "象棋")
+	click(t, tt, "人机对战")
+	click(t, tt, "开始对局")
+	wantPath(t, a, "/game/computer")
+	back(t, a, tt, "/xiangqi")
+
+	click(t, tt, "自由场") // the prompt's log-in
+	click(t, tt, "登录 / 注册")
+	tt.Advance(time.Second)
+	wantText(t, tt, "版本过旧")
+	wantPath(t, a, "/xiangqi")
+	click(t, tt, "以后再说")
+	tt.Advance(time.Second)
+	back(t, a, tt, "/home")
+	click(t, tt, "登录 / 注册") // the page's own
+	tt.Advance(time.Second)
+	wantText(t, tt, "版本过旧")
+	wantPath(t, a, "/home")
+	click(t, tt, "去升级")
+	if !slices.Equal(tt.OpenedURLs(), []string{old.DownloadURL}) {
+		t.Errorf("opened %q", tt.OpenedURLs())
+	}
+
+	// Refused only during the log-in: closing it leaves the log-in pages.
+	f, a, tt = openPhone(t)
+	publishVersion(f, tt, core.AppVersion{TooOld: true})
+	click(t, tt, "以后再说")
+	tt.Advance(time.Second)
+	wantPath(t, a, "/guide")
+	if u, d := tt.Untracked(), tt.DisposedMemos(); len(u)+len(d) > 0 {
+		t.Errorf("untracked reads %v, disposed memos %v", u, d)
 	}
 }
 

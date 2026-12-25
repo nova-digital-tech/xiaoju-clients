@@ -9,9 +9,9 @@ import (
 )
 
 // AppVersion is this client's version against the server's (API doc §3.7): checked
-// at each sign-in, and TooOld again when the server refuses the client as too old.
+// once per start, and TooOld again when the server refuses the client as too old.
 type AppVersion struct {
-	// TooOld: below the server's minimum; the app cannot be used until updated.
+	// TooOld: below the server's minimum; an account cannot be used until updated.
 	TooOld bool
 	// Latest is a newer version than this one, "" when there is none or it is unknown.
 	Latest string
@@ -21,16 +21,22 @@ type AppVersion struct {
 
 func (v AppVersion) Clone() AppVersion { return v }
 
-// checkVersion asks the server for this platform's versions. A failure is ignored: the
-// server still refuses a client that is too old, which tooOld then reports.
+// checkVersion asks the server for this platform's versions, with or without an account,
+// but not before the user agreed to the agreements. A failure is not told: there is no
+// network, and the next return to the foreground asks again until one check has worked.
 func (c *Core) checkVersion() {
-	if c.p.App == nil {
-		return // a test's core without an app
+	if c.p.App == nil || c.versionAsked || !c.account.Agreed() {
+		return // App is nil in a test's core without an app
 	}
+	c.versionAsked = true
 	var out protocol.AppVersion
 	c.httpDo("GET", "/v1/app/version", url.Values{"platform": {c.p.App.Platform()}}, nil, &out, func(err error) {
+		if err != nil {
+			c.versionAsked = false
+			return
+		}
 		mine, ok := parseVersion(c.p.App.Version())
-		if err != nil || !ok {
+		if !ok {
 			return
 		}
 		if out.DownloadURL != nil {

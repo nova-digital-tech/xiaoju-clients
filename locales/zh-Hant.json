@@ -230,6 +230,7 @@
   "playAgain": "再來一局",
   "updateRequired": "版本過舊",
   "updateRequiredText": "目前版本已不能使用，請升級到最新版本。",
+  "updateLocalText": "升級後才能登入和聯網對弈。人機對戰不受影響，可以繼續。",
   "updateAvailable": "發現新版本",
   "updateAvailableText": "新版本 {version} 可以下載了。",
   "updateNow": "去升級",
