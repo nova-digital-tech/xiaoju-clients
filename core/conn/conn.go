@@ -46,7 +46,7 @@ const (
 
 // Stop says why the module gave up and will not reconnect by itself:
 // CloseCode is 4002, 4003 or 4005; or CloseCode is 0 and Code is the status
-// code of the failed hello: unsupported-version, or room-full in Wi-Fi play.
+// code of the failed hello: one of refusals.
 type Stop struct {
 	CloseCode int
 	Code      string
@@ -217,7 +217,7 @@ func (c *Conn) hello() {
 	c.send(m, protocol.TypeHelloOK, func(data []byte, err error) {
 		var e *protocol.Error
 		switch {
-		case errors.As(err, &e) && (e.Code == protocol.CodeUnsupportedVersion || e.Code == protocol.CodeRoomFull):
+		case errors.As(err, &e) && slices.Contains(refusals, e.Code):
 			c.stop(Stop{Code: e.Code})
 		case errors.As(err, &e):
 			// client-too-old and unauthorized: the server closes with 4005 or 4003 next.
@@ -397,3 +397,7 @@ func (c *Conn) abandon(next State) bool {
 	}
 	return c.gen == g
 }
+
+// refusals are the codes of a hello that trying again cannot help: the version, and
+// what a Wi-Fi host answers besides.
+var refusals = []string{protocol.CodeUnsupportedVersion, protocol.CodeRoomFull, protocol.CodeWrongPassword, protocol.CodePasswordLock}

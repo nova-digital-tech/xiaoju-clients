@@ -28,7 +28,7 @@ var scan = func(onCode func(string)) (ui.NativeWebView, func(), error) {
 // prevented it is told here, but for joining, whose page tells it, and a game under
 // way, which ends as void.
 func (a *App) wifi(now, was core.Wifi) {
-	if on := now.Active && !now.Joining; on && a.awake == nil {
+	if on := now.Active && (!now.Joining || now.Waiting); on && a.awake == nil {
 		a.awake = keepAwake()
 	} else if !on && a.awake != nil {
 		a.awake()

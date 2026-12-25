@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
@@ -539,4 +540,28 @@ func TestListener(t *testing.T) {
 	p = next(t, "peer", peers)
 	c.Send([]byte(strings.Repeat("x", hostReadLimit+1)))
 	next(t, "close", p.e.closed)
+}
+
+// A port taken away, as from a phone's app in the background, is listened on again.
+func TestListenAgain(t *testing.T) {
+	ln, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, port, _ := net.SplitHostPort(ln.Addr().String())
+	l := &listening{port: port, srv: &http.Server{}}
+	done := make(chan struct{})
+	go func() { l.serve(ln); close(done) }()
+	ln.Close()
+	for end := time.Now().Add(10 * time.Second); ; time.Sleep(50 * time.Millisecond) {
+		if c, err := net.Dial("tcp4", "127.0.0.1:"+port); err == nil {
+			c.Close()
+			break
+		}
+		if time.Now().After(end) {
+			t.Fatal("not listening again")
+		}
+	}
+	l.Close()
+	next(t, "end", done)
 }

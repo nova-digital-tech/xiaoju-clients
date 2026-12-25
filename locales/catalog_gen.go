@@ -9313,6 +9313,138 @@ func (msgs Messages) WifiRoomSeenNote() string {
 	return Catalog.Format(msgs.locale, "wifiRoomSeenNote", nil)
 }
 
+// WifiPassword says "密码"
+// in the language the app shows.
+func WifiPassword() string {
+	return Catalog.Say("wifiPassword", nil)
+}
+
+// WifiPassword says "密码"
+// in the language of msgs.
+func (msgs Messages) WifiPassword() string {
+	return Catalog.Format(msgs.locale, "wifiPassword", nil)
+}
+
+// WifiPasswordOptional says "选填，4 位数字"
+// in the language the app shows.
+func WifiPasswordOptional() string {
+	return Catalog.Say("wifiPasswordOptional", nil)
+}
+
+// WifiPasswordOptional says "选填，4 位数字"
+// in the language of msgs.
+func (msgs Messages) WifiPasswordOptional() string {
+	return Catalog.Format(msgs.locale, "wifiPasswordOptional", nil)
+}
+
+// WifiPasswordShort says "密码是 4 位数字"
+// in the language the app shows.
+func WifiPasswordShort() string {
+	return Catalog.Say("wifiPasswordShort", nil)
+}
+
+// WifiPasswordShort says "密码是 4 位数字"
+// in the language of msgs.
+func (msgs Messages) WifiPasswordShort() string {
+	return Catalog.Format(msgs.locale, "wifiPasswordShort", nil)
+}
+
+// PasswordNeeded says "需要密码"
+// in the language the app shows.
+func PasswordNeeded() string {
+	return Catalog.Say("passwordNeeded", nil)
+}
+
+// PasswordNeeded says "需要密码"
+// in the language of msgs.
+func (msgs Messages) PasswordNeeded() string {
+	return Catalog.Format(msgs.locale, "passwordNeeded", nil)
+}
+
+// EnterPassword says "输入密码"
+// in the language the app shows.
+func EnterPassword() string {
+	return Catalog.Say("enterPassword", nil)
+}
+
+// EnterPassword says "输入密码"
+// in the language of msgs.
+func (msgs Messages) EnterPassword() string {
+	return Catalog.Format(msgs.locale, "enterPassword", nil)
+}
+
+// EnterPasswordHint says "房主设的 4 位数字"
+// in the language the app shows.
+func EnterPasswordHint() string {
+	return Catalog.Say("enterPasswordHint", nil)
+}
+
+// EnterPasswordHint says "房主设的 4 位数字"
+// in the language of msgs.
+func (msgs Messages) EnterPasswordHint() string {
+	return Catalog.Format(msgs.locale, "enterPasswordHint", nil)
+}
+
+// PasswordWrong says "密码不对，请再试一次"
+// in the language the app shows.
+func PasswordWrong() string {
+	return Catalog.Say("passwordWrong", nil)
+}
+
+// PasswordWrong says "密码不对，请再试一次"
+// in the language of msgs.
+func (msgs Messages) PasswordWrong() string {
+	return Catalog.Format(msgs.locale, "passwordWrong", nil)
+}
+
+// PasswordLocked says "输错次数太多，请 30 秒后再试"
+// in the language the app shows.
+func PasswordLocked() string {
+	return Catalog.Say("passwordLocked", nil)
+}
+
+// PasswordLocked says "输错次数太多，请 30 秒后再试"
+// in the language of msgs.
+func (msgs Messages) PasswordLocked() string {
+	return Catalog.Format(msgs.locale, "passwordLocked", nil)
+}
+
+// PasswordIs says "密码 {name}"
+// in the language the app shows.
+func PasswordIs(name string) string {
+	return Catalog.Say("passwordIs", map[string]any{"name": name})
+}
+
+// PasswordIs says "密码 {name}"
+// in the language of msgs.
+func (msgs Messages) PasswordIs(name string) string {
+	return Catalog.Format(msgs.locale, "passwordIs", map[string]any{"name": name})
+}
+
+// HostStepped says "房主暂时离开"
+// in the language the app shows.
+func HostStepped() string {
+	return Catalog.Say("hostStepped", nil)
+}
+
+// HostStepped says "房主暂时离开"
+// in the language of msgs.
+func (msgs Messages) HostStepped() string {
+	return Catalog.Format(msgs.locale, "hostStepped", nil)
+}
+
+// WaitingHost says "等房主回来…"
+// in the language the app shows.
+func WaitingHost() string {
+	return Catalog.Say("waitingHost", nil)
+}
+
+// WaitingHost says "等房主回来…"
+// in the language of msgs.
+func (msgs Messages) WaitingHost() string {
+	return Catalog.Format(msgs.locale, "waitingHost", nil)
+}
+
 // JoinWifiNote says "扫码或输入地址"
 // in the language the app shows.
 func JoinWifiNote() string {

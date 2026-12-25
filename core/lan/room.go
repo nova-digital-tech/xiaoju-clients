@@ -71,11 +71,16 @@ type Hello struct {
 	protocol.Hello
 	Wifi   int     `json:"wifi"`
 	Player Profile `json:"player"`
+	// Password is the room's; only needed to take the seat. It is sent in the clear:
+	// it keeps out strangers of the same network, not somebody who listens in.
+	Password string `json:"password,omitempty"`
 }
 
 // Greeting is conn.Config.Hello for a player.
-func Greeting(p Profile) func(protocol.Hello) conn.Request {
-	return func(h protocol.Hello) conn.Request { return &Hello{Hello: h, Wifi: Version, Player: preset(p)} }
+func Greeting(p Profile, password string) func(protocol.Hello) conn.Request {
+	return func(h protocol.Hello) conn.Request {
+		return &Hello{Hello: h, Wifi: Version, Player: preset(p), Password: password}
+	}
 }
 
 // URL is the connection address for an address shown by a host, "ip" or "ip:port".
@@ -108,8 +113,53 @@ func Addrs(text string) (found []string) {
 	return found
 }
 
-// Invite is what a room's QR code holds, and what 复制地址 copies.
-func Invite(addrs []string) string { return strings.Join(addrs, ",") }
+// Invite is what a room's QR code holds: its addresses and, after a #, its password.
+// 复制地址 copies it without the password.
+func Invite(addrs []string, password string) string {
+	if text := strings.Join(addrs, ","); password == "" || text == "" {
+		return text
+	} else {
+		return text + "#" + password
+	}
+}
+
+// Invited reads what Invite wrote, or an address typed.
+func Invited(text string) (addrs []string, password string) {
+	text, password, _ = strings.Cut(text, "#")
+	return Addrs(text), password
+}
+
+// PasswordLen is how many digits a room's password has.
+const PasswordLen = 4
+
+// After maxWrong wrong passwords in a row, from whomever, none is taken for LockTime.
+const (
+	maxWrong = 5
+	LockTime = 30 * time.Second
+)
+
+// SetPassword asks those who come from now on for password; "" lets everybody in.
+func (r *Room) SetPassword(password string) { r.password, r.wrong, r.lockedUntil = password, 0, 0 }
+
+// refuses is the code by which password does not open the room, "" when it does.
+func (r *Room) refuses(password string) string {
+	switch {
+	case r.password == "":
+		return ""
+	case r.now() < r.lockedUntil:
+		return protocol.CodePasswordLock
+	case password == r.password:
+		r.wrong = 0
+		return ""
+	case password == "": // not a guess: the player did not know that there is one
+		return protocol.CodeWrongPassword
+	}
+	if r.wrong++; r.wrong >= maxWrong {
+		r.wrong, r.lockedUntil = 0, r.now()+LockTime.Milliseconds()
+		return protocol.CodePasswordLock
+	}
+	return protocol.CodeWrongPassword
+}
 
 // preset drops an avatar that is not a preset code: the address of a picture is of
 // no use without the internet, and one from a stranger is not to be opened.
@@ -148,6 +198,10 @@ type Room struct {
 	timer    platform.Timer
 	at       int64 // the time of the event being handled; 0 between events
 	closed   bool
+
+	password    string // "" for none
+	wrong       int    // passwords tried in a row that were not it
+	lockedUntil int64
 }
 
 // seat is a player's place in the room.
@@ -370,6 +424,10 @@ func (r *Room) hello(p *peer, data []byte) {
 			return
 		}
 		if r.guest == nil {
+			if code := r.refuses(h.Password); code != "" {
+				p.fail(h.ID, code)
+				return
+			}
 			r.guest = &seat{player: h.Player.player(GuestID), token: h.Token}
 		}
 		if s = r.guest; s.token != h.Token {

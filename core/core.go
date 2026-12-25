@@ -200,15 +200,15 @@ func (c *Core) Sync() {
 // came back to the foreground (true). Coming back checks the connection
 // once; a reconnect brings the game in progress with it (ws.md 2.1). It also
 // checks the version if that has not worked yet. In the background nearby rooms are
-// neither looked for nor is the one hosted here announced. A computer only counts as
+// not looked for, and the one hosted here says that its host is away. A computer only counts as
 // in the background while it sleeps.
 func (c *Core) SetForeground(fg bool) {
 	c.post(func() {
 		back := fg && !c.foreground
 		c.foreground = fg
 		c.look()
-		if !fg && c.wifi != nil {
-			c.wifi.takeBack()
+		if !fg {
+			c.announce()
 		}
 		if back {
 			if c.conn != nil {

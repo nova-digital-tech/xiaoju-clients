@@ -10,6 +10,7 @@ import (
 
 	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/core/account"
+	"github.com/nova-digital-tech/xiaoju-clients/core/lan"
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
@@ -165,12 +166,13 @@ func roomGameName(g string) string {
 // base time and the move limit from the choices of the modes, and for xiangqi
 // the pieces the host gives, on the host's half. With edit it changes the
 // settings of the room the host is in, starting from them (P16). A wifi room takes its
-// times from the client's own lists: there is no server to ask.
+// times from the client's own lists: there is no server to ask. It may have a password.
 func createSheet(e Env, open *ui.Signal[bool], edit, wifi bool) {
 	game := ui.NewSignal(roomGames[0])
 	chosen := ui.NewSignal(sideRed)
 	base, step := ui.NewSignal(int64(0)), ui.NewSignal(int64(0))
 	given := ui.NewSignal(component.Handicap{})
+	password, short := ui.NewSignal(""), ui.NewSignal(false) // short: sent with too few digits
 	friend := func() protocol.FriendOptions {
 		if wifi {
 			return protocol.FriendOptions{BaseMs: local.BaseMs[:], MoveLimitMs: local.MoveLimitMs[:]}
@@ -186,6 +188,8 @@ func createSheet(e Env, open *ui.Signal[bool], edit, wifi bool) {
 			base.Set(r.Settings.BaseMs)
 			step.Set(r.Settings.MoveLimitMs)
 			given.Set(handicapOf(r.Settings.Handicap))
+			password.Set(e.Wifi.Peek().Password)
+			short.Set(false)
 		}
 		if now && !wifi && !e.Mode.Peek().Loaded && e.Account.Peek().State == account.SignedIn {
 			e.Core.LoadModes()
@@ -206,7 +210,8 @@ func createSheet(e Env, open *ui.Signal[bool], edit, wifi bool) {
 	title, label := locales.CreateRoom, locales.CreateRoom
 	send := e.Core.CreateRoom
 	if wifi {
-		title, send = locales.CreateWifiRoom, e.Core.HostWifi
+		title = locales.CreateWifiRoom
+		send = func(rs protocol.RoomSettings) { e.Core.HostWifi(rs, password.Peek()) }
 	}
 	if edit {
 		title, label = locales.EditRoom, locales.Save
@@ -215,10 +220,17 @@ func createSheet(e Env, open *ui.Signal[bool], edit, wifi bool) {
 		if !open.Peek() || !ui.Untrack(ready) {
 			return
 		}
+		if n := len(password.Peek()); wifi && n != 0 && n != lan.PasswordLen {
+			short.Set(true)
+			return
+		}
 		rs := roomSettings(game.Peek(), chosen.Peek(), base.Peek(), step.Peek(), given.Peek())
 		if edit {
 			// The room shows the change once the server has made it.
 			open.Set(false)
+			if wifi && password.Peek() != e.Wifi.Peek().Password {
+				e.Core.SetWifiPassword(password.Peek())
+			}
 			e.Core.UpdateRoom(rs)
 			return
 		}
@@ -238,6 +250,15 @@ func createSheet(e Env, open *ui.Signal[bool], edit, wifi bool) {
 					component.Segmented(locales.MoveTime, step, ui.Untrack(friend).MoveLimitMs, seconds)
 				})
 			})
+			if wifi {
+				setupLine(locales.WifiPassword, func() {
+					passwordInput(password, locales.WifiPasswordOptional, nil, submit).Label(locales.WifiPassword).OnChange(func() {
+						short.Set(false)
+						password.Set(digits(password.Peek(), lan.PasswordLen))
+					})
+				})
+				ui.Show(short.Get, func() { text(locales.WifiPasswordShort, theme.Text12, theme.Danger) })
+			}
 			// A jieqi room gives no pieces (ws.md 4.1).
 			ui.Show(func() bool { return game.Get() == "xiangqi" }, func() {
 				// The host's pieces in the host's colour; Red's while the side

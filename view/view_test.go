@@ -68,19 +68,24 @@ func (f *fakeCore) SetReady(ready bool)  { f.calls = append(f.calls, fmt.Sprint(
 func (f *fakeCore) UpdateRoom(s protocol.RoomSettings) {
 	f.calls = append(f.calls, fmt.Sprintf("update %s %s %d %d %v", s.Game, s.HostSide, s.BaseMs, s.MoveLimitMs, s.Handicap))
 }
-func (f *fakeCore) HostWifi(s protocol.RoomSettings) {
-	f.calls = append(f.calls, fmt.Sprintf("host wifi %s %s %d %d %v", s.Game, s.HostSide, s.BaseMs, s.MoveLimitMs, s.Handicap))
+func (f *fakeCore) HostWifi(s protocol.RoomSettings, password string) {
+	f.calls = append(f.calls, strings.TrimSpace(fmt.Sprintf("host wifi %s %s %d %d %v %s", s.Game, s.HostSide, s.BaseMs, s.MoveLimitMs, s.Handicap, password)))
 }
-func (f *fakeCore) JoinWifi(addrs []string) {
-	f.calls = append(f.calls, fmt.Sprint("join wifi ", addrs))
+func (f *fakeCore) JoinWifi(addrs []string, password string, wait bool) {
+	call := strings.TrimSpace(fmt.Sprint("join wifi ", addrs, " ", password))
+	if wait {
+		call += " wait"
+	}
+	f.calls = append(f.calls, call)
 }
-func (f *fakeCore) LookNearby()     { f.calls = append(f.calls, "look nearby") }
-func (f *fakeCore) StopNearby()     { f.calls = append(f.calls, "stop nearby") }
-func (f *fakeCore) CancelJoinWifi() { f.calls = append(f.calls, "cancel wifi") }
-func (f *fakeCore) StartRoom()      { f.calls = append(f.calls, "start room") }
-func (f *fakeCore) LeaveRoom()      { f.calls = append(f.calls, "leave room") }
-func (f *fakeCore) CloseRoom()      { f.calls = append(f.calls, "close room") }
-func (f *fakeCore) PlayAgain()      { f.calls = append(f.calls, "play again") }
+func (f *fakeCore) LookNearby()              { f.calls = append(f.calls, "look nearby") }
+func (f *fakeCore) StopNearby()              { f.calls = append(f.calls, "stop nearby") }
+func (f *fakeCore) SetWifiPassword(p string) { f.calls = append(f.calls, "wifi password "+p) }
+func (f *fakeCore) CancelJoinWifi()          { f.calls = append(f.calls, "cancel wifi") }
+func (f *fakeCore) StartRoom()               { f.calls = append(f.calls, "start room") }
+func (f *fakeCore) LeaveRoom()               { f.calls = append(f.calls, "leave room") }
+func (f *fakeCore) CloseRoom()               { f.calls = append(f.calls, "close room") }
+func (f *fakeCore) PlayAgain()               { f.calls = append(f.calls, "play again") }
 
 func (f *fakeCore) StartLocalGame(cfg local.Config) error {
 	f.calls = append(f.calls, "start "+string(cfg.Level))

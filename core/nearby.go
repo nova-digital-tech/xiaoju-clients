@@ -88,14 +88,15 @@ func rooms(texts []map[string]string) []lan.Card {
 }
 
 // announce shows the room hosted here to the devices nearby, anew when its card changed.
-// Not in the background, where a system soon stops the app and nobody could join.
+// In the background it says that the host is away: a system may stop the app there,
+// but the host may just be telling the friend about the room.
 func (c *Core) announce() {
 	w := c.wifi
-	if c.p.Nearby == nil || w == nil || w.room == nil || !c.foreground {
+	if c.p.Nearby == nil || w == nil || w.room == nil {
 		return
 	}
 	card := w.room.Card()
-	card.ID, card.Serial, card.Addrs = w.id, w.serial, w.listening.Addrs()
+	card.ID, card.Serial, card.Addrs, card.Away = w.id, w.serial, w.listening.Addrs(), !c.foreground
 	if w.unannounce != nil && maps.Equal(card.Text(), w.text) {
 		return
 	}

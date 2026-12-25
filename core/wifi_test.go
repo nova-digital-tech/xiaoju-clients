@@ -74,13 +74,13 @@ func xiangqiRoom() protocol.RoomSettings {
 // start opens the room, joins it and starts a game.
 func (p *wifiPair) start(s protocol.RoomSettings) {
 	p.t.Helper()
-	p.a.HostWifi(s)
+	p.a.HostWifi(s, "")
 	p.sync()
 	w := snapOf[Wifi](p.a)
 	if !w.Active || w.Joining || len(w.Addrs) != 1 {
 		p.t.Fatalf("host: %+v", w)
 	}
-	p.b.JoinWifi([]string{"192.168.0.99", w.Addrs[0]}) // the first address answers nobody
+	p.b.JoinWifi([]string{"192.168.0.99", w.Addrs[0]}, "", false) // the first address answers nobody
 	p.sync()
 	toRoom := note(Navigate{To: PageRoom, Arg: lan.RoomCode})
 	if !slices.Contains(notes(p.ra), toRoom) || !slices.Contains(notes(p.rb), toRoom) {
@@ -200,7 +200,7 @@ func TestWifiXiangqi(t *testing.T) {
 	}
 
 	// Another joins, and the host dissolves the room.
-	p.b.JoinWifi(snapOf[Wifi](p.a).Addrs)
+	p.b.JoinWifi(snapOf[Wifi](p.a).Addrs, "", false)
 	p.sync()
 	p.a.CloseRoom()
 	p.sync()
@@ -396,17 +396,17 @@ func TestWifiRefusals(t *testing.T) {
 		}
 	}
 	for _, a := range []string{"8.8.8.8", "example.com", "", "192.168.0.1:0", "192.168.0.1:17890/x"} {
-		p.b.JoinWifi([]string{a})
+		p.b.JoinWifi([]string{a}, "", false)
 		failed(p.b, protocol.CodeBadMessage)
 	}
-	p.b.JoinWifi([]string{"192.168.0.77"})
+	p.b.JoinWifi([]string{"192.168.0.77"}, "", false)
 	p.sync()
 	failed(p.b, protocol.CodeUnavailable)
 
 	p.start(xiangqiRoom())
 	addrs := snapOf[Wifi](p.a).Addrs
 	third, _ := wifiCore(t, p.net, p.clock, "过客", "k")
-	third.JoinWifi(addrs)
+	third.JoinWifi(addrs, "", false)
 	for range 9 {
 		third.Sync()
 		p.sync()
@@ -456,7 +456,7 @@ func TestWifiSuspendsServer(t *testing.T) {
 	if openSockets(e.server) != 1 {
 		t.Fatal("not connected to the server")
 	}
-	c.HostWifi(xiangqiRoom())
+	c.HostWifi(xiangqiRoom(), "")
 	c.Sync()
 	if s := snapOf[room.Snapshot](c); openSockets(e.server) != 0 || s.Room == nil || !s.Host {
 		t.Fatalf("%d connections to the server, room %+v", openSockets(e.server), s.Room)
@@ -478,7 +478,7 @@ func TestNearby(t *testing.T) {
 	if n := snapOf[Nearby](p.b); !n.Can || len(n.Rooms) != 0 {
 		t.Fatalf("%+v", n)
 	}
-	p.a.HostWifi(xiangqiRoom())
+	p.a.HostWifi(xiangqiRoom(), "")
 	p.sync()
 	if r := rooms(); len(r) != 1 || r[0].Host != (lan.Profile{Name: "松风", Avatar: "m"}) || r[0].Full || r[0].Settings.BaseMs != xiangqiRoom().BaseMs {
 		t.Fatalf("%+v", r)
@@ -491,7 +491,7 @@ func TestNearby(t *testing.T) {
 	if r := rooms(); len(r) != 1 || r[0].ID != id || r[0].Settings.BaseMs != 300000 {
 		t.Fatalf("after a change %+v", r)
 	}
-	p.b.JoinWifi(rooms()[0].Addrs)
+	p.b.JoinWifi(rooms()[0].Addrs, "", false)
 	p.sync()
 	if r := rooms(); len(r) != 1 || !r[0].Full || r[0].Playing {
 		t.Fatalf("with a guest %+v", r)
@@ -503,18 +503,18 @@ func TestNearby(t *testing.T) {
 	if r := rooms(); len(r) != 1 || !r[0].Playing {
 		t.Fatalf("in a game %+v", r)
 	}
-	// In the background the friend does not look, and the host, whose card has just
-	// changed, shows neither card.
-	for name, c := range map[string]*Core{"friend": p.b, "host": p.a} {
-		c.SetForeground(false)
+	// In the background the friend does not look; the host is shown as away.
+	p.b.SetForeground(false)
+	p.sync()
+	if r := rooms(); len(r) != 0 {
+		t.Fatalf("friend in the background: %+v", r)
+	}
+	p.b.SetForeground(true)
+	for _, away := range []bool{true, false} {
+		p.a.SetForeground(!away)
 		p.sync()
-		if r := rooms(); len(r) != 0 {
-			t.Fatalf("%s in the background: %+v", name, r)
-		}
-		c.SetForeground(true)
-		p.sync()
-		if r := rooms(); len(r) != 1 || r[0].ID != id || !r[0].Playing {
-			t.Fatalf("%s back: %+v", name, r)
+		if r := rooms(); len(r) != 1 || r[0].ID != id || !r[0].Playing || r[0].Away != away {
+			t.Fatalf("away %v: %+v", away, r)
 		}
 	}
 	p.b.SetForeground(false)
@@ -526,14 +526,7 @@ func TestNearby(t *testing.T) {
 	}
 	p.b.LookNearby()
 	p.sync()
-	// A change in the background shows on the return.
-	p.a.SetForeground(false)
 	p.b.OnlineLeave()
-	p.sync()
-	if r := rooms(); len(r) != 0 {
-		t.Fatalf("announced in the background: %+v", r)
-	}
-	p.a.SetForeground(true)
 	p.sync()
 	if r := rooms(); len(r) != 1 || r[0].Playing {
 		t.Fatalf("after the change: %+v", r)
@@ -552,5 +545,84 @@ func TestNearby(t *testing.T) {
 	p.sync()
 	if !snapOf[Nearby](p.b).Denied {
 		t.Fatal("not denied")
+	}
+}
+
+// A room with a password: refused without it and with a wrong one, five of which lock
+// it for a while; the way back after a lost connection needs none.
+func TestWifiPassword(t *testing.T) {
+	p := newWifiPair(t)
+	p.a.HostWifi(xiangqiRoom(), "1234")
+	p.b.LookNearby()
+	p.sync()
+	w := snapOf[Wifi](p.a)
+	if r := snapOf[Nearby](p.b).Rooms; w.Password != "1234" || len(r) != 1 || !r[0].Locked {
+		t.Fatalf("host %+v, listed %+v", w, r)
+	}
+	try := func(password, want string) {
+		t.Helper()
+		p.b.JoinWifi(w.Addrs, password, false)
+		p.sync()
+		if got := snapOf[Wifi](p.b); got.Failed != want || got.Active != (want == "") {
+			t.Fatalf("%q: %+v, want %q", password, got, want)
+		}
+	}
+	for range 7 {
+		try("", protocol.CodeWrongPassword) // no guess
+	}
+	for range 4 {
+		try("0000", protocol.CodeWrongPassword)
+	}
+	try("0000", protocol.CodePasswordLock)
+	try("1234", protocol.CodePasswordLock)
+	p.wait(lan.LockTime)
+	try("1234", "")
+	if got := snapOf[Wifi](p.b).Password; got != "" {
+		t.Errorf("the friend's own password is %q", got)
+	}
+
+	// A new password does not touch who sits there, nor the way back.
+	p.a.SetWifiPassword("5678")
+	p.net.SetDown(true)
+	p.sync()
+	p.net.SetDown(false)
+	p.wait(5 * time.Second)
+	if r := snapOf[room.Snapshot](p.a).Room; r == nil || r.Guest == nil || !r.Guest.Online {
+		t.Fatalf("not back: %+v", r)
+	}
+	p.b.LeaveRoom()
+	p.sync()
+	try("1234", protocol.CodeWrongPassword)
+	p.a.SetWifiPassword("")
+	p.sync()
+	try("", "")
+}
+
+// A friend who joins while the host is away waits until the host answers, or gives up.
+func TestWifiWaitForHost(t *testing.T) {
+	p := newWifiPair(t)
+	p.a.HostWifi(xiangqiRoom(), "")
+	p.sync()
+	addrs := append([]string{"192.168.0.99"}, snapOf[Wifi](p.a).Addrs...)
+	p.net.SetDown(true)
+	for _, giveUp := range []bool{true, false} {
+		p.b.JoinWifi(addrs, "", true)
+		p.sync()
+		p.wait(2 * time.Minute)
+		if w := snapOf[Wifi](p.b); !w.Active || !w.Joining || !w.Waiting {
+			t.Fatalf("%+v", w)
+		}
+		if giveUp {
+			p.b.CancelJoinWifi()
+			p.wait(10 * time.Second)
+			if w := snapOf[Wifi](p.b); w.Active || w.Failed != "" {
+				t.Fatalf("given up: %+v", w)
+			}
+		}
+	}
+	p.net.SetDown(false)
+	p.wait(4 * time.Second)
+	if w := snapOf[Wifi](p.b); w.Joining || w.Waiting || snapOf[room.Snapshot](p.b).Room == nil {
+		t.Fatalf("not in: %+v", w)
 	}
 }

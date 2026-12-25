@@ -60,21 +60,71 @@ func byAddress(e Env) func() string {
 	return locales.TypeAddress
 }
 
+// door is the way into a room: its addresses, and what is known of it before.
+type door struct {
+	addrs    []string
+	password string
+	locked   bool // asks for a password
+	wait     bool // the host is away: try until it is back
+}
+
+// passwordInput is the input of a room's password.
+func passwordInput(value *ui.Signal[string], hint, err func() string, onSubmit func()) *ui.TextInputElement {
+	in := component.TextInput(value, hint, err, onSubmit)
+	in.Keyboard(ui.KeyboardNumber)
+	return in
+}
+
 // joinWifi is the joining of a Wi-Fi room from the page around it, which shows
-// content, or that the host is looked for. try joins by a host's addresses; failed is
-// why the last try did not work. Leaving the page gives up.
-func joinWifi(e Env, content func(try func(addrs []string), failed *ui.Signal[string])) {
+// content, or that the host is looked for. try joins a room, and asks for the password
+// when the room does; failed is why the last try did not work. Leaving the page gives up.
+func joinWifi(e Env, content func(try func(door), failed *ui.Signal[string])) {
 	failed := ui.NewSignal("")
 	version := ui.NewSignal(false)
 	asked := ui.NewSignal(false) // a try is under way: how it ends is for this page
-	try := func(addrs []string) {
+	var last door
+	password, wrong := ui.NewSignal(""), ui.NewSignal("") // wrong: why the password did not do
+	asking := ui.NewSignal(false)
+	ask := func(why string) {
+		password.Set("")
+		wrong.Set(why)
+		asking.Set(true)
+	}
+	try := func(d door) {
 		if asked.Peek() {
 			return
 		}
 		failed.Set("")
+		last = d
+		if d.locked && d.password == "" {
+			ask("")
+			return
+		}
 		asked.Set(true)
-		e.Core.JoinWifi(addrs)
+		e.Core.JoinWifi(d.addrs, d.password, d.wait)
 	}
+	enter := func() {
+		if !asking.Peek() {
+			return
+		}
+		if len(password.Peek()) != lan.PasswordLen {
+			wrong.Set(locales.WifiPasswordShort())
+			return
+		}
+		asking.Set(false)
+		last.password = password.Peek()
+		try(last)
+	}
+	component.Sheet(asking, locales.EnterPassword, func() {
+		ui.Column().Style(s.PaddingTop(theme.Space20)).Children(func() {
+			passwordInput(password, locales.EnterPasswordHint, wrong.Get, enter).Label(locales.WifiPassword).OnChange(func() {
+				wrong.Set("")
+				password.Set(digits(password.Peek(), lan.PasswordLen))
+			})
+		})
+	}, func() {
+		component.PrimaryButton(component.Normal, locales.Join, enter).KeepFocus().Style(s.MarginTop(theme.Space20))
+	})
 	ui.WatchFunc(e.Wifi.Get, func(now, _ core.Wifi) {
 		if !asked.Peek() || now.Active {
 			return
@@ -85,6 +135,14 @@ func joinWifi(e Env, content func(try func(addrs []string), failed *ui.Signal[st
 		case protocol.CodeUnsupportedVersion:
 			failed.Set(locales.WifiVersionTitle())
 			version.Set(true)
+		case protocol.CodeWrongPassword:
+			if last.password == "" {
+				ask("") // the user could not know
+			} else {
+				ask(locales.PasswordWrong())
+			}
+		case protocol.CodePasswordLock:
+			ask(locales.PasswordLocked())
 		case protocol.CodeRoomFull:
 			failed.Set(locales.CodeRoomFull())
 		default:
@@ -97,7 +155,12 @@ func joinWifi(e Env, content func(try func(addrs []string), failed *ui.Signal[st
 		Confirm: locales.GotIt, OnConfirm: func() { version.Set(false) }})
 	ui.Show(func() bool { return asked.Get() && e.Wifi.Get().Joining }, func() {
 		blank(func() {
-			text(locales.JoiningWifi, theme.Text14, theme.InkMuted).Style(s.TextAlign(s.Center))
+			text(func() string {
+				if e.Wifi.Get().Waiting {
+					return locales.WaitingHost()
+				}
+				return locales.JoiningWifi()
+			}, theme.Text14, theme.InkMuted).Style(s.TextAlign(s.Center))
 			component.SecondaryButton(component.Normal, locales.Cancel, e.Core.CancelJoinWifi).Style(s.MarginTop(theme.Space16))
 		})
 	}, func() { content(try, failed) })
@@ -115,14 +178,14 @@ func NearbyRooms(e Env) {
 	note := func(t func() string) {
 		text(t, theme.Text14, theme.InkMuted).Style(s.TextAlign(s.Center))
 	}
-	joinWifi(e, func(try func([]string), failed *ui.Signal[string]) {
+	joinWifi(e, func(try func(door), failed *ui.Signal[string]) {
 		scroll(func() {
 			ui.Column().Style(s.Grow(1), s.Padding(theme.Space16, theme.Space20), s.Gap(theme.Space12)).Children(func() {
 				ui.Show(func() bool { return failed.Get() != "" }, func() { text(failed.Get, theme.Text14, theme.Danger) })
 				ui.Show(func() bool { return !e.Nearby.Get().Denied }, func() { text(locales.NearbyLooking, theme.Text12, theme.InkMuted) })
 				ui.Show(func() bool { return len(rooms()) > 0 }, func() {
 					// Keyed by the serial too: a changed room is a new row.
-					ui.For(rooms, func(r lan.Card) string { return fmt.Sprint(r.ID, r.Serial) }, func(r lan.Card) { nearbyRow(r, func() { try(r.Addrs) }) })
+					ui.For(rooms, func(r lan.Card) string { return fmt.Sprint(r.ID, r.Serial) }, func(r lan.Card) { nearbyRow(r, func() { try(door{addrs: r.Addrs, locked: r.Locked, wait: r.Away}) }) })
 					ui.Box().Style(s.Grow(1))
 				}, func() {
 					blank(func() {
@@ -170,6 +233,22 @@ func nearbyRow(r lan.Card, join func()) {
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(theme.Space4)).Children(func() {
 			text(func() string { return r.Host.Name }, theme.Text16, theme.Ink).Style(s.FontWeight(s.Semibold), s.SingleLine(true))
 			text(rules, theme.Text12, theme.InkMuted)
+			var notes []func() string
+			if r.Locked && !r.Full {
+				notes = append(notes, locales.PasswordNeeded)
+			}
+			if r.Away {
+				notes = append(notes, locales.HostStepped)
+			}
+			if len(notes) > 0 {
+				text(func() string {
+					var parts []string
+					for _, n := range notes {
+						parts = append(parts, n())
+					}
+					return strings.Join(parts, " · ")
+				}, theme.Text12, theme.Ink)
+			}
 		})
 		if r.Full {
 			text(taken, theme.Text14, theme.InkMuted)
@@ -186,10 +265,10 @@ func JoinWifi(e Env) {
 	scanning := ui.NewSignal(e.Phone())
 	address := ui.NewSignal("")
 	component.Header(locales.JoinRoom, e.Router.Back, nil)
-	joinWifi(e, func(join func([]string), failed *ui.Signal[string]) {
+	joinWifi(e, func(join func(door), failed *ui.Signal[string]) {
 		try := func(text, none string) {
-			if addrs := lan.Addrs(text); len(addrs) > 0 {
-				join(addrs)
+			if addrs, password := lan.Invited(text); len(addrs) > 0 {
+				join(door{addrs: addrs, password: password})
 			} else {
 				failed.Set(none)
 			}
@@ -276,11 +355,11 @@ func wifiPlaque(e Env, host, joined func() bool, onInvite func()) {
 // the device is in no local network.
 func inviteSheet(e Env, open *ui.Signal[bool]) {
 	c := ui.Current()
-	invite := ui.NewMemo(func() string { return lan.Invite(e.Wifi.Get().Addrs) })
+	invite := ui.NewMemo(func() string { return lan.Invite(e.Wifi.Get().Addrs, "") })
 	some := func() bool { return invite.Get() != "" }
 	picture := ui.NewMemo(func() *ui.Bitmap {
 		// Black on white, with the margin the standard asks for: a camera must read it.
-		code, err := qr.Encode(invite.Get(), qr.WithECC(qr.ECCMedium))
+		code, err := qr.Encode(lan.Invite(e.Wifi.Get().Addrs, e.Wifi.Get().Password), qr.WithECC(qr.ECCMedium))
 		if err != nil {
 			return nil // too long, which a few addresses never are
 		}
@@ -296,6 +375,9 @@ func inviteSheet(e Env, open *ui.Signal[bool]) {
 				ui.Image(func() ui.ImageSource { return picture.Get() }).Label(locales.InviteCode).Style(s.Size(s.Px(theme.QRSize), s.Px(theme.QRSize)))
 				text(locales.InviteHint, theme.Text12, theme.InkMuted).Style(s.TextAlign(s.Center))
 				text(func() string { return strings.ReplaceAll(invite.Get(), ",", "\n") }, theme.Text16, theme.Ink).Style(s.FontWeight(s.Semibold), s.TextAlign(s.Center))
+				ui.Show(func() bool { return e.Wifi.Get().Password != "" }, func() {
+					text(func() string { return locales.PasswordIs(e.Wifi.Get().Password) }, theme.Text16, theme.Ink).Style(s.FontWeight(s.Semibold))
+				})
 			}, func() {
 				text(locales.NoWifi, theme.Text16, theme.Ink).Style(s.FontWeight(s.Semibold))
 				text(locales.NoWifiText, theme.Text14, theme.InkMuted).Style(s.TextAlign(s.Center))

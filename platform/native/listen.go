@@ -1,10 +1,12 @@
 package native
 
 import (
+	"errors"
 	"net"
 	"net/http"
 	"slices"
 	"strconv"
+	"sync/atomic"
 	"time"
 
 	"github.com/coder/websocket"
@@ -20,8 +22,9 @@ const hostReadLimit = 4 << 10
 type Listener struct{}
 
 type listening struct {
-	srv  *http.Server
-	port string
+	srv    *http.Server
+	port   string
+	closed atomic.Bool
 }
 
 func (Listener) Listen(port int, accept func(platform.Conn) platform.SocketEvents) (platform.Listening, error) {
@@ -46,11 +49,31 @@ func (Listener) Listen(port int, accept func(platform.Conn) platform.SocketEvent
 			c.serve(ws, accept(c))
 		}),
 	}}
-	go func() { _ = l.srv.Serve(ln) }()
+	go l.serve(ln)
 	return l, nil
 }
 
-func (l *listening) Close() { _ = l.srv.Close() }
+// serve accepts until Close. A phone may take the port away while the app is in the
+// background; then it listens there again.
+func (l *listening) serve(ln net.Listener) {
+	for !errors.Is(l.srv.Serve(ln), http.ErrServerClosed) {
+		for {
+			time.Sleep(time.Second)
+			if l.closed.Load() {
+				return
+			}
+			var err error
+			if ln, err = net.Listen("tcp4", ":"+l.port); err == nil {
+				break
+			}
+		}
+	}
+}
+
+func (l *listening) Close() {
+	l.closed.Store(true)
+	_ = l.srv.Close()
+}
 
 // Addrs lists the private addresses. net.InterfaceAddrs is refused on Android 11 and
 // later, so the address the system would send from is asked for too: connecting a UDP

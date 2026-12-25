@@ -19,11 +19,17 @@ import (
 type Wifi struct {
 	Active  bool
 	Joining bool // looking for the host
+	// Waiting: with Joining, the host was away and did not answer; it is tried again
+	// until it does or the user gives up.
+	Waiting bool
+	// Password is that of the room hosted here, "" for none.
+	Password string
 	// Addrs are the host's own addresses, for the QR code and for typing.
 	Addrs []string
 	// Failed is why joining, hosting or the last play ended, a status code:
 	// unavailable when the other device was not reached or did not come back,
-	// unsupported-version, room-full, bad-message for an address that is none.
+	// unsupported-version, room-full, wrong-password (also when none was sent),
+	// password-lock, bad-message for an address that is none.
 	// Empty when it ended by a player's choice.
 	Failed string
 }
@@ -38,6 +44,10 @@ type wifi struct {
 	token     string
 	joined    bool     // the first handshake is done
 	urls      []string // still to be tried while joining
+	all       []string // all of them, to begin again when wait is set
+	wait      bool     // for a host who is away
+	waiting   bool     // Wifi.Waiting
+	password  string   // of the room, hosted or joined
 	room      *lan.Room
 	listening platform.Listening // with room, on the host's device
 	gone      platform.Timer     // runs while the connection is lost
@@ -51,8 +61,8 @@ type wifi struct {
 	unannounceOld func()
 }
 
-// HostWifi opens a Wi-Fi room on this device; it ends with Navigate{PageRoom}.
-func (c *Core) HostWifi(s protocol.RoomSettings) {
+// HostWifi opens a Wi-Fi room on this device, with a password or "" for none; it ends with Navigate{PageRoom}.
+func (c *Core) HostWifi(s protocol.RoomSettings, password string) {
 	s.Handicap = slices.Clone(s.Handicap)
 	c.post(func() {
 		if c.busyForWifi() {
@@ -63,19 +73,34 @@ func (c *Core) HostWifi(s protocol.RoomSettings) {
 			c.notify(Toast{protocol.CodeBadSettings})
 			return
 		}
+		room.SetPassword(password)
 		l, err := queuedListener{c, c.p.Listen}.Listen(lan.Port, room.Accept)
 		if err != nil {
 			publish(c, Wifi{Failed: protocol.CodeUnavailable})
 			return
 		}
-		c.startWifi(&wifi{me: lan.HostID, room: room, listening: l, id: rand.Text()})
+		c.startWifi(&wifi{me: lan.HostID, room: room, listening: l, id: rand.Text(), password: password})
 		c.wifiConnect(queuedSocket{c, room}, "")
 	})
 }
 
-// JoinWifi joins the room of a host by its addresses, trying one after the other;
+// SetWifiPassword changes the password of the room hosted here; who sits there stays.
+func (c *Core) SetWifiPassword(password string) {
+	c.post(func() {
+		if c.wifi == nil || c.wifi.room == nil {
+			return
+		}
+		c.wifi.password = password
+		c.wifi.room.SetPassword(password)
+		c.publishWifi()
+		c.announce()
+	})
+}
+
+// JoinWifi joins the room of a host by its addresses, trying one after the other,
+// and with wait, for a host who is away, again and again until CancelJoinWifi;
 // it ends with Navigate{PageRoom} or with Wifi.Failed.
-func (c *Core) JoinWifi(addrs []string) {
+func (c *Core) JoinWifi(addrs []string, password string, wait bool) {
 	var urls []string
 	for _, a := range addrs {
 		if url, ok := lan.URL(a); ok {
@@ -90,7 +115,7 @@ func (c *Core) JoinWifi(addrs []string) {
 			publish(c, Wifi{Failed: protocol.CodeBadMessage})
 			return
 		}
-		c.startWifi(&wifi{me: lan.GuestID, token: rand.Text(), urls: urls[1:]})
+		c.startWifi(&wifi{me: lan.GuestID, token: rand.Text(), urls: urls[1:], all: urls, wait: wait, password: password})
 		c.wifiConnect(c.socket, urls[0])
 	})
 }
@@ -135,8 +160,9 @@ func (c *Core) startWifi(w *wifi) {
 }
 
 func (c *Core) publishWifi() {
-	s := Wifi{Active: true, Joining: !c.wifi.joined}
+	s := Wifi{Active: true, Joining: !c.wifi.joined, Waiting: !c.wifi.joined && c.wifi.waiting}
 	if c.wifi.listening != nil {
+		s.Password = c.wifi.password
 		s.Addrs = c.wifi.listening.Addrs()
 	}
 	publish(c, s)
@@ -150,7 +176,7 @@ func (c *Core) wifiConnect(socket platform.Socket, url string) {
 	c.conn = conn.New(conn.Config{
 		URL: url, Clock: c.clock, Socket: socket, App: c.p.App, Post: c.post,
 		Token: func() string { return token },
-		Hello: lan.Greeting(c.profile()), Ping: lan.Ping, RetryMax: lan.RetryMax,
+		Hello: lan.Greeting(c.profile(), c.wifi.password), Ping: lan.Ping, RetryMax: lan.RetryMax,
 		Events: conn.Events{Ready: c.wifiReady, Push: c.connPush, Lost: c.wifiLost, Stopped: func(s conn.Stop) { c.wifiGone(s.Code) }},
 	})
 	c.conn.Start()
@@ -184,6 +210,14 @@ func (c *Core) wifiLost() {
 		url := w.urls[0]
 		w.urls = w.urls[1:]
 		c.wifiConnect(c.socket, url)
+	case w.wait:
+		c.conn.Shutdown()
+		w.waiting = true
+		c.publishWifi()
+		w.gone = c.clock.AfterFunc(lan.RetryMax, func() {
+			w.urls = w.all[1:]
+			c.wifiConnect(c.socket, w.all[0])
+		})
 	default:
 		c.endWifi(protocol.CodeUnavailable)
 	}

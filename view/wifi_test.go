@@ -108,8 +108,20 @@ func TestWifiCreate(t *testing.T) {
 	click(t, tt, "30 秒")
 	tapHalf(t, tt, "b0")
 	f.calls = nil
+	line, _ := tt.Find("密码") // the word beside the input
+	tt.ClickAt(ui.Point{X: line.X + 200, Y: line.Y + line.H/2})
+	tt.Type("a12")
+	tt.Frame()
 	click(t, tt, "创建房间")
-	wantCalls(t, f, "host wifi xiangqi red 600000 30000 [b0]")
+	wantText(t, tt, "密码是 4 位数字")
+	wantCalls(t, f)
+	tt.ClickAt(ui.Point{X: line.X + 200, Y: line.Y + line.H/2})
+	tt.Key(0, ui.KeyEnd)
+	tt.Type("34")
+	tt.Frame()
+	wantNoText(t, tt, "密码是 4 位数字")
+	click(t, tt, "创建房间")
+	wantCalls(t, f, "host wifi xiangqi red 600000 30000 [b0] 1234")
 	send(f, tt, core.Wifi{Failed: protocol.CodeUnavailable})
 	wantText(t, tt, "暂时无法创建房间，请稍后再试")
 }
@@ -181,8 +193,8 @@ func TestWifiJoinScanned(t *testing.T) {
 		t.Fatal("the camera is on beside the failure")
 	}
 	click(t, tt, "重新扫码")
-	see("10.0.0.5:17890," + wifiAddr)
-	wantCalls(t, f, "join wifi [10.0.0.5:17890 "+wifiAddr+"]")
+	see("10.0.0.5:17890," + wifiAddr + "#0123")
+	wantCalls(t, f, "join wifi [10.0.0.5:17890 "+wifiAddr+"] 0123")
 	send(f, tt, core.Wifi{Active: true, Joining: true})
 	tt.Advance(time.Second)
 	if onScan != nil {
@@ -232,7 +244,13 @@ func TestWifiRoom(t *testing.T) {
 	if err != nil || got.Text != wifiAddr+",10.0.0.5:17890" {
 		t.Fatalf("the code at %v reads %+v, %v", r, got, err)
 	}
-	click(t, tt, "复制地址")
+	send(f, tt, core.Wifi{Active: true, Addrs: []string{wifiAddr, "10.0.0.5:17890"}, Password: "0123"})
+	tt.Advance(time.Second)
+	wantText(t, tt, "密码 0123")
+	if got, err := qr.Decode(tt.Image()); err != nil || got.Text != wifiAddr+",10.0.0.5:17890#0123" {
+		t.Fatalf("the code reads %+v, %v", got, err)
+	}
+	click(t, tt, "复制地址") // without the password
 	if got := lan.Addrs(tt.Clipboard()); !slices.Equal(got, []string{wifiAddr, "10.0.0.5:17890"}) {
 		t.Fatalf("copied %q", tt.Clipboard())
 	}
@@ -547,12 +565,18 @@ func TestWifiLayout(t *testing.T) {
 				send(f, tt, core.Nearby{Can: true})
 				notify(f, tt, core.Navigate{To: core.PageFriend})
 				check("friend")
+				click(t, tt, map[string]string{"zh-Hans": "创建房间", "zh-Hant": "創建房間", "en": "Create a room"}[lang])
+				check("create")
+				tt.Key(0, ui.KeyEscape)
+				tt.Advance(time.Second)
 				a.env.Open(core.PageNearby, "")
 				check("nearby-none")
 				send(f, tt, core.Nearby{Can: true, Denied: true})
 				check("nearby-denied")
 				send(f, tt, core.Nearby{Can: true, Rooms: nearbyCards()})
 				check("nearby")
+				click(t, tt, map[string]string{"zh-Hans": "加入松风的房间", "zh-Hant": "加入松风的房間", "en": "Join 松风's room"}[lang])
+				check("password")
 				a.env.Router.Back()
 				tt.Advance(time.Second)
 				a.env.Open(core.PageJoinWifi, "")
@@ -564,7 +588,7 @@ func TestWifiLayout(t *testing.T) {
 				check("type")
 				send(f, tt, wifiRoom(nil, true))
 				notify(f, tt, core.Navigate{To: core.PageRoom, Arg: lan.RoomCode})
-				send(f, tt, core.Wifi{Active: true, Addrs: []string{wifiAddr}})
+				send(f, tt, core.Wifi{Active: true, Addrs: []string{wifiAddr}, Password: "0123"})
 				check("room")
 				click(t, tt, map[string]string{"zh-Hans": "邀请", "zh-Hant": "邀請", "en": "Invite"}[lang])
 				check("invite")
@@ -593,6 +617,7 @@ func nearbyCards() []lan.Card {
 	}
 	first := card("1", "松风", "m", "xiangqi", 600000, 60000, 0)
 	first.Settings.Handicap = []string{"b0", "h0"}
+	first.Locked, first.Away = true, true
 	return []lan.Card{first, card("2", "山月", "f", "jieqi", 900000, 0, 1), card("3", "阿七", "", "xiangqi", 300000, 30000, 2)}
 }
 
@@ -617,14 +642,32 @@ func TestNearbyRooms(t *testing.T) {
 	send(f, tt, core.Nearby{Can: true, Rooms: nearbyCards()})
 	wantNoText(t, tt, "附近还没有房间")
 	wantText(t, tt, "象棋 · 10 分钟 · 步时 60 秒 · 让 2 子")
+	wantText(t, tt, "需要密码 · 房主暂时离开")
 	wantText(t, tt, "已满")
 	wantText(t, tt, "对局中")
 	if hasLabel(tt, "加入山月的房间") {
 		t.Error("a taken room can be joined")
 	}
 	f.calls = nil
-	click(t, tt, "加入松风的房间")
-	wantCalls(t, f, "join wifi ["+wifiAddr+"]")
+	click(t, tt, "加入松风的房间") // asks for the password first
+	wantText(t, tt, "输入密码")
+	wantCalls(t, f)
+	typeIn(t, tt, "密码", "12")
+	click(t, tt, "加入")
+	wantText(t, tt, "密码是 4 位数字")
+	typeIn(t, tt, "密码", "3456")
+	click(t, tt, "加入")
+	wantCalls(t, f, "join wifi ["+wifiAddr+"] 1234 wait")
+	send(f, tt, core.Wifi{Active: true, Joining: true, Waiting: true})
+	wantText(t, tt, "等房主回来…")
+	for _, c := range [][2]string{{protocol.CodeWrongPassword, "密码不对，请再试一次"}, {protocol.CodePasswordLock, "输错次数太多，请 30 秒后再试"}} {
+		send(f, tt, core.Wifi{Failed: c[0]})
+		tt.Advance(time.Second)
+		wantText(t, tt, c[1])
+		typeIn(t, tt, "密码", "9999")
+		wantNoText(t, tt, c[1])
+		click(t, tt, "加入")
+	}
 	send(f, tt, core.Wifi{Active: true, Joining: true})
 	wantText(t, tt, "正在连接房主的设备…")
 	send(f, tt, core.Wifi{Failed: protocol.CodeRoomFull})

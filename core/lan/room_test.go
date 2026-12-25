@@ -177,7 +177,7 @@ func (c *lateClock) Now() time.Time { return c.Clock.Now().Add(c.late) }
 func TestAddrs(t *testing.T) {
 	two := []string{"192.168.1.8:17890", "10.0.0.5:17890"}
 	for text, want := range map[string][]string{
-		Invite(two):                         two,
+		Invite(two, ""):                     two,
 		" 192。168。1。8：17890 ":               two[:1],
 		"192.168.1.8:17890\n10.0.0.5:17890": two,
 		"192.168.1.8":                       {"192.168.1.8"},
@@ -193,7 +193,7 @@ func TestAddrs(t *testing.T) {
 
 // A card survives the text record, and one that names no room is refused.
 func TestCard(t *testing.T) {
-	c := Card{ID: "R1", Serial: 3, Host: Profile{"松风", "m"}, Full: true, Playing: true, Addrs: []string{"192.168.1.8:17890"},
+	c := Card{ID: "R1", Serial: 3, Host: Profile{"松风", "m"}, Full: true, Playing: true, Locked: true, Away: true, Addrs: []string{"192.168.1.8:17890"},
 		Settings: protocol.RoomSettings{Game: "xiangqi", HostSide: "red", BaseMs: 600000, MoveLimitMs: 60000, Handicap: []string{"b0", "h0"}}}
 	got, ok := CardOf(c.Text())
 	if !ok || !reflect.DeepEqual(got, c) {
@@ -213,5 +213,17 @@ func TestCard(t *testing.T) {
 		if _, ok := CardOf(text); ok {
 			t.Errorf("%s %q passes", key, bad)
 		}
+	}
+}
+
+func TestInvited(t *testing.T) {
+	two := []string{"192.168.1.8:17890", "10.0.0.5:17890"}
+	for _, password := range []string{"", "0123"} {
+		if a, got := Invited(Invite(two, password)); !slices.Equal(a, two) || got != password {
+			t.Errorf("%q %q", a, got)
+		}
+	}
+	if Invite(nil, "0123") != "" {
+		t.Error("an invitation without an address")
 	}
 }
