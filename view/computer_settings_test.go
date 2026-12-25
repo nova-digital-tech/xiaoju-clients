@@ -11,7 +11,6 @@ import (
 	"github.com/nova-digital-tech/xiaoju-core/clock"
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 
-	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/core/mode"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
@@ -19,7 +18,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
-// friendTimes are the times of friend rooms the settings offer.
+// friendTimes are the times the server gives for friend rooms.
 var friendTimes = mode.Snapshot{Loaded: true, Friend: protocol.FriendOptions{
 	BaseMs: []int64{300000, 600000}, MoveLimitMs: []int64{0, 30000},
 }}
@@ -51,8 +50,6 @@ func tapHalf(t *testing.T, tt *ui.Tester, name string) {
 // them, both clocks run, and running out of time loses.
 func TestComputerSettingsHandicapAndTime(t *testing.T) {
 	g := startComputerGameWith(t, func(g *computerGame) {
-		g.a.Mode.Set(friendTimes)
-		g.Frame()
 		click(t, g.Tester, "黑方")
 		click(t, g.Tester, "5 分钟")
 		click(t, g.Tester, "30 秒")
@@ -127,8 +124,8 @@ func TestComputerSettingsHandicapAndTime(t *testing.T) {
 	}
 }
 
-// A random side gives either side, the time without a limit when the modes
-// have not come.
+// A random side gives either side, and a game has no time limit unless one is
+// chosen.
 func TestComputerSettingsRandomSide(t *testing.T) {
 	seen := map[bool]bool{}
 	for range 20 {
@@ -173,37 +170,23 @@ func (g *computerGame) wantClock(right bool, main, step string) {
 	}
 }
 
-// When the modes did not load at sign-in, opening the settings reads them
-// again; untimed play needs none, and the times appear once they come.
-func TestComputerSettingsReloadsTimes(t *testing.T) {
-	f, a, tt := start(t)
-	f.l.Snapshot(signedIn(&protocol.Me{ID: "u1", Name: "n"}))
-	notify(f, tt, core.Navigate{To: core.PageHome})
-	click(t, tt, "象棋")
-	click(t, tt, "人机对战")
-	if !slices.Contains(f.calls, "modes") {
-		t.Fatalf("the modes are not read again; calls %q", f.calls)
-	}
-	if tt.HasText("局时") {
-		t.Fatal("time choices without the modes")
-	}
-	f.l.Snapshot(friendTimes)
-	tt.Frame()
-	click(t, tt, "5 分钟")
-	click(t, tt, "30 秒")
-	click(t, tt, "开始对局")
-	tt.Frame()
-	if len(f.started) != 1 || f.started[0].Time != (clock.Control{Main: 300000, MoveLimit: 30000}) {
-		t.Fatalf("started %+v", f.started)
-	}
-	// Loaded, they are not read again.
-	f.calls = nil
-	notify(f, tt, core.Navigate{To: core.PageHome})
-	wantPath(t, a, "/home")
+// The times need no server: a user without an account has them, and nothing is
+// asked for.
+func TestComputerSettingsTimesWithoutAccount(t *testing.T) {
+	f, _, tt := start(t)
+	publish(f, tt, localUser)
 	click(t, tt, "象棋")
 	click(t, tt, "人机对战")
 	wantText(t, tt, "局时")
-	if slices.Contains(f.calls, "modes") {
-		t.Errorf("the modes are read again; calls %q", f.calls)
+	wantNoText(t, tt, "步时") // only with a time
+	for _, choice := range []string{"5 分钟", "10 分钟", "15 分钟"} {
+		click(t, tt, choice)
+	}
+	click(t, tt, "60 秒")
+	click(t, tt, "30 秒")
+	click(t, tt, "开始对局")
+	wantCalls(t, f, "start novice")
+	if want := (clock.Control{Main: 900000, MoveLimit: 30000}); f.started[0].Time != want {
+		t.Fatalf("time %+v, want %+v", f.started[0].Time, want)
 	}
 }

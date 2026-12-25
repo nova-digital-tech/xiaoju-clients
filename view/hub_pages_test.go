@@ -196,7 +196,7 @@ func TestHubPagesLocal(t *testing.T) {
 	click(t, tt, "人机对战")
 	click(t, tt, "开始对局")
 	wantPath(t, a, "/game/computer")
-	wantCalls(t, f, "start novice") // the times are not asked for
+	wantCalls(t, f, "start novice")
 }
 
 // A user who logs in from the prompt of a rated entry goes on to it, over the

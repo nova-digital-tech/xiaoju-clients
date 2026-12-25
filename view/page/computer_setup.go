@@ -8,7 +8,6 @@ import (
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core"
-	"github.com/nova-digital-tech/xiaoju-clients/core/account"
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
 	"github.com/nova-digital-tech/xiaoju-clients/view/component"
@@ -73,31 +72,19 @@ func seconds(ms int64) string {
 }
 
 // computerSheet is the settings of a game against the computer (P10): the
-// level, the side, the time from the choices of friend rooms, and the pieces
+// level, the side, the time, and the pieces
 // the computer gives, tapped on its half of the start.
 func computerSheet(e Env, open *ui.Signal[bool]) {
 	c := ui.Current()
 	level := ui.NewSignal(local.Levels[0])
 	chosen := ui.NewSignal(sideRed)
-	base := ui.NewSignal(int64(0))
-	var step *ui.Signal[int64] // made with the time's choices
+	base, step := ui.NewSignal(int64(0)), ui.NewSignal(local.MoveLimitMs[0])
 	given := ui.NewSignal(component.Handicap{})
-	// The times come with the modes, read once at sign-in; when that failed,
-	// opening the settings reads them again. Untimed play needs none.
-	ui.Watch(open.Get, func(now, _ bool) {
-		if now && !e.Mode.Peek().Loaded && e.Account.Peek().State == account.SignedIn {
-			e.Core.LoadModes()
-		}
-	})
 	start := func() {
 		if !open.Peek() {
 			return // pressed already; the sheet is sliding out
 		}
-		limit := int64(0)
-		if step != nil {
-			limit = step.Peek()
-		}
-		if e.Core.StartLocalGame(computerConfig(level.Peek(), chosen.Peek(), base.Peek(), limit, given.Peek())) != nil {
+		if e.Core.StartLocalGame(computerConfig(level.Peek(), chosen.Peek(), base.Peek(), step.Peek(), given.Peek())) != nil {
 			component.ShowToast(c, locales.CodeInternal())
 			return
 		}
@@ -108,22 +95,11 @@ func computerSheet(e Env, open *ui.Signal[bool]) {
 		ui.Column().Style(s.PaddingTop(theme.Space8)).Children(func() {
 			setupLine(locales.ComputerLevel, func() { component.Segmented(locales.ComputerLevel, level, local.Levels[:], levelName) })
 			setupLine(locales.ComputerSide, func() { component.Segmented(locales.ComputerSide, chosen, sides, side.String) })
-			// The times are those friend rooms may choose, which come with
-			// the modes; without them the game has no time limit.
-			ui.Show(func() bool { return len(e.Mode.Get().Friend.BaseMs) > 0 }, func() {
-				friend := ui.Untrack(e.Mode.Get).Friend
-				setupLine(locales.GameTime, func() {
-					component.Segmented(locales.GameTime, base, append([]int64{0}, friend.BaseMs...), minutes)
-				})
-				if len(friend.MoveLimitMs) == 0 {
-					return
-				}
-				if step == nil {
-					step = ui.NewSignal(friend.MoveLimitMs[0])
-				}
-				ui.Show(func() bool { return base.Get() > 0 }, func() {
-					setupLine(locales.MoveTime, func() { component.Segmented(locales.MoveTime, step, friend.MoveLimitMs, seconds) })
-				})
+			setupLine(locales.GameTime, func() {
+				component.Segmented(locales.GameTime, base, append([]int64{0}, local.BaseMs[:]...), minutes)
+			})
+			ui.Show(func() bool { return base.Get() > 0 }, func() {
+				setupLine(locales.MoveTime, func() { component.Segmented(locales.MoveTime, step, local.MoveLimitMs[:], seconds) })
 			})
 
 			// The computer's pieces in its colour; Red's, as the squares are
