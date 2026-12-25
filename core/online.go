@@ -42,7 +42,7 @@ func (c *Core) newOnline() *online.Online {
 			// The game changed the rank, score and records the pages show: read them again.
 			if s.Over && !c.onlineLast.Over {
 				c.account.Refresh()
-				// The server took a guest who quit out of the room (ws.md 5.5);
+				// The server took an invited player who quit out of the room (ws.md 5.5);
 				// a host stays in it.
 				if s.Mode == "friend" && s.Result.Reason == online.ReasonQuit && !s.Result.Drawn && s.Result.Winner != s.You && !c.room.Host() {
 					c.room.Clear()
@@ -64,8 +64,8 @@ func (c *Core) newOnline() *online.Online {
 }
 
 // quitOnline goes on after the user's own quit: to the page of the game's
-// mode, after a friend game to the room, where a host still sits, or for a
-// guest, who left it too, to the friend page.
+// mode, after a friend game to the room, where a host still sits, or for the
+// invited player, who left it too, to the friend page.
 func (c *Core) quitOnline(s online.Snapshot) {
 	switch code := c.room.Code(); {
 	case s.Mode != "friend":
@@ -82,8 +82,7 @@ func (c *Core) quitOnline(s online.Snapshot) {
 // reconnect or a restart. It waits for a Final snapshot, whose moves are the
 // whole game. A jieqi game is not kept: Add refuses its start.
 func (c *Core) recordOnline(s online.Snapshot) {
-	g := record.Game{Side: s.You.String(), GameID: s.GameID, RecordInput: c.onlineInput(s),
-		Guests: protocol.BySide[bool]{Red: s.Players[rules.Red].Guest, Black: s.Players[rules.Black].Guest}}
+	g := record.Game{Side: s.You.String(), GameID: s.GameID, RecordInput: c.onlineInput(s)}
 	if r := s.Result.Rating; s.Result.Rated && r.Placed && r.PlacedBefore {
 		d := r.ScoreAfter - r.ScoreBefore
 		g.RatingChange = &d
@@ -113,6 +112,7 @@ func (c *Core) SaveOnlineGame(name string) {
 
 // connReady follows each handshake (ws.md 2.1).
 func (c *Core) connReady(ok protocol.HelloOK) {
+	c.setDown(false)
 	c.online.Resumed(ok.Resume)
 	c.lobbyResumed(ok)
 }

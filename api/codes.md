@@ -13,7 +13,6 @@
 | `client-too-old` | 联机、HTTP | 客户端版本低于该平台的最低要求 |
 | `unauthorized` | 联机、HTTP | 没有令牌、令牌无效或已过期 |
 | `unavailable` | 联机、HTTP | 服务端维护或过载 |
-| `registered-only` | 联机、HTTP | 游客做了只有正式账号能做的事（测评、棋谱、改资料等） |
 | `already-queued` | 联机 | 已在排队 |
 | `already-in-room` | 联机 | 已在好友房里 |
 | `already-in-game` | 联机 | 有进行中的对局 |
@@ -121,6 +120,7 @@ HTTP 接口里各代码对应的 HTTP 状态码见 `docs/api.md` 第 3.8 节。
 |---|---|
 | `m` | 男 |
 | `f` | 女 |
+| `k` | 棋客 |
 
 图片随客户端内置，服务端只保存代码。
 

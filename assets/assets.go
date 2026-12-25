@@ -52,8 +52,8 @@ var (
 	AvatarM []byte
 	//go:embed avatar-f.jpg
 	AvatarF []byte
-	//go:embed avatar-guest.jpg
-	AvatarGuest []byte
+	//go:embed avatar-k.jpg
+	AvatarK []byte
 	//go:embed avatar-bot.jpg
 	AvatarBot []byte
 	//go:embed bg-game-pavilion.jpg

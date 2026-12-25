@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 
 	"github.com/egoist/mygo"
@@ -60,6 +61,7 @@ type App struct {
 	Sandbox  *ui.Signal[local.SandboxSnapshot]
 	Replay   *ui.Signal[local.ReplaySnapshot]
 	Version  *ui.Signal[core.AppVersion]
+	Link     *ui.Signal[core.Link]
 
 	// Skin is the look of the skin chosen in Settings.
 	Skin *ui.Signal[*skin.Skin]
@@ -73,9 +75,9 @@ type App struct {
 
 	desk *desk // the desktop window, nil on a phone
 
-	// resume is the page a log-in returns to, over the home page the core
-	// sends the UI to; "" for none.
-	resume string
+	// resume goes on after a log-in, over the home page the core sends the UI
+	// to; nil for nothing.
+	resume func()
 
 	// replaying: a replay's route was shown and the flow it began, the
 	// editor opened from it included, has not been left (leftReplay).
@@ -106,24 +108,25 @@ func New(c Core) *App {
 	a.Sandbox = signal[local.SandboxSnapshot](a)
 	a.Replay = signal[local.ReplaySnapshot](a)
 	a.Version = signal[core.AppVersion](a)
+	a.Link = signal[core.Link](a)
 	a.Skin = ui.NewSignal(skin.Of(""))
 	a.replaced = ui.NewSignal(false)
 	a.env = page.Env{
-		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Room: a.Room, Local: a.Local, Study: a.Study, Draft: a.Draft, Sandbox: a.Sandbox, Online: a.Online, Chat: a.Chat, Record: a.Record, Replay: a.Replay, Skin: a.Skin, Suspends: ui.NewSignal(0),
-		Starting: ui.NewSignal(false), SavingStudy: ui.NewSignal[*page.StudySaving](nil), Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false), JoinFailed: ui.NewSignal(""),
+		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Room: a.Room, Local: a.Local, Study: a.Study, Draft: a.Draft, Sandbox: a.Sandbox, Online: a.Online, Chat: a.Chat, Record: a.Record, Replay: a.Replay, Link: a.Link, Skin: a.Skin, Suspends: ui.NewSignal(0),
+		Starting: ui.NewSignal(false), Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false), JoinFailed: ui.NewSignal(""),
 		Language: language.chosen, SetLanguage: language.set,
 		BeforeClose:     func(ask func() bool) { a.beforeClose, a.closePath = ask, ui.Untrack(a.Router.Path) },
 		Quit:            func() { a.quitting = true; quit() },
 		LeaveFullScreen: func() bool { return a.desk.leaveFull() },
 		Open: func(to core.Page, arg string) {
 			if to == core.PageLogin && arg == "" {
-				a.resume = "" // a log-in of its own, after which home is the place
+				a.resume = nil // a log-in of its own, after which home is the place
 			}
 			a.Router.Push(target(pages[to].path, arg))
 		},
-		LogIn: func(back core.Page, arg string) {
+		LogIn: func(then func()) {
 			a.Router.Push(target(pages[core.PageLogin].path, ""))
-			a.resume = target(pages[back].path, arg)
+			a.resume = then
 		},
 		Go: func(to core.Page, arg string) { a.navigate(core.Navigate{To: to, Arg: arg}) },
 		SaveFile: func(name string, data []byte, then func(saved bool, err error)) {
@@ -325,9 +328,10 @@ func (a *App) leaveStart(s account.Snapshot) {
 	if a.Router.Path() != startPath {
 		return
 	}
-	if to, ok := page.AfterStart(s); ok {
-		a.navigate(core.Navigate{To: to})
+	if s.Local.Agreed {
+		a.env.Agreed.Set(true)
 	}
+	a.navigate(core.Navigate{To: page.AfterStart(s)})
 }
 
 // toast shows the text of a status code. A wrong SMS code and a room number
@@ -336,6 +340,11 @@ func (a *App) leaveStart(s account.Snapshot) {
 func (a *App) toast(code string) {
 	if code == protocol.CodeInvalidCode && a.Router.Path() == target(pages[core.PageLogin].path, page.PhoneArg) {
 		a.env.WrongCode.Set(true)
+		return
+	}
+	// A new user who cannot log in now can still play.
+	if code == protocol.CodeUnavailable && strings.HasPrefix(a.Router.Path(), pages[core.PageLogin].path) && a.Account.Peek().Local.Name == "" {
+		component.ShowToast(a.window, locales.GuideOffline())
 		return
 	}
 	if slices.Contains(page.JoinFailures, code) && a.Router.Path() == pages[core.PageFriend].path {

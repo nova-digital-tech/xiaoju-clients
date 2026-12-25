@@ -93,9 +93,9 @@ func TestRatingPageUnrated(t *testing.T) {
 // The free page has no rank; its 玩法 says the game is unrated and, where the
 // server opens it, that moves can be taken back; 开始匹配 joins its queue (P34).
 func TestFreePage(t *testing.T) {
-	f, _, tt := openMode(t, guestMe, "xiangqi/free")
-	wantOrder(t, tt, "象棋自由场", "游客8372", "玩法", "开始匹配")
-	wantNoText(t, tt, "未定级", "历史最高", "自由场战绩") // a guest has no record
+	f, _, tt := openMode(t, newMe, "xiangqi/free")
+	wantOrder(t, tt, "象棋自由场", newMe.Name, "玩法", "开始匹配")
+	wantNoText(t, tt, "未定级", "历史最高")
 	click(t, tt, "玩法")
 	wantOrder(t, tt, "对局规则", "局时 8 分钟，步时不限。", "每局可请求悔棋 3 次，每次悔一步，需对方同意。", "不计测评分。")
 	wantNoText(t, tt, "计分与等级", "揭棋玩法")

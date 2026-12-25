@@ -335,6 +335,26 @@ func (r *ending) panel(e Env, layout func() gameLayout, p resultParts) {
 	})
 }
 
+// invite tells a user without an account, once, what one is for (product doc
+// §4.5), with the way to log in and a key that closes it for good.
+func (r *ending) invite(e Env, logIn func()) {
+	ink := func(of func(skin.Result) s.Color) s.Attr {
+		return s.Dynamic(func() s.Attr { return s.TextColor(of(e.Skin.Get().Result)) })
+	}
+	main := func(l skin.Result) s.Color { return l.Text }
+	ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space4)).Children(func() {
+		component.Pressable(r.do(logIn)).Label(func() string { return locales.InviteTitle() + " " + locales.InviteText() }).Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
+			ui.Column().Style(component.Sink, s.Grow(1), s.MinWidth(0)).Children(func() {
+				ui.Text(locales.InviteTitle).Style(component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), ink(main))
+				ui.Text(locales.InviteText).Style(component.TextStyle(theme.Text12), ink(main))
+			})
+		})
+		component.Pressable(r.do(e.Core.CloseInvite)).Label(locales.Close).Style(s.Size(s.Px(44), s.Px(44)), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+			ui.Icon(crossIcon).Style(s.Size(s.Px(16), s.Px(16)), ink(main))
+		})
+	})
+}
+
 // ornament is the line beside the result, with a lozenge at its outer end.
 func ornament(look func() skin.Result, right bool) {
 	line := ui.Box().AccessHidden(true).Style(s.Height(theme.Space8), s.Grow(1), s.Basis(0), s.MinWidth(0), s.MaxWidth(theme.ResultOrnament))

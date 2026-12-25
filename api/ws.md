@@ -55,21 +55,21 @@
 | 字段 | 必填 | 说明 |
 |---|---|---|
 | `v` | 是 | 协议版本号 |
-| `token` | 是 | 登录后得到的会话令牌。游客也有令牌 |
+| `token` | 是 | 登录后得到的会话令牌 |
 | `app.platform` | 是 | `android`、`ios`、`windows`、`macos`、`linux` |
 | `app.version` | 是 | 客户端版本号，`主.次.修订`。测试包可以带后缀，如 `0.1.0-test`，服务端忽略后缀 |
 | `core` | 是 | 客户端引用的 `xiaoju-core` 版本号 |
 
 ```json
 { "type": "hello-ok", "re": "c1", "v": 1, "now": 1797000000000,
-  "account": { "id": "a_83f2", "kind": "registered" },
+  "account": { "id": "a_83f2" },
   "resume": "game" }
 ```
 
 | 字段 | 说明 |
 |---|---|
 | `now` | 服务端当前时间，客户端用它校正本机时钟与服务端的差 |
-| `account.kind` | `registered`（正式账号）或 `guest`（游客） |
+| `account.id` | 令牌所属的账号 |
 | `resume` | 该账号当前所处的状态：`none`、`queue`（排队中）、`room`（在好友房里）、`game`（有进行中的对局，或有一局在掉线期间结束、结果还没有送达，见 8.3）。不是 `none` 时，服务端紧接着推送对应的状态消息（排队状态、房间状态或对局快照），客户端据此回到原来的页面 |
 
 检查的顺序和失败时的状态码：
@@ -127,7 +127,6 @@
 
 | 状态码 | 情形 |
 |---|---|
-| `registered-only` | 游客请求测评 |
 | `already-queued` | 已在排队 |
 | `already-in-room` | 在好友房里 |
 | `already-in-game` | 有进行中的对局 |
@@ -222,14 +221,13 @@
 **`Player`**：一位棋手的公开信息。
 
 ```json
-{ "id": "a_83f2", "name": "松风", "avatar": "…", "guest": false, "level": 7 }
+{ "id": "a_83f2", "name": "松风", "avatar": "…", "level": 7 }
 ```
 
 | 字段 | 说明 |
 |---|---|
 | `avatar` | 头像的地址；没有时为 `null` |
-| `guest` | 是否游客 |
-| `level` | 该棋手在本局这种棋上的等级，1–18；未定级或游客为 `null` |
+| `level` | 该棋手在本局这种棋上的等级，1–18；未定级为 `null` |
 
 **`Clock`**：计时在消息生成那一刻的状态。
 

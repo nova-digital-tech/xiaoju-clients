@@ -25,8 +25,7 @@
         "v": 1,
         "now": 1797000000000,
         "account": {
-          "id": "a_83f2",
-          "kind": "registered"
+          "id": "a_83f2"
         },
         "resume": "none"
       }
@@ -150,7 +149,6 @@
               "id": "a_83f2",
               "name": "松风",
               "avatar": "https://example.com/avatars/a_83f2.jpg",
-              "guest": false,
               "level": null
             },
             "online": true
@@ -193,7 +191,6 @@
               "id": "a_83f2",
               "name": "松风",
               "avatar": "https://example.com/avatars/a_83f2.jpg",
-              "guest": false,
               "level": null
             },
             "online": true
@@ -203,7 +200,6 @@
               "id": "a_1b7c",
               "name": "听雨",
               "avatar": null,
-              "guest": false,
               "level": 7
             },
             "online": true,
@@ -236,7 +232,6 @@
               "id": "a_83f2",
               "name": "松风",
               "avatar": "https://example.com/avatars/a_83f2.jpg",
-              "guest": false,
               "level": null
             },
             "online": true
@@ -246,7 +241,6 @@
               "id": "a_1b7c",
               "name": "听雨",
               "avatar": null,
-              "guest": false,
               "level": 7
             },
             "online": true,
@@ -345,14 +339,12 @@
               "id": "a_83f2",
               "name": "松风",
               "avatar": "https://example.com/avatars/a_83f2.jpg",
-              "guest": false,
               "level": null
             },
             "black": {
               "id": "a_1b7c",
               "name": "听雨",
               "avatar": null,
-              "guest": false,
               "level": 7
             }
           },
@@ -421,14 +413,12 @@
               "id": "a_83f2",
               "name": "松风",
               "avatar": "https://example.com/avatars/a_83f2.jpg",
-              "guest": false,
               "level": null
             },
             "black": {
               "id": "a_1b7c",
               "name": "听雨",
               "avatar": null,
-              "guest": false,
               "level": 7
             }
           },
@@ -494,16 +484,14 @@
           "players": {
             "red": {
               "id": "a_c40d",
-              "name": "游客c40d",
+              "name": "棋友c40d",
               "avatar": null,
-              "guest": true,
               "level": null
             },
             "black": {
               "id": "a_1b7c",
               "name": "听雨",
               "avatar": null,
-              "guest": false,
               "level": 7
             }
           },
@@ -803,14 +791,12 @@
               "id": "a_83f2",
               "name": "松风",
               "avatar": "https://example.com/avatars/a_83f2.jpg",
-              "guest": false,
               "level": null
             },
             "black": {
               "id": "a_1b7c",
               "name": "听雨",
               "avatar": null,
-              "guest": false,
               "level": 7
             }
           },
@@ -913,14 +899,12 @@
               "id": "a_83f2",
               "name": "松风",
               "avatar": "https://example.com/avatars/a_83f2.jpg",
-              "guest": false,
               "level": null
             },
             "black": {
               "id": "a_1b7c",
               "name": "听雨",
               "avatar": null,
-              "guest": false,
               "level": 7
             }
           },
@@ -1027,14 +1011,12 @@
               "id": "a_83f2",
               "name": "松风",
               "avatar": "https://example.com/avatars/a_83f2.jpg",
-              "guest": false,
               "level": null
             },
             "black": {
               "id": "a_1b7c",
               "name": "听雨",
               "avatar": null,
-              "guest": false,
               "level": 7
             }
           },

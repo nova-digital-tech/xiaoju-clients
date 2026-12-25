@@ -55,22 +55,17 @@ func importProblem(err error) string {
 }
 
 // importGame makes the panels of an import: the only game of a file, to be
-// named and saved, and why a file was refused. start asks for a file; a guest
-// is told to log in first. The games of a file with more go to many.
+// named and saved, and why a file was refused. start asks for a file. The games of a file with more go to many.
 func importGame(e Env, many func([]*record.Imported)) (start func()) {
 	c := ui.Current()
-	open, failing, guest := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false)
+	open, failing := ui.NewSignal(false), ui.NewSignal(false)
 	game := ui.NewSignal(&record.Imported{})
 	name, problem, saveFailed := ui.NewSignal(""), ui.NewSignal(""), ui.NewSignal(false)
 	picking := false
 	path := ui.Untrack(e.Router.Path) // the router keeps a page it left
 
 	start = func() {
-		switch {
-		case picking || open.Peek():
-			return
-		case e.me().Guest:
-			guest.Set(true)
+		if picking || open.Peek() {
 			return
 		}
 		picking = true
@@ -126,7 +121,6 @@ func importGame(e Env, many func([]*record.Imported)) (start func()) {
 		ask(func() { e.Core.SaveImportedGame(in) })
 	}
 
-	savedGuestSheet(guest, component.AppOverlay, func() { e.LogIn(core.PageSavedGames, "") })
 	component.ConfirmDialog(failing, component.Confirm{Title: locales.ImportFailed,
 		Text:   func() string { return problem.Get() + "\n" + locales.NothingImported() },
 		Cancel: locales.Cancel, Confirm: locales.PickAgain, OnConfirm: start})

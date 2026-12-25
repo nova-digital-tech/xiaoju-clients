@@ -39,8 +39,20 @@ type hubGame struct {
 }
 
 func hub(e Env, g hubGame) {
-	login := ui.NewSignal(false)
-	guestSheet(login, component.AppOverlay, locales.GuestRatingTitle, locales.GuestRatingText, func() { e.LogIn(g.page, "") })
+	// play goes to a mode's page, which needs an account (product doc §4.5).
+	play := func(mode string, title, why func() string) func() {
+		login := ui.NewSignal(false)
+		open := func() { e.Open(core.PageMode, g.id+"/"+mode) }
+		loginSheet(login, component.AppOverlay, title, why, func() {
+			e.LogIn(func() {
+				e.Open(g.page, "")
+				open()
+			})
+		})
+		return e.online(login, open)
+	}
+	rated := play("rated", locales.LoginRatedTitle, locales.LoginRatedText)
+	free := play("free", locales.LoginFreeTitle, locales.LoginFreeText)
 	setup := ui.NewSignal(false)
 	if g.computer {
 		computerSheet(e, setup)
@@ -48,17 +60,10 @@ func hub(e Env, g hubGame) {
 	component.Header(g.title, e.Router.Back, nil)
 	scroll(func() {
 		ui.Column().Style(s.Grow(1), s.Padding(theme.Space24, theme.Space20, theme.Space16)).Children(func() {
-			rateTicket(e, g, func() {
-				// A guest takes no part in rated play (product doc §4.5).
-				if e.me().Guest {
-					login.Set(true)
-				} else {
-					e.Open(core.PageMode, g.id+"/rated")
-				}
-			})
+			rateTicket(e, g, rated)
 			section(locales.HubPractice).Style(s.MarginTop(theme.Space32))
 			ui.Box().Style(s.Height(theme.RowLine), s.MarginTop(theme.Space8), s.Background(theme.Line))
-			row(peopleIcon, locales.FreePlay, locales.FreePlayNote, func() { e.Open(core.PageMode, g.id+"/free") })
+			row(peopleIcon, locales.FreePlay, e.orDown(locales.FreePlayNote), free)
 			if g.computer {
 				row(gridIcon, locales.ComputerGame, locales.ComputerNote, func() { setup.Set(true) })
 			}
@@ -68,11 +73,10 @@ func hub(e Env, g hubGame) {
 }
 
 // rateTicket is the rated entry, a ticket (入口票据卡, visual spec 3.2): the
-// account's rank and score, and the best rank on its stub. A guest sees an
-// empty place for the badge and is told to log in.
+// account's rank and score, and the best rank on its stub. Without an
+// account there is an empty place for the badge and a hint to log in.
 func rateTicket(e Env, g hubGame, onClick func()) {
 	strength := func() protocol.Strength { return g.of(e.me().Ratings) }
-	guest := func() bool { return e.me().Guest }
 	rank := func(level *int) string {
 		if level == nil {
 			return locales.Unrated()
@@ -82,18 +86,16 @@ func rateTicket(e Env, g hubGame, onClick func()) {
 	component.Pressable(onClick).Label(g.rated).Children(func() {
 		ticketCard(func() float32 { return theme.TicketTopRow }).Children(func() {
 			ui.Row().Style(s.Height(theme.TicketTopRow), s.PaddingLeft(theme.Space24), s.PaddingRight(theme.Space16), s.Align(s.Center), s.Gap(theme.Space20)).Children(func() {
-				ui.Show(guest, func() {
-					ui.Box().Style(s.Size(s.Px(theme.TicketMark), s.Px(theme.TicketMark)), s.NoShrink(true)).Draw(drawEmptyMark)
-				})
-				ui.Show(func() bool { return !guest() }, func() {
+				ui.Show(e.signedIn, func() {
 					component.RankBadge(g.id, func() *int { return strength().Level }, theme.TicketMark)
+				}, func() {
+					ui.Box().Style(s.Size(s.Px(theme.TicketMark), s.Px(theme.TicketMark)), s.NoShrink(true)).Draw(drawEmptyMark)
 				})
 				ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(theme.Space4)).Children(func() {
 					text(g.rated, theme.Title18, theme.Ink)
-					text(g.ratedNote, theme.Text12, theme.InkMuted)
+					text(e.orDown(g.ratedNote), theme.Text12, theme.InkMuted)
 					ui.Row().Style(s.MarginTop(theme.Space8), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(theme.Space8)).Children(func() {
-						ui.Show(guest, func() { text(locales.Guest, theme.Text14, theme.InkMuted) })
-						ui.Show(func() bool { return !guest() }, func() {
+						ui.Show(e.signedIn, func() {
 							text(func() string { return rank(strength().Level) }, theme.Text16, theme.Ink).Style(s.SingleLine(true))
 							text(func() string {
 								if score := strength().Score; score != nil {
@@ -108,13 +110,13 @@ func rateTicket(e Env, g hubGame, onClick func()) {
 			})
 			ui.Row().Style(s.Height(theme.TicketStub), s.PaddingX(theme.Space20), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
 				text(func() string {
-					if guest() {
-						return locales.GuestNoRating()
+					if !e.signedIn() {
+						return locales.RatingLogIn()
 					}
 					return locales.BestRank()
 				}, theme.Text12, theme.InkMuted)
 				text(func() string {
-					if guest() {
+					if !e.signedIn() {
 						return ""
 					}
 					return rank(strength().BestLevel)

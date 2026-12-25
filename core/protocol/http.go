@@ -59,10 +59,6 @@ type SmsSent struct {
 	RetryAfterMs int64 `json:"retryAfterMs"`
 }
 
-type GuestRequest struct {
-	GuestID string `json:"guestId"`
-}
-
 // Session is the reply to every log-in.
 type Session struct {
 	Token     string `json:"token"`
@@ -75,14 +71,13 @@ type Session struct {
 type Me struct {
 	// ID is the account's internal id; users are shown Number.
 	ID string `json:"id"`
-	// Number is the user number: 7 characters, only for a registered account.
-	Number string `json:"number,omitempty"`
+	// Number is the user number: 7 characters, given at registration.
+	Number string `json:"number"`
 	// Name is the nickname.
 	Name string `json:"name"`
-	// Avatar is a preset avatar code (m, f) or the address of the WeChat or
-	// QQ avatar; nil for a guest.
+	// Avatar is a preset avatar code (m, f, k) or the address of the WeChat or
+	// QQ avatar.
 	Avatar   *string  `json:"avatar"`
-	Guest    bool     `json:"guest"`
 	Bindings []string `json:"bindings"`
 	Ratings  Ratings  `json:"ratings"`
 }
@@ -179,9 +174,6 @@ type AppVersion struct {
 
 // Saved games (openapi.yaml, records; API doc §3.5).
 
-// CodeRegisteredOnly: a guest did what only a formal account may.
-const CodeRegisteredOnly = "registered-only"
-
 // Sources of a saved game (the RecordSource schema).
 const (
 	SourceRated      = "rated"
@@ -268,7 +260,6 @@ type PublicProfile struct {
 	ID      string  `json:"id"`
 	Name    string  `json:"name"`
 	Avatar  *string `json:"avatar"`
-	Guest   bool    `json:"guest"`
 	Ratings struct {
 		Xiangqi PublicRating `json:"xiangqi"`
 		Jieqi   PublicRating `json:"jieqi"`
@@ -283,7 +274,7 @@ func (p PublicProfile) Clone() PublicProfile {
 }
 
 // PublicRating is one game's public rank and record; Level is nil before
-// placement and for a guest.
+// placement.
 type PublicRating struct {
 	Level  *int `json:"level"`
 	Games  int  `json:"games"`

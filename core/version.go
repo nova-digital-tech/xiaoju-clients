@@ -8,8 +8,8 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 )
 
-// AppVersion is this client's version against the server's (API doc §3.7): checked once
-// at start, and TooOld again when the server refuses the client as too old.
+// AppVersion is this client's version against the server's (API doc §3.7): checked
+// at each sign-in, and TooOld again when the server refuses the client as too old.
 type AppVersion struct {
 	// TooOld: below the server's minimum; the app cannot be used until updated.
 	TooOld bool

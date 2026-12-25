@@ -76,7 +76,7 @@ func TestCharset(t *testing.T) {
 		t.Fatal(err)
 	}
 	set := string(chars)
-	for _, r := range "帥將砲卒楚河漢界九一0~遊" {
+	for _, r := range "帥將砲卒楚河漢界九一0~" {
 		if !strings.ContainsRune(set, r) {
 			t.Errorf("Charset lacks %q", r)
 		}

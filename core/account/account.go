@@ -1,17 +1,16 @@
-// Package account is the account module: the session found at start or the
-// guest identity, the five log-ins, the first-log-in profile, the profile,
-// binding and unbinding, and logging out (client doc §4, §6; API doc §3.2,
-// §3.3). The session token and the guest identity are kept only in secure
-// storage.
+// Package account is the account module: the session found at start, the four
+// log-ins, the first-log-in profile, the profile, binding and unbinding, and
+// logging out (client doc §4, §6; API doc §3.2, §3.3); and what the device
+// keeps of a user without an account (Local). The session token is kept only
+// in secure storage.
 //
 // All methods and callbacks run on the core's queue.
 package account
 
 import (
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
-	"errors"
+	"fmt"
+	"math/rand/v2"
 	"net/url"
 	"time"
 
@@ -19,18 +18,39 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/platform"
 )
 
-// Keys in secure storage.
 const (
-	KeySession = "session"
-	KeyGuest   = "guest"
+	KeySession = "session" // in secure storage
+	KeyLocal   = "local"   // in plain storage
 )
+
+// InviteAfter is the game against the computer after which a user without an
+// account is told, once, what an account is for (product doc §4.5).
+const InviteAfter = 3
+
+// Local is what this device keeps of its user, whether or not they have an
+// account (product doc §4.5). It never leaves the device by itself.
+type Local struct {
+	// Agreed: the user agreed to the two agreements. Nothing is sent to the
+	// server before.
+	Agreed bool `json:"agreed"`
+	// Name and Avatar, a preset code, are those used without an account; empty
+	// until the user confirmed them.
+	Name   string `json:"name"`
+	Avatar string `json:"avatar"`
+	// Games counts the finished games against the computer without an account,
+	// up to one more than InviteAfter.
+	Games int `json:"games"`
+}
+
+// DefaultName is a nickname to offer: 棋友 and four digits, as the server
+// names a new account.
+func DefaultName() string { return fmt.Sprintf("棋友%04d", rand.IntN(10000)) }
 
 // State is where the account stands.
 type State int
 
 const (
-	SignedOut State = iota // the log-in page
-	Starting               // at start, logging in with the guest identity found
+	SignedOut State = iota // without an account: only what works on this device
 	SignedIn
 )
 
@@ -38,7 +58,8 @@ const (
 type Snapshot struct {
 	State State
 	// Me is the account signed in; nil when signed out.
-	Me *protocol.Me
+	Me    *protocol.Me
+	Local Local
 	// Busy is true while a log-in or an account request is under way; other
 	// calls are ignored meanwhile.
 	Busy bool
@@ -56,6 +77,10 @@ func (s Snapshot) Clone() Snapshot {
 	return s
 }
 
+// Invite says whether to tell the user, after the game just ended, what an
+// account is for.
+func (s Snapshot) Invite() bool { return s.State == SignedOut && s.Local.Games == InviteAfter }
+
 // Events are the module's callbacks to the core; any may be nil.
 type Events struct {
 	// SignedIn follows a log-in (restored false) or the session found at
@@ -69,6 +94,7 @@ type Events struct {
 
 type Config struct {
 	Secure  platform.SecureStorage
+	Storage platform.Storage
 	Login   platform.Login // callbacks on the queue
 	Clock   platform.Clock
 	Do      protocol.Do
@@ -88,6 +114,7 @@ type Account struct {
 	state State
 	token string
 	me    protocol.Me
+	local Local
 	busy  bool
 	sms   time.Time
 	// gen changes whenever the session ends, so a reply to a request made
@@ -105,12 +132,21 @@ func (a *Account) Token() string { return a.token }
 // Me is the account signed in; the zero Me when signed out.
 func (a *Account) Me() protocol.Me { return a.me.Clone() }
 
-// Start looks for a session, then for a guest identity (product doc §4.1):
-// a session signs in at once and refreshes the account; a guest identity
-// logs in as that guest; otherwise the module stays signed out. It also does when
-// the session could not be read: it may be there next time, and a guest's would
-// take its place.
+// Name is the user's nickname: the account's, or without one the device's.
+func (a *Account) Name() string {
+	if a.state == SignedIn {
+		return a.me.Name
+	}
+	return a.local.Name
+}
+
+// Start looks for a session (product doc §4.1): one signs in at once and
+// refreshes the account; without one, or when it could not be read, the module
+// stays signed out and sends nothing.
 func (a *Account) Start() {
+	if data, err := a.cfg.Storage.Load(KeyLocal); err == nil {
+		_ = json.Unmarshal(data, &a.local) // unreadable: the guide asks again
+	}
 	if data, err := a.cfg.Secure.Load(KeySession); err == nil {
 		var s stored
 		if json.Unmarshal(data, &s) == nil && s.Token != "" && s.Me.ID != "" {
@@ -121,31 +157,45 @@ func (a *Account) Start() {
 			return
 		}
 		_ = a.cfg.Secure.Delete(KeySession) // unreadable: as good as none
-	} else if !errors.Is(err, platform.ErrNotFound) {
-		a.publish()
-		return
-	}
-	if _, err := a.cfg.Secure.Load(KeyGuest); err == nil {
-		a.state = Starting
-		a.LoginGuest()
-		return
 	}
 	a.publish()
 }
 
-// LoginGuest logs in with the guest identity of this device, creating it the
-// first time.
-func (a *Account) LoginGuest() {
-	id, err := a.guestID()
-	if err != nil {
-		if a.state == Starting {
-			a.state = SignedOut
-			a.publish()
-		}
-		a.toast(err)
+// Agree keeps that the user agreed to the two agreements.
+func (a *Account) Agree() { a.setLocal(func(l *Local) { l.Agreed = true }) }
+
+// SetLocalProfile keeps the nickname and the preset avatar used without an
+// account.
+func (a *Account) SetLocalProfile(name, avatar string) {
+	a.setLocal(func(l *Local) { l.Name, l.Avatar = name, avatar })
+}
+
+// ComputerGameEnded counts a finished game against the computer without an
+// account; CloseInvite ends Snapshot.Invite for good.
+func (a *Account) ComputerGameEnded() {
+	if a.state == SignedOut && a.local.Games <= InviteAfter {
+		a.setLocal(func(l *Local) { l.Games++ })
+	}
+}
+
+func (a *Account) CloseInvite() { a.setLocal(func(l *Local) { l.Games = InviteAfter + 1 }) }
+
+// setLocal changes what the device keeps. When it cannot be saved it lasts
+// until the app quits, and the user is told.
+func (a *Account) setLocal(f func(*Local)) {
+	was := a.local
+	f(&a.local)
+	if a.local == was {
 		return
 	}
-	a.login("/v1/auth/guest", protocol.GuestRequest{GuestID: id})
+	data, err := json.Marshal(a.local)
+	if err == nil {
+		err = a.cfg.Storage.Save(KeyLocal, data)
+	}
+	a.publish()
+	if err != nil {
+		a.toastCode(protocol.CodeStorageFailed)
+	}
 }
 
 // SendSmsCode asks for an SMS code for purpose (protocol.PurposeLogin or
@@ -222,8 +272,7 @@ func (a *Account) Unbind(method string) {
 	a.changeMe("DELETE", "/v1/me/bindings/"+url.PathEscape(method), nil)
 }
 
-// Logout tells the server and signs out at once, whatever its answer. The
-// guest identity stays on the device.
+// Logout tells the server and signs out at once, whatever its answer.
 func (a *Account) Logout() {
 	if a.state != SignedIn {
 		return
@@ -254,18 +303,13 @@ func (a *Account) end() {
 	a.publish()
 }
 
-// login posts a log-in and signs in with the session it returns. A guest
-// may log in to another account, which replaces the guest session (API doc
-// §3.2); until it succeeds the guest session stays as it was.
+// login posts a log-in and signs in with the session it returns.
 func (a *Account) login(path string, in any) {
-	if a.state == SignedIn && !a.me.Guest {
+	if a.state == SignedIn {
 		return
 	}
 	var s protocol.Session
 	a.call("POST", path, in, &s, func() {
-		if a.state == SignedIn {
-			a.gen++ // the guest session ends here
-		}
 		a.codeUsed(in)
 		a.token, a.me, a.state = s.Token, s.Account, SignedIn
 		a.save()
@@ -332,8 +376,6 @@ func (a *Account) call(method, path string, in, out any, ok func()) {
 		a.busy = false
 		if err == nil {
 			ok()
-		} else if a.state == Starting {
-			a.state = SignedOut // the guest log-in at start failed: show log-in
 		}
 		a.publish()
 		if err != nil {
@@ -361,28 +403,6 @@ func (a *Account) save() {
 	a.unsaved = err != nil
 }
 
-// guestID returns this device's guest identity, creating it the first time.
-func (a *Account) guestID() (string, error) {
-	data, err := a.cfg.Secure.Load(KeyGuest)
-	if err == nil && len(data) > 0 {
-		return string(data), nil
-	}
-	// A read that failed for another reason may work next time: a new id would
-	// replace the guest's account for good.
-	if err != nil && !errors.Is(err, platform.ErrNotFound) {
-		return "", err
-	}
-	b := make([]byte, 16)
-	if _, err := rand.Read(b); err != nil {
-		return "", err
-	}
-	id := hex.EncodeToString(b)
-	if err := a.cfg.Secure.Save(KeyGuest, []byte(id)); err != nil {
-		return "", err
-	}
-	return id, nil
-}
-
 func (a *Account) toast(err error) {
 	if code, ok := protocol.Shown(err); ok {
 		a.toastCode(code)
@@ -401,7 +421,7 @@ func (a *Account) setBusy(b bool) {
 }
 
 func (a *Account) publish() {
-	s := Snapshot{State: a.state, Busy: a.busy, SmsResendAt: a.sms,
+	s := Snapshot{State: a.state, Local: a.local, Busy: a.busy, SmsResendAt: a.sms,
 		WeChat: a.cfg.Login.Installed(platform.LoginWeChat), QQ: a.cfg.Login.Installed(platform.LoginQQ)}
 	if a.state == SignedIn {
 		me := a.me.Clone()

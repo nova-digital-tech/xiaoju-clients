@@ -277,16 +277,100 @@ func (msgs Messages) LogIn() string {
 	return Catalog.Format(msgs.locale, "logIn", nil)
 }
 
-// GuestLogIn says "游客登录"
+// GuideWelcome says "新棋友，欢迎你"
 // in the language the app shows.
-func GuestLogIn() string {
-	return Catalog.Say("guestLogIn", nil)
+func GuideWelcome() string {
+	return Catalog.Say("guideWelcome", nil)
 }
 
-// GuestLogIn says "游客登录"
+// GuideWelcome says "新棋友，欢迎你"
 // in the language of msgs.
-func (msgs Messages) GuestLogIn() string {
-	return Catalog.Format(msgs.locale, "guestLogIn", nil)
+func (msgs Messages) GuideWelcome() string {
+	return Catalog.Format(msgs.locale, "guideWelcome", nil)
+}
+
+// GuideLine says "棋盘已经摆好，请坐，来一局？"
+// in the language the app shows.
+func GuideLine() string {
+	return Catalog.Say("guideLine", nil)
+}
+
+// GuideLine says "棋盘已经摆好，请坐，来一局？"
+// in the language of msgs.
+func (msgs Messages) GuideLine() string {
+	return Catalog.Format(msgs.locale, "guideLine", nil)
+}
+
+// GuideLogIn says "登录 / 注册，会会棋友"
+// in the language the app shows.
+func GuideLogIn() string {
+	return Catalog.Say("guideLogIn", nil)
+}
+
+// GuideLogIn says "登录 / 注册，会会棋友"
+// in the language of msgs.
+func (msgs Messages) GuideLogIn() string {
+	return Catalog.Format(msgs.locale, "guideLogIn", nil)
+}
+
+// GuideLogInNote says "遇见旗鼓相当的对手，约上三五好友"
+// in the language the app shows.
+func GuideLogInNote() string {
+	return Catalog.Say("guideLogInNote", nil)
+}
+
+// GuideLogInNote says "遇见旗鼓相当的对手，约上三五好友"
+// in the language of msgs.
+func (msgs Messages) GuideLogInNote() string {
+	return Catalog.Format(msgs.locale, "guideLogInNote", nil)
+}
+
+// GuidePlay says "先下一局"
+// in the language the app shows.
+func GuidePlay() string {
+	return Catalog.Say("guidePlay", nil)
+}
+
+// GuidePlay says "先下一局"
+// in the language of msgs.
+func (msgs Messages) GuidePlay() string {
+	return Catalog.Format(msgs.locale, "guidePlay", nil)
+}
+
+// GuidePlayNote says "不用注册，和电脑过过招，棋局只记在本机"
+// in the language the app shows.
+func GuidePlayNote() string {
+	return Catalog.Say("guidePlayNote", nil)
+}
+
+// GuidePlayNote says "不用注册，和电脑过过招，棋局只记在本机"
+// in the language of msgs.
+func (msgs Messages) GuidePlayNote() string {
+	return Catalog.Format(msgs.locale, "guidePlayNote", nil)
+}
+
+// GuideLater says "想找人切磋时再注册也不迟，棋局记录会跟着你"
+// in the language the app shows.
+func GuideLater() string {
+	return Catalog.Say("guideLater", nil)
+}
+
+// GuideLater says "想找人切磋时再注册也不迟，棋局记录会跟着你"
+// in the language of msgs.
+func (msgs Messages) GuideLater() string {
+	return Catalog.Format(msgs.locale, "guideLater", nil)
+}
+
+// GuideOffline says "暂时连不上，先和电脑下一局吧"
+// in the language the app shows.
+func GuideOffline() string {
+	return Catalog.Say("guideOffline", nil)
+}
+
+// GuideOffline says "暂时连不上，先和电脑下一局吧"
+// in the language of msgs.
+func (msgs Messages) GuideOffline() string {
+	return Catalog.Format(msgs.locale, "guideOffline", nil)
 }
 
 // PhoneLogIn says "手机号登录"
@@ -323,6 +407,42 @@ func PhoneNumber() string {
 // in the language of msgs.
 func (msgs Messages) PhoneNumber() string {
 	return Catalog.Format(msgs.locale, "phoneNumber", nil)
+}
+
+// PhoneCountry says "选择区号"
+// in the language the app shows.
+func PhoneCountry() string {
+	return Catalog.Say("phoneCountry", nil)
+}
+
+// PhoneCountry says "选择区号"
+// in the language of msgs.
+func (msgs Messages) PhoneCountry() string {
+	return Catalog.Format(msgs.locale, "phoneCountry", nil)
+}
+
+// PhoneChina says "中国大陆 +86"
+// in the language the app shows.
+func PhoneChina() string {
+	return Catalog.Say("phoneChina", nil)
+}
+
+// PhoneChina says "中国大陆 +86"
+// in the language of msgs.
+func (msgs Messages) PhoneChina() string {
+	return Catalog.Format(msgs.locale, "phoneChina", nil)
+}
+
+// PhoneSingapore says "新加坡 +65"
+// in the language the app shows.
+func PhoneSingapore() string {
+	return Catalog.Say("phoneSingapore", nil)
+}
+
+// PhoneSingapore says "新加坡 +65"
+// in the language of msgs.
+func (msgs Messages) PhoneSingapore() string {
+	return Catalog.Format(msgs.locale, "phoneSingapore", nil)
 }
 
 // SmsCode says "6 位验证码"
@@ -433,13 +553,13 @@ func (msgs Messages) AgreeTitle() string {
 	return Catalog.Format(msgs.locale, "agreeTitle", nil)
 }
 
-// AgreeText says "登录前需同意以下协议\n《用户协议》和《隐私政策》"
+// AgreeText says "开始之前，请先阅读以下协议\n《用户协议》和《隐私政策》"
 // in the language the app shows.
 func AgreeText() string {
 	return Catalog.Say("agreeText", nil)
 }
 
-// AgreeText says "登录前需同意以下协议\n《用户协议》和《隐私政策》"
+// AgreeText says "开始之前，请先阅读以下协议\n《用户协议》和《隐私政策》"
 // in the language of msgs.
 func (msgs Messages) AgreeText() string {
 	return Catalog.Format(msgs.locale, "agreeText", nil)
@@ -457,16 +577,16 @@ func (msgs Messages) Disagree() string {
 	return Catalog.Format(msgs.locale, "disagree", nil)
 }
 
-// AgreeAndLogIn says "同意并登录"
+// AgreeAndGoOn says "同意并继续"
 // in the language the app shows.
-func AgreeAndLogIn() string {
-	return Catalog.Say("agreeAndLogIn", nil)
+func AgreeAndGoOn() string {
+	return Catalog.Say("agreeAndGoOn", nil)
 }
 
-// AgreeAndLogIn says "同意并登录"
+// AgreeAndGoOn says "同意并继续"
 // in the language of msgs.
-func (msgs Messages) AgreeAndLogIn() string {
-	return Catalog.Format(msgs.locale, "agreeAndLogIn", nil)
+func (msgs Messages) AgreeAndGoOn() string {
+	return Catalog.Format(msgs.locale, "agreeAndGoOn", nil)
 }
 
 // Welcome says "欢迎来到小J对弈"
@@ -541,6 +661,18 @@ func (msgs Messages) AvatarFemale() string {
 	return Catalog.Format(msgs.locale, "avatarFemale", nil)
 }
 
+// AvatarTraveler says "棋客"
+// in the language the app shows.
+func AvatarTraveler() string {
+	return Catalog.Say("avatarTraveler", nil)
+}
+
+// AvatarTraveler says "棋客"
+// in the language of msgs.
+func (msgs Messages) AvatarTraveler() string {
+	return Catalog.Format(msgs.locale, "avatarTraveler", nil)
+}
+
 // Close says "关闭"
 // in the language the app shows.
 func Close() string {
@@ -587,6 +719,66 @@ func NicknameLater() string {
 // in the language of msgs.
 func (msgs Messages) NicknameLater() string {
 	return Catalog.Format(msgs.locale, "nicknameLater", nil)
+}
+
+// NicknameUsed says "已沿用本机的头像和昵称"
+// in the language the app shows.
+func NicknameUsed() string {
+	return Catalog.Say("nicknameUsed", nil)
+}
+
+// NicknameUsed says "已沿用本机的头像和昵称"
+// in the language of msgs.
+func (msgs Messages) NicknameUsed() string {
+	return Catalog.Format(msgs.locale, "nicknameUsed", nil)
+}
+
+// LocalNameTitle says "如何称呼"
+// in the language the app shows.
+func LocalNameTitle() string {
+	return Catalog.Say("localNameTitle", nil)
+}
+
+// LocalNameTitle says "如何称呼"
+// in the language of msgs.
+func (msgs Messages) LocalNameTitle() string {
+	return Catalog.Format(msgs.locale, "localNameTitle", nil)
+}
+
+// LocalNameHint says "选一个头像，取一个昵称"
+// in the language the app shows.
+func LocalNameHint() string {
+	return Catalog.Say("localNameHint", nil)
+}
+
+// LocalNameHint says "选一个头像，取一个昵称"
+// in the language of msgs.
+func (msgs Messages) LocalNameHint() string {
+	return Catalog.Format(msgs.locale, "localNameHint", nil)
+}
+
+// LocalNameNote says "只存在本机，随时可以修改"
+// in the language the app shows.
+func LocalNameNote() string {
+	return Catalog.Say("localNameNote", nil)
+}
+
+// LocalNameNote says "只存在本机，随时可以修改"
+// in the language of msgs.
+func (msgs Messages) LocalNameNote() string {
+	return Catalog.Format(msgs.locale, "localNameNote", nil)
+}
+
+// LocalNameStart says "开始下棋"
+// in the language the app shows.
+func LocalNameStart() string {
+	return Catalog.Say("localNameStart", nil)
+}
+
+// LocalNameStart says "开始下棋"
+// in the language of msgs.
+func (msgs Messages) LocalNameStart() string {
+	return Catalog.Format(msgs.locale, "localNameStart", nil)
 }
 
 // NicknameCount says "{count}/{max} 字"
@@ -637,16 +829,28 @@ func (msgs Messages) UserNumber(id string) string {
 	return Catalog.Format(msgs.locale, "userNumber", map[string]any{"id": id})
 }
 
-// GuestNote says "游客数据只保存在本机；测评和棋谱需登录"
+// LocalNote says "资料和记录只存在本机，登录后可匹配对手、保存棋谱"
 // in the language the app shows.
-func GuestNote() string {
-	return Catalog.Say("guestNote", nil)
+func LocalNote() string {
+	return Catalog.Say("localNote", nil)
 }
 
-// GuestNote says "游客数据只保存在本机；测评和棋谱需登录"
+// LocalNote says "资料和记录只存在本机，登录后可匹配对手、保存棋谱"
 // in the language of msgs.
-func (msgs Messages) GuestNote() string {
-	return Catalog.Format(msgs.locale, "guestNote", nil)
+func (msgs Messages) LocalNote() string {
+	return Catalog.Format(msgs.locale, "localNote", nil)
+}
+
+// AvatarAndNickname says "头像和昵称"
+// in the language the app shows.
+func AvatarAndNickname() string {
+	return Catalog.Say("avatarAndNickname", nil)
+}
+
+// AvatarAndNickname says "头像和昵称"
+// in the language of msgs.
+func (msgs Messages) AvatarAndNickname() string {
+	return Catalog.Format(msgs.locale, "avatarAndNickname", nil)
 }
 
 // LogInOrSignUp says "登录 / 注册"
@@ -685,13 +889,13 @@ func (msgs Messages) LogOutTitle() string {
 	return Catalog.Format(msgs.locale, "logOutTitle", nil)
 }
 
-// LogOutText says "棋谱和测评分保存在账号里，\n重新登录即可找回。"
+// LogOutText says "棋谱和测评分随账号保存，\n本机的对局记录会一并隐藏，\n重新登录即可找回。"
 // in the language the app shows.
 func LogOutText() string {
 	return Catalog.Say("logOutText", nil)
 }
 
-// LogOutText says "棋谱和测评分保存在账号里，\n重新登录即可找回。"
+// LogOutText says "棋谱和测评分随账号保存，\n本机的对局记录会一并隐藏，\n重新登录即可找回。"
 // in the language of msgs.
 func (msgs Messages) LogOutText() string {
 	return Catalog.Format(msgs.locale, "logOutText", nil)
@@ -853,16 +1057,52 @@ func (msgs Messages) HomeSavedCount(n int) string {
 	return Catalog.Format(msgs.locale, "homeSavedCount", map[string]any{"n": n})
 }
 
-// HomeSavedGuest says "登录后查看"
+// HomeSavedLogIn says "登录后查看"
 // in the language the app shows.
-func HomeSavedGuest() string {
-	return Catalog.Say("homeSavedGuest", nil)
+func HomeSavedLogIn() string {
+	return Catalog.Say("homeSavedLogIn", nil)
 }
 
-// HomeSavedGuest says "登录后查看"
+// HomeSavedLogIn says "登录后查看"
 // in the language of msgs.
-func (msgs Messages) HomeSavedGuest() string {
-	return Catalog.Format(msgs.locale, "homeSavedGuest", nil)
+func (msgs Messages) HomeSavedLogIn() string {
+	return Catalog.Format(msgs.locale, "homeSavedLogIn", nil)
+}
+
+// HomeStudyLogIn says "登录后可用"
+// in the language the app shows.
+func HomeStudyLogIn() string {
+	return Catalog.Say("homeStudyLogIn", nil)
+}
+
+// HomeStudyLogIn says "登录后可用"
+// in the language of msgs.
+func (msgs Messages) HomeStudyLogIn() string {
+	return Catalog.Format(msgs.locale, "homeStudyLogIn", nil)
+}
+
+// ServerDown says "暂时无法连接"
+// in the language the app shows.
+func ServerDown() string {
+	return Catalog.Say("serverDown", nil)
+}
+
+// ServerDown says "暂时无法连接"
+// in the language of msgs.
+func (msgs Messages) ServerDown() string {
+	return Catalog.Format(msgs.locale, "serverDown", nil)
+}
+
+// ServerDownWait says "暂时无法连接，恢复后即可继续"
+// in the language the app shows.
+func ServerDownWait() string {
+	return Catalog.Say("serverDownWait", nil)
+}
+
+// ServerDownWait says "暂时无法连接，恢复后即可继续"
+// in the language of msgs.
+func (msgs Messages) ServerDownWait() string {
+	return Catalog.Format(msgs.locale, "serverDownWait", nil)
 }
 
 // HomeRecords says "对局记录"
@@ -889,16 +1129,16 @@ func (msgs Messages) HomeSavedGames() string {
 	return Catalog.Format(msgs.locale, "homeSavedGames", nil)
 }
 
-// GuestNoRating says "登录后可测评"
+// RatingLogIn says "登录后可测评"
 // in the language the app shows.
-func GuestNoRating() string {
-	return Catalog.Say("guestNoRating", nil)
+func RatingLogIn() string {
+	return Catalog.Say("ratingLogIn", nil)
 }
 
-// GuestNoRating says "登录后可测评"
+// RatingLogIn says "登录后可测评"
 // in the language of msgs.
-func (msgs Messages) GuestNoRating() string {
-	return Catalog.Format(msgs.locale, "guestNoRating", nil)
+func (msgs Messages) RatingLogIn() string {
+	return Catalog.Format(msgs.locale, "ratingLogIn", nil)
 }
 
 // RatingNow says "当前"
@@ -2821,18 +3061,6 @@ func (msgs Messages) CodeUnavailable() string {
 	return Catalog.Format(msgs.locale, "code_unavailable", nil)
 }
 
-// CodeRegisteredOnly says "游客不能使用这项功能，请先登录"
-// in the language the app shows.
-func CodeRegisteredOnly() string {
-	return Catalog.Say("code_registered_only", nil)
-}
-
-// CodeRegisteredOnly says "游客不能使用这项功能，请先登录"
-// in the language of msgs.
-func (msgs Messages) CodeRegisteredOnly() string {
-	return Catalog.Format(msgs.locale, "code_registered_only", nil)
-}
-
 // CodeAlreadyQueued says "已经在匹配中"
 // in the language the app shows.
 func CodeAlreadyQueued() string {
@@ -3433,30 +3661,6 @@ func (msgs Messages) JieqiRatedNote() string {
 	return Catalog.Format(msgs.locale, "jieqiRatedNote", nil)
 }
 
-// Guest says "游客"
-// in the language the app shows.
-func Guest() string {
-	return Catalog.Say("guest", nil)
-}
-
-// Guest says "游客"
-// in the language of msgs.
-func (msgs Messages) Guest() string {
-	return Catalog.Format(msgs.locale, "guest", nil)
-}
-
-// GuestName says "游客{number}"
-// in the language the app shows.
-func GuestName(number string) string {
-	return Catalog.Say("guestName", map[string]any{"number": number})
-}
-
-// GuestName says "游客{number}"
-// in the language of msgs.
-func (msgs Messages) GuestName(number string) string {
-	return Catalog.Format(msgs.locale, "guestName", map[string]any{"number": number})
-}
-
 // BestRank says "历史最高"
 // in the language the app shows.
 func BestRank() string {
@@ -3541,28 +3745,148 @@ func (msgs Messages) ProverbJieqi() string {
 	return Catalog.Format(msgs.locale, "proverbJieqi", nil)
 }
 
-// GuestRatingTitle says "登录后可参加测评"
+// LoginRatedTitle says "登录后可参加测评"
 // in the language the app shows.
-func GuestRatingTitle() string {
-	return Catalog.Say("guestRatingTitle", nil)
+func LoginRatedTitle() string {
+	return Catalog.Say("loginRatedTitle", nil)
 }
 
-// GuestRatingTitle says "登录后可参加测评"
+// LoginRatedTitle says "登录后可参加测评"
 // in the language of msgs.
-func (msgs Messages) GuestRatingTitle() string {
-	return Catalog.Format(msgs.locale, "guestRatingTitle", nil)
+func (msgs Messages) LoginRatedTitle() string {
+	return Catalog.Format(msgs.locale, "loginRatedTitle", nil)
 }
 
-// GuestRatingText says "测评分和段位记在正式账号上"
+// LoginRatedText says "匹配水平相近的对手，胜负计入测评分"
 // in the language the app shows.
-func GuestRatingText() string {
-	return Catalog.Say("guestRatingText", nil)
+func LoginRatedText() string {
+	return Catalog.Say("loginRatedText", nil)
 }
 
-// GuestRatingText says "测评分和段位记在正式账号上"
+// LoginRatedText says "匹配水平相近的对手，胜负计入测评分"
 // in the language of msgs.
-func (msgs Messages) GuestRatingText() string {
-	return Catalog.Format(msgs.locale, "guestRatingText", nil)
+func (msgs Messages) LoginRatedText() string {
+	return Catalog.Format(msgs.locale, "loginRatedText", nil)
+}
+
+// LoginFreeTitle says "登录后可进自由场"
+// in the language the app shows.
+func LoginFreeTitle() string {
+	return Catalog.Say("loginFreeTitle", nil)
+}
+
+// LoginFreeTitle says "登录后可进自由场"
+// in the language of msgs.
+func (msgs Messages) LoginFreeTitle() string {
+	return Catalog.Format(msgs.locale, "loginFreeTitle", nil)
+}
+
+// LoginFreeText says "匹配真人对手，胜负不计测评分"
+// in the language the app shows.
+func LoginFreeText() string {
+	return Catalog.Say("loginFreeText", nil)
+}
+
+// LoginFreeText says "匹配真人对手，胜负不计测评分"
+// in the language of msgs.
+func (msgs Messages) LoginFreeText() string {
+	return Catalog.Format(msgs.locale, "loginFreeText", nil)
+}
+
+// LoginFriendTitle says "登录后可联网约战好友"
+// in the language the app shows.
+func LoginFriendTitle() string {
+	return Catalog.Say("loginFriendTitle", nil)
+}
+
+// LoginFriendTitle says "登录后可联网约战好友"
+// in the language of msgs.
+func (msgs Messages) LoginFriendTitle() string {
+	return Catalog.Format(msgs.locale, "loginFriendTitle", nil)
+}
+
+// LoginFriendText says "创建房间，或凭房间号加入"
+// in the language the app shows.
+func LoginFriendText() string {
+	return Catalog.Say("loginFriendText", nil)
+}
+
+// LoginFriendText says "创建房间，或凭房间号加入"
+// in the language of msgs.
+func (msgs Messages) LoginFriendText() string {
+	return Catalog.Format(msgs.locale, "loginFriendText", nil)
+}
+
+// LoginStudyTitle says "登录后可用模拟棋局"
+// in the language the app shows.
+func LoginStudyTitle() string {
+	return Catalog.Say("loginStudyTitle", nil)
+}
+
+// LoginStudyTitle says "登录后可用模拟棋局"
+// in the language of msgs.
+func (msgs Messages) LoginStudyTitle() string {
+	return Catalog.Format(msgs.locale, "loginStudyTitle", nil)
+}
+
+// LoginStudyText says "自由摆棋，推演变化，还可存为棋谱"
+// in the language the app shows.
+func LoginStudyText() string {
+	return Catalog.Say("loginStudyText", nil)
+}
+
+// LoginStudyText says "自由摆棋，推演变化，还可存为棋谱"
+// in the language of msgs.
+func (msgs Messages) LoginStudyText() string {
+	return Catalog.Format(msgs.locale, "loginStudyText", nil)
+}
+
+// LoginSavedTitle says "登录后可用棋谱"
+// in the language the app shows.
+func LoginSavedTitle() string {
+	return Catalog.Say("loginSavedTitle", nil)
+}
+
+// LoginSavedTitle says "登录后可用棋谱"
+// in the language of msgs.
+func (msgs Messages) LoginSavedTitle() string {
+	return Catalog.Format(msgs.locale, "loginSavedTitle", nil)
+}
+
+// LoginSavedText says "棋谱随账号保存，换了设备也能查看"
+// in the language the app shows.
+func LoginSavedText() string {
+	return Catalog.Say("loginSavedText", nil)
+}
+
+// LoginSavedText says "棋谱随账号保存，换了设备也能查看"
+// in the language of msgs.
+func (msgs Messages) LoginSavedText() string {
+	return Catalog.Format(msgs.locale, "loginSavedText", nil)
+}
+
+// InviteTitle says "想与真人对弈？"
+// in the language the app shows.
+func InviteTitle() string {
+	return Catalog.Say("inviteTitle", nil)
+}
+
+// InviteTitle says "想与真人对弈？"
+// in the language of msgs.
+func (msgs Messages) InviteTitle() string {
+	return Catalog.Format(msgs.locale, "inviteTitle", nil)
+}
+
+// InviteText says "登录后可匹配对手，棋谱也会随账号保存"
+// in the language the app shows.
+func InviteText() string {
+	return Catalog.Say("inviteText", nil)
+}
+
+// InviteText says "登录后可匹配对手，棋谱也会随账号保存"
+// in the language of msgs.
+func (msgs Messages) InviteText() string {
+	return Catalog.Format(msgs.locale, "inviteText", nil)
 }
 
 // ModeXiangqiFree says "象棋自由场"
@@ -6013,18 +6337,6 @@ func (msgs Messages) RestudyText(n int) string {
 	return Catalog.Format(msgs.locale, "restudyText", map[string]any{"n": n})
 }
 
-// UnsavedGuest says "未保存的走法将丢失，可先登录保存。"
-// in the language the app shows.
-func UnsavedGuest() string {
-	return Catalog.Say("unsavedGuest", nil)
-}
-
-// UnsavedGuest says "未保存的走法将丢失，可先登录保存。"
-// in the language of msgs.
-func (msgs Messages) UnsavedGuest() string {
-	return Catalog.Format(msgs.locale, "unsavedGuest", nil)
-}
-
 // UnsavedAhead says "将保存完整主线，包含当前步之后的走法。"
 // in the language the app shows.
 func UnsavedAhead() string {
@@ -6047,18 +6359,6 @@ func UnsavedMoves() string {
 // in the language of msgs.
 func (msgs Messages) UnsavedMoves() string {
 	return Catalog.Format(msgs.locale, "unsavedMoves", nil)
-}
-
-// LoginToSave says "登录后保存"
-// in the language the app shows.
-func LoginToSave() string {
-	return Catalog.Say("loginToSave", nil)
-}
-
-// LoginToSave says "登录后保存"
-// in the language of msgs.
-func (msgs Messages) LoginToSave() string {
-	return Catalog.Format(msgs.locale, "loginToSave", nil)
 }
 
 // SaveAndEnd says "保存并结束"
@@ -7247,30 +7547,6 @@ func Delete() string {
 // in the language of msgs.
 func (msgs Messages) Delete() string {
 	return Catalog.Format(msgs.locale, "delete", nil)
-}
-
-// GuestSavedTitle says "登录后可使用棋谱"
-// in the language the app shows.
-func GuestSavedTitle() string {
-	return Catalog.Say("guestSavedTitle", nil)
-}
-
-// GuestSavedTitle says "登录后可使用棋谱"
-// in the language of msgs.
-func (msgs Messages) GuestSavedTitle() string {
-	return Catalog.Format(msgs.locale, "guestSavedTitle", nil)
-}
-
-// GuestSavedText says "录入、查看和管理棋谱需要登录"
-// in the language the app shows.
-func GuestSavedText() string {
-	return Catalog.Say("guestSavedText", nil)
-}
-
-// GuestSavedText says "录入、查看和管理棋谱需要登录"
-// in the language of msgs.
-func (msgs Messages) GuestSavedText() string {
-	return Catalog.Format(msgs.locale, "guestSavedText", nil)
 }
 
 // SavedLoadFailed says "棋谱没有加载出来"

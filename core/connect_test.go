@@ -21,7 +21,7 @@ func connScript(server *mock.Server, pongs *bool) {
 		json.Unmarshal(data, &m)
 		switch {
 		case m.Type == "hello":
-			sc.Push(fmt.Appendf(nil, `{"type":"hello-ok","re":%q,"v":1,"now":1797000000000,"account":{"id":"a_1","kind":"guest"},"resume":"none"}`, m.ID))
+			sc.Push(fmt.Appendf(nil, `{"type":"hello-ok","re":%q,"v":1,"now":1797000000000,"account":{"id":"a_1"},"resume":"none"}`, m.ID))
 		case m.Type == "ping" && *pongs:
 			sc.Push(fmt.Appendf(nil, `{"type":"pong","re":%q,"now":1797000000000}`, m.ID))
 		}
@@ -54,6 +54,7 @@ func connectedCore(t *testing.T) (*Core, *mock.Clock, *mock.Server, *recorder, *
 	if s := connState(c); s != conn.Ready {
 		t.Fatalf("state after connect = %v", s)
 	}
+	rec.log = nil
 	return c, clock, server, rec, &pongs
 }
 
@@ -118,6 +119,7 @@ func TestEndDuringHelloNotifiesOnce(t *testing.T) {
 		c.Subscribe(rec)
 		c.post(func() { c.connect("wss://test/ws", func() string { return "tok" }) })
 		c.Sync()
+		rec.log = nil
 		server.Last().CloseWith(code)
 		c.Sync()
 		step(c, clock, 2*time.Minute)
@@ -213,5 +215,22 @@ func TestReconnectAfterReplaced(t *testing.T) {
 	c.Sync()
 	if len(server.Conns()) != 2 || connState(c) != conn.Ready {
 		t.Fatalf("conns=%d state=%v", len(server.Conns()), connState(c))
+	}
+}
+
+// Link says that the server cannot be reached until it can again.
+func TestLinkDown(t *testing.T) {
+	c, clock, server, _, _ := connectedCore(t)
+	if snapOf[Link](c).Down {
+		t.Fatal("down while connected")
+	}
+	server.Last().Drop()
+	c.Sync()
+	if !snapOf[Link](c).Down {
+		t.Fatal("not down after the connection was lost")
+	}
+	step(c, clock, conn.RetryFirst)
+	if connState(c) != conn.Ready || snapOf[Link](c).Down {
+		t.Fatal("still down after the reconnect")
 	}
 }

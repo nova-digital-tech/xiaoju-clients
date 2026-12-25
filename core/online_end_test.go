@@ -33,7 +33,7 @@ func ended(pg protocol.Game) (protocol.Game, protocol.GameEnd) {
 func TestOnlineEndWaitsForTheWholeGame(t *testing.T) {
 	for _, viaGame := range []bool{false, true} {
 		c, gs, server, _ := onlineCore(t, serverGame(t, "red"))
-		c.post(func() { c.records.Load("u_1", false) })
+		c.post(func() { c.records.Load("u_1") })
 		held, end := ended(serverGame(t, "red", "h2e2", "h9g7"))
 		var syncID string
 		gs.on = func(sc *mock.ServerConn, typ, id string) {
@@ -74,7 +74,7 @@ func TestOnlineEndWaitsForTheWholeGame(t *testing.T) {
 // not part of the record unless the server confirms it.
 func TestOnlineEndWithMoveBeingSent(t *testing.T) {
 	c, gs, server, _ := onlineCore(t, serverGame(t, "red"))
-	c.post(func() { c.records.Load("u_1", false) })
+	c.post(func() { c.records.Load("u_1") })
 	held, end := ended(serverGame(t, "red"))
 	var moveID string
 	gs.on = func(sc *mock.ServerConn, typ, id string) {
@@ -176,7 +176,7 @@ func TestOnlineLockedWhileReconnecting(t *testing.T) {
 		var m struct{ Type, ID string }
 		json.Unmarshal(data, &m)
 		if m.Type == "hello" {
-			sc.Push(fmt.Appendf(nil, `{"type":"hello-ok","re":%q,"v":1,"now":%d,"account":{"id":"a_1","kind":"guest"},"resume":"game"}`, m.ID, serverEpoch))
+			sc.Push(fmt.Appendf(nil, `{"type":"hello-ok","re":%q,"v":1,"now":%d,"account":{"id":"a_1"},"resume":"game"}`, m.ID, serverEpoch))
 		}
 	}
 	tap(c, "h2", "e2") // never answered
@@ -213,7 +213,7 @@ func TestOnlineLockedWhileReconnecting(t *testing.T) {
 }
 
 // The result dialog of an online xiangqi game keeps the game on the server,
-// in every mode; not for a guest, a game in progress or a jieqi game.
+// in every mode; not for a game in progress or a jieqi game.
 func TestSaveOnlineGame(t *testing.T) {
 	saver := func(c *Core) *[]protocol.RecordInput {
 		var saved []protocol.RecordInput
@@ -233,7 +233,7 @@ func TestSaveOnlineGame(t *testing.T) {
 		pg.Mode = mode
 		c, _, server, rec := onlineCore(t, pg)
 		saved := saver(c)
-		c.post(func() { c.records.Load("u_1", false) })
+		c.post(func() { c.records.Load("u_1") })
 		c.SaveOnlineGame("n") // in progress
 		c.Sync()
 		_, end := ended(pg)
@@ -244,61 +244,22 @@ func TestSaveOnlineGame(t *testing.T) {
 			strings.Join((*saved)[0].Moves, " ") != "h2e2 h9g7" || *(*saved)[0].Result.Reason != "draw-agreed" {
 			t.Fatalf("%s: saved %+v", mode, *saved)
 		}
-		if s := snapOf[record.Snapshot](c); s.SavedID != "r1" || count(rec, Toast{protocol.CodeRegisteredOnly}) != 0 {
+		if s := snapOf[record.Snapshot](c); s.SavedID != "r1" {
 			t.Fatalf("%s: savedID=%q notes=%q", mode, s.SavedID, notes(rec))
 		}
 	}
 
-	// A guest is asked to log in.
-	pg := serverGame(t, "red", "h2e2")
-	c, _, server, rec := onlineCore(t, pg)
-	saved := saver(c)
-	c.post(func() { c.records.Load("g_1", true) })
-	_, end := ended(pg)
-	push(server.Last(), end)
-	c.SaveOnlineGame("n")
-	c.Sync()
-	if len(*saved) != 0 || count(rec, Toast{protocol.CodeRegisteredOnly}) != 1 {
-		t.Fatalf("guest: saved %+v notes=%q", *saved, notes(rec))
-	}
-
 	// A jieqi game has no record to keep.
 	js := newJieqiServer(t)
-	c, _, server, _ = onlineCore(t, js.pg)
-	saved = saver(c)
-	c.post(func() { c.records.Load("u_1", false) })
+	c, _, server, _ := onlineCore(t, js.pg)
+	saved := saver(c)
+	c.post(func() { c.records.Load("u_1") })
 	winner, reason := "black", "resign"
 	push(server.Last(), js.end("", protocol.Status{Over: true, Winner: &winner, Reason: &reason}, js.start))
 	c.SaveOnlineGame("n")
 	c.Sync()
 	if s := onlineSnap(c); !s.Final || len(*saved) != 0 {
 		t.Fatalf("jieqi: final=%v saved %+v", s.Final, *saved)
-	}
-}
-
-// A finished game keeps which players were guests in the local record, and
-// reads it back after a restart; the server's record payload has no such field.
-func TestOnlineRecordKeepsGuests(t *testing.T) {
-	pg := serverGame(t, "red", "h2e2", "h9g7")
-	pg.Players.Black = protocol.Player{ID: "g_2", Name: "游客0042", Guest: true}
-	pg.Players.Red.Name = "游客0007" // a registered user's nickname
-	held, end := ended(pg)
-	c, _, server, _ := onlineCore(t, held)
-	c.post(func() { c.records.Load("u_1", false) })
-	push(server.Last(), end)
-	c.Sync()
-	r := snapOf[record.Snapshot](c)
-	if r.Total != 1 || r.Games[0].Guests != (protocol.BySide[bool]{Black: true}) {
-		t.Fatalf("records %+v", r.Games)
-	}
-	var again record.Snapshot
-	m := record.New(record.Config{Storage: c.p.Storage, Publish: func(s record.Snapshot) { again = s }})
-	m.Load("u_1", false)
-	if again.Total != 1 || again.Games[0].Guests != (protocol.BySide[bool]{Black: true}) || again.Games[0].Players.Black != "游客0042" {
-		t.Fatalf("read back %+v", again.Games)
-	}
-	if b, _ := json.Marshal(again.Games[0].RecordInput); strings.Contains(string(b), "guest") {
-		t.Errorf("record payload carries the guest flag: %s", b)
 	}
 }
 
@@ -310,7 +271,7 @@ func TestOnlineEndRefreshesAccount(t *testing.T) {
 	server.OnSend = gs.send
 	var mu sync.Mutex
 	reads := 0
-	f := &fakeHTTP{replies: map[string]any{"POST /v1/auth/guest": testSession(false), "GET /v1/me": testMe}}
+	f := &fakeHTTP{replies: map[string]any{"POST /v1/auth/sms/login": testSession(false), "GET /v1/me": testMe}}
 	c.post(func() {
 		c.httpDo = func(method, path string, q url.Values, in, out any, done func(error)) {
 			if method+" "+path == "GET /v1/me" {
@@ -321,7 +282,7 @@ func TestOnlineEndRefreshesAccount(t *testing.T) {
 			f.do(method, path, q, in, out, done)
 		}
 	})
-	c.LoginGuest() // Refresh reads the account of a signed-in user only
+	c.LoginSms("+8613800000000", "123456") // Refresh reads the account of a signed-in user only
 	c.Sync()
 	c.post(func() { c.connect("wss://test/ws", func() string { return "tok" }) })
 	c.Sync()

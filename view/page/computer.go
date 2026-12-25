@@ -134,9 +134,11 @@ func ComputerGame(e Env) {
 	// The result shows over the final board, until a new game or the user
 	// leaves.
 	res, menu := newEnding(), ui.NewSignal(false)
+	// A log-in from the result comes back to it.
+	logIn := func() { e.LogIn(func() { e.Open(core.PageGame, ComputerArg) }) }
 	save := newSaveGame(e, func() string { return savedName("", locales.ComputerGame(), c.Now().UnixMilli()) }, func() string {
 		return locales.SavedSummary(locales.ComputerGame(), game.Get().Plies)
-	}, e.Core.SaveLocalGame, func() { e.Open(core.PageLogin, "") })
+	}, e.Core.SaveLocalGame, logIn)
 	showEnd(res, over, func() rules.Status { return game.Peek().Board.Status }, save, menu, exit)
 
 	res.keys(e, leave)
@@ -149,7 +151,8 @@ func ComputerGame(e Env) {
 		st := game.Get().Board.Status
 		return outcome(st.Drawn, st.Winner, user())
 	}, result: func() string { return result(game.Get().Board.Status) },
-		first: resultKey{label: locales.PlayAgain, do: e.Core.LocalRestart},
+		detail: func() { ui.Show(func() bool { return e.Account.Get().Invite() }, func() { res.invite(e, logIn) }) },
+		first:  resultKey{label: locales.PlayAgain, do: e.Core.LocalRestart},
 		rest: []resultKey{
 			{label: save.label, do: save.press, off: save.done.Get},
 			{label: locales.Review, do: replayIt, off: func() bool { return !kept() }},
@@ -168,7 +171,7 @@ func ComputerGame(e Env) {
 			return sideName(computer()) + " · " + levelName(game.Get().Level)
 		}
 		if ui.Untrack(side) == ui.Untrack(user) { // the user's place stays theirs in every game
-			photo, name, note = func() *string { return e.me().Avatar }, func() string { return shownName(e.me().Name, e.me().Guest) }, func() string { return sideName(user()) }
+			photo, name, note = func() *string { return e.me().Avatar }, func() string { return e.me().Name }, func() string { return sideName(user()) }
 		}
 		plate(e, form, nil, turn(side), photo, name, note, func() (string, string, int) { return clock(side()) }, nil)
 	}

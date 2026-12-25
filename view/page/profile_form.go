@@ -2,12 +2,14 @@ package page
 
 import (
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/account"
+	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
 	"github.com/nova-digital-tech/xiaoju-clients/view/component"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
@@ -18,7 +20,8 @@ import (
 const maxName = 12
 
 // profileForm is the nickname and the avatar being changed, on the
-// first-log-in profile and on the profile page.
+// pages that confirm them and on the profile page: the account's, or without
+// one those this device keeps.
 type profileForm struct {
 	e            Env
 	name, avatar *ui.Signal[string]
@@ -26,16 +29,18 @@ type profileForm struct {
 	done         func()
 }
 
-// newProfileForm starts from what the account holds. done runs once the
-// account holds what the form shows; after a refused save, which the core has
+// newProfileForm starts from the nickname and the avatar of me. done runs
+// once the account or the device holds what the form shows; after a refused save, which the core has
 // told with a toast, the form stays as it is.
-func newProfileForm(e Env, done func()) *profileForm {
-	me := ui.Untrack(e.me)
-	avatar := component.AvatarMale
-	if me.Avatar != nil {
+func newProfileForm(e Env, me protocol.Me, done func()) *profileForm {
+	name, avatar := me.Name, component.AvatarMale
+	if me.Avatar != nil && *me.Avatar != "" {
 		avatar = *me.Avatar
 	}
-	f := &profileForm{e: e, name: ui.NewSignal(me.Name), avatar: ui.NewSignal(avatar), saving: ui.NewSignal(false), done: done}
+	if name == "" {
+		name = account.DefaultName()
+	}
+	f := &profileForm{e: e, name: ui.NewSignal(name), avatar: ui.NewSignal(avatar), saving: ui.NewSignal(false), done: done}
 	ui.WatchFunc(e.Account.Get, func(a, _ account.Snapshot) {
 		if f.saving.Peek() && !a.Busy {
 			f.saving.Set(false)
@@ -51,7 +56,7 @@ func (f *profileForm) trimmed() string { return strings.TrimSpace(f.name.Get()) 
 
 func (f *profileForm) valid() bool {
 	n := utf8.RuneCountInString(f.trimmed())
-	return n > 0 && n <= maxName
+	return n > 0 && n <= maxName && !strings.ContainsFunc(f.trimmed(), unicode.IsControl)
 }
 
 // changes are the nickname and the avatar where they differ from the
@@ -81,6 +86,10 @@ func (f *profileForm) save() {
 		f.done()
 	default:
 		f.saving.Set(true)
+		if f.e.Account.Peek().Me == nil {
+			f.e.Core.SetLocalProfile(f.trimmed(), f.avatar.Peek())
+			return
+		}
 		f.e.Core.SetProfile(f.changes())
 	}
 }

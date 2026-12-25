@@ -146,7 +146,7 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayo
 		return locales.Report()
 	}
 
-	component.FixedSheet(open, e.overlay, func() string { return locales.ChatTitle(shownName(opponent().Name, opponent().Guest)) }, func() {
+	component.FixedSheet(open, e.overlay, func() string { return locales.ChatTitle(opponent().Name) }, func() {
 		chatBody(e, open, func() skin.Chat { return sheetChat(e) }, muteText(locales.Mute), reportText, mute, report)
 	})
 	var g gameChat
@@ -159,7 +159,7 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayo
 				k := e.Skin.Get().Side
 				return s.Of(s.Background(k.Face), s.BorderColor(k.Edge), s.Radius(k.Radius))
 			})).Children(func() {
-			text(func() string { return locales.ChatTitle(shownName(opponent().Name, opponent().Guest)) }, theme.Title18, theme.Ink).
+			text(func() string { return locales.ChatTitle(opponent().Name) }, theme.Title18, theme.Ink).
 				Style(s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Text) }))
 			chatBody(e, nil, look, muteText(locales.Mute), reportText, mute, report)
 		})

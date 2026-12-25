@@ -21,7 +21,7 @@ func quitCore(t *testing.T, mode string, host bool) (*Core, *gameServer, *mock.S
 	c, gs, server, rec := onlineCore(t, pg)
 	c.post(func() {
 		c.me = "a_1"
-		c.records.Load("u_1", false)
+		c.records.Load("u_1")
 		if mode != "friend" {
 			return
 		}

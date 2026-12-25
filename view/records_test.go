@@ -9,6 +9,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core"
+	"github.com/nova-digital-tech/xiaoju-clients/core/account"
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/core/record"
@@ -42,6 +43,7 @@ func publishRecords(f *fakeCore, tt *ui.Tester, s record.Snapshot) {
 func openRecords(t *testing.T) (*fakeCore, *App, *ui.Tester) {
 	t.Helper()
 	f, a, tt := start(t)
+	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: newMe})
 	notify(f, tt, core.Navigate{To: core.PageHome})
 	click(t, tt, "对局记录")
 	wantPath(t, a, "/records")

@@ -72,11 +72,10 @@ type Deps struct {
 	Quit func(last Snapshot)
 }
 
-// Player is a player's public information. Level is 0 for a guest or an
+// Player is a player's public information. Level is 0 for an
 // unplaced player.
 type Player struct {
 	ID, Name, Avatar string
-	Guest            bool
 	Level            int
 }
 
@@ -812,7 +811,7 @@ func (x *Online) synced(st *game) {
 }
 
 func player(p protocol.Player) Player {
-	out := Player{ID: p.ID, Name: p.Name, Avatar: str(p.Avatar), Guest: p.Guest}
+	out := Player{ID: p.ID, Name: p.Name, Avatar: str(p.Avatar)}
 	if p.Level != nil {
 		out.Level = *p.Level
 	}

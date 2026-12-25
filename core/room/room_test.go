@@ -37,7 +37,7 @@ func (e *env) last() Snapshot { return e.snaps[len(e.snaps)-1] }
 
 const hosted = `{"type":"room","re":"c1","room":{"code":"4827105","phase":"waiting",
 	"settings":{"game":"xiangqi","hostSide":"red","baseMs":1,"moveLimitMs":0,"handicap":["b0"]},
-	"host":{"player":{"id":"u_1","name":"h","avatar":"m","guest":false,"level":7},"online":true},"guest":null}}`
+	"host":{"player":{"id":"u_1","name":"h","avatar":"m","level":7},"online":true},"guest":null}}`
 
 func TestRequestsOneAtATime(t *testing.T) {
 	e := newEnv()

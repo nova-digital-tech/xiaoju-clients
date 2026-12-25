@@ -10,8 +10,9 @@ import (
 
 // The codes of the preset avatars (API doc §3.3).
 const (
-	AvatarMale   = "m"
-	AvatarFemale = "f"
+	AvatarMale     = "m"
+	AvatarFemale   = "f"
+	AvatarTraveler = "k"
 )
 
 // AvatarComputer is the computer's avatar, which no account has.
@@ -29,7 +30,7 @@ var (
 	male     = portrait{bitmap(assets.AvatarM), 1.25, 0.5, 0.44}
 	female   = portrait{bitmap(assets.AvatarF), 1.25, 0.56, 0.44}
 	computer = portrait{bitmap(assets.AvatarBot), 1.25, 0.5, 0.46}
-	guest    = portrait{bitmap(assets.AvatarGuest), 1.05, 0.5, 0.45}
+	traveler = portrait{bitmap(assets.AvatarK), 1.05, 0.5, 0.45}
 )
 
 func bitmap(data []byte) *ui.Bitmap {
@@ -40,14 +41,16 @@ func bitmap(data []byte) *ui.Bitmap {
 	return b
 }
 
-// portraitOf is the picture of an avatar: a preset code, or nil for a guest.
+// portraitOf is the picture of an avatar: a preset code; nil shows as the male preset.
 // shortcut: the address of a WeChat or QQ avatar shows as the male preset; load it once those log-ins exist.
 func portraitOf(avatar *string) portrait {
 	switch {
 	case avatar == nil:
-		return guest
+		return male
 	case *avatar == AvatarFemale:
 		return female
+	case *avatar == AvatarTraveler:
+		return traveler
 	case *avatar == AvatarComputer:
 		return computer
 	}

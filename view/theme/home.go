@@ -5,9 +5,8 @@ package theme
 const (
 	HomeColumn = 432 // the widest the column gets
 
-	HomeAvatarRim  = 4   // the wooden ring around the picture and its border
-	HomeAvatarGap  = 9   // from the ring to the name
-	HomeGuestName  = 109 // the place of a guest's name, before the log-in key
+	HomeAvatarRim  = 4 // the wooden ring around the picture and its border
+	HomeAvatarGap  = 9 // from the ring to the name
 	HomeKey        = 44
 	HomeKeyDisc    = 34
 	HomeArrow      = 16

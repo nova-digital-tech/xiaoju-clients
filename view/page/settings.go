@@ -14,7 +14,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
-// Settings is the settings page (P07), a guest's too: the move sound, the
+// Settings is the settings page (P07): the move sound, the
 // board coordinates and the skin, which the core keeps per account, and the
 // interface language, which MyGo keeps for the device.
 func Settings(e Env) {

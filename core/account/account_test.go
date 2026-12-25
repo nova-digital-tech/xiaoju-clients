@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -14,7 +15,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/platform/mock"
 )
 
-const meJSON = `{"id":"u_1","name":"棋友1001","avatar":"m","guest":false,"bindings":["phone"],
+const meJSON = `{"id":"u_1","name":"棋友1001","avatar":"m","bindings":["phone"],
 	"ratings":{"xiangqi":{"placed":false,"placementGames":2,"placementTotal":5,"score":null,"level":null,"bestLevel":null,"games":2,"wins":1,"draws":0,"losses":1},
 	"jieqi":{"placed":true,"placementGames":5,"placementTotal":5,"score":1520,"level":7,"bestLevel":8,"games":9,"wins":5,"draws":1,"losses":3}}}`
 
@@ -55,6 +56,7 @@ type fixture struct {
 	a       *Account
 	srv     *server
 	secure  *mock.SecureStorage
+	storage *mock.Storage
 	login   *mock.Login
 	clock   *mock.Clock
 	last    Snapshot
@@ -66,7 +68,7 @@ type fixture struct {
 func newFixture(secure *mock.SecureStorage) *fixture {
 	f := &fixture{srv: &server{replies: map[string]any{}}, secure: secure, login: mock.NewLogin(), clock: mock.NewClock(time.Unix(1000, 0))}
 	f.a = New(Config{
-		Secure: secure, Login: f.login, Clock: f.clock, Do: f.srv.do,
+		Secure: secure, Storage: mock.NewStorage(), Login: f.login, Clock: f.clock, Do: f.srv.do,
 		Publish: func(s Snapshot) { f.last = s },
 		Events: Events{
 			SignedIn: func(id string, isNew, restored bool) {
@@ -101,8 +103,7 @@ func TestEveryLogin(t *testing.T) {
 		name, route, body string
 		run               func(*Account)
 	}{
-		{"guest", "POST /v1/auth/guest", `{"guestId":`, (*Account).LoginGuest},
-		{"sms", "POST /v1/auth/sms/login", `{"phone":"13800000000","code":"123456"}`, func(a *Account) { a.LoginSms("13800000000", "123456") }},
+		{"sms", "POST /v1/auth/sms/login", `{"phone":"+8613800000000","code":"123456"}`, func(a *Account) { a.LoginSms("+8613800000000", "123456") }},
 		{"one-tap", "POST /v1/auth/one-tap", `{"credential":"mock-credential"}`, (*Account).LoginOneTap},
 		{"wechat", "POST /v1/auth/wechat", `{"code":"mock-credential"}`, (*Account).LoginWeChat},
 		{"qq", "POST /v1/auth/qq", `{"credential":"mock-credential"}`, (*Account).LoginQQ},
@@ -112,7 +113,7 @@ func TestEveryLogin(t *testing.T) {
 		if f.last.State != SignedOut {
 			t.Fatalf("%s: state at start %v", tc.name, f.last.State)
 		}
-		f.srv.replies[tc.route] = session("tok-"+tc.name, tc.name != "guest")
+		f.srv.replies[tc.route] = session("tok-"+tc.name, true)
 		tc.run(f.a)
 		if len(f.srv.calls) != 1 || !strings.HasPrefix(f.srv.calls[0], tc.route+" "+tc.body) {
 			t.Errorf("%s: calls %q", tc.name, f.srv.calls)
@@ -123,7 +124,7 @@ func TestEveryLogin(t *testing.T) {
 		if got := f.storedToken(t); got != "tok-"+tc.name {
 			t.Errorf("%s: stored token %q", tc.name, got)
 		}
-		if want := fmt.Sprintf("u_1 %v false", tc.name != "guest"); len(f.signins) != 1 || f.signins[0] != want {
+		if want := "u_1 true false"; len(f.signins) != 1 || f.signins[0] != want {
 			t.Errorf("%s: signed in %q, want %q", tc.name, f.signins, want)
 		}
 	}
@@ -136,29 +137,13 @@ func TestLoginFailures(t *testing.T) {
 	f.a.LoginWeChat()
 	f.login.Err = nil
 	f.srv.replies["POST /v1/auth/sms/login"] = &protocol.Error{Code: "invalid-code"}
-	f.a.LoginSms("13800000000", "000000")
+	f.a.LoginSms("+8613800000000", "000000")
 	f.a.LoginQQ() // no route: the request never got an answer
 	if want := "[login-failed invalid-code unavailable]"; fmt.Sprint(f.toasts) != want {
 		t.Fatalf("toasts %v, want %s", f.toasts, want)
 	}
 	if f.last.State != SignedOut || f.last.Busy || f.storedToken(t) != "" || len(f.signins) != 0 {
 		t.Fatalf("after failures: %+v", f.last)
-	}
-}
-
-func TestGuestIdentityKept(t *testing.T) {
-	secure := mock.NewSecureStorage()
-	f := newFixture(secure)
-	f.srv.replies["POST /v1/auth/guest"] = session("tok", false)
-	f.a.Start()
-	f.a.LoginGuest()
-	f.a.Logout()
-	f.a.LoginGuest()
-	if f.srv.calls[0] != f.srv.calls[2] {
-		t.Fatalf("guest identity changed: %q", f.srv.calls)
-	}
-	if _, err := secure.Load(KeyGuest); err != nil {
-		t.Fatal("guest identity not in secure storage")
 	}
 }
 
@@ -178,31 +163,6 @@ func TestStart(t *testing.T) {
 		}
 		if fmt.Sprint(g.signins) != "[u_1 false true]" || fmt.Sprint(g.srv.calls) != "[GET /v1/me]" {
 			t.Fatalf("signins %q calls %q", g.signins, g.srv.calls)
-		}
-	})
-	t.Run("guest identity", func(t *testing.T) {
-		secure := mock.NewSecureStorage()
-		secure.Save(KeyGuest, []byte("g-1"))
-		f := newFixture(secure)
-		f.srv.replies["POST /v1/auth/guest"] = session("tok", false)
-		var states []State
-		f.a.cfg.Publish = func(s Snapshot) { states = append(states, s.State); f.last = s }
-		f.a.Start()
-		if fmt.Sprint(f.srv.calls) != `[POST /v1/auth/guest {"guestId":"g-1"}]` || f.last.State != SignedIn {
-			t.Fatalf("calls %q snapshot %+v", f.srv.calls, f.last)
-		}
-		if states[0] != Starting {
-			t.Fatalf("states %v: the log-in page shown before the guest log-in", states)
-		}
-	})
-	t.Run("guest identity refused", func(t *testing.T) {
-		secure := mock.NewSecureStorage()
-		secure.Save(KeyGuest, []byte("g-1"))
-		f := newFixture(secure)
-		f.srv.replies["POST /v1/auth/guest"] = &protocol.Error{Code: "unavailable"}
-		f.a.Start()
-		if f.last.State != SignedOut || fmt.Sprint(f.toasts) != "[unavailable]" {
-			t.Fatalf("snapshot %+v toasts %v", f.last, f.toasts)
 		}
 	})
 	t.Run("corrupt session", func(t *testing.T) {
@@ -277,11 +237,11 @@ func TestLoginEndsSmsWait(t *testing.T) {
 	f.a.Start()
 	f.srv.replies["POST /v1/auth/sms/send"] = `{"retryAfterMs":60000}`
 	f.srv.replies["POST /v1/auth/sms/login"] = session("tok", true)
-	f.a.SendSmsCode("13800000000", protocol.PurposeLogin)
+	f.a.SendSmsCode("+8613800000000", protocol.PurposeLogin)
 	if f.last.SmsResendAt.IsZero() {
 		t.Fatal("no wait after a code was sent")
 	}
-	f.a.LoginSms("13800000000", "123456")
+	f.a.LoginSms("+8613800000000", "123456")
 	if f.last.State != SignedIn || !f.last.SmsResendAt.IsZero() {
 		t.Fatalf("state %v, resend at %v", f.last.State, f.last.SmsResendAt)
 	}
@@ -359,40 +319,6 @@ func TestSnapshotClone(t *testing.T) {
 	}
 }
 
-// A guest logs in to a formal account without logging out (API doc §3.2);
-// a failed log-in leaves the guest session as it was.
-func TestGuestLogsInToFormalAccount(t *testing.T) {
-	for _, tc := range []struct {
-		route string
-		run   func(*Account)
-	}{
-		{"POST /v1/auth/sms/login", func(a *Account) { a.LoginSms("13800000000", "123456") }},
-		{"POST /v1/auth/one-tap", (*Account).LoginOneTap},
-		{"POST /v1/auth/wechat", (*Account).LoginWeChat},
-		{"POST /v1/auth/qq", (*Account).LoginQQ},
-	} {
-		f := newFixture(mock.NewSecureStorage())
-		f.srv.replies["POST /v1/auth/guest"] = strings.NewReplacer(`"id":"u_1"`, `"id":"g_1"`, `"guest":false`, `"guest":true`).Replace(session("tok-guest", false))
-		f.a.Start()
-		f.a.LoginGuest()
-
-		f.srv.replies[tc.route] = &protocol.Error{Code: "login-failed"}
-		tc.run(f.a)
-		if f.a.Token() != "tok-guest" || f.storedToken(t) != "tok-guest" || f.last.Me.ID != "g_1" || f.last.State != SignedIn {
-			t.Errorf("%s failed: guest session changed: %+v", tc.route, f.last)
-		}
-
-		f.srv.replies[tc.route] = session("tok-formal", false)
-		tc.run(f.a)
-		if f.a.Token() != "tok-formal" || f.storedToken(t) != "tok-formal" || f.last.Me.ID != "u_1" {
-			t.Errorf("%s: token %q snapshot %+v", tc.route, f.a.Token(), f.last)
-		}
-		if want := "[g_1 false false u_1 false false]"; fmt.Sprint(f.signins) != want {
-			t.Errorf("%s: signed in %v, want %s", tc.route, f.signins, want)
-		}
-	}
-}
-
 // The snapshot says which log-in methods the device offers.
 func TestMethodsOffered(t *testing.T) {
 	f := newFixture(mock.NewSecureStorage())
@@ -400,42 +326,6 @@ func TestMethodsOffered(t *testing.T) {
 	f.a.Start()
 	if !f.last.WeChat || f.last.QQ {
 		t.Errorf("WeChat %v, QQ %v; want WeChat alone", f.last.WeChat, f.last.QQ)
-	}
-}
-
-// failingSecure fails Load while fail is set, as a keychain that cannot be read.
-type failingSecure struct {
-	platform.SecureStorage
-	fail bool
-}
-
-func (s *failingSecure) Load(key string) ([]byte, error) {
-	if s.fail {
-		return nil, errors.New("keychain locked")
-	}
-	return s.SecureStorage.Load(key)
-}
-
-// A guest identity that cannot be read for a moment is not replaced: the next
-// guest log-in uses the same one.
-func TestGuestIdentityReadFails(t *testing.T) {
-	secure := mock.NewSecureStorage()
-	f := newFixture(secure)
-	f.srv.replies["POST /v1/auth/guest"] = session("tok", false)
-	f.a.Start()
-	f.a.LoginGuest()
-	f.a.Logout()
-	before, _ := secure.Load(KeyGuest)
-	flaky := &failingSecure{SecureStorage: secure, fail: true}
-	f.a.cfg.Secure = flaky
-	f.a.LoginGuest()
-	if after, _ := secure.Load(KeyGuest); string(after) != string(before) || len(f.srv.calls) != 2 { // the log-in and the log-out
-		t.Fatalf("identity %q, was %q; calls %q", after, before, f.srv.calls)
-	}
-	flaky.fail = false
-	f.a.LoginGuest()
-	if len(f.srv.calls) != 3 || f.srv.calls[0] != f.srv.calls[2] {
-		t.Fatalf("guest identity changed: %q", f.srv.calls)
 	}
 }
 
@@ -465,15 +355,13 @@ func broken(secure *mock.SecureStorage, load, del bool) *fixture {
 	return f
 }
 
-// A session that could not be read once is not replaced by the guest's, and one that could
+// A session that could not be read once is kept, and one that could
 // not be deleted at log-out does not sign in again.
 func TestSecureStorageFailures(t *testing.T) {
 	secure := mock.NewSecureStorage()
 	kept, _ := json.Marshal(map[string]any{"token": "tok", "me": json.RawMessage(meJSON)})
 	_ = secure.Save(KeySession, kept)
-	_ = secure.Save(KeyGuest, []byte("0123"))
 	f := broken(secure, true, false)
-	f.srv.replies["POST /v1/auth/guest"] = session("guest-tok", false)
 	f.a.Start()
 	if d, _ := secure.Load(KeySession); string(d) != string(kept) || len(f.srv.calls) != 0 || f.last.State != SignedOut {
 		t.Fatalf("session %s, calls %q, state %v", d, f.srv.calls, f.last.State)
@@ -485,10 +373,80 @@ func TestSecureStorageFailures(t *testing.T) {
 		t.Fatalf("not signed in: %+v", f.last)
 	}
 	f.a.Logout()
-	_ = secure.Storage.Delete(KeyGuest)
 	f = newFixture(secure)
 	f.a.Start()
 	if f.last.State != SignedOut {
 		t.Fatalf("signed in again after log-out: %+v", f.last)
+	}
+}
+
+// What the device keeps of a user without an account: nothing is sent, it is
+// there after a restart, and the invitation shows after the third game only.
+func TestLocalUser(t *testing.T) {
+	f := newFixture(mock.NewSecureStorage())
+	f.a.Start()
+	if f.last.State != SignedOut || f.last.Local != (Local{}) {
+		t.Fatalf("a new device: %+v", f.last)
+	}
+	f.a.Agree()
+	f.a.SetLocalProfile("老棋", "k")
+	for i := 1; i <= InviteAfter+2; i++ {
+		f.a.ComputerGameEnded()
+		if got := f.last.Invite(); got != (i == InviteAfter) {
+			t.Errorf("after %d games the invitation is %v", i, got)
+		}
+	}
+	if len(f.srv.calls) != 0 || f.a.Name() != "老棋" {
+		t.Fatalf("calls %q, name %q", f.srv.calls, f.a.Name())
+	}
+	want := Local{Agreed: true, Name: "老棋", Avatar: "k", Games: InviteAfter + 1}
+
+	g := newFixture(mock.NewSecureStorage())
+	g.a.cfg.Storage = f.a.cfg.Storage
+	g.a.Start()
+	if g.last.Local != want {
+		t.Fatalf("after a restart %+v, want %+v", g.last.Local, want)
+	}
+	// Signed in, the account's name counts and its games do not.
+	g.srv.replies["POST /v1/auth/sms/login"] = session("tok", false)
+	g.a.setLocal(func(l *Local) { l.Games = InviteAfter - 1 })
+	g.a.LoginSms("1", "2")
+	g.a.ComputerGameEnded()
+	if g.a.Name() != "棋友1001" || g.last.Local.Games != InviteAfter-1 || g.last.Invite() {
+		t.Fatalf("signed in: %q %+v", g.a.Name(), g.last)
+	}
+}
+
+func TestInviteClosedForGood(t *testing.T) {
+	f := newFixture(mock.NewSecureStorage())
+	f.a.Start()
+	for range InviteAfter {
+		f.a.ComputerGameEnded()
+	}
+	f.a.CloseInvite()
+	f.a.ComputerGameEnded()
+	if f.last.Invite() || f.last.Local.Games != InviteAfter+1 {
+		t.Fatalf("%+v", f.last.Local)
+	}
+}
+
+// A profile that cannot be kept lasts until the app quits, and the user is told.
+func TestLocalNotSaved(t *testing.T) {
+	f := newFixture(mock.NewSecureStorage())
+	f.a.Start()
+	f.a.cfg.Storage = fullStorage{f.a.cfg.Storage}
+	f.a.SetLocalProfile("老棋", "m")
+	if f.last.Local.Name != "老棋" || fmt.Sprint(f.toasts) != "[storage-failed]" {
+		t.Fatalf("%+v, toasts %v", f.last.Local, f.toasts)
+	}
+}
+
+type fullStorage struct{ platform.Storage }
+
+func (fullStorage) Save(string, []byte) error { return errors.New("disk full") }
+
+func TestDefaultName(t *testing.T) {
+	if n := DefaultName(); !regexp.MustCompile(`^棋友\d{4}$`).MatchString(n) {
+		t.Fatalf("%q", n)
 	}
 }

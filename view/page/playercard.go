@@ -19,7 +19,7 @@ import (
 )
 
 // playerCard is the card 棋手资料 while the core has one open: the player's
-// avatar, nickname, rank with its badge (none for a guest), and the record in
+// avatar, nickname, rank with its badge, and the record in
 // this game's kind; on the opponent's card, blocking and, in a matched game,
 // reporting (product doc §11.1). It lies in the middle of the window, or in a
 // wide one between the plates of the left panel and in its scale, with nothing
@@ -74,10 +74,6 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayou
 	// The game's picture of the player shows until the profile came.
 	player := func() online.Player { return game.Get().Players[who()] }
 	mine := func() bool { return who() == game.Get().You }
-	guest := func() bool {
-		c := card.Get()
-		return player().Guest || c != nil && c.Profile != nil && c.Profile.Guest
-	}
 	rating := func() *protocol.PublicRating {
 		c := card.Get()
 		if c == nil || c.Profile == nil {
@@ -120,19 +116,17 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayou
 			say := func(what func() string) {
 				ui.Text(what).Style(component.TextStyle(theme.PlayerCardRankText), s.SingleLine(true), ink(func(k skin.PlayerCard) s.Color { return k.Rank }))
 			}
-			ui.Show(guest, func() { say(locales.Guest) }, func() {
-				component.RankBadge(ui.Untrack(func() string { return game.Get().Game }), func() *int {
-					if l := player().Level; l > 0 {
-						return &l
-					}
-					return nil
-				}, theme.PlayerCardBadge)
-				say(func() string {
-					if l := player().Level; l > 0 {
-						return rankName(game.Get().Game, l)
-					}
-					return locales.Unrated()
-				})
+			component.RankBadge(ui.Untrack(func() string { return game.Get().Game }), func() *int {
+				if l := player().Level; l > 0 {
+					return &l
+				}
+				return nil
+			}, theme.PlayerCardBadge)
+			say(func() string {
+				if l := player().Level; l > 0 {
+					return rankName(game.Get().Game, l)
+				}
+				return locales.Unrated()
 			})
 		})
 	}
@@ -241,7 +235,7 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayou
 				}))
 				avatar()
 				gap(theme.Space8, theme.Space4)
-				ui.Text(func() string { return shownName(player().Name, player().Guest) }).Style(component.TextStyle(theme.PlayerCardNameText), s.NoShrink(true), s.SingleLine(true), s.TextAlign(s.Center),
+				ui.Text(func() string { return player().Name }).Style(component.TextStyle(theme.PlayerCardNameText), s.NoShrink(true), s.SingleLine(true), s.TextAlign(s.Center),
 					s.MarginX(theme.PlayerCardInset), ink(func(k skin.PlayerCard) s.Color { return k.Text }))
 				rank()
 				gap(5, 0)

@@ -3,8 +3,6 @@
 package page
 
 import (
-	"strings"
-
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -31,7 +29,9 @@ import (
 
 // Core is what the pages call of *core.Core.
 type Core interface {
-	LoginGuest()
+	Agree()
+	SetLocalProfile(name, avatar string)
+	CloseInvite()
 	LoginSms(phone, code string)
 	SendSmsCode(phone, purpose string)
 	SetProfile(name, avatar string)
@@ -149,6 +149,7 @@ type Env struct {
 	Chat     *ui.Signal[chat.Snapshot]
 	Record   *ui.Signal[record.Snapshot]
 	Replay   *ui.Signal[local.ReplaySnapshot]
+	Link     *ui.Signal[core.Link]
 	Skin     *ui.Signal[*skin.Skin]
 	// Suspends counts how often the app went to the background, or the
 	// computer to sleep: what plays by itself stops then.
@@ -159,8 +160,8 @@ type Env struct {
 	// until then the mode page waits and its Back must cancel too.
 	Starting *ui.Signal[bool]
 
-	// Agreed is whether the user agreed to the two agreements since the app
-	// started; the log-in pages share it.
+	// Agreed is the check box for the two agreements, which the guide and the
+	// log-in pages share; it starts as the device keeps it.
 	Agreed *ui.Signal[bool]
 	// WrongCode is true after the server refused the SMS code of PhoneArg's
 	// page, until the code is edited.
@@ -192,12 +193,9 @@ type Env struct {
 	// navigation does, leaving the pages as deep.
 	Open func(to core.Page, arg string)
 	Go   func(to core.Page, arg string)
-	// LogIn opens the log-in page; once the user has logged in, the UI
-	// comes back to back over the home page.
-	LogIn func(back core.Page, arg string)
-	// SavingStudy is what a guest was about to save as they went to log in
-	// from the simulation, whose page goes on with it; nil for nothing.
-	SavingStudy *ui.Signal[*StudySaving]
+	// LogIn opens the log-in page; once the user has logged in, then runs over
+	// the home page, to go on with what needed the account.
+	LogIn func(then func())
 
 	// SaveFile has the user choose where the file name with data goes, by the
 	// system's own dialog; then hears on the UI thread whether it was saved,
@@ -239,12 +237,42 @@ func (e Env) overlay() skin.Overlay {
 	return o
 }
 
-// me is the account signed in, the zero Me when there is none.
+// me is the account signed in; without one it has only the nickname and the
+// avatar this device keeps.
 func (e Env) me() protocol.Me {
-	if me := e.Account.Get().Me; me != nil {
-		return *me
+	a := e.Account.Get()
+	if a.Me != nil {
+		return *a.Me
 	}
-	return protocol.Me{}
+	return protocol.Me{Name: a.Local.Name, Avatar: &a.Local.Avatar}
+}
+
+func (e Env) signedIn() bool { return e.Account.Get().Me != nil }
+
+// online is the press of what needs an account and the server: it asks to log
+// in without the first, by opening login, and says so without the second.
+func (e Env) online(login *ui.Signal[bool], do func()) func() {
+	c := ui.Current()
+	return func() {
+		switch {
+		case e.Account.Peek().Me == nil:
+			login.Set(true)
+		case e.Link.Peek().Down:
+			component.ShowToast(c, locales.ServerDownWait())
+		default:
+			do()
+		}
+	}
+}
+
+// orDown is note, or while the server cannot be reached that it cannot.
+func (e Env) orDown(note func() string) func() string {
+	return func() string {
+		if e.Link.Get().Down {
+			return locales.ServerDown()
+		}
+		return note()
+	}
 }
 
 // scroll makes a page's content: as high as the window, scrolling when it
@@ -312,17 +340,4 @@ func bitmap(data []byte) *ui.Bitmap {
 		panic(err) // an embedded file
 	}
 	return b
-}
-
-// serverGuest is how the server names a guest: 游客 and a number
-// (xiaoju driver/account), which shownName writes in the current language.
-const serverGuest = "游客"
-
-// shownName is a player's name as shown: a guest's in the current language,
-// a registered user's nickname as written.
-func shownName(name string, guest bool) string {
-	if n, ok := strings.CutPrefix(name, serverGuest); guest && ok {
-		return locales.GuestName(n)
-	}
-	return name
 }

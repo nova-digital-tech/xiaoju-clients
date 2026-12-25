@@ -130,11 +130,9 @@ func (p *study) questions() {
 		p.note(func() string { return locales.BranchText(n) }, theme.Text14, inkSub, theme.Space12)
 		ui.Box().Style(s.Height(theme.Space24))
 		p.answers(p.branching, locales.BranchConfirm, true, func() { p.e.Core.StudyBranch(true) })
-		if !ui.Untrack(p.e.me).Guest {
-			p.plainKey(locales.SaveLineFirst, theme.ReplayKey, func() { p.askSave(StudySaving{Whole: true}, p.branching) }, func() {
-				p.text(locales.SaveLineFirst, theme.Text14, inkAccent).AccessHidden(true).Style(s.FontWeight(s.Semibold))
-			}).Style(s.MarginTop(theme.Space8))
-		}
+		p.plainKey(locales.SaveLineFirst, theme.ReplayKey, func() { p.askSave(StudySaving{Whole: true}, p.branching) }, func() {
+			p.text(locales.SaveLineFirst, theme.Text14, inkAccent).AccessHidden(true).Style(s.FontWeight(s.Semibold))
+		}).Style(s.MarginTop(theme.Space8))
 	})
 
 	or := func(end, again, leave func() string) func() string {
@@ -149,14 +147,11 @@ func (p *study) questions() {
 		}
 	}
 	p.ask(p.ending, or(locales.FinishTitle, locales.RestudyTitle, locales.QuitTitle), func() {
-		st, guest := p.s.Peek(), ui.Untrack(p.e.me).Guest
+		st := p.s.Peek()
 		total := func(text func(int) string) func() string { return func() string { return text(st.Total) } }
 		p.note(or(total(locales.FinishText), total(locales.RestudyText), total(locales.QuitText)), theme.Text14, inkText, theme.Space12)
 		why, save := locales.UnsavedMoves, or(locales.SaveAndEnd, locales.SaveAndRestart, locales.SaveAndQuit)
-		switch {
-		case guest:
-			why, save = locales.UnsavedGuest, locales.LoginToSave
-		case st.Ply < st.Total:
+		if st.Ply < st.Total {
 			why = locales.UnsavedAhead
 		}
 		p.note(why, theme.ReplayNote, inkSub, theme.Space8)

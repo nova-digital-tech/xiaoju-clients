@@ -17,17 +17,8 @@ import (
 // zero snapshot. A local.DraftSnapshot follows the draft, with the study closed
 // too. Calls to a tool that is not open are ignored.
 
-// guestStudyKey holds the draft of this device's guest, as the guest's records
-// have their own file.
-const guestStudyKey = "study-guest"
-
 // draftKey is where the account signed in keeps its draft of the study.
-func (c *Core) draftKey() string {
-	if c.account.Me().Guest {
-		return guestStudyKey
-	}
-	return "study/" + c.me
-}
+func (c *Core) draftKey() string { return "study/" + c.me }
 
 // OpenStudy opens the study on the draft this device keeps for the account, or
 // with only the two kings when there is none that can be read. When the storage
@@ -138,7 +129,7 @@ func (c *Core) StudySave(name string, whole bool, then local.StudyThen) {
 		if !ok {
 			return
 		}
-		me := c.account.Me().Name
+		me := c.account.Name()
 		in := record.Input(protocol.SourceSimulation, p.Start, p.Moves, p.Status, protocol.BySide[string]{Red: me, Black: me}, c.p.Clock.Now().UnixMilli())
 		in.Name = name
 		c.records.Save(in, func() {
@@ -297,23 +288,6 @@ func (c *Core) onStudy(f func(*local.Study)) {
 
 func (c *Core) onEditor(f func(*local.Editor)) {
 	c.onStudy(func(s *local.Study) { s.Edit(f) })
-}
-
-// studyAccount follows the account now signed in. A guest who logged in, to
-// save what is open, goes on with it in the account, whose draft it becomes;
-// any other change closes the study.
-func (c *Core) studyAccount(wasGuest bool) {
-	switch {
-	case c.study == nil:
-	case !wasGuest || c.account.Me().Guest:
-		c.setStudy(nil, "")
-	case c.studyKey != "":
-		c.studyKey, c.draft = c.draftKey(), nil
-		c.studyChanged()
-		if !c.draftFailed {
-			_ = c.p.Storage.Delete(guestStudyKey)
-		}
-	}
 }
 
 func (c *Core) setSandbox(s *local.Sandbox) {

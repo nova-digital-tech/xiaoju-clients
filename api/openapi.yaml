@@ -9,7 +9,6 @@
 #   和用小J对弈手机应用扫码登录。接口未列。
 # - 账号合并：绑定时该登录方式已属于另一个账号，目前只返回 binding-taken。
 # - 解绑和注销前的身份验证方式。
-# - 游客登录的校验和防滥用做法。
 # - 棋谱的存储额度（超出时返回 record-quota-full，数值未定）。
 # - 棋谱导出的文件格式：GET /v1/records/{id}/export 只列出接口，回应内容未定义。
 # - 各模式的参加条件：GET /v1/modes 的回应里暂时没有这一项。
@@ -50,7 +49,7 @@ tags:
   - name: modes
     description: 模式信息（3.4）
   - name: records
-    description: 棋谱（3.5）。只限象棋，只有正式账号可用
+    description: 棋谱（3.5）。只限象棋
   - name: reports
     description: 举报（3.6）
   - name: app
@@ -232,42 +231,6 @@ paths:
           $ref: '#/components/responses/Error'
           description: '`provider-unavailable`、`unavailable`'
 
-  /v1/auth/guest:
-    parameters:
-      - $ref: '#/components/parameters/XApp'
-    post:
-      tags: [auth]
-      operationId: loginGuest
-      summary: 游客登录
-      description: 校验和防滥用的做法待定。
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              required: [guestId]
-              properties:
-                guestId:
-                  type: string
-                  minLength: 1
-                  description: 客户端生成并保存在本机的游客身份
-      responses:
-        '200':
-          $ref: '#/components/responses/Session'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '426':
-          $ref: '#/components/responses/ClientTooOld'
-        '429':
-          $ref: '#/components/responses/RateLimited'
-        '500':
-          $ref: '#/components/responses/Internal'
-        '503':
-          $ref: '#/components/responses/Unavailable'
-
   /v1/auth/logout:
     parameters:
       - $ref: '#/components/parameters/XApp'
@@ -318,7 +281,7 @@ paths:
       tags: [account]
       operationId: updateMe
       summary: 修改昵称、头像
-      description: 只有正式账号可用。只传要改的字段。
+      description: 只传要改的字段。
       requestBody:
         required: true
         content:
@@ -341,8 +304,6 @@ paths:
           description: '`bad-request`、`name-invalid`、`name-blocked`'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/RegisteredOnly'
         '426':
           $ref: '#/components/responses/ClientTooOld'
         '429':
@@ -355,7 +316,7 @@ paths:
       tags: [account]
       operationId: deleteMe
       summary: 注销账号
-      description: 只有正式账号可用。注销前的身份验证方式待定。
+      description: 注销前的身份验证方式待定。
       responses:
         '204':
           description: 已注销，当前令牌失效
@@ -363,8 +324,6 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/RegisteredOnly'
         '426':
           $ref: '#/components/responses/ClientTooOld'
         '429':
@@ -381,7 +340,7 @@ paths:
       tags: [account]
       operationId: bindPhone
       summary: 绑定手机号
-      description: 只有正式账号可用。用验证码（用途为绑定）或一键登录的凭证。
+      description: 用验证码（用途为绑定）或一键登录的凭证。
       requestBody:
         required: true
         content:
@@ -398,8 +357,6 @@ paths:
           description: '`bad-request`、`invalid-code`、`login-failed`'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/RegisteredOnly'
         '409':
           $ref: '#/components/responses/BindingTaken'
         '426':
@@ -419,7 +376,6 @@ paths:
       tags: [account]
       operationId: bindWechat
       summary: 绑定微信
-      description: 只有正式账号可用。
       requestBody:
         required: true
         content:
@@ -434,8 +390,6 @@ paths:
           description: '`bad-request`、`login-failed`'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/RegisteredOnly'
         '409':
           $ref: '#/components/responses/BindingTaken'
         '426':
@@ -455,7 +409,6 @@ paths:
       tags: [account]
       operationId: bindQq
       summary: 绑定 QQ
-      description: 只有正式账号可用。
       requestBody:
         required: true
         content:
@@ -470,8 +423,6 @@ paths:
           description: '`bad-request`、`login-failed`'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/RegisteredOnly'
         '409':
           $ref: '#/components/responses/BindingTaken'
         '426':
@@ -497,7 +448,7 @@ paths:
       tags: [account]
       operationId: unbind
       summary: 解绑
-      description: 只有正式账号可用。只剩一种登录方式时不能解绑。解绑前的身份验证方式待定。
+      description: 只剩一种登录方式时不能解绑。解绑前的身份验证方式待定。
       responses:
         '200':
           $ref: '#/components/responses/Account'
@@ -505,8 +456,6 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/RegisteredOnly'
         '404':
           $ref: '#/components/responses/Error'
           description: '`not-found`：没有绑定这种登录方式'
@@ -628,8 +577,6 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/RegisteredOnly'
         '426':
           $ref: '#/components/responses/ClientTooOld'
         '429':
@@ -657,8 +604,6 @@ paths:
           description: '`bad-request`、`record-invalid`'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/RegisteredOnly'
         '409':
           $ref: '#/components/responses/Error'
           description: '`record-quota-full`'
@@ -687,8 +632,6 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/RegisteredOnly'
         '404':
           $ref: '#/components/responses/NotFound'
         '426':
@@ -721,8 +664,6 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/RegisteredOnly'
         '404':
           $ref: '#/components/responses/NotFound'
         '426':
@@ -744,8 +685,6 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/RegisteredOnly'
         '404':
           $ref: '#/components/responses/NotFound'
         '426':
@@ -773,8 +712,6 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/RegisteredOnly'
         '404':
           $ref: '#/components/responses/NotFound'
         '426':
@@ -887,7 +824,7 @@ components:
     bearer:
       type: http
       scheme: bearer
-      description: 登录后得到的令牌。游客也有令牌
+      description: 登录后得到的令牌
 
   parameters:
     XApp:
@@ -939,12 +876,6 @@ components:
             $ref: '#/components/schemas/Error'
     Unauthorized:
       description: '`unauthorized`'
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
-    RegisteredOnly:
-      description: '`registered-only`'
       content:
         application/json:
           schema:
@@ -1006,13 +937,12 @@ components:
       description: |
         状态码与 HTTP 状态码的对应（docs/api.md 3.8）：
         400 `bad-request`、`invalid-code`、`login-failed`、`name-invalid`、`name-blocked`、`record-invalid`；
-        401 `unauthorized`；403 `registered-only`；404 `not-found`；
+        401 `unauthorized`；404 `not-found`；
         409 `binding-taken`、`last-binding`、`record-quota-full`；426 `client-too-old`；
         429 `rate-limited`、`sms-too-fast`；500 `internal`；503 `provider-unavailable`、`unavailable`。
       enum:
         - bad-request
         - unauthorized
-        - registered-only
         - not-found
         - client-too-old
         - rate-limited
@@ -1049,13 +979,13 @@ components:
 
     PresetAvatar:
       type: string
-      enum: [m, f]
+      enum: [m, f, k]
       description: 预设头像的代码（api/codes.md 第 6 节）
 
     Phone:
       type: string
-      minLength: 1
-      description: 手机号
+      pattern: '^(\+861[0-9]{10}|\+65[89][0-9]{7})$'
+      description: 手机号，带区号、不带空格。支持中国大陆（+86）和新加坡（+65）的手机号
 
     CredentialRequest:
       type: object
@@ -1108,7 +1038,7 @@ components:
 
     Account:
       type: object
-      required: [id, name, avatar, guest, bindings, ratings]
+      required: [id, number, name, avatar, bindings, ratings]
       properties:
         id:
           type: string
@@ -1118,21 +1048,16 @@ components:
           pattern: '^[2-9BCDFGHJKMNPQRSTVWXYZ]{7}$'
           description: |
             用户编号，显示给用户：7 位，唯一，分配后不变。
-            只有正式账号有；游客的回应里没有这个字段。
         name:
           type: string
           description: 昵称
         avatar:
           type: [string, 'null']
           description: |
-            预设头像的代码（`m`、`f`），或微信、QQ 授权得到的头像的地址。
-            游客为 `null`，客户端显示统一的游客头像。
-        guest:
-          type: boolean
-          description: 是否游客
+            预设头像的代码（`m`、`f`、`k`），或微信、QQ 授权得到的头像的地址。
         bindings:
           type: array
-          description: 已绑定的登录方式。游客为空
+          description: 已绑定的登录方式
           items:
             $ref: '#/components/schemas/LoginMethod'
         ratings:
@@ -1189,7 +1114,7 @@ components:
 
     FreeRecord:
       type: object
-      description: 本人在这种棋上的自由场战绩，只给本人看；游客全为 0
+      description: 本人在这种棋上的自由场战绩，只给本人看
       required: [games, wins, draws, losses]
       properties:
         games:
@@ -1215,7 +1140,7 @@ components:
     PublicProfile:
       type: object
       description: 另一位棋手的公开资料
-      required: [id, name, avatar, guest, ratings]
+      required: [id, name, avatar, ratings]
       properties:
         id:
           type: string
@@ -1224,8 +1149,6 @@ components:
         avatar:
           type: [string, 'null']
           description: 同 `Account.avatar`
-        guest:
-          type: boolean
         ratings:
           type: object
           required: [xiangqi, jieqi]
@@ -1242,7 +1165,7 @@ components:
       properties:
         level:
           $ref: '#/components/schemas/Level'
-          description: 等级；未定级或游客为 `null`
+          description: 等级；未定级为 `null`
         games:
           type: integer
           minimum: 0

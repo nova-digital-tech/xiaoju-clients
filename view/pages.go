@@ -27,6 +27,7 @@ const startPath = "/"
 
 // pages is the table of the routed pages (client doc §7).
 var pages = map[core.Page]entry{
+	core.PageGuide:        {"/guide", 0, func() string { return "" }, func(a *App, _ string) { page.Guide(a.env) }},
 	core.PageLogin:        {"/login", 0, locales.PageLogin, login},
 	core.PageProfileSetup: {"/profile-setup", 0, locales.PageProfileSetup, func(a *App, _ string) { page.ProfileSetup(a.env) }},
 	core.PageHome:         {"/home", 0, locales.PageHome, func(a *App, _ string) { page.Home(a.env) }},
@@ -97,14 +98,14 @@ func (a *App) navigate(n core.Navigate) {
 	if !ok {
 		return
 	}
-	// A log-in from a page that asked for it returns there, after the
-	// first-log-in profile when there is one; any other move forgets it.
+	// A log-in asked for by a page goes on with what the user was doing, after
+	// the first-log-in profile when there is one; any other move forgets it.
 	back := a.resume
 	if n.To != core.PageProfileSetup {
-		a.resume = ""
+		a.resume = nil
 	}
-	if n.To == core.PageHome && back != "" {
-		defer a.Router.Push(back)
+	if n.To == core.PageHome && back != nil {
+		defer back()
 	}
 	path := p.path
 	if n.Arg != "" {

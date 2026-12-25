@@ -37,7 +37,7 @@ func wantOrder(t *testing.T, tt *ui.Tester, want ...string) {
 
 // wantBadge checks what the rated ticket labelled label shows in the badge's
 // place: a badge of the lowest tier ("ranked"), the empty badge ("unrated"),
-// or neither but the dashed frame ("guest"). The faces of the two badges have
+// or neither but the dashed frame ("none"). The faces of the two badges have
 // colours of their own.
 func wantBadge(t *testing.T, tt *ui.Tester, label, want string) {
 	t.Helper()
@@ -74,7 +74,7 @@ func wantBadge(t *testing.T, tt *ui.Tester, label, want string) {
 	case unrated > 300 && ranked < unrated/10: // the empty badge's metal comes near a ranked face
 		got = "unrated"
 	case ranked < 10 && unrated < 10 && frame > 20:
-		got = "guest"
+		got = "none"
 	}
 	if got != want {
 		t.Errorf("%s: %d pixels of a ranked face, %d of the empty badge's, %d of the frame; want %s", label, ranked, unrated, frame, want)
@@ -160,25 +160,24 @@ func TestHubPages(t *testing.T) {
 	wantNoText(t, tt, " 分") // a score
 }
 
-// A guest plays free games and against the computer, and is told to log in on
-// the rated entry, with the way to the log-in page (P33).
-func TestHubPagesGuest(t *testing.T) {
+// Without an account the user plays against the computer, and is told to log in
+// for rated and free play, with the way to the log-in page (P33).
+func TestHubPagesLocal(t *testing.T) {
 	f, a, tt := start(t)
-	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: guestMe})
+	publish(f, tt, localUser)
 	notify(f, tt, core.Navigate{To: core.PageHome})
 
 	for _, game := range []struct{ entry, rated, path string }{{"象棋", "棋力测评", "/xiangqi"}, {"揭棋", "揭棋测评", "/jieqi"}} {
 		click(t, tt, game.entry)
 		wantPath(t, a, game.path)
-		wantText(t, tt, "游客")
 		wantText(t, tt, "登录后可测评")
 		wantNoText(t, tt, "历史最高", "未定级")
-		wantBadge(t, tt, game.rated, "guest")
+		wantBadge(t, tt, game.rated, "none")
 
 		click(t, tt, game.rated)
 		wantPath(t, a, game.path)
 		wantText(t, tt, "登录后可参加测评")
-		wantText(t, tt, "测评分和段位记在正式账号上")
+		wantText(t, tt, "匹配水平相近的对手，胜负计入测评分")
 		click(t, tt, "登录 / 注册")
 		wantPath(t, a, "/login")
 		click(t, tt, "返回")
@@ -186,8 +185,10 @@ func TestHubPagesGuest(t *testing.T) {
 		wantNoText(t, tt, "登录后可参加测评")
 
 		click(t, tt, "自由场")
-		wantPath(t, a, "/mode"+game.path+"/free")
-		back(t, a, tt, game.path)
+		wantText(t, tt, "匹配真人对手，胜负不计测评分")
+		wantPath(t, a, game.path)
+		tt.Key(0, ui.KeyEscape)
+		tt.Advance(time.Second)
 		back(t, a, tt, "/home")
 	}
 
@@ -195,13 +196,11 @@ func TestHubPagesGuest(t *testing.T) {
 	click(t, tt, "人机对战")
 	click(t, tt, "开始对局")
 	wantPath(t, a, "/game/computer")
-	// each free page reads the modes, which the fake core never sends
-	wantCalls(t, f, "modes", "modes", "modes", "start novice")
+	wantCalls(t, f, "start novice") // the times are not asked for
 }
 
-// A guest who logs in from the prompt of a rated entry comes back to the page
-// of that game over the home page, after the first-log-in profile of a new
-// account too, and can then open the rated entry (P33: 登录后回到原处).
+// A user who logs in from the prompt of a rated entry goes on to it, over the
+// page of that game, after the first-log-in profile of a new account too.
 func TestHubLogInReturns(t *testing.T) {
 	for name, c := range map[string]struct {
 		entry, rated, path string
@@ -212,7 +211,7 @@ func TestHubLogInReturns(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			f, a, tt := start(t)
-			publish(f, tt, account.Snapshot{State: account.SignedIn, Me: guestMe})
+			publish(f, tt, localUser)
 			notify(f, tt, core.Navigate{To: core.PageHome})
 			click(t, tt, c.entry)
 			click(t, tt, c.rated)
@@ -227,9 +226,6 @@ func TestHubLogInReturns(t *testing.T) {
 			} else {
 				notify(f, tt, core.Navigate{To: core.PageHome})
 			}
-			wantPath(t, a, c.path)
-			wantNoText(t, tt, "登录后可测评")
-			click(t, tt, c.rated)
 			wantPath(t, a, "/mode"+c.path+"/rated")
 			back(t, a, tt, c.path)
 			back(t, a, tt, "/home")
@@ -244,7 +240,7 @@ func TestHubLogInReturns(t *testing.T) {
 // page stays there.
 func TestHubLogInCancelled(t *testing.T) {
 	f, a, tt := start(t)
-	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: guestMe})
+	publish(f, tt, localUser)
 	notify(f, tt, core.Navigate{To: core.PageHome})
 	click(t, tt, "象棋")
 	click(t, tt, "棋力测评")
@@ -252,7 +248,7 @@ func TestHubLogInCancelled(t *testing.T) {
 	click(t, tt, "返回")
 	click(t, tt, "返回")
 	wantPath(t, a, "/home")
-	click(t, tt, "登录")
+	click(t, tt, "登录 / 注册")
 	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: newMe})
 	notify(f, tt, core.Navigate{To: core.PageHome})
 	wantPath(t, a, "/home")

@@ -21,8 +21,9 @@ func (Toast) notification()    {}
 type Page int
 
 const (
-	PageLogin        Page = iota + 1 // log-in
-	PageProfileSetup                 // profile set-up after first log-in
+	PageGuide        Page = iota + 1 // the first page of a new user
+	PageLogin                        // log-in
+	PageProfileSetup                 // nickname and avatar, before the first use or after the first log-in
 	PageHome                         // home
 	PageProfile                      // profile
 	PageBindings                     // account binding and security

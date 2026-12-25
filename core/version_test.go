@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// TestVersionCheck: at start the core learns from the server whether this client is
+// TestVersionCheck: at sign-in the core learns from the server whether this client is
 // below the minimum or a newer version exists, and where to get it.
 func TestVersionCheck(t *testing.T) {
 	for _, tc := range []struct {
@@ -22,7 +22,10 @@ func TestVersionCheck(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			e := newAccountEnv()
 			e.http.set("GET /v1/app/version", tc.reply)
+			e.http.set("POST /v1/auth/sms/login", testSession(false))
 			c, _ := e.start(t)
+			c.LoginSms("+8613800000000", "123456")
+			c.Sync()
 			if got := snapOf[AppVersion](c); got != tc.want {
 				t.Errorf("version %+v, want %+v", got, tc.want)
 			}

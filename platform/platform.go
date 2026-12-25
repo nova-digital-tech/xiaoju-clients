@@ -25,7 +25,7 @@ type Storage interface {
 	Delete(key string) error
 }
 
-// SecureStorage is storage for secrets: the session token and the guest identity.
+// SecureStorage is storage for secrets: the session token.
 type SecureStorage interface {
 	// Load returns the data stored under key, or ErrNotFound.
 	Load(key string) ([]byte, error)

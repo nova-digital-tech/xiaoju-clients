@@ -26,9 +26,8 @@ const (
 	PageSize = 10
 )
 
-// guestKey holds the records of this device's guest. A guest account that
-// expired is replaced by a new one, which keeps them (product doc §4.5).
-const guestKey = "records-guest"
+// localKey holds the records of the user without an account.
+const localKey = "records-local"
 
 // ErrSource is returned by Add for a game that local records do not keep.
 var ErrSource = errors.New("record: not a game local records keep")
@@ -45,10 +44,6 @@ type Game struct {
 	// server sent one and the user was placed before and after it; records
 	// written before it existed have none.
 	RatingChange *int `json:"ratingChange,omitempty"`
-	// Guests tells which players were guests, whose names the UI writes in
-	// the current language. It stays on this device and is not sent; records
-	// written before it existed say none was.
-	Guests protocol.BySide[bool] `json:"guests"`
 	protocol.RecordInput
 }
 
@@ -131,8 +126,7 @@ type Config struct {
 	Storage platform.Storage
 	Do      protocol.Do
 	Publish func(Snapshot)
-	// Toast reports a failure by its status code. A guest who uses the saved
-	// games gets registered-only, which the UI shows as the log-in prompt.
+	// Toast reports a failure by its status code.
 	Toast func(code string)
 }
 
@@ -145,8 +139,7 @@ type file struct {
 // Records is the records module.
 type Records struct {
 	cfg     Config
-	account string // empty when signed out
-	guest   bool
+	account string // empty without an account
 	next    int
 	games   []Game // newest first
 	page    int
@@ -187,36 +180,42 @@ type Records struct {
 
 func New(cfg Config) *Records { return &Records{cfg: cfg} }
 
-// Load switches to account's records and publishes them; an empty account
-// (signed out) has none. A missing or unreadable file gives an empty list.
-// When a guest logs in to a formal account, the guest's records move into
-// that account's (product doc §4.5).
-func (m *Records) Load(account string, guest bool) {
-	fromGuest := m.guest && !guest && account != ""
-	old := m.games
-	*m = Records{cfg: m.cfg, account: account, guest: guest, gen: m.gen + 1, next: 1,
+// Load switches to account's records and publishes them; an empty account is
+// the user without one. A missing or unreadable file gives an empty list.
+// The records made without an account move into the account that logs in
+// (product doc §4.5).
+func (m *Records) Load(account string) {
+	*m = Records{cfg: m.cfg, gen: m.gen + 1, next: 1,
 		contents: map[string]content{}, deleted: map[string]bool{}}
+	m.read()
 	if account != "" {
+		old := m.games
+		m.account, m.next, m.games = account, 1, nil
 		m.read()
-	}
-	if fromGuest && len(old) > 0 && m.readErr == nil {
-		games := slices.Clone(m.games)
-		for i, g := range old {
-			g.ID = m.next + i
-			games = append(games, g)
-		}
-		slices.SortStableFunc(games, func(a, b Game) int { return cmp.Compare(b.PlayedAt, a.PlayedAt) })
-		// The guest's file goes only once its records are safely in the account's.
-		if m.write(m.next+len(old), games[:min(len(games), Limit)]) == nil {
-			_ = m.cfg.Storage.Delete(guestKey)
+		if len(old) > 0 && m.readErr == nil {
+			m.takeOver(old)
 		}
 	}
 	m.publish()
 }
 
+// takeOver adds the records made without an account to the account's.
+func (m *Records) takeOver(old []Game) {
+	games := slices.Clone(m.games)
+	for i, g := range old {
+		g.ID = m.next + i
+		games = append(games, g)
+	}
+	slices.SortStableFunc(games, func(a, b Game) int { return cmp.Compare(b.PlayedAt, a.PlayedAt) })
+	// Their file goes only once they are safely in the account's.
+	if m.write(m.next+len(old), games[:min(len(games), Limit)]) == nil {
+		_ = m.cfg.Storage.Delete(localKey)
+	}
+}
+
 func (m *Records) key() string {
-	if m.guest {
-		return guestKey
+	if m.account == "" {
+		return localKey
 	}
 	return "records/" + m.account
 }
@@ -263,14 +262,11 @@ func (m *Records) write(next int, games []Game) error {
 // beyond Limit. Online games and games against the computer are kept;
 // simulated games are not (ErrSource), and neither is a game that does not
 // start from a xiangqi position, which a jieqi game never does. g.ID is
-// assigned here. Nothing is kept while signed out, and an online game
+// assigned here. An online game
 // already kept (the same GameID) is not kept again; only its rating change
 // is added when it was kept without one (after a reconnect, game-end brings
 // the change after the finished game).
 func (m *Records) Add(g Game) error {
-	if m.account == "" {
-		return nil
-	}
 	if g.GameID == "" && m.local != 0 {
 		m.local = 0 // the game before it is not the one that ended last
 		m.publish()
@@ -417,7 +413,7 @@ func (m *Records) List() {
 // page. Nobody asked for them there: it does not make the module busy, and a
 // failure is not shown; the next Count tries again.
 func (m *Records) Count() {
-	if m.account == "" || m.guest || m.listed || m.counting {
+	if m.account == "" || m.listed || m.counting {
 		return
 	}
 	m.counting = true
@@ -553,17 +549,8 @@ func (m *Records) forget(id string) {
 func path(id string) string { return "/v1/records/" + url.PathEscape(id) }
 
 // ready reports whether a saved-game request may be made now. Saved games
-// need a formal account: a guest gets the log-in prompt and nothing is sent.
-func (m *Records) ready() bool {
-	if m.account == "" || m.busy {
-		return false
-	}
-	if m.guest {
-		m.toastCode(protocol.CodeRegisteredOnly)
-		return false
-	}
-	return true
-}
+// need an account.
+func (m *Records) ready() bool { return m.account != "" && !m.busy }
 
 func (m *Records) call(method, path string, query url.Values, in, out any, ok func()) {
 	if m.ready() {

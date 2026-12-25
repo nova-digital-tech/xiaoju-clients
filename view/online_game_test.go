@@ -13,6 +13,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core"
+	"github.com/nova-digital-tech/xiaoju-clients/core/account"
 	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-clients/core/mode"
 	"github.com/nova-digital-tech/xiaoju-clients/core/online"
@@ -30,7 +31,7 @@ func onlineGame() online.Snapshot {
 		Active: true, GameID: "g1", Game: online.GameXiangqi, Mode: "free", You: rules.Red,
 		Players: [2]online.Player{
 			rules.Red:   {ID: "u1", Name: "小橘", Level: 3},
-			rules.Black: {ID: "u2", Name: "松风", Guest: true},
+			rules.Black: {ID: "u2", Name: "松风"},
 		},
 		Control:  protocol.Control{BaseMs: 600000, MoveLimitMs: 60000},
 		Board:    startBoard(),
@@ -45,6 +46,7 @@ func onlineGame() online.Snapshot {
 func openOnline(t *testing.T, g online.Snapshot) (*fakeCore, *App, *ui.Tester) {
 	t.Helper()
 	f, a, tt := start(t)
+	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: newMe})
 	notify(f, tt, core.Navigate{To: core.PageHome})
 	notify(f, tt, core.Navigate{To: core.PageMode, Arg: g.Game + "/" + g.Mode})
 	publishOnline(f, tt, g)
@@ -53,6 +55,7 @@ func openOnline(t *testing.T, g online.Snapshot) (*fakeCore, *App, *ui.Tester) {
 	if u := tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read untracked: %v", u)
 	}
+	f.calls = nil
 	return f, a, tt
 }
 
@@ -73,7 +76,7 @@ func hasLabel(tt *ui.Tester, label string) bool {
 func TestOnlineGamePlayers(t *testing.T) {
 	g := onlineGame()
 	f, a, tt := openOnline(t, g)
-	for _, want := range []string{"象棋自由场", "小橘", "松风", "游客", "10:00", "步时 1:00"} {
+	for _, want := range []string{"象棋自由场", "小橘", "松风", "未定级", "10:00", "步时 1:00"} {
 		wantText(t, tt, want)
 	}
 	if !hasLabel(tt, "小橘 轮到走棋") || hasLabel(tt, "松风 轮到走棋") {
@@ -98,7 +101,7 @@ func TestOnlineGamePlayers(t *testing.T) {
 	// A placed player's rank by its name, an unplaced one 未定级.
 	g.Players[rules.Black] = online.Player{ID: "u2", Name: "松风", Level: 1}
 	publishOnline(f, tt, g)
-	if tt.HasText("游客") || !tt.HasText("童生") {
+	if !tt.HasText("童生") {
 		t.Errorf("the placed opponent's rank: %q", tt.Texts())
 	}
 	g.Players[rules.Black].Level = 0

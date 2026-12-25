@@ -109,10 +109,6 @@ func (m *Records) start(j *job, total int) {
 	if m.account == "" {
 		return
 	}
-	if m.guest {
-		m.toastCode(protocol.CodeRegisteredOnly)
-		return
-	}
 	j.Total, j.Running = total, true
 	if now := m.job; now != nil && now.Kind == JobImport && now.Running {
 		if now.stopped {

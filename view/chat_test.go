@@ -179,7 +179,7 @@ func TestChatReport(t *testing.T) {
 }
 
 // A press on an avatar opens the player's card: the opponent's with
-// blocking and reporting; a guest's without a rank; the user's own with the
+// blocking and reporting; the user's own with the
 // rank and neither action.
 func TestPlayerCard(t *testing.T) {
 	g := onlineGame()
@@ -188,18 +188,15 @@ func TestPlayerCard(t *testing.T) {
 	click(t, tt, "松风 资料")
 	wantCall(t, f, "player u2")
 	c := chatOf(g)
-	p := &protocol.PublicProfile{ID: "u2", Name: "松风", Guest: true}
+	p := &protocol.PublicProfile{ID: "u2", Name: "松风"}
 	p.Ratings.Xiangqi = protocol.PublicRating{Games: 32, Wins: 18, Draws: 3, Losses: 11}
 	c.Card = &chat.Card{ID: "u2", Profile: p}
 	publishChat(f, tt, c)
-	for _, want := range []string{"松风", "游客", "32", "18", "3", "11", "总局", "屏蔽消息", "举报"} {
+	for _, want := range []string{"松风", "未定级", "32", "18", "3", "11", "总局", "屏蔽消息", "举报"} {
 		wantText(t, tt, want)
 	}
 	if !hasLabel(tt, "棋手资料") {
 		t.Fatalf("the card has no name: %q", tt.Texts())
-	}
-	if tt.HasText("未定级") {
-		t.Fatalf("a guest's card shows a rank: %q", tt.Texts())
 	}
 	tt.Key(0, ui.KeyEscape)
 	tt.Advance(time.Second)

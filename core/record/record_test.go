@@ -94,7 +94,7 @@ func played(games []Game) (out []int64) {
 
 func TestTwentyFirstGameDropsTheOldest(t *testing.T) {
 	e := newEnv()
-	e.m.Load("u_1", false)
+	e.m.Load("u_1")
 	for n := 1; n <= 21; n++ {
 		if err := e.m.Add(game(n)); err != nil {
 			t.Fatal(err)
@@ -114,7 +114,7 @@ func TestTwentyFirstGameDropsTheOldest(t *testing.T) {
 	}
 	// A rebuilt module reads the same twenty back, IDs all different.
 	m := New(Config{Storage: e.storage, Publish: func(s Snapshot) { e.snap = s }})
-	m.Load("u_1", false)
+	m.Load("u_1")
 	ids := map[int]bool{}
 	for p := range 2 {
 		m.Page(p)
@@ -131,7 +131,7 @@ func TestTwentyFirstGameDropsTheOldest(t *testing.T) {
 // record of the game that ended last, and none when that game was not kept.
 func TestLocalIsTheGameThatEndedLast(t *testing.T) {
 	e := newEnv()
-	e.m.Load("u_1", false)
+	e.m.Load("u_1")
 	for n := 1; n <= 2; n++ {
 		if err := e.m.Add(game(n)); err != nil {
 			t.Fatal(err)
@@ -157,7 +157,7 @@ func TestLocalIsTheGameThatEndedLast(t *testing.T) {
 
 func TestOnlyXiangqiGamesPlayedAgainstSomeoneAreKept(t *testing.T) {
 	e := newEnv()
-	e.m.Load("u_1", false)
+	e.m.Load("u_1")
 	for _, src := range []string{protocol.SourceRated, protocol.SourceFree, protocol.SourceFriend, protocol.SourceComputer} {
 		g := game(1)
 		g.Source = src
@@ -183,21 +183,18 @@ func TestOnlyXiangqiGamesPlayedAgainstSomeoneAreKept(t *testing.T) {
 
 func TestAnotherAccountsRecordsAreNotVisible(t *testing.T) {
 	e := newEnv()
-	e.m.Load("u_1", false)
+	e.m.Load("u_1")
 	e.m.Add(game(1))
-	e.m.Load("u_2", false)
+	e.m.Load("u_2")
 	if e.snap.Total != 0 || len(e.snap.Games) != 0 {
 		t.Fatalf("u_2 sees %+v", e.snap.Games)
 	}
 	e.m.Add(game(2))
-	e.m.Load("", false) // signed out
+	e.m.Load("") // signed out
 	if e.snap.Total != 0 {
 		t.Fatalf("signed out sees %d records", e.snap.Total)
 	}
-	if err := e.m.Add(game(3)); err != nil || e.snap.Total != 0 {
-		t.Fatalf("a game was kept while signed out: %v", err)
-	}
-	e.m.Load("u_1", false)
+	e.m.Load("u_1")
 	if got := played(e.snap.Games); !reflect.DeepEqual(got, []int64{1}) {
 		t.Fatalf("u_1 sees %v", got)
 	}
@@ -207,7 +204,7 @@ func TestCorruptFileGivesAnEmptyList(t *testing.T) {
 	for _, data := range []string{"", "{", "null", "[]", `{"games":7}`, `{"next":"x","games":[]}`, `{"games":[null,{"moves":3}]}`, "\x00\xff"} {
 		e := newEnv()
 		e.storage.Save("records/u_1", []byte(data))
-		e.m.Load("u_1", false)
+		e.m.Load("u_1")
 		if e.snap.Total != 0 || len(e.snap.Games) != 0 {
 			t.Errorf("%q: %d records", data, e.snap.Total)
 		}
@@ -218,19 +215,23 @@ func TestCorruptFileGivesAnEmptyList(t *testing.T) {
 	}
 }
 
-func TestGuestRecordsMoveIntoTheFormalAccount(t *testing.T) {
+// The records made without an account move into the account that logs in; the
+// account's own are hidden after a log-out and come back with it.
+func TestLocalRecordsMoveIntoTheAccount(t *testing.T) {
 	e := newEnv()
-	e.m.Load("u_1", false)
+	e.m.Load("u_1")
 	e.m.Add(game(10))
-	e.m.Load("g_1", true)
+	e.m.Load("")
+	if e.snap.Total != 0 {
+		t.Fatalf("the account's records show without it: %v", played(e.snap.Games))
+	}
 	e.m.Add(game(5))
 	e.m.Add(game(20))
-	// The guest account expired and a new one took its place: same records.
-	e.m.Load("g_2", true)
+	e.m.Load("")
 	if got := played(e.snap.Games); !reflect.DeepEqual(got, []int64{20, 5}) {
-		t.Fatalf("new guest sees %v", got)
+		t.Fatalf("read again %v", got)
 	}
-	e.m.Load("u_1", false) // the guest logs in
+	e.m.Load("u_1")
 	if got := played(e.snap.Games); !reflect.DeepEqual(got, []int64{20, 10, 5}) {
 		t.Fatalf("after log-in %v", got)
 	}
@@ -241,23 +242,16 @@ func TestGuestRecordsMoveIntoTheFormalAccount(t *testing.T) {
 	if len(ids) != 3 {
 		t.Errorf("ids not unique: %v", ids)
 	}
-	e.m.Load("", false)
-	e.m.Load("g_2", true)
+	e.m.Load("")
 	if e.snap.Total != 0 {
-		t.Errorf("the guest still has %d records", e.snap.Total)
-	}
-	// Signed out in between, a formal account takes nothing from the guest.
-	e.m.Add(game(30))
-	e.m.Load("", false)
-	e.m.Load("u_2", false)
-	if e.snap.Total != 0 {
-		t.Errorf("u_2 took %d guest records", e.snap.Total)
+		t.Errorf("%d records stay without an account", e.snap.Total)
 	}
 }
 
-func TestGuestSavingGetsTheLoginPrompt(t *testing.T) {
+// Without an account the saved games are out of reach and nothing is sent.
+func TestNoSavingWithoutAnAccount(t *testing.T) {
 	e := newEnv()
-	e.m.Load("g_1", true)
+	e.m.Load("")
 	e.m.Add(game(1))
 	id := e.snap.Games[0].ID
 	for _, f := range []func(){
@@ -270,12 +264,12 @@ func TestGuestSavingGetsTheLoginPrompt(t *testing.T) {
 	} {
 		e.toasts = nil
 		f()
-		if !reflect.DeepEqual(e.toasts, []string{protocol.CodeRegisteredOnly}) {
+		if len(e.toasts) != 0 {
 			t.Errorf("toasts %v", e.toasts)
 		}
 	}
 	if len(e.calls) != 0 || e.snap.Busy {
-		t.Errorf("a guest's request was sent: %v", e.calls)
+		t.Errorf("a request was sent: %v", e.calls)
 	}
 }
 
@@ -294,14 +288,14 @@ func names(items []protocol.RecordSummary) (out []string) {
 // The number for the home page is fetched quietly, once.
 func TestCount(t *testing.T) {
 	e := newEnv()
-	e.m.Load("g_1", true)
+	e.m.Load("")
 	e.m.Count()
-	e.m.Load("", false)
+	e.m.Load("")
 	e.m.Count()
 	if len(e.calls) != 0 {
 		t.Fatalf("no account, calls %v", e.calls)
 	}
-	e.m.Load("u_1", false)
+	e.m.Load("u_1")
 	e.replies["GET /v1/records"] = &protocol.Error{Code: protocol.CodeUnavailable}
 	e.m.Count()
 	if e.snap.Listed || e.snap.ListFailed || e.snap.Busy || len(e.toasts) != 0 {
@@ -320,9 +314,9 @@ func TestCount(t *testing.T) {
 		t.Fatalf("counted: %+v, calls %v", e.snap, e.calls)
 	}
 	// An answer for the account before is dropped.
-	e.m.Load("u_2", false)
+	e.m.Load("u_2")
 	e.m.Count()
-	e.m.Load("u_3", false)
+	e.m.Load("u_3")
 	e.held()
 	if e.snap.Listed || len(e.snap.Saved) != 0 {
 		t.Fatalf("another account's games: %+v", e.snap)
@@ -331,7 +325,7 @@ func TestCount(t *testing.T) {
 
 func TestSavedGames(t *testing.T) {
 	e := newEnv()
-	e.m.Load("u_1", false)
+	e.m.Load("u_1")
 	e.m.Add(game(1))
 
 	// List, then the next page by its cursor.
@@ -431,7 +425,7 @@ func TestSavedGames(t *testing.T) {
 
 func TestReplyAfterAccountChangeIsDropped(t *testing.T) {
 	e := newEnv()
-	e.m.Load("u_1", false)
+	e.m.Load("u_1")
 	e.replies["GET /v1/records"] = `{"items":[` + saved("r1", "one", 1) + `],"nextCursor":null}`
 	e.hold = true
 	e.m.List()
@@ -442,7 +436,7 @@ func TestReplyAfterAccountChangeIsDropped(t *testing.T) {
 	if len(e.calls) != 1 {
 		t.Fatalf("calls %v", e.calls)
 	}
-	e.m.Load("u_2", false)
+	e.m.Load("u_2")
 	e.held()
 	if len(e.snap.Saved) != 0 || e.snap.Busy {
 		t.Errorf("u_2 got u_1's saved games: %+v", e.snap)
@@ -453,7 +447,7 @@ func TestReplyAfterAccountChangeIsDropped(t *testing.T) {
 // arrived.
 func TestOpenWaitsForTheRequestUnderWay(t *testing.T) {
 	e := newEnv()
-	e.m.Load("u_1", false)
+	e.m.Load("u_1")
 	e.replies["GET /v1/records"] = `{"items":[` + saved("r1", "one", 1) + `],"nextCursor":null}`
 	e.replies["GET /v1/records/r1"] = saved("r1", "one", 1)
 	e.hold = true
@@ -475,7 +469,7 @@ func TestOpenWaitsForTheRequestUnderWay(t *testing.T) {
 // succeeds.
 func TestListFailure(t *testing.T) {
 	e := newEnv()
-	e.m.Load("u_1", false)
+	e.m.Load("u_1")
 	e.replies["GET /v1/records"] = &protocol.Error{Code: protocol.CodeUnavailable}
 	e.m.List()
 	if !e.snap.ListFailed || e.snap.Busy || len(e.snap.Saved) != 0 {
@@ -490,7 +484,7 @@ func TestListFailure(t *testing.T) {
 
 func TestSnapshotIsACopy(t *testing.T) {
 	e := newEnv()
-	e.m.Load("u_1", false)
+	e.m.Load("u_1")
 	e.m.Add(game(1))
 	e.snap.Games[0].Moves[0] = "zzzz"
 	*e.snap.Games[0].Result.Winner = "black"
@@ -524,7 +518,7 @@ func TestRecordWithoutRatingChangeLoads(t *testing.T) {
 	if err := e.storage.Save("records/u_1", []byte(old)); err != nil {
 		t.Fatal(err)
 	}
-	e.m.Load("u_1", false)
+	e.m.Load("u_1")
 	if e.snap.Total != 1 || e.snap.Games[0].RatingChange != nil || e.snap.Games[0].GameID != "g_1" {
 		t.Fatalf("records %+v", e.snap.Games)
 	}
@@ -536,7 +530,7 @@ func TestRecordWithoutRatingChangeLoads(t *testing.T) {
 // save once that request ends: the page would say the game is kept.
 func TestSaveIgnored(t *testing.T) {
 	e := newEnv()
-	e.m.Load("u_1", false)
+	e.m.Load("u_1")
 	e.replies["POST /v1/records"] = saved("r1", "one", 1)
 	e.m.Save(game(1).RecordInput, nil)
 	if e.snap.SavedID != "r1" {
@@ -555,7 +549,7 @@ func TestSaveIgnored(t *testing.T) {
 func TestListWaitsForSave(t *testing.T) {
 	for _, saveOK := range []bool{true, false} {
 		e := newEnv()
-		e.m.Load("u_1", false)
+		e.m.Load("u_1")
 		if saveOK {
 			e.replies["POST /v1/records"] = saved("r3", "new", 3)
 		} else {
@@ -587,7 +581,7 @@ func TestListWaitsForSave(t *testing.T) {
 // change: the record kept without it gets the change, once, and is not kept twice.
 func TestRatingChangeAddedToKeptGame(t *testing.T) {
 	e := newEnv()
-	e.m.Load("u_1", false)
+	e.m.Load("u_1")
 	g := game(1)
 	g.Source, g.GameID = protocol.SourceRated, "g_1"
 	if err := e.m.Add(g); err != nil {
@@ -607,7 +601,7 @@ func TestRatingChangeAddedToKeptGame(t *testing.T) {
 	if e.snap.Online["g_1"] != e.snap.Games[0].ID { // the online game's record, for 复盘
 		t.Errorf("online %v", e.snap.Online)
 	}
-	e.m.Load("u_1", false) // and it is on disk
+	e.m.Load("u_1") // and it is on disk
 	if e.snap.Games[0].RatingChange == nil || *e.snap.Games[0].RatingChange != 12 {
 		t.Fatal("the rating change was not written")
 	}
@@ -630,7 +624,7 @@ func (s *flakyLoad) Load(key string) ([]byte, error) {
 // kept once the file can be read again, with the records it held.
 func TestFailedReadKeepsRecords(t *testing.T) {
 	e := newEnv()
-	e.m.Load("u_1", false)
+	e.m.Load("u_1")
 	for i := range 3 {
 		if err := e.m.Add(game(i)); err != nil {
 			t.Fatal(err)
@@ -638,7 +632,7 @@ func TestFailedReadKeepsRecords(t *testing.T) {
 	}
 	st := &flakyLoad{Storage: e.storage, fail: true}
 	m := New(Config{Storage: st, Publish: func(Snapshot) {}})
-	m.Load("u_1", false)
+	m.Load("u_1")
 	if err := m.Add(game(3)); err == nil {
 		t.Fatal("a game was kept while the file could not be read")
 	}
@@ -646,7 +640,7 @@ func TestFailedReadKeepsRecords(t *testing.T) {
 	if err := m.Add(game(3)); err != nil {
 		t.Fatal(err)
 	}
-	m.Load("u_1", false)
+	m.Load("u_1")
 	if len(m.games) != 4 {
 		t.Fatalf("%d records, want the 3 before and the new one", len(m.games))
 	}
@@ -660,7 +654,7 @@ func TestCorruptFileKept(t *testing.T) {
 	_ = e.storage.Save("records/u_1", []byte(bad))
 	full := &fullStorage{Storage: e.storage, full: true}
 	e.m.cfg.Storage = full
-	e.m.Load("u_1", false)
+	e.m.Load("u_1")
 	g := Game{Side: "red", RecordInput: protocol.RecordInput{Source: protocol.SourceComputer, StartFEN: rules.StartFEN, Moves: []string{"h2e2"}}}
 	if e.m.Add(g) == nil {
 		t.Fatal("added with the old file not put aside")

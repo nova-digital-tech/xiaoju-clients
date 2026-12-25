@@ -40,9 +40,9 @@ func onAnswer(e Env, then func(record.Snapshot)) (ask func(do func())) {
 	}
 }
 
-// guestSheet tells a guest who chose what needs a formal account to log in,
-// and why (P33), with the way to the log-in page.
-func guestSheet(open *ui.Signal[bool], look func() skin.Overlay, title, why func() string, login func()) {
+// loginSheet tells a user without an account who chose what needs one to log
+// in, and why (P33), with the way to the log-in page.
+func loginSheet(open *ui.Signal[bool], look func() skin.Overlay, title, why func() string, login func()) {
 	component.SkinSheet(open, look, title, func() {
 		text(why, theme.Text14, theme.InkMuted).Style(s.PaddingTop(theme.Space20), s.AlignSelf(s.Center), s.TextAlign(s.Center))
 	}, func() {
@@ -50,26 +50,26 @@ func guestSheet(open *ui.Signal[bool], look func() skin.Overlay, title, why func
 	})
 }
 
-// savedGuestSheet is guestSheet for the saved games.
-func savedGuestSheet(open *ui.Signal[bool], look func() skin.Overlay, login func()) {
-	guestSheet(open, look, locales.GuestSavedTitle, locales.GuestSavedText, login)
+// savedLoginSheet is loginSheet for the saved games.
+func savedLoginSheet(open *ui.Signal[bool], look func() skin.Overlay, login func()) {
+	loginSheet(open, look, locales.LoginSavedTitle, locales.LoginSavedText, login)
 }
 
 // saveGame is 录入棋谱 (P30): the sheet that names a game and keeps it on the
-// server, and whether it was kept. A guest gets the log-in prompt instead and
+// server, and whether it was kept. Without an account the log-in prompt shows instead and
 // nothing is sent.
 type saveGame struct {
 	e                         Env
-	open, guest, done, failed *ui.Signal[bool]
+	open, login, done, failed *ui.Signal[bool]
 	name                      *ui.Signal[string]
 	def                       func() string
 }
 
 // newSaveGame makes the sheets. def is the name offered; summary the line
-// under the input; save keeps the game under the name given; login is where a
-// guest goes to log in.
+// under the input; save keeps the game under the name given; login logs in a
+// user without an account.
 func newSaveGame(e Env, def, summary func() string, save func(name string), login func()) *saveGame {
-	g := &saveGame{e: e, open: ui.NewSignal(false), guest: ui.NewSignal(false), done: ui.NewSignal(false), failed: ui.NewSignal(false), name: ui.NewSignal(""), def: def}
+	g := &saveGame{e: e, open: ui.NewSignal(false), login: ui.NewSignal(false), done: ui.NewSignal(false), failed: ui.NewSignal(false), name: ui.NewSignal(""), def: def}
 	c := ui.Current()
 	ask := onAnswer(e, func(r record.Snapshot) {
 		if r.SavedID == "" {
@@ -89,7 +89,7 @@ func newSaveGame(e Env, def, summary func() string, save func(name string), logi
 		g.failed.Set(false)
 		ask(func() { save(n) })
 	}
-	savedGuestSheet(g.guest, e.overlay, login)
+	savedLoginSheet(g.login, e.overlay, login)
 	component.SkinSheet(g.open, e.overlay, locales.SaveGame, func() {
 		ui.Column().Style(s.PaddingTop(theme.Space16), s.Gap(theme.Space8)).Children(func() {
 			in := component.TextInput(g.name, locales.SavedName, func() string {
@@ -121,8 +121,8 @@ func newSaveGame(e Env, def, summary func() string, save func(name string), logi
 // press is a press on 录入棋谱.
 func (g *saveGame) press() {
 	switch {
-	case g.e.me().Guest:
-		g.guest.Set(true)
+	case !g.e.signedIn():
+		g.login.Set(true)
 	case g.done.Peek():
 	default:
 		if !g.failed.Peek() {

@@ -79,12 +79,11 @@ const (
 // Home is the home page (P04): the account and the six entries, all in the
 // window from 320×548 up.
 func Home(e Env) {
-	guest := func() bool { return e.me().Guest }
 	menu := ui.NewSignal(false)
 	savedLogin := ui.NewSignal(false)
-	savedGuestSheet(savedLogin, component.AppOverlay, func() { e.LogIn(core.PageSavedGames, "") })
+	savedLoginSheet(savedLogin, component.AppOverlay, func() { e.LogIn(func() { e.Open(core.PageSavedGames, "") }) })
 	ui.Effect(func() {
-		if me := e.me(); me.ID != "" && !me.Guest {
+		if e.me().ID != "" {
 			e.Core.CountSavedGames()
 		}
 	})
@@ -108,14 +107,9 @@ func Home(e Env) {
 						})
 					})
 					accountMenu(e, avatar, menu)
-					ui.Column().Style(s.MinWidth(0), s.Dynamic(func() s.Attr {
-						if guest() {
-							return s.Width(theme.HomeGuestName)
-						}
-						return s.Of(s.Grow(1), s.Basis(0))
-					})).Children(func() {
-						text(func() string { return shownName(e.me().Name, e.me().Guest) }, theme.Text16, theme.Ink).Style(name)
-						ui.Show(func() bool { return !guest() }, func() {
+					ui.Column().Style(s.MinWidth(0), s.Grow(1), s.Basis(0)).Children(func() {
+						text(func() string { return e.me().Name }, theme.Text16, theme.Ink).Style(name)
+						ui.Show(e.signedIn, func() {
 							ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space4)).Children(func() {
 								rank(e, "象", theme.SealRed, "xiangqi", func(r protocol.Ratings) protocol.Strength { return r.Xiangqi })
 								ui.Box().Style(s.Width(theme.Space8))
@@ -123,9 +117,8 @@ func Home(e Env) {
 							})
 						})
 					})
-					ui.Show(guest, func() {
-						component.SecondaryButton(component.Small, locales.LogIn, func() { e.Open(core.PageLogin, "") }).Style(s.NoShrink(true))
-						ui.Box().Style(s.Grow(1))
+					ui.Show(func() bool { return !e.signedIn() }, func() {
+						component.SecondaryButton(component.Small, locales.LogInOrSignUp, func() { e.Open(core.PageLogin, "") }).Style(s.NoShrink(true))
 					})
 					// The second way into the account menu, which the avatar alone does not show.
 					component.Pressable(func() { menu.Set(true) }).Label(locales.Account).Style(s.Size(s.Px(theme.HomeKey), s.Px(theme.HomeKey)), s.NoShrink(true),
@@ -156,23 +149,17 @@ func Home(e Env) {
 						})
 					})
 				}
-				entry(peopleIcon, locales.PageFriend, locales.HomeFriendNote, func() { e.Open(core.PageFriend, "") })
+				entry(peopleIcon, locales.PageFriend, e.orDown(locales.HomeFriendNote), func() { e.Open(core.PageFriend, "") })
 				entry(historyIcon, locales.HomeRecords, locales.HomeRecordsNote, func() { openRecords(e) })
-				entry(bookIcon, locales.HomeSavedGames, func() string {
-					if guest() {
-						return locales.HomeSavedGuest()
+				entry(bookIcon, locales.HomeSavedGames, e.orDown(func() string {
+					if !e.signedIn() {
+						return locales.HomeSavedLogIn()
 					}
 					if r := e.Record.Get(); r.Listed && !r.More {
 						return locales.HomeSavedCount(len(r.Saved))
 					}
 					return "" // not known
-				}, func() {
-					if guest() {
-						savedLogin.Set(true)
-					} else {
-						e.Open(core.PageSavedGames, "")
-					}
-				})
+				}), e.online(savedLogin, func() { e.Open(core.PageSavedGames, "") }))
 
 				ui.Box().Style(s.Grow(1))
 				// A saying of two lines, in English on a narrow window, takes from the space over it.
@@ -201,17 +188,16 @@ func homeTicket(e Env, l func() homeLayout, title, note func() string, mark boar
 			})
 			ui.Row().Style(s.Grow(1), s.PaddingX(theme.HomeStubInset), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
 				text(func() string {
-					if e.me().Guest {
-						return locales.GuestNoRating()
+					if !e.signedIn() {
+						return locales.RatingLogIn()
 					}
 					return locales.RatingNow()
 				}, theme.Text12, theme.InkMuted)
 				text(func() string {
-					me := e.me()
-					if me.Guest {
+					if !e.signedIn() {
 						return ""
 					}
-					r := of(me.Ratings)
+					r := of(e.me().Ratings)
 					switch {
 					case r.Score == nil:
 						return locales.Unrated()
@@ -226,10 +212,18 @@ func homeTicket(e Env, l func() homeLayout, title, note func() string, mark boar
 }
 
 // homeStudy is the card of 模拟棋局 (弈路图解), which says how far the draft of
-// this account is.
+// this account is. It needs an account (product doc §4.5).
 func homeStudy(e Env, l func() homeLayout) {
+	login := ui.NewSignal(false)
+	open := func() {
+		e.Core.OpenStudy()
+		e.Open(core.PageGame, EditorArg)
+	}
+	loginSheet(login, component.AppOverlay, locales.LoginStudyTitle, locales.LoginStudyText, func() { e.LogIn(open) })
 	note := func() string {
 		switch d := e.Draft.Get(); {
+		case !e.signedIn():
+			return locales.HomeStudyLogIn()
 		case !d.Kept:
 			return locales.HomeStudyNone()
 		case d.Playing:
@@ -257,8 +251,11 @@ func homeStudy(e Env, l func() homeLayout) {
 		})
 	}
 	component.Pressable(func() {
-		e.Core.OpenStudy()
-		e.Open(core.PageGame, EditorArg)
+		if e.Account.Peek().Me == nil {
+			login.Set(true)
+			return
+		}
+		open()
 	}).Label(func() string { return locales.HomeEditor() + " · " + action() }).Style(s.NoShrink(true), s.Align(s.Stretch), s.Dynamic(func() s.Attr { return s.Of(s.Height(l().study), s.MarginBottom(l().gap)) })).Children(func() {
 		ui.Box().AccessHidden(true).Style(component.Sink, s.Grow(1), s.Radius(theme.HomeStudyRadius), s.Background(theme.HomeStudy), s.BorderWidth(1), s.BorderColor(theme.HomeStudyBorder),
 			s.Shadow(s.BoxShadow{Y: theme.HomeStudyRise, Color: theme.HomeStudyEdge})).Children(func() {

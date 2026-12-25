@@ -33,7 +33,7 @@ func (gs *gameServer) send(sc *mock.ServerConn, data []byte) {
 	now := serverEpoch + gs.clock.Now().UnixMilli()
 	switch m.Type {
 	case "hello":
-		sc.Push(fmt.Appendf(nil, `{"type":"hello-ok","re":%q,"v":1,"now":%d,"account":{"id":"a_1","kind":"guest"},"resume":%q}`, m.ID, now, gs.resume))
+		sc.Push(fmt.Appendf(nil, `{"type":"hello-ok","re":%q,"v":1,"now":%d,"account":{"id":"a_1"},"resume":%q}`, m.ID, now, gs.resume))
 		if gs.resume == "game" {
 			push(sc, protocol.GameMsg{Head: protocol.Head{Type: protocol.TypeGame}, Game: gs.game})
 		}

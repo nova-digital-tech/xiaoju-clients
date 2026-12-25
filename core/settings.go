@@ -29,9 +29,9 @@ func (c *Core) kept(err error) {
 	}
 }
 
-// useAccount loads the settings and the records of the account now signed in.
-// Call it on the queue.
+// useAccount loads the settings and the records of the account now signed in,
+// "" for the user without one. Call it on the queue.
 func (c *Core) useAccount(id string) {
 	c.settings.Load(id)
-	c.records.Load(id, c.account.Me().Guest)
+	c.records.Load(id)
 }

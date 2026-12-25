@@ -28,7 +28,7 @@ func (l *lobbyServer) install(server *mock.Server) {
 		json.Unmarshal(data, &m)
 		switch {
 		case m.Type == "hello":
-			sc.Push(fmt.Appendf(nil, `{"type":"hello-ok","re":%q,"v":1,"now":1797000000000,"account":{"id":"u_1","kind":"guest"},"resume":%q}`, m.ID, l.resume))
+			sc.Push(fmt.Appendf(nil, `{"type":"hello-ok","re":%q,"v":1,"now":1797000000000,"account":{"id":"u_1"},"resume":%q}`, m.ID, l.resume))
 		case l.on != nil:
 			l.on(sc, m.Type, m.ID)
 		}
@@ -54,9 +54,9 @@ func lobbyCore(t *testing.T) (*Core, *recorder, *accountEnv, *lobbyServer) {
 	e := newAccountEnv()
 	l := &lobbyServer{resume: "none"}
 	l.install(e.server)
-	e.http.set("POST /v1/auth/guest", testSession(false))
+	e.http.set("POST /v1/auth/sms/login", testSession(false))
 	c, rec := e.start(t)
-	c.LoginGuest()
+	c.LoginSms("+8613800000000", "123456")
 	c.Sync()
 	rec.log = nil
 	return c, rec, e, l
@@ -224,11 +224,11 @@ func TestMatchResume(t *testing.T) {
 func roomBody(phase, guest string) string {
 	return fmt.Sprintf(`"type":"room","room":{"code":"4827105","phase":%q,
 		"settings":{"game":"xiangqi","hostSide":"red","baseMs":600000,"moveLimitMs":60000,"handicap":["b0"]},
-		"host":{"player":{"id":"u_1","name":"h","avatar":"m","guest":false,"level":7},"online":true},"guest":%s}`, phase, guest)
+		"host":{"player":{"id":"u_1","name":"h","avatar":"m","level":7},"online":true},"guest":%s}`, phase, guest)
 }
 
 func guestSeat(ready bool) string {
-	return fmt.Sprintf(`{"player":{"id":"u_2","name":"g","avatar":null,"guest":true,"level":null},"online":true,"ready":%v}`, ready)
+	return fmt.Sprintf(`{"player":{"id":"u_2","name":"g","avatar":null,"level":null},"online":true,"ready":%v}`, ready)
 }
 
 var testSettings = protocol.RoomSettings{Game: "xiangqi", HostSide: "red", BaseMs: 600000, MoveLimitMs: 60000, Handicap: []string{"b0"}}
@@ -347,8 +347,8 @@ func TestRoomAsGuest(t *testing.T) {
 	room2 := func(ready bool) string { // u_1 sits as the guest of u_9's room
 		return fmt.Sprintf(`"type":"room","room":{"code":"1234567","phase":"waiting",
 			"settings":{"game":"xiangqi","hostSide":"red","baseMs":600000,"moveLimitMs":0,"handicap":[]},
-			"host":{"player":{"id":"u_9","name":"h","avatar":null,"guest":false,"level":3},"online":true},
-			"guest":{"player":{"id":"u_1","name":"g","avatar":"m","guest":false,"level":null},"online":true,"ready":%v}}`, ready)
+			"host":{"player":{"id":"u_9","name":"h","avatar":null,"level":3},"online":true},
+			"guest":{"player":{"id":"u_1","name":"g","avatar":"m","level":null},"online":true,"ready":%v}}`, ready)
 	}
 	l.on = func(sc *mock.ServerConn, typ, id string) {
 		last := string(sc.Sent()[len(sc.Sent())-1])
@@ -436,7 +436,7 @@ func TestLogoutResetsLobby(t *testing.T) {
 	c.StartMatch("xiangqi", "free")
 	c.Logout()
 	c.Sync()
-	if got := notes(rec); !slices.Equal(got, []string{toLogin}) {
+	if got := notes(rec); !slices.Equal(got, []string{toProfile}) {
 		t.Errorf("notes %q", got)
 	}
 	if r, m := snapOf[room.Snapshot](c), snapOf[match.Snapshot](c); r.Room != nil || m.State != match.Idle {
@@ -449,12 +449,12 @@ func TestLogoutResetsLobby(t *testing.T) {
 
 func TestModeInformation(t *testing.T) {
 	e := newAccountEnv()
-	me := `{"id":"u_1","name":"n","avatar":"m","guest":false,"bindings":["phone"],"ratings":{
+	me := `{"id":"u_1","name":"n","avatar":"m","bindings":["phone"],"ratings":{
 		"xiangqi":{"placed":true,"placementGames":5,"placementTotal":5,"score":1196,"level":7,"bestLevel":8,"games":12,"wins":6,"draws":2,"losses":4},
 		"jieqi":{"placed":false,"placementGames":3,"placementTotal":5,"score":null,"level":null,"bestLevel":null,"games":3,"wins":1,"draws":0,"losses":2}}}`
-	e.http.set("POST /v1/auth/guest", fmt.Sprintf(`{"token":"t","expiresAt":1,"account":%s,"isNew":false}`, me))
+	e.http.set("POST /v1/auth/sms/login", fmt.Sprintf(`{"token":"t","expiresAt":1,"account":%s,"isNew":false}`, me))
 	c, rec := e.start(t)
-	c.LoginGuest()
+	c.LoginSms("+8613800000000", "123456")
 	c.Sync()
 	s := snapOf[mode.Snapshot](c)
 	if s.Ratings == nil {
@@ -540,7 +540,7 @@ func TestModesLoadAfterFailure(t *testing.T) {
 	e := newAccountEnv()
 	e.http.set("GET /v1/modes", &protocol.Error{Code: "rate-limited"})
 	c, _ := e.start(t)
-	c.LoginGuest()
+	c.LoginSms("+8613800000000", "123456")
 	c.Sync()
 	if s := snapOf[mode.Snapshot](c); s.Loaded {
 		t.Fatalf("loaded after a failure: %+v", s)

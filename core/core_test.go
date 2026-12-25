@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -23,7 +24,9 @@ func (s testSnap) Clone() testSnap { return testSnap{slices.Clone(s.Items)} }
 type recorder struct{ log []string }
 
 func (r *recorder) Snapshot(s any) {
-	if _, ok := s.(account.Snapshot); !ok {
+	switch s.(type) {
+	case account.Snapshot, Link:
+	default:
 		r.log = append(r.log, fmt.Sprintf("snap %#v", s))
 	}
 }
@@ -138,13 +141,14 @@ func TestReplayAndUnsubscribe(t *testing.T) {
 	rec := &recorder{}
 	stop := c.Subscribe(rec)
 	c.Sync()
-	if want := []string{fmt.Sprintf("snap %#v", testSnap{[]string{"second"}})}; !reflect.DeepEqual(rec.log, want) {
+	if want := []string{fmt.Sprintf("snap %#v", testSnap{[]string{"second"}})}; !reflect.DeepEqual(rec.log[max(len(rec.log)-1, 0):], want) || strings.Contains(strings.Join(rec.log, ""), "first") {
 		t.Fatalf("replay = %q, want %q", rec.log, want)
 	}
 	stop()
+	rec.log = nil
 	c.post(func() { c.notify(Toast{"x"}) })
 	c.Sync()
-	if len(rec.log) != 1 {
+	if len(rec.log) != 0 {
 		t.Fatalf("received after unsubscribe: %q", rec.log)
 	}
 }
@@ -208,7 +212,7 @@ func (s *reusingSocket) deliver(msg string) {
 
 func TestQueuedMessageSurvivesBufferReuse(t *testing.T) {
 	sock := &reusingSocket{buf: make([]byte, 0, 16)}
-	c := New(Platform{Secure: mock.NewSecureStorage(), Clock: mock.NewClock(time.Unix(0, 0)), Socket: sock, Login: mock.NewLogin()})
+	c := New(Platform{Storage: mock.NewStorage(), Secure: mock.NewSecureStorage(), Clock: mock.NewClock(time.Unix(0, 0)), Socket: sock, Login: mock.NewLogin()})
 	t.Cleanup(c.Close)
 	var got []string
 	block := make(chan struct{})

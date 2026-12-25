@@ -147,10 +147,9 @@ func TestImportName(t *testing.T) {
 	wantCalls(t, f, "save import 同名")
 }
 
-// Nothing is sent for a file canceled or refused, a preview closed, or a guest,
-// who is asked to log in before any file is chosen.
+// Nothing is sent for a file canceled or refused, or a preview closed.
 func TestImportNothing(t *testing.T) {
-	f, a, tt := openSaved(t)
+	f, _, tt := openSaved(t)
 	answer(f, tt, record.Snapshot{})
 	f.calls = nil
 	pickFile(t, tt, "导入", "", "", "", nil)
@@ -188,14 +187,6 @@ func TestImportNothing(t *testing.T) {
 		t.Error("the preview stays")
 	}
 	wantCalls(t, f)
-
-	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: guestMe})
-	old := openFile
-	defer func() { openFile = old }()
-	openFile = func() (string, []byte, error) { t.Error("a guest is asked for a file"); return "", nil, nil }
-	pressImport(t, tt)
-	click(t, tt, "登录 / 注册")
-	wantPath(t, a, "/login")
 }
 
 // A file read after the user left the page, or changed the account, opens
@@ -206,7 +197,7 @@ func TestImportStale(t *testing.T) {
 	for name, away := range map[string]func(*fakeCore, *App, *ui.Tester){
 		"left": func(_ *fakeCore, a *App, _ *ui.Tester) { a.Router.Back() },
 		"account": func(f *fakeCore, _ *App, tt *ui.Tester) {
-			publish(f, tt, account.Snapshot{State: account.SignedIn, Me: newMe})
+			publish(f, tt, account.Snapshot{State: account.SignedIn, Me: &protocol.Me{ID: "u9", Name: "松风"}})
 		},
 	} {
 		f, a, tt := openSaved(t)

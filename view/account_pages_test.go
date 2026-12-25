@@ -46,69 +46,135 @@ func wantCalls(t *testing.T, f *fakeCore, want ...string) {
 }
 
 var (
-	guestMe = &protocol.Me{ID: "g1", Name: "游客8372", Guest: true}
-	newMe   = &protocol.Me{ID: "u1", Number: "K7M3PQ9", Name: "棋友123456", Avatar: ptr("m")}
+	// localUser uses the app without an account, newMe has a new one.
+	localUser = account.Snapshot{Local: account.Local{Agreed: true, Name: "老棋", Avatar: "k"}}
+	newMe     = &protocol.Me{ID: "u1", Number: "K7M3PQ9", Name: "棋友123456", Avatar: ptr("m")}
 )
 
-// The start check waits for the core, then leaves for log-in or home (P01).
+// The start check ends at home, or for a new user at the guide (P01).
 func TestStart(t *testing.T) {
 	for name, c := range map[string]struct {
-		first, then account.Snapshot
-		waits       bool
-		path        string
+		first account.Snapshot
+		path  string
 	}{
-		"nothing found":      {first: account.Snapshot{}, path: "/login"},
-		"session":            {first: account.Snapshot{State: account.SignedIn, Me: newMe}, path: "/home"},
-		"guest":              {first: account.Snapshot{State: account.Starting, Busy: true}, then: account.Snapshot{State: account.SignedIn, Me: guestMe}, waits: true, path: "/home"},
-		"guest log-in fails": {first: account.Snapshot{State: account.Starting, Busy: true}, then: account.Snapshot{}, waits: true, path: "/login"},
+		"a new user":  {account.Snapshot{}, "/guide"},
+		"local user":  {localUser, "/home"},
+		"session":     {account.Snapshot{State: account.SignedIn, Me: newMe}, "/home"},
+		"agreed only": {account.Snapshot{Local: account.Local{Agreed: true}}, "/guide"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			f, a, tt := start(t)
 			tt.Frame()
 			wantPath(t, a, "/")
 			publish(f, tt, c.first)
-			if c.waits {
-				wantPath(t, a, "/")
-				publish(f, tt, c.then)
-			}
 			wantPath(t, a, c.path)
 		})
 	}
 }
 
-// Every log-in asks for the agreements first, and goes on once they are agreed to.
-func TestAgreement(t *testing.T) {
-	f, _, tt := start(t)
+// The guide asks for the agreements before either way on. Without an account
+// the nickname and the avatar come next, then home; Back returns to the guide.
+func TestGuide(t *testing.T) {
+	f, a, tt := start(t)
 	publish(f, tt, account.Snapshot{})
-	click(t, tt, "游客登录")
+	wantOrder(t, tt, "新棋友，欢迎你", "棋盘已经摆好，请坐，来一局？", "登录 / 注册，会会棋友", "先下一局", "想找人切磋时再注册也不迟，棋局记录会跟着你")
+	click(t, tt, "先下一局")
 	wantText(t, tt, "请先阅读并同意")
 	click(t, tt, "不同意")
 	wantCalls(t, f)
-	click(t, tt, "游客登录")
-	click(t, tt, "同意并登录")
-	wantCalls(t, f, "guest")
-	click(t, tt, "游客登录") // agreed already
-	wantCalls(t, f, "guest", "guest")
+	wantPath(t, a, "/guide")
+	click(t, tt, "登录 / 注册，会会棋友")
+	click(t, tt, "同意并继续")
+	wantCalls(t, f, "agree")
+	wantPath(t, a, "/login")
+	publish(f, tt, account.Snapshot{Local: account.Local{Agreed: true}})
+
+	// Only a log-in that failed says that the server is out of reach.
+	click(t, tt, "手机号登录")
+	f.l.Notify(core.Toast{Code: "unavailable"})
+	tt.Frame()
+	wantText(t, tt, "暂时连不上，先和电脑下一局吧")
+	tt.Advance(3 * time.Second)
+	click(t, tt, "返回")
+	click(t, tt, "返回")
+	wantPath(t, a, "/guide")
+
+	click(t, tt, "先下一局") // agreed already
+	wantPath(t, a, "/profile-setup")
+	click(t, tt, "返回")
+	wantPath(t, a, "/guide")
+	click(t, tt, "先下一局")
+	wantOrder(t, tt, "如何称呼", "选一个头像，取一个昵称", "只存在本机，随时可以修改", "开始下棋")
+	click(t, tt, "更换头像")
+	click(t, tt, "棋客")
+	click(t, tt, "清空")
+	tt.Type("老棋")
+	click(t, tt, "开始下棋")
+	wantCalls(t, f, "agree", "local profile 老棋 k")
+	publish(f, tt, localUser)
+	wantPath(t, a, "/home")
+	wantText(t, tt, "老棋")
+	if ui.Untrack(a.Router.CanGoBack) {
+		t.Error("the guide lies below the home page")
+	}
+	if u, d := tt.Untracked(), tt.DisposedMemos(); len(u)+len(d) > 0 {
+		t.Errorf("untracked reads %v, disposed memos %v", u, d)
+	}
+}
+
+// openPhone goes from the guide to the phone page.
+func openPhone(t *testing.T) (*fakeCore, *App, *ui.Tester) {
+	t.Helper()
+	f, a, tt := start(t)
+	publish(f, tt, account.Snapshot{Local: account.Local{Agreed: true}})
+	click(t, tt, "登录 / 注册，会会棋友")
+	click(t, tt, "手机号登录")
+	wantPath(t, a, "/login/phone")
+	return f, a, tt
+}
+
+// A Singapore number has 8 digits and starts with 8 or 9; a number pasted with
+// its country code chooses the country.
+func TestPhoneCountry(t *testing.T) {
+	f, _, tt := openPhone(t)
+	click(t, tt, "中国大陆 +86")
+	click(t, tt, "新加坡 +65")
+	tt.Advance(time.Second)
+	typeIn(t, tt, "请输入手机号", "61234567")
+	click(t, tt, "获取验证码")
+	wantCalls(t, f)             // no mobile number
+	typeIn(t, tt, "请输入手机号", "") // the press took the focus
+	for range 8 {
+		tt.Key(0, ui.KeyBackspace)
+	}
+	tt.Type("912345678") // one more than fits
+	click(t, tt, "获取验证码")
+	wantCalls(t, f, "send +6591234567 login")
+	f.l.Snapshot(account.Snapshot{Local: account.Local{Agreed: true}, SmsResendAt: time.Unix(1_000_000, 0).Add(60 * time.Second)})
+	tt.Frame()
+	wantText(t, tt, "验证码已发送至 +65 9123 4567")
+
+	f, _, tt = openPhone(t)
+	typeIn(t, tt, "请输入手机号", "+65 8123 4567")
+	click(t, tt, "获取验证码")
+	typeIn(t, tt, "6 位验证码", "123456")
+	wantCalls(t, f, "send +6581234567 login", "sms +6581234567 123456")
 }
 
 func TestPhone(t *testing.T) {
-	f, a, tt := start(t)
-	publish(f, tt, account.Snapshot{})
-	click(t, tt, "我已阅读并同意 《用户协议》 《隐私政策》")
-	click(t, tt, "手机号登录")
-	wantPath(t, a, "/login/phone")
+	f, a, tt := openPhone(t)
 
 	click(t, tt, "获取验证码") // no number yet
 	wantCalls(t, f)
 	typeIn(t, tt, "请输入手机号", "+86 138-0000 1234")
 	click(t, tt, "获取验证码")
-	wantCalls(t, f, "send 13800001234 login")
+	wantCalls(t, f, "send +8613800001234 login")
 
 	// The button counts down and takes no press until it ends.
-	f.l.Snapshot(account.Snapshot{SmsResendAt: time.Unix(1_000_000, 0).Add(60 * time.Second)})
+	f.l.Snapshot(account.Snapshot{Local: account.Local{Agreed: true}, SmsResendAt: time.Unix(1_000_000, 0).Add(60 * time.Second)})
 	tt.Frame()
 	wantText(t, tt, "秒后重发")
-	wantText(t, tt, "验证码已发送至 138 0000 1234")
+	wantText(t, tt, "验证码已发送至 +86 138 0000 1234")
 	before := tt.Texts()
 	tt.Advance(5 * time.Second)
 	if slices.Equal(before, tt.Texts()) {
@@ -119,16 +185,16 @@ func TestPhone(t *testing.T) {
 
 	// The sixth digit logs in.
 	typeIn(t, tt, "6 位验证码", "12345")
-	wantCalls(t, f, "send 13800001234 login")
+	wantCalls(t, f, "send +8613800001234 login")
 	tt.Type("0")
-	wantCalls(t, f, "send 13800001234 login", "sms 13800001234 123450")
+	wantCalls(t, f, "send +8613800001234 login", "sms +8613800001234 123450")
 
 	// A wrong code shows at the input until it is edited; others are toasts.
 	f.l.Notify(core.Toast{Code: "invalid-code"})
 	tt.Frame()
 	wantText(t, tt, "验证码错误或已过期")
 	tt.Click("登录") // the refused code is not sent again as it is
-	wantCalls(t, f, "send 13800001234 login", "sms 13800001234 123450")
+	wantCalls(t, f, "send +8613800001234 login", "sms +8613800001234 123450")
 	tt.Key(0, ui.KeyBackspace)
 	if tt.HasText("验证码错误或已过期") {
 		t.Error("the error is still shown after an edit")
@@ -146,7 +212,7 @@ func TestPhone(t *testing.T) {
 	tt.Type("4")
 	for code, text := range map[string]string{
 		"rate-limited": "操作太频繁", "sms-too-fast": "验证码发送太频繁", "provider-unavailable": "登录或短信服务暂时不可用",
-		"bad-request": "操作没有成功", "unavailable": "暂时连不上服务器", "client-too-old": "当前版本过旧", "internal": "出了点问题",
+		"bad-request": "操作没有成功", "unavailable": "暂时连不上，先和电脑下一局吧", "client-too-old": "当前版本过旧", "internal": "出了点问题",
 	} {
 		f.l.Notify(core.Toast{Code: code})
 		tt.Frame()
@@ -209,17 +275,38 @@ func TestProfileSetup(t *testing.T) {
 	})
 }
 
+// A new account starts with what the user chose on this device, unless its
+// avatar came from WeChat or QQ.
+func TestProfileSetupFromDevice(t *testing.T) {
+	photo := &protocol.Me{ID: "u1", Name: "微信名", Avatar: ptr("https://x/a.jpg")}
+	for _, c := range []struct {
+		me   *protocol.Me
+		note string
+		want []string
+	}{
+		{newMe, "已沿用本机的头像和昵称", []string{"profile 老棋 k"}},
+		{photo, "可以稍后在个人资料里修改", nil},
+	} {
+		f, _, tt := start(t)
+		f.l.Snapshot(account.Snapshot{State: account.SignedIn, Me: c.me, Local: localUser.Local})
+		notify(f, tt, core.Navigate{To: core.PageProfileSetup})
+		wantText(t, tt, c.note)
+		click(t, tt, "进入小J对弈")
+		wantCalls(t, f, c.want...)
+	}
+}
+
 func TestHome(t *testing.T) {
 	f, a, tt := start(t)
-	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: guestMe})
-	wantText(t, tt, "游客8372")
+	publish(f, tt, localUser)
+	wantText(t, tt, "老棋")
 	wantText(t, tt, "登录后可测评")
 	if err := tt.Click("我的棋谱"); err != nil {
 		t.Fatal(err)
 	}
-	// A guest is told to log in for the saved games, and nothing is sent.
+	// A user without an account is told to log in for the saved games, and nothing is sent.
 	tt.Advance(time.Second)
-	wantText(t, tt, "录入、查看和管理棋谱需要登录")
+	wantText(t, tt, "棋谱随账号保存，换了设备也能查看")
 	wantPath(t, a, "/home")
 	if len(f.calls) > 0 {
 		t.Fatalf("calls %q", f.calls)
@@ -227,15 +314,14 @@ func TestHome(t *testing.T) {
 	tt.Key(0, ui.KeyEscape)
 	tt.Advance(time.Second)
 
-	// 模拟棋局 opens the editor with the two kings.
+	// So for 模拟棋局.
+	wantText(t, tt, "登录后可用")
 	click(t, tt, "模拟棋局")
-	wantPath(t, a, "/game/editor")
-	if !slices.Contains(f.calls, "study") {
-		t.Fatalf("calls %q", f.calls)
-	}
-	a.Router.Back()
+	wantText(t, tt, "自由摆棋，推演变化，还可存为棋谱")
+	wantPath(t, a, "/home")
+	wantCalls(t, f)
+	tt.Key(0, ui.KeyEscape)
 	tt.Advance(time.Second)
-	f.calls = nil
 
 	// Xiangqi leads to a game against the computer at the level chosen.
 	click(t, tt, "象棋")
@@ -248,7 +334,7 @@ func TestHome(t *testing.T) {
 	}
 	click(t, tt, "中级")
 	click(t, tt, "开始对局")
-	wantCalls(t, f, "modes", "start medium") // no modes yet: opening reads them
+	wantCalls(t, f, "start medium") // the times need the server: none without an account
 	wantPath(t, a, "/game/computer")
 	tt.Key(0, ui.KeyBack) // no game has come from the core
 	tt.Advance(time.Second)
@@ -256,15 +342,12 @@ func TestHome(t *testing.T) {
 	click(t, tt, "返回")
 	wantPath(t, a, "/home")
 
-	// A guest may log in from here, or come back.
-	click(t, tt, "登录")
+	// The user may log in from here, or come back.
+	click(t, tt, "登录 / 注册")
 	wantPath(t, a, "/login")
-	if tt.HasText("游客登录") {
-		t.Error("a guest is offered guest log-in")
-	}
 	click(t, tt, "返回")
 	wantPath(t, a, "/home")
-	click(t, tt, "登录")
+	click(t, tt, "登录 / 注册")
 	click(t, tt, "手机号登录")
 	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: newMe})
 	notify(f, tt, core.Navigate{To: core.PageHome})
@@ -295,7 +378,7 @@ func wantNoText(t *testing.T, tt *ui.Tester, texts ...string) {
 
 // Every entry of the menu leads to its page and Back to the home page.
 // Under the name the home page shows the rank in each game, 未定级 before one;
-// a guest has no such line.
+// without an account there is no such line.
 func TestHomeRanks(t *testing.T) {
 	f, _, tt := start(t)
 	level := 3
@@ -308,7 +391,7 @@ func TestHomeRanks(t *testing.T) {
 	if n := strings.Count(strings.Join(tt.Texts(), "\n"), "未定级"); n != 3 {
 		t.Errorf("未定级 shows %d times, want 3: the jieqi rank and the two cards; the window shows %q", n, tt.Texts())
 	}
-	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: guestMe})
+	publish(f, tt, localUser)
 	wantNoText(t, tt, "童生·拔萃", "未定级")
 }
 
@@ -318,7 +401,7 @@ func TestAccountMenu(t *testing.T) {
 	for entry, path := range map[string]string{"个人资料": "/profile", "账号绑定与安全": "/bindings", "系统设置": "/settings"} {
 		openMenu(t, tt)
 		wantText(t, tt, "编号 XJ K7M 3PQ9")
-		wantNoText(t, tt, "登录 / 注册", "游客数据只保存在本机")
+		wantNoText(t, tt, "登录 / 注册", "资料和记录只存在本机")
 		click(t, tt, entry)
 		wantPath(t, a, path)
 		a.Router.Back()
@@ -349,29 +432,41 @@ func TestLogOut(t *testing.T) {
 	click(t, tt, "退出登录")
 	wantCalls(t, f, "logout")
 	publish(f, tt, account.Snapshot{})
-	notify(f, tt, core.Navigate{To: core.PageLogin})
-	wantPath(t, a, "/login")
+	notify(f, tt, core.Navigate{To: core.PageProfileSetup})
+	wantPath(t, a, "/profile-setup")
 	if ui.Untrack(a.Router.CanGoBack) {
 		t.Error("Back leads to the account that logged out")
 	}
-	wantText(t, tt, "游客登录")
+	wantText(t, tt, "如何称呼")
 }
 
-func TestGuestMenu(t *testing.T) {
+func TestLocalMenu(t *testing.T) {
 	f, a, tt := start(t)
-	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: guestMe})
+	publish(f, tt, localUser)
 	openMenu(t, tt)
-	wantText(t, tt, "游客数据只保存在本机；测评和棋谱需登录")
+	wantText(t, tt, "资料和记录只存在本机，登录后可匹配对手、保存棋谱")
 	wantText(t, tt, "系统设置")
 	wantNoText(t, tt, "编号", "个人资料", "账号绑定与安全", "退出登录")
 
-	// Back from the log-in page leaves the guest a guest.
+	// Back from the log-in page changes nothing.
 	click(t, tt, "登录 / 注册")
 	wantPath(t, a, "/login")
 	click(t, tt, "返回")
 	wantPath(t, a, "/home")
-	wantText(t, tt, guestMe.Name)
+	wantText(t, tt, localUser.Local.Name)
 	wantCalls(t, f)
+
+	// The nickname and the avatar of this device.
+	openMenu(t, tt)
+	click(t, tt, "头像和昵称")
+	wantPath(t, a, "/profile")
+	click(t, tt, "清空")
+	tt.Type("新棋")
+	click(t, tt, "保存")
+	wantCalls(t, f, "local profile 新棋 k")
+	publish(f, tt, account.Snapshot{Local: account.Local{Agreed: true, Name: "新棋", Avatar: "k"}})
+	wantPath(t, a, "/home")
+	wantText(t, tt, "新棋")
 
 	openMenu(t, tt)
 	click(t, tt, "登录 / 注册")

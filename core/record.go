@@ -9,8 +9,8 @@ import (
 
 // The UI's calls into the records module: the local records and the saved
 // games on the server. Each change publishes a new record.Snapshot; a failure
-// raises a Toast with its status code. A guest who uses the saved games gets
-// Toast{registered-only}, the log-in prompt, and nothing is sent.
+// raises a Toast with its status code. The saved games need an account: without one
+// these calls do nothing, and the UI asks the user to log in.
 
 // ShowRecords shows page n of the local records, from 0.
 func (c *Core) ShowRecords(n int) { c.post(func() { c.records.Page(n) }) }
@@ -117,7 +117,7 @@ func (c *Core) replayRecord(start string, moves []string, flipped bool) bool {
 func (c *Core) localInput(g *local.Game) (in protocol.RecordInput, side string) {
 	p := g.Played()
 	source := protocol.SourceSimulation
-	name := c.account.Me().Name
+	name := c.account.Name()
 	players := protocol.BySide[string]{Red: name, Black: name}
 	switch {
 	case p.Engine[rules.Red]:
@@ -133,4 +133,7 @@ func (c *Core) localInput(g *local.Game) (in protocol.RecordInput, side string) 
 func (c *Core) recordLocal(g *local.Game) {
 	in, side := c.localInput(g)
 	_ = c.records.Add(record.Game{Side: side, RecordInput: in})
+	if in.Source == protocol.SourceComputer {
+		c.account.ComputerGameEnded()
+	}
 }

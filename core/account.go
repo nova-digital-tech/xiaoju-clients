@@ -12,7 +12,6 @@ import (
 // The UI's calls into the account module. Each publishes a new
 // account.Snapshot; a failure raises a Toast with its status code.
 
-func (c *Core) LoginGuest()                 { c.post(c.account.LoginGuest) }
 func (c *Core) LoginOneTap()                { c.post(c.account.LoginOneTap) }
 func (c *Core) LoginWeChat()                { c.post(c.account.LoginWeChat) }
 func (c *Core) LoginQQ()                    { c.post(c.account.LoginQQ) }
@@ -22,6 +21,15 @@ func (c *Core) LoginSms(phone, code string) { c.post(func() { c.account.LoginSms
 func (c *Core) SendSmsCode(phone, purpose string) {
 	c.post(func() { c.account.SendSmsCode(phone, purpose) })
 }
+
+// Agree keeps that the user agreed to the two agreements, SetLocalProfile the
+// nickname and the avatar used without an account, and CloseInvite that the
+// hint of account.Snapshot.Invite was closed. They stay on the device.
+func (c *Core) Agree() { c.post(c.account.Agree) }
+func (c *Core) SetLocalProfile(name, avatar string) {
+	c.post(func() { c.account.SetLocalProfile(name, avatar) })
+}
+func (c *Core) CloseInvite() { c.post(c.account.CloseInvite) }
 
 func (c *Core) SetProfile(name, avatar string) {
 	c.post(func() { c.account.SetProfile(name, avatar) })
@@ -35,10 +43,11 @@ func (c *Core) Logout()                      { c.post(c.account.Logout) }
 
 func (c *Core) newAccount() *account.Account {
 	return account.New(account.Config{
-		Secure: c.p.Secure,
-		Login:  c.login,
-		Clock:  c.p.Clock,
-		Do:     c.request,
+		Secure:  c.p.Secure,
+		Storage: c.p.Storage,
+		Login:   c.login,
+		Clock:   c.p.Clock,
+		Do:      c.request,
 		Publish: func(s account.Snapshot) {
 			publish(c, s)
 			c.accountChanged(s)
@@ -52,23 +61,17 @@ func (c *Core) newAccount() *account.Account {
 }
 
 // signedIn loads the account's settings and connects; after a log-in it also
-// sends the UI home, or to the first-log-in profile for a new account
-// that is no guest.
+// sends the UI home, or to the first-log-in profile for a new account. A study
+// opened from a replay just before (ReplayToStudy) stays open.
 func (c *Core) signedIn(id string, isNew, restored bool) {
-	wasGuest := c.guest
-	c.guest = c.account.Me().Guest
 	c.useAccount(id)
-	c.studyAccount(wasGuest)
 	kept, _ := c.keptStudy()
 	publish(c, kept.Summary())
-	c.online.Close() // a game of the account signed in before
-	// A guest who logs in to an account leaves the guest's queue and room behind.
-	c.match.Reset()
-	c.room.Reset()
 	c.connect(c.p.URL, c.account.Token)
+	c.checkVersion()
 	switch {
 	case restored:
-	case isNew && !c.account.Me().Guest: // the server calls a new guest new, too
+	case isNew:
 		c.notify(Navigate{To: PageProfileSetup})
 	default:
 		c.notify(Navigate{To: PageHome})
@@ -76,6 +79,9 @@ func (c *Core) signedIn(id string, isNew, restored bool) {
 	c.mode.Load()
 }
 
+// signedOut goes on without an account: home, or first to the nickname and the
+// avatar when this device has none yet. The account's records and drafts stay
+// on the device for its next log-in.
 func (c *Core) signedOut() {
 	c.setStudy(nil, "")
 	publish(c, local.DraftSnapshot{})
@@ -84,18 +90,24 @@ func (c *Core) signedOut() {
 	// Before the connection closes, so no pending request reports a failure.
 	c.match.Reset()
 	c.room.Reset()
-	c.records.Load("", false) // the account's records leave the snapshot
+	c.useAccount("")
 	if c.conn != nil {
 		c.conn.Shutdown()
 	}
-	c.notify(Navigate{To: PageLogin})
+	c.setDown(false)
+	if c.account.Name() == "" {
+		c.notify(Navigate{To: PageProfileSetup})
+	} else {
+		c.notify(Navigate{To: PageHome})
+	}
 }
 
 // sessionInvalid handles a token the server refused, over HTTP or with close
-// code 4003: the session ends and the UI goes back to log-in.
+// code 4003: the session ends, the UI goes on without an account and says so.
 func (c *Core) sessionInvalid() {
 	if c.account.Invalidate() {
 		c.signedOut()
+		c.notify(Toast{protocol.CodeUnauthorized})
 	}
 }
 

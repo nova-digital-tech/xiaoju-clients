@@ -81,10 +81,10 @@ func TestChatInFriendGameAndReport(t *testing.T) {
 	code := "1234567"
 	pg.Mode, pg.RoomCode = protocol.SourceFriend, &code
 	e := newAccountEnv()
-	e.http.set("POST /v1/auth/guest", testSession(false))
+	e.http.set("POST /v1/auth/sms/login", testSession(false))
 	e.http.set("POST /v1/reports", "")
 	c, rec := e.start(t)
-	c.LoginGuest()
+	c.LoginSms("+8613800000000", "123456")
 	c.Sync()
 	push(e.server.Last(), protocol.GameMsg{Head: protocol.Head{Type: protocol.TypeGameStart}, Game: pg})
 	c.Sync()

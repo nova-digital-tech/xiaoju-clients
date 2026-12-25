@@ -5,7 +5,6 @@ import (
 
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 
-	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
@@ -69,7 +68,6 @@ type study struct {
 	branching          *ui.Signal[bool] // whether another move replaces those after it
 	ending             *ui.Signal[bool] // whether to end, restart or leave with moves that would be lost
 	resuming           *ui.Signal[bool] // whether to go on with the game of the draft
-	guest              *ui.Signal[bool]
 	saving             *ui.Signal[bool]
 
 	next *ui.Signal[StudySaving] // what ending asks about
@@ -84,12 +82,12 @@ func Simulation(e Env) {
 	p := &study{
 		s:    ui.NewSignalFunc(e.Study.Peek(), nil),
 		menu: closed(), setting: closed(), clearing: closed(), standard: closed(),
-		branching: closed(), ending: closed(), resuming: closed(), guest: closed(), saving: closed(),
+		branching: closed(), ending: closed(), resuming: closed(), saving: closed(),
 		next: ui.NewSignal(StudySaving{}), save: ui.NewSignal(StudySaving{}),
 	}
 	p.surface = newSurface(e, p, theme.Text14.Size, theme.Text16.Size)
 	e = p.e
-	p.over = []*ui.Signal[bool]{p.menu, p.setting, p.clearing, p.standard, p.branching, p.ending, p.resuming, p.guest, p.saving}
+	p.over = []*ui.Signal[bool]{p.menu, p.setting, p.clearing, p.standard, p.branching, p.ending, p.resuming, p.saving}
 	p.ed = component.NewEditor(func() component.Setup {
 		ed := p.s.Get().Editor
 		return component.Setup{Squares: ed.Squares, Remaining: ed.Remaining, Flipped: ed.Flipped}
@@ -104,8 +102,6 @@ func Simulation(e Env) {
 	component.SkinSheet(p.setting, p.columnLook, locales.BoardSettings, func() {
 		ui.Column().Children(func() { boardPrefs(e) })
 	})
-	savedGuestSheet(p.guest, e.overlay, p.logIn)
-	p.resume()
 
 	p.ground()
 	ui.Show(func() bool { return p.s.Get().Active }, func() {
@@ -126,9 +122,8 @@ func (p *study) say(t func() string) { p.c.Post(func() { component.ShowToast(p.c
 // follow keeps the page in step with the core's study.
 func (p *study) follow() {
 	e := p.e
-	// The page a guest comes back to after logging in goes on with the study.
 	news := func(now, was local.StudySnapshot) {
-		if now.Restored && !was.Active && e.SavingStudy.Peek() == nil && (now.Playing || !now.Editor.Bare()) {
+		if now.Restored && !was.Active && (now.Playing || !now.Editor.Bare()) {
 			p.resuming.Set(true)
 		}
 		if now.DraftFailed && !was.DraftFailed {
@@ -162,32 +157,6 @@ func (p *study) follow() {
 			p.say(setupTexts[err.Code])
 		}
 	})
-	// The router keeps this page under the log-in page.
-	path := ui.Untrack(e.Router.Path)
-	ui.Watch(func() bool { return e.Router.Path() == path }, func(back, _ bool) {
-		if back {
-			p.resume()
-		}
-	})
-}
-
-// resume goes on with what a guest was about to save, now that they logged in;
-// when they did not, it is forgotten.
-func (p *study) resume() {
-	next := ui.Untrack(p.e.SavingStudy.Get)
-	if next == nil {
-		return
-	}
-	p.e.SavingStudy.Set(nil)
-	if ui.Untrack(p.e.me).Guest {
-		return
-	}
-	if next.Then != local.StudyStay || next.Leave {
-		p.next.Set(*next)
-		p.came = p.ending
-	}
-	p.save.Set(*next)
-	p.saving.Set(true)
 }
 
 // arrows are the keyboard's, which step through the moves.
@@ -260,8 +229,7 @@ func (p *study) goOn(next StudySaving) {
 	}
 }
 
-// askSave opens 保存棋谱 for what, from the question from, nil for the menu. A
-// guest is sent to log in first.
+// askSave opens 保存棋谱 for what, from the question from, nil for the menu.
 func (p *study) askSave(what StudySaving, from *ui.Signal[bool]) {
 	st := p.s.Peek()
 	if err := st.Editor.Problem; !st.Playing && err != nil {
@@ -269,25 +237,11 @@ func (p *study) askSave(what StudySaving, from *ui.Signal[bool]) {
 		return
 	}
 	p.save.Set(what)
-	switch {
-	case !p.e.me().Guest:
-		p.came = from
-		p.saving.Set(true)
-		if from != nil {
-			from.Set(false)
-		}
-	case from != nil: // which said so
+	p.came = from
+	p.saving.Set(true)
+	if from != nil {
 		from.Set(false)
-		p.logIn()
-	default:
-		p.guest.Set(true)
 	}
-}
-
-func (p *study) logIn() {
-	what := p.save.Peek()
-	p.e.SavingStudy.Set(&what)
-	p.e.LogIn(core.PageGame, EditorArg)
 }
 
 // board is what the one board of the page shows.

@@ -22,17 +22,7 @@ const PhoneArg = "phone"
 // button: no platform offers them yet (platform/native.Login), which leaves
 // the phone number as the main way in.
 func Login(e Env) {
-	agree := consent(e)
-	var back, guest func()
-	if ui.Untrack(e.Router.CanGoBack) {
-		back = e.Router.Back // a guest who came from the home page
-	}
-	if e.Account.Peek().Me == nil {
-		guest = func() {
-			component.HeaderAction(locales.GuestLogIn, func() { agree(e.Core.LoginGuest) })
-		}
-	}
-	component.Header("", back, guest)
+	component.Header("", e.Router.Back, nil)
 	scroll(func() {
 		ui.Box().Style(s.Grow(1), s.MinHeight(theme.Space24))
 		logo()
@@ -48,20 +38,36 @@ func Login(e Env) {
 	})
 }
 
-const (
-	phoneLen = 11
-	codeLen  = 6
-)
+const codeLen = 6
 
-var (
-	validPhone = regexp.MustCompile(`^1\d{10}$`)
-	validCode  = regexp.MustCompile(`^\d{6}$`)
-)
+var validCode = regexp.MustCompile(`^\d{6}$`)
 
-// digits keeps the digits of what was typed or pasted, n at most. Autofill may
-// give a phone number with its country code.
+// country is one whose phone numbers can log in (product doc §4.1).
+type country struct {
+	code  string
+	name  func() string
+	len   int
+	valid *regexp.Regexp
+	split []int // where a number is written with spaces
+}
+
+var countries = []*country{
+	{"+86", locales.PhoneChina, 11, regexp.MustCompile(`^1\d{10}$`), []int{3, 7}},
+	{"+65", locales.PhoneSingapore, 8, regexp.MustCompile(`^[89]\d{7}$`), []int{4}},
+}
+
+// spaced is number, one of c, as it is written.
+func (c *country) spaced(number string) string {
+	from, out := 0, c.code
+	for _, to := range append(c.split, len(number)) {
+		out += " " + number[from:to]
+		from = to
+	}
+	return out
+}
+
+// digits keeps the digits of what was typed or pasted, n at most.
 func digits(v string, n int) string {
-	v = strings.TrimPrefix(strings.TrimSpace(v), "+86")
 	v = strings.Map(func(r rune) rune {
 		if r < '0' || r > '9' {
 			return -1
@@ -76,8 +82,9 @@ func Phone(e Env) {
 	c := ui.Current()
 	agree := consent(e)
 	phone, code := ui.NewSignal(""), ui.NewSignal("")
-	sentTo := ui.NewSignal("")
-	typed := "" // the number as last typed
+	from, choosing := ui.NewSignal(countries[0]), ui.NewSignal(false)
+	sentTo := ui.NewSignal("") // as written
+	typed := ""                // the number as last typed
 
 	// The seconds until another code may be asked for, counted down each second.
 	tick := ui.NewSignal(0)
@@ -91,35 +98,62 @@ func Phone(e Env) {
 		}
 	})
 
-	phoneOK := func() bool { return validPhone.MatchString(phone.Get()) }
+	phoneOK := func() bool { return from.Get().valid.MatchString(phone.Get()) }
+	full := func() string { return from.Peek().code + phone.Peek() } // as the server takes it
 	// A code the server refused is not sent again as it is.
 	ready := func() bool { return phoneOK() && validCode.MatchString(code.Get()) && !e.WrongCode.Get() }
 	logIn := func() {
 		if ready() {
-			agree(func() { e.Core.LoginSms(phone.Peek(), code.Peek()) })
+			agree(func() { e.Core.LoginSms(full(), code.Peek()) })
 		}
 	}
 
+	// changed ends what belongs to the number it was typed for.
+	changed := func() {
+		code.Set("")
+		e.WrongCode.Set(false)
+	}
+	component.Sheet(choosing, locales.PhoneCountry, func() {
+		ui.Column().Role(ui.RoleRadioGroup).Label(locales.PhoneCountry).Children(func() {
+			for _, o := range countries {
+				component.ListRow(component.Row{Label: o.name, Checked: func() bool { return from.Get() == o }}, func() {
+					if from.Peek() != o {
+						from.Set(o)
+						typed = digits(phone.Peek(), o.len)
+						phone.Set(typed)
+						changed()
+					}
+					choosing.Set(false)
+				})
+			}
+		})
+	})
 	component.Header(locales.PhoneLogIn, e.Router.Back, nil)
 	scroll(func() {
 		ui.Column().Style(s.Padding(theme.Space24, theme.Space20, theme.Space24)).Children(func() {
 			text(locales.PhoneHint, theme.Text12, theme.InkMuted)
 
 			ui.Box().Style(s.MarginTop(theme.Space12)).Children(func() {
-				const prefix = 64 // the room of +86 and the line after it
+				const prefix = 84 // the room of the country code and the line after it
 				in := component.TextInput(phone, locales.PhoneNumber, nil, nil)
 				in.Keyboard(ui.KeyboardPhone).Autofill(ui.AutofillPhone).OnChange(func() {
-					was := typed
-					typed = digits(phone.Peek(), phoneLen)
+					was, v := typed, strings.TrimSpace(phone.Peek())
+					for _, o := range countries { // Autofill may give the country code
+						if rest, ok := strings.CutPrefix(v, o.code); ok {
+							from.Set(o)
+							v = rest
+						}
+					}
+					typed = digits(v, from.Peek().len)
 					phone.Set(typed)
-					if typed != was { // a code belongs to the number it was typed for
-						code.Set("")
-						e.WrongCode.Set(false)
+					if typed != was {
+						changed()
 					}
 				})
 				in.Style(s.PaddingLeft(prefix-1), s.Focused(s.PaddingLeft(prefix-2)))
-				ui.Row().AccessHidden(true).Style(s.Position(s.Absolute), s.Left(theme.Space12), s.Top(0), s.Height(44), s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
-					text("+86", theme.Text14, theme.Ink).Style(s.FontWeight(s.Semibold))
+				component.Pressable(func() { choosing.Set(true) }).Label(func() string { return from.Get().name() }).Style(s.Position(s.Absolute), s.Left(theme.Space12), s.Top(0), s.Height(44), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
+					text(func() string { return from.Get().code }, theme.Text14, theme.Ink).Style(s.FontWeight(s.Semibold))
+					ui.Icon(downIcon).Style(s.Size(s.Px(12), s.Px(12)), s.TextColor(theme.InkMuted))
 					ui.Box().Style(s.Size(s.Px(1), s.Px(theme.Space24)), s.Background(theme.Line))
 				})
 			})
@@ -145,18 +179,12 @@ func Phone(e Env) {
 					}
 					return locales.GetCode()
 				}, func() {
-					sentTo.Set(phone.Peek())
-					e.Core.SendSmsCode(phone.Peek(), protocol.PurposeLogin)
+					sentTo.Set(from.Peek().spaced(phone.Peek()))
+					e.Core.SendSmsCode(full(), protocol.PurposeLogin)
 				})
 				send.Disabled(func() bool { return !phoneOK() || wait() > 0 }).Style(s.MinWidth(116), s.NoShrink(true), s.MarginTop(theme.Space4))
 			})
-			text(func() string {
-				n := sentTo.Get()
-				if len(n) != phoneLen {
-					return ""
-				}
-				return locales.CodeSent(n[:3] + " " + n[3:7] + " " + n[7:])
-			}, theme.Text12, theme.InkMuted).Style(s.MarginTop(theme.Space4)).
+			text(func() string { return locales.CodeSent(sentTo.Get()) }, theme.Text12, theme.InkMuted).Style(s.MarginTop(theme.Space4)).
 				Hidden(func() bool { return sentTo.Get() == "" || wait() == 0 || e.WrongCode.Get() })
 
 			component.PrimaryButton(component.Normal, locales.LogIn, logIn).KeepFocus().Style(s.MarginTop(theme.Space16)).
@@ -167,25 +195,32 @@ func Phone(e Env) {
 	})
 }
 
-// consent returns a function that runs a log-in once the user has agreed to
-// the two agreements, asking first when they have not (product doc §4.1).
-func consent(e Env) (agree func(logIn func())) {
+// consent returns a function that runs what follows once the user has agreed to
+// the two agreements, asking first when they have not (product doc §4.1). The
+// device keeps that they did.
+func consent(e Env) (agree func(then func())) {
 	open := ui.NewSignal(false)
 	var pending func()
+	goOn := func(then func()) {
+		if !e.Account.Peek().Local.Agreed {
+			e.Core.Agree()
+		}
+		then()
+	}
 	component.ConfirmDialog(open, component.Confirm{
 		Title: locales.AgreeTitle, Text: locales.AgreeText,
-		Cancel: locales.Disagree, Confirm: locales.AgreeAndLogIn,
+		Cancel: locales.Disagree, Confirm: locales.AgreeAndGoOn,
 		OnConfirm: func() {
 			e.Agreed.Set(true)
-			pending()
+			goOn(pending)
 		},
 	})
-	return func(logIn func()) {
+	return func(then func()) {
 		if e.Agreed.Peek() {
-			logIn()
+			goOn(then)
 			return
 		}
-		pending = logIn
+		pending = then
 		open.Set(true)
 	}
 }

@@ -168,7 +168,7 @@ func playStudy(t *testing.T, c *Core, moves ...string) {
 
 func smsLogin(e *accountEnv, c *Core, id string) {
 	e.http.set("POST /v1/auth/sms/login", strings.Replace(testSession(false), `"u_1"`, `"`+id+`"`, 1))
-	c.LoginSms("13800000000", "123456")
+	c.LoginSms("+8613800000000", "123456")
 	c.Sync()
 }
 
@@ -367,33 +367,6 @@ func TestStudySave(t *testing.T) {
 func standard() [rules.Squares]rules.Piece {
 	e, _ := local.EditorFrom(rules.StartFEN)
 	return e.Snapshot().Squares
-}
-
-// A guest who logs in from the study goes on with it in the account.
-func TestStudyFollowsGuestIntoAccount(t *testing.T) {
-	e := newAccountEnv()
-	e.http.set("POST /v1/auth/guest", strings.NewReplacer(`"u_1"`, `"g_1"`, `"guest":false`, `"guest":true`).Replace(testSession(false)))
-	c, _ := e.start(t)
-	c.LoginGuest()
-	c.Sync()
-	c.OpenStudy()
-	c.StudyStandard()
-	c.StudyStart()
-	playStudy(t, c, "h2e2")
-	c.Sync()
-	if _, err := e.storage.Load("study-guest"); err != nil {
-		t.Fatal("no draft of the guest")
-	}
-	smsLogin(e, c, "u_1")
-	if s := snapOf[local.StudySnapshot](c); !s.Playing || s.Total != 1 {
-		t.Fatalf("after log-in %+v", s)
-	}
-	if _, err := e.storage.Load("study-guest"); err == nil {
-		t.Fatal("the guest's draft stays")
-	}
-	if d, _ := e.storage.Load("study/u_1"); !strings.Contains(string(d), "h2e2") {
-		t.Fatalf("the account's draft %s", d)
-	}
 }
 
 // failingLoad is storage that cannot be read while fail is on.

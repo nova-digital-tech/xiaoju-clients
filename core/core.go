@@ -62,7 +62,6 @@ type Core struct {
 	records  *record.Records
 	account  *account.Account
 	me       string // the id of the account signed in; empty when signed out
-	guest    bool   // the account of the last log-in is a guest
 	mode     *mode.Mode
 	match    *match.Match
 	room     *room.Room
@@ -70,6 +69,7 @@ type Core struct {
 	// room the server pushes next has not arrived yet.
 	resumeRoom  bool
 	conn        *conn.Conn
+	down        bool // Link.Down as last published
 	online      *online.Online
 	onlineLast  online.Snapshot // the online game as last published, for SaveOnlineGame
 	savedReplay string          // the saved game whose replay opens once it arrives (OpenSavedGame)
@@ -92,7 +92,8 @@ type Core struct {
 }
 
 // New creates a core and starts its queue. The account module first looks
-// for a session or a guest identity (account.Account.Start).
+// for a session (account.Account.Start). Without one the core never connects
+// to the server.
 func New(p Platform) *Core { return newCore(p, nil) }
 
 // newCore is New with HTTP requests made by httpDo; nil means the real ones.
@@ -120,8 +121,10 @@ func newCore(p Platform, httpDo protocol.Do) *Core {
 	c.account = c.newAccount()
 	c.online = c.newOnline()
 	c.chat = c.newChat()
-	c.post(c.account.Start)
-	c.post(c.checkVersion)
+	c.post(func() {
+		c.useAccount("") // an account found takes over
+		c.account.Start()
+	})
 	go c.loop()
 	return c
 }

@@ -33,7 +33,11 @@ type fakeCore struct {
 
 func (f *fakeCore) Subscribe(l core.Listener) func() { f.l = l; return func() {} }
 func (f *fakeCore) SetForeground(bool)               {}
-func (f *fakeCore) LoginGuest()                      { f.calls = append(f.calls, "guest") }
+func (f *fakeCore) Agree()                           { f.calls = append(f.calls, "agree") }
+func (f *fakeCore) CloseInvite()                     { f.calls = append(f.calls, "close invite") }
+func (f *fakeCore) SetLocalProfile(name, avatar string) {
+	f.calls = append(f.calls, "local profile "+name+" "+avatar)
+}
 func (f *fakeCore) LoginSms(phone, code string) {
 	f.calls = append(f.calls, "sms "+phone+" "+code)
 }

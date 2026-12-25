@@ -83,15 +83,11 @@ func OnlineGame(e Env) {
 	turn := func(side func() rules.Color) func() bool {
 		return func() bool { g := game.Get(); return !g.Over && g.Board.Turn == side() }
 	}
-	// note is a player's rank: 未定级 without one, 游客 for a guest. The
+	// note is a player's rank: 未定级 without one. The
 	// plate's colour already tells the side, and the clocks leave little room.
 	note := func(side func() rules.Color) func() string {
 		return func() string {
-			p := game.Get().Players[side()]
-			switch {
-			case p.Guest:
-				return locales.Guest()
-			case p.Level > 0:
+			if p := game.Get().Players[side()]; p.Level > 0 {
 				return rankName(game.Get().Game, p.Level)
 			}
 			return locales.Unrated()
@@ -196,11 +192,11 @@ func OnlineGame(e Env) {
 	}
 	setting := ui.NewSignal(false)
 	res, menu := newEnding(), ui.NewSignal(false)
-	opponent := func() string { g := game.Peek(); p := g.Players[g.You.Opponent()]; return shownName(p.Name, p.Guest) }
+	opponent := func() string { g := game.Peek(); p := g.Players[g.You.Opponent()]; return p.Name }
 	save := newSaveGame(e, func() string { return savedName(opponent(), sourceTitle(game.Peek().Mode), c.Now().UnixMilli()) }, func() string {
 		g := game.Get()
 		return locales.SavedSummary(sourceTitle(g.Mode), len(g.Moves))
-	}, e.Core.SaveOnlineGame, func() { e.Open(core.PageLogin, "") })
+	}, e.Core.SaveOnlineGame, func() { e.LogIn(nil) })
 	showEnd(res, over, func() rules.Status { return game.Peek().Board.Status }, save, menu, exit)
 
 	sandboxKey := sandbox(e, e.Core.OnlineToSandbox, over, nil)
@@ -222,7 +218,7 @@ func OnlineGame(e Env) {
 				return kind + " · " + note(side)()
 			}
 		}
-		plate(e, form, talk.showing, turn(side), func() *string { a := player().Avatar; return &a }, func() string { return shownName(player().Name, player().Guest) }, rank,
+		plate(e, form, talk.showing, turn(side), func() *string { a := player().Avatar; return &a }, func() string { return player().Name }, rank,
 			func() (string, string, int) { return clock(side()) }, func() { talk.card(side()) })
 	}
 	// An ask is grey once the game ended or its three are used.
@@ -372,7 +368,7 @@ func status(e Env, game *ui.Signal[online.Snapshot], now func() int64, quit func
 	component.ConfirmDialog(waiting, component.Confirm{Title: pick(locales.PendingUndoTitle, locales.PendingDrawTitle), Text: locales.PendingText,
 		Note:   func() string { return locales.AskWaited(max(0, askWindow-secs(game.Get().Pending.ExpiresAt))) },
 		Cancel: locales.Withdraw, Confirm: locales.BackToGame, Dismiss: true, Look: e.overlay, OnCancel: e.Core.OnlineWithdrawAsk})
-	name := func() string { g := game.Get(); p := g.Players[g.You.Opponent()]; return shownName(p.Name, p.Guest) }
+	name := func() string { g := game.Get(); p := g.Players[g.You.Opponent()]; return p.Name }
 	component.ConfirmDialog(asked, component.Confirm{
 		Title: func() string {
 			return pick(func() string { return locales.AskedUndoTitle(name()) }, func() string { return locales.AskedDrawTitle(name()) })()

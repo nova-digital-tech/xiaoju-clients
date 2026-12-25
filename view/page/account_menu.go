@@ -17,7 +17,7 @@ func accountMenu(e Env, anchor ui.Element, open *ui.Signal[bool]) {
 	component.ConfirmDialog(asking, component.Confirm{
 		Title: locales.LogOutTitle, Text: locales.LogOutText,
 		Cancel: locales.Cancel, Confirm: locales.LogOut, Danger: true,
-		OnConfirm: e.Core.Logout, // the core then sends the UI to the log-in page
+		OnConfirm: e.Core.Logout, // the core then sends the UI on
 	})
 	// choose closes the menu and goes on; a menu fading out takes no second press.
 	choose := func(then func()) func() {
@@ -31,20 +31,21 @@ func accountMenu(e Env, anchor ui.Element, open *ui.Signal[bool]) {
 	to := func(p core.Page) func() { return choose(func() { e.Open(p, "") }) }
 
 	component.Menu(anchor, open, locales.Account, func() {
-		guest := ui.Untrack(e.me).Guest // it changes only with a log-in, which leaves this page
+		signedIn := ui.Untrack(e.signedIn) // it changes only with a log-in, which leaves this page
 		ui.Row().Style(s.PaddingY(theme.Space12), s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
 			accountAvatar(e)
 			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
-				text(func() string { return shownName(e.me().Name, e.me().Guest) }, theme.Text16, theme.Ink).Style(s.SingleLine(true))
-				if guest {
-					text(locales.GuestNote, theme.Text12, theme.InkMuted)
-				} else {
+				text(func() string { return e.me().Name }, theme.Text16, theme.Ink).Style(s.SingleLine(true))
+				if signedIn {
 					text(func() string { return userNumber(e) }, theme.Text12, theme.InkMuted)
+				} else {
+					text(locales.LocalNote, theme.Text12, theme.InkMuted)
 				}
 			})
 		})
-		if guest {
+		if !signedIn {
 			component.ListRow(component.Row{Icon: userIcon, Label: locales.LogInOrSignUp, Arrow: true}, to(core.PageLogin))
+			component.ListRow(component.Row{Icon: swapIcon, Label: locales.AvatarAndNickname, Arrow: true}, to(core.PageProfile))
 			component.ListRow(component.Row{Icon: gearIcon, Label: locales.PageSettings, Arrow: true}, to(core.PageSettings))
 			return
 		}

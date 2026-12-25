@@ -15,7 +15,7 @@ import (
 // whose games differ by their first move.
 func library(n int) *env {
 	e := newEnv()
-	e.m.Load("u_1", false)
+	e.m.Load("u_1")
 	e.pages = map[string]string{}
 	cursor := ""
 	for i := 1; i <= n; i += 2 {
@@ -175,7 +175,7 @@ func TestCheckGames(t *testing.T) {
 // the rest, and another account hears of nothing.
 func TestSaveGames(t *testing.T) {
 	e := newEnv()
-	e.m.Load("u_1", false)
+	e.m.Load("u_1")
 	games := []protocol.RecordInput{game(1).RecordInput, game(2).RecordInput, game(3).RecordInput}
 	e.hold = true
 	e.m.SaveGames(1, games)
@@ -214,16 +214,16 @@ func TestSaveGames(t *testing.T) {
 	}
 
 	e.m.SaveGames(1, games)
-	e.m.Load("u_2", false)
+	e.m.Load("u_2")
 	e.calls = nil
 	answer(saved("e", "一", 1))
 	if len(e.calls) > 0 || len(e.snap.Saved) > 0 || e.snap.Job.Kind != JobNone {
 		t.Errorf("after another account: calls %v, %+v", e.calls, e.snap)
 	}
 
-	e.m.Load("g_1", true)
+	e.m.Load("")
 	e.m.SaveGames(1, games)
-	if len(e.calls) > 0 || !slices.Equal(e.toasts, []string{protocol.CodeRegisteredOnly}) {
-		t.Errorf("a guest: calls %v, toasts %v", e.calls, e.toasts)
+	if len(e.calls) > 0 || len(e.toasts) > 0 {
+		t.Errorf("without an account: calls %v, toasts %v", e.calls, e.toasts)
 	}
 }

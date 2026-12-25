@@ -95,14 +95,14 @@ func TestNoSaveFromJieqi(t *testing.T) {
 	}
 }
 
-// From a record's replay the record is saved under the name given; a guest is
+// From a record's replay the record is saved under the name given; without an account the user is
 // told to log in and nothing is sent.
 func TestSaveFromReplay(t *testing.T) {
-	for _, guest := range []bool{false, true} {
-		t.Run(fmt.Sprint("guest ", guest), func(t *testing.T) {
+	for _, without := range []bool{false, true} {
+		t.Run(fmt.Sprint("without an account ", without), func(t *testing.T) {
 			f, _, tt := openRecords(t)
-			if guest {
-				publish(f, tt, account.Snapshot{State: account.SignedIn, Me: guestMe})
+			if without {
+				publish(f, tt, localUser)
 			}
 			publishRecords(f, tt, record.Snapshot{Pages: 1, Total: 1, Games: []record.Game{
 				recordGame(3, protocol.SourceFriend, "red", "red", protocol.BySide[string]{Red: "小橘", Black: "山月"}, "h2e2"),
@@ -113,10 +113,10 @@ func TestSaveFromReplay(t *testing.T) {
 			f.calls = nil
 			click(t, tt, "录入棋谱")
 			tt.Advance(time.Second)
-			if guest {
-				wantText(t, tt, "录入、查看和管理棋谱需要登录")
+			if without {
+				wantText(t, tt, "棋谱随账号保存，换了设备也能查看")
 				if len(f.calls) > 0 || tt.HasText("请输入棋谱名称") {
-					t.Fatalf("a guest saves: %q", f.calls)
+					t.Fatalf("saved without an account: %q", f.calls)
 				}
 				return
 			}
@@ -136,6 +136,7 @@ func TestSaveFromReplay(t *testing.T) {
 func openSaved(t *testing.T) (*fakeCore, *App, *ui.Tester) {
 	t.Helper()
 	f, a, tt := start(t)
+	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: newMe})
 	notify(f, tt, core.Navigate{To: core.PageHome})
 	f.calls = nil
 	click(t, tt, "我的棋谱")
@@ -485,37 +486,5 @@ func TestSavedNameFitsTheField(t *testing.T) {
 		if n := len(utf16.Encode([]rune(strings.TrimPrefix(c.want, fmt.Sprintf("save record %d ", c.game.ID))))); n > 20 {
 			t.Errorf("%q is %d units long", c.want, n)
 		}
-	}
-}
-
-// A guest opponent's name in a local record follows the language in the
-// list, the replay and the name offered; a registered user named like a
-// guest, or a record written before the flag, keeps the name as written.
-func TestRecordGuestOpponent(t *testing.T) {
-	guest := recordGame(7, protocol.SourceFree, "red", "red", protocol.BySide[string]{Red: "小橘", Black: "游客0042"}, "h2e2")
-	guest.Guests.Black = true
-	named := recordGame(8, protocol.SourceFree, "red", "red", protocol.BySide[string]{Red: "小橘", Black: "游客0007"}, "h2e2")
-	for _, c := range []struct {
-		lang, row, header, save string
-	}{
-		{"en", "Xiangqi free play · Guest 0042", "Xiangqi free play · Guest 0042 · Dec 5 · 1 move", "save record 7 vs Guest 00… · Dec 5"},
-		{"zh-Hant", "象棋自由場 · 遊客0042", "象棋自由場 · 遊客0042 · 12月5日 · 共 1 步", "save record 7 與遊客0042 · 12月5日"},
-	} {
-		t.Run(c.lang, func(t *testing.T) {
-			f, _, tt := openRecords(t)
-			tt.SetLocale(c.lang)
-			publishRecords(f, tt, record.Snapshot{Pages: 1, Total: 2, Games: []record.Game{guest, named}})
-			wantText(t, tt, c.row)
-			wantText(t, tt, strings.SplitN(c.row, " · ", 2)[0]+" · 游客0007")
-			click(t, tt, c.row)
-			f.l.Snapshot(local.ReplaySnapshot{Active: true, Board: startBoard(), Total: 1})
-			tt.Frame()
-			wantText(t, tt, c.header)
-			f.calls = nil
-			click(t, tt, map[string]string{"en": "Save game", "zh-Hant": "錄入棋譜"}[c.lang])
-			tt.Advance(time.Second)
-			click(t, tt, map[string]string{"en": "Save", "zh-Hant": "保存"}[c.lang])
-			wantCalls(t, f, c.save)
-		})
 	}
 }

@@ -17,7 +17,6 @@ var endpoints = map[string]struct{ request, reply func() any }{
 	"POST /v1/auth/sms/login":         {of[SmsCodeRequest], of[Session]},
 	"POST /v1/auth/wechat":            {of[WechatCodeRequest], of[Session]},
 	"POST /v1/auth/qq":                {of[CredentialRequest], of[Session]},
-	"POST /v1/auth/guest":             {of[GuestRequest], of[Session]},
 	"POST /v1/auth/logout":            {},
 	"GET /v1/me":                      {nil, of[Me]},
 	"PATCH /v1/me":                    {of[UpdateMe], of[Me]},

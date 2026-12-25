@@ -21,7 +21,7 @@ import (
 
 const testToken = "tok-secret-1"
 
-const testMe = `{"id":"u_1","name":"棋友1001","avatar":"m","guest":false,"bindings":["phone"],
+const testMe = `{"id":"u_1","name":"棋友1001","avatar":"m","bindings":["phone"],
 	"ratings":{"xiangqi":{"placed":false,"placementGames":0,"placementTotal":5,"score":null,"level":null,"bestLevel":null,"games":0,"wins":0,"draws":0,"losses":0},
 	"jieqi":{"placed":false,"placementGames":0,"placementTotal":5,"score":null,"level":null,"bestLevel":null,"games":0,"wins":0,"draws":0,"losses":0}}}`
 
@@ -168,7 +168,6 @@ func notes(rec *recorder) (out []string) {
 }
 
 var (
-	toLogin   = fmt.Sprintf("note %#v", Navigate{To: PageLogin})
 	toHome    = fmt.Sprintf("note %#v", Navigate{To: PageHome})
 	toProfile = fmt.Sprintf("note %#v", Navigate{To: PageProfileSetup})
 )
@@ -190,8 +189,7 @@ func TestEveryLoginWithFakes(t *testing.T) {
 		route string
 		run   func(*Core)
 	}{
-		{"POST /v1/auth/guest", (*Core).LoginGuest},
-		{"POST /v1/auth/sms/login", func(c *Core) { c.LoginSms("13800000000", "123456") }},
+		{"POST /v1/auth/sms/login", func(c *Core) { c.LoginSms("+8613800000000", "123456") }},
 		{"POST /v1/auth/one-tap", (*Core).LoginOneTap},
 		{"POST /v1/auth/wechat", (*Core).LoginWeChat},
 		{"POST /v1/auth/qq", (*Core).LoginQQ},
@@ -223,7 +221,7 @@ func TestRebuiltCoreStillLoggedIn(t *testing.T) {
 	e := newAccountEnv()
 	e.http.set("POST /v1/auth/sms/login", testSession(false))
 	c, _ := e.start(t)
-	c.LoginSms("13800000000", "123456")
+	c.LoginSms("+8613800000000", "123456")
 	c.Sync()
 	c.Close()
 
@@ -241,9 +239,9 @@ func TestRebuiltCoreStillLoggedIn(t *testing.T) {
 
 func signedInCore(t *testing.T) (*Core, *recorder, *accountEnv) {
 	e := newAccountEnv()
-	e.http.set("POST /v1/auth/guest", testSession(false))
+	e.http.set("POST /v1/auth/sms/login", testSession(false))
 	c, rec := e.start(t)
-	c.LoginGuest()
+	c.LoginSms("+8613800000000", "123456")
 	c.Sync()
 	rec.log = nil
 	return c, rec, e
@@ -252,8 +250,8 @@ func signedInCore(t *testing.T) (*Core, *recorder, *accountEnv) {
 func checkSignedOut(t *testing.T, c *Core, rec *recorder, e *accountEnv) {
 	t.Helper()
 	if rec != nil {
-		if got := notes(rec); len(got) != 1 || got[0] != toLogin {
-			t.Errorf("notes %q, want one %s", got, toLogin)
+		if got := notes(rec); len(got) == 0 || got[0] != toProfile {
+			t.Errorf("notes %q, want %s first", got, toProfile)
 		}
 	}
 	if _, err := e.secure.Load(account.KeySession); !errors.Is(err, platform.ErrNotFound) {
@@ -323,28 +321,6 @@ func TestTokenOnlyInSecureStorage(t *testing.T) {
 	}
 }
 
-func TestGuestLogsInToFormalAccountReconnects(t *testing.T) {
-	e := newAccountEnv()
-	guest := strings.NewReplacer(testToken, "tok-guest", `"guest":false`, `"guest":true`).Replace(testSession(true))
-	e.http.set("POST /v1/auth/guest", guest)
-	e.http.set("POST /v1/auth/sms/login", testSession(false))
-	c, rec := e.start(t)
-	c.LoginGuest()
-	c.Sync()
-	if got := notes(rec); len(got) != 1 || got[0] != toHome { // though new: a guest has no profile to confirm
-		t.Fatalf("notes of a new guest %q", got)
-	}
-	first := e.server.Last()
-	c.LoginSms("13800000000", "123456")
-	c.Sync()
-	if !first.Closed() || connState(c) != conn.Ready || helloToken(t, e.server) != testToken {
-		t.Fatal("not reconnected with the formal account's token")
-	}
-	if got := notes(rec); len(got) != 2 || got[1] != toHome {
-		t.Fatalf("notes %q", got)
-	}
-}
-
 // An unauthorized reply to a request made under an earlier session leaves
 // the current session alone.
 func TestLateUnauthorizedKeepsNewSession(t *testing.T) {
@@ -357,9 +333,9 @@ func TestLateUnauthorizedKeepsNewSession(t *testing.T) {
 	})
 	c.Sync()
 	e.http.set("POST /v1/auth/logout", "")
-	e.http.set("POST /v1/auth/guest", strings.Replace(testSession(false), testToken, "tok-2", 1))
+	e.http.set("POST /v1/auth/sms/login", strings.Replace(testSession(false), testToken, "tok-2", 1))
 	c.Logout()
-	c.LoginGuest()
+	c.LoginSms("+8613800000000", "123456")
 	c.Sync()
 	rec.log = nil
 	c.post(func() { late(&protocol.Error{Code: protocol.CodeUnauthorized}) })
@@ -372,9 +348,9 @@ func TestLateUnauthorizedKeepsNewSession(t *testing.T) {
 // What cannot be kept on this device is said: a setting each time, a finished game once.
 func TestStorageFailureShown(t *testing.T) {
 	e := newAccountEnv()
-	e.http.set("POST /v1/auth/guest", testSession(false))
+	e.http.set("POST /v1/auth/sms/login", testSession(false))
 	c, rec := e.start(t)
-	c.LoginGuest()
+	c.LoginSms("+8613800000000", "123456")
 	c.Sync()
 	e.storage.err = errors.New("disk full")
 	shown := func() (n int) {
@@ -401,5 +377,36 @@ func TestStorageFailureShown(t *testing.T) {
 	c.post(func() { c.records.Add(g) })
 	if n := shown(); n != 0 || len(snapOf[record.Snapshot](c).Games) != 1 {
 		t.Errorf("once it can be kept: shown %d times, games %+v", n, snapOf[record.Snapshot](c).Games)
+	}
+}
+
+// Without an account the app goes on: a log-out leads home as the user of this
+// device, a refused session says so too, and a new log-in brings the records back.
+func TestSignedOutGoesOnLocally(t *testing.T) {
+	c, rec, e := signedInCore(t)
+	e.http.set("POST /v1/auth/logout", "")
+	g := record.Game{Side: "red", GameID: "g_1", RecordInput: protocol.RecordInput{Source: "free", StartFEN: rules.StartFEN}}
+	c.post(func() { c.records.Add(g) })
+	c.SetLocalProfile("老棋", "k")
+	c.Sync()
+	rec.log = nil
+	c.Logout()
+	c.Sync()
+	if got := notes(rec); len(got) != 1 || got[0] != toHome {
+		t.Fatalf("after a log-out %q", got)
+	}
+	if s := snapOf[record.Snapshot](c); s.Total != 0 {
+		t.Fatal("the account's records show without it")
+	}
+	c.LoginSms("+8613800000000", "123456")
+	c.Sync()
+	if s := snapOf[record.Snapshot](c); s.Total != 1 {
+		t.Fatal("the account's records are gone")
+	}
+	rec.log = nil
+	e.server.Last().CloseWith(protocol.CloseUnauthorized)
+	c.Sync()
+	if got := notes(rec); len(got) != 2 || got[0] != toHome || got[1] != note(Toast{protocol.CodeUnauthorized}) {
+		t.Fatalf("after a refused session %q", got)
 	}
 }

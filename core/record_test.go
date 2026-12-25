@@ -22,8 +22,6 @@ func blockedEngine(ctx context.Context, _ engine.Request) (rules.Move, error) {
 	return rules.Move{}, ctx.Err()
 }
 
-var registeredOnly = fmt.Sprintf("note %#v", Toast{protocol.CodeRegisteredOnly})
-
 // playAndResign opens a local game, plays h2e2 for Red and resigns.
 func playAndResign(t *testing.T, c *Core, cfg local.Config) {
 	t.Helper()
@@ -43,7 +41,7 @@ func TestComputerGameIsRecordedAndReplayed(t *testing.T) {
 	c, _ := e.start(t)
 	// The engine never answers, so the game ends by the user's resignation.
 	c.engine = blockedEngine // read by StartLocalGame on this goroutine
-	c.LoginSms("13800000000", "123456")
+	c.LoginSms("+8613800000000", "123456")
 	c.Sync()
 
 	playAndResign(t, c, local.Config{}) // a simulated game: not kept
@@ -120,7 +118,7 @@ func TestComputerGameLeftIsRecordedOnce(t *testing.T) {
 	e.http.set("POST /v1/auth/sms/login", testSession(false))
 	c, _ := e.start(t)
 	c.engine = blockedEngine
-	c.LoginSms("13800000000", "123456")
+	c.LoginSms("+8613800000000", "123456")
 	c.Sync()
 	playAndResign(t, c, local.Config{Engine: [2]bool{rules.Black: true}, Level: local.LevelNovice})
 	c.LocalResign()
@@ -141,7 +139,7 @@ func TestSavedGameOpenedDuringPagination(t *testing.T) {
 			e := newAccountEnv()
 			e.http.set("POST /v1/auth/sms/login", testSession(false))
 			c, _ := e.start(t)
-			c.LoginSms("13800000000", "123456")
+			c.LoginSms("+8613800000000", "123456")
 			e.http.set("GET /v1/records", `{"items":[{"id":"r1","name":"one"}],"nextCursor":"c2"}`)
 			c.ListSavedGames()
 			c.Sync()
@@ -181,31 +179,30 @@ func TestSavedGameOpenedDuringPagination(t *testing.T) {
 	}
 }
 
-func TestGuestSavingRaisesTheLoginPrompt(t *testing.T) {
+// A game played without an account is recorded under the device's nickname, no
+// server hears of it, and a log-in takes it along.
+func TestLocalUserPlaysAndLogsIn(t *testing.T) {
 	e := newAccountEnv()
-	guest := strings.NewReplacer(testToken, "tok-guest", `"guest":false`, `"guest":true`).Replace(testSession(false))
-	e.http.set("POST /v1/auth/guest", guest)
-	c, rec := e.start(t)
+	c, _ := e.start(t)
 	c.engine = blockedEngine // read by StartLocalGame on this goroutine
-	c.LoginGuest()
+	c.SetLocalProfile("老棋", "k")
 	playAndResign(t, c, local.Config{Engine: [2]bool{rules.Black: true}, Level: local.LevelNovice})
-	s := snapOf[record.Snapshot](c)
-	if s.Total != 1 {
-		t.Fatalf("a guest's game is not recorded: %+v", s)
-	}
-	before := len(notes(rec))
-	c.SaveLocalGame("n")             // from the result dialog
-	c.SaveRecord(s.Games[0].ID, "n") // from the record
+	c.SaveLocalGame("n")
 	c.ListSavedGames()
 	c.Sync()
-	got := notes(rec)[before:]
-	if len(got) != 3 || got[0] != registeredOnly || got[1] != registeredOnly || got[2] != registeredOnly {
-		t.Fatalf("notes %q", got)
+	s := snapOf[record.Snapshot](c)
+	if s.Total != 1 || s.Games[0].Players.Red != "老棋" {
+		t.Fatalf("records %+v", s)
 	}
-
-	// Logging in, the guest's records come along.
+	if a := accountSnap(c); a.Local.Games != 1 {
+		t.Fatalf("games counted: %+v", a.Local)
+	}
+	if len(e.http.sent) != 0 || e.server.Last() != nil {
+		t.Fatalf("the server heard of it: %q", e.http.sent)
+	}
 	e.http.set("POST /v1/auth/sms/login", testSession(false))
-	c.LoginSms("13800000000", "123456")
+	c.LoginSms("+8613800000000", "123456")
+	c.Sync()
 	if s := snapOf[record.Snapshot](c); s.Total != 1 {
 		t.Fatalf("after log-in %d records", s.Total)
 	}
@@ -214,7 +211,7 @@ func TestGuestSavingRaisesTheLoginPrompt(t *testing.T) {
 func TestOnlineGameIsRecordedOnce(t *testing.T) {
 	pg := serverGame(t, "red", "h2e2", "h9g7")
 	c, gs, server, _ := onlineCore(t, pg)
-	c.post(func() { c.records.Load("u_1", false) })
+	c.post(func() { c.records.Load("u_1") })
 	end := protocol.GameEnd{Head: protocol.Head{Type: protocol.TypeGameEnd}, GameID: pg.GameID, Reason: "draw-agreed", Seq: pg.Seq}
 	end.Digest = online.Digest(pg.GameID, pg.Seq, pg.Fen, protocol.Status{Over: true, Reason: &end.Reason})
 	push(server.Last(), end)
@@ -250,14 +247,14 @@ func TestRatedGameKeepsItsRatingChange(t *testing.T) {
 	pg := serverGame(t, "red", "h2e2", "h9g7")
 	pg.Mode = "rated"
 	c, _, server, _ := onlineCore(t, pg)
-	c.post(func() { c.records.Load("u_1", false) })
+	c.post(func() { c.records.Load("u_1") })
 	before, after, level := 1180, 1192, 7
 	end := protocol.GameEnd{Head: protocol.Head{Type: protocol.TypeGameEnd}, GameID: pg.GameID, Reason: "draw-agreed", Seq: pg.Seq,
 		Rating: &protocol.Rating{Placed: true, Placement: protocol.Placement{Done: 5, Total: 5}, ScoreBefore: &before, ScoreAfter: &after, LevelBefore: &level, LevelAfter: &level}}
 	end.Digest = online.Digest(pg.GameID, pg.Seq, pg.Fen, protocol.Status{Over: true, Reason: &end.Reason})
 	push(server.Last(), end)
 	c.Sync()
-	c.post(func() { c.records.Load("u_1", false) }) // read again from storage
+	c.post(func() { c.records.Load("u_1") }) // read again from storage
 	s := snapOf[record.Snapshot](c)
 	if s.Total != 1 || s.Games[0].Source != protocol.SourceRated || s.Games[0].RatingChange == nil || *s.Games[0].RatingChange != 12 {
 		t.Fatalf("records %+v", s.Games)
@@ -270,7 +267,7 @@ func TestRatingChangeAfterReconnect(t *testing.T) {
 	pg := serverGame(t, "red", "h2e2", "h9g7")
 	pg.Mode = "rated"
 	c, gs, server, _ := onlineCore(t, pg)
-	c.post(func() { c.records.Load("u_1", false) })
+	c.post(func() { c.records.Load("u_1") })
 	reason := "abandoned"
 	winner := "black"
 	over := pg
@@ -308,7 +305,7 @@ func TestGameWithoutOpeningIsNotRecorded(t *testing.T) {
 	pg := serverGame(t, "red", "h2e2", "h9g7")
 	pg.Steps[0].Move = "b2e2" // not what the server played: the replay ends elsewhere
 	c, _, server, _ := onlineCore(t, pg)
-	c.post(func() { c.records.Load("u_1", false) })
+	c.post(func() { c.records.Load("u_1") })
 	end := protocol.GameEnd{Head: protocol.Head{Type: protocol.TypeGameEnd}, GameID: pg.GameID, Reason: "draw-agreed", Seq: pg.Seq}
 	end.Digest = online.Digest(pg.GameID, pg.Seq, pg.Fen, protocol.Status{Over: true, Reason: &end.Reason})
 	push(server.Last(), end)
@@ -328,7 +325,7 @@ func TestReplayFromTheUsersSide(t *testing.T) {
 	e.http.set("POST /v1/auth/sms/login", testSession(false))
 	c, _ := e.start(t)
 	c.engine = blockedEngine // read by StartLocalGame on this goroutine
-	c.LoginSms("13800000000", "123456")
+	c.LoginSms("+8613800000000", "123456")
 	c.Sync()
 	if err := c.StartLocalGame(local.Config{Engine: [2]bool{rules.Red: true}, Level: local.LevelNovice}); err != nil {
 		t.Fatal(err)

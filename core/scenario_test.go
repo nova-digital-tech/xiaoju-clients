@@ -48,7 +48,7 @@ func (s *script) install(server *mock.Server) {
 		now := serverEpoch + s.clock.Now().UnixMilli()
 		switch m.Type {
 		case "hello":
-			sc.Push(fmt.Appendf(nil, `{"type":"hello-ok","re":%q,"v":1,"now":%d,"account":{"id":"u_1","kind":"guest"},"resume":%q}`, m.ID, now, s.resume))
+			sc.Push(fmt.Appendf(nil, `{"type":"hello-ok","re":%q,"v":1,"now":%d,"account":{"id":"u_1"},"resume":%q}`, m.ID, now, s.resume))
 			if s.resume == "game" {
 				push(sc, protocol.GameMsg{Head: protocol.Head{Type: protocol.TypeGame}, Game: s.game})
 			}
@@ -68,7 +68,7 @@ func scenarioCore(t *testing.T, session string) (*Core, *recorder, *accountEnv, 
 	e := newAccountEnv()
 	s := &script{clock: e.clock, resume: "none"}
 	s.install(e.server)
-	for _, route := range []string{"POST /v1/auth/guest", "POST /v1/auth/sms/login"} {
+	for _, route := range []string{"POST /v1/auth/sms/login"} {
 		e.http.set(route, session)
 	}
 	// The account read again after a game is the one logged in.
@@ -81,10 +81,6 @@ func scenarioCore(t *testing.T, session string) (*Core, *recorder, *accountEnv, 
 	e.http.set("GET /v1/me", string(sess.Me))
 	c, rec := e.start(t)
 	return c, rec, e, s
-}
-
-func guestSession() string {
-	return strings.NewReplacer(testToken, "tok-guest", `"guest":false`, `"guest":true`).Replace(testSession(false))
 }
 
 // xiangqiGame is the server's game g_1 after moves, as red receives it, with
@@ -165,16 +161,15 @@ func playRed(t *testing.T, c *Core, from, to int) {
 	}
 }
 
-func TestScenarioGuestMatchGameRecord(t *testing.T) {
-	c, rec, e, s := scenarioCore(t, guestSession())
+func TestScenarioMatchGameRecord(t *testing.T) {
+	c, rec, e, s := scenarioCore(t, testSession(false))
 	var played []string
 	s.on = opponent(t, "free", &played)
 
-	// Log in as a guest.
-	c.LoginGuest()
+	c.LoginSms("+8613800000000", "123456")
 	c.Sync()
-	if a := accountSnap(c); a.State != account.SignedIn || !a.Me.Guest || connState(c) != conn.Ready {
-		t.Fatalf("after guest log-in: %+v, connection %v", a, connState(c))
+	if a := accountSnap(c); a.State != account.SignedIn || connState(c) != conn.Ready {
+		t.Fatalf("after log-in: %+v, connection %v", a, connState(c))
 	}
 
 	// Match: the server finds an opponent at once and the game opens.
@@ -216,7 +211,7 @@ func TestScenarioDisconnectReconnectSync(t *testing.T) {
 	c, rec, e, s := scenarioCore(t, testSession(false))
 	var played []string
 	s.on = opponent(t, "free", &played)
-	c.LoginSms("13800000000", "123456")
+	c.LoginSms("+8613800000000", "123456")
 	c.Sync() // connected before matching
 	c.StartMatch("xiangqi", "free")
 	c.Sync()
@@ -297,7 +292,7 @@ func settle(t *testing.T, c *Core, done func() bool) {
 func TestScenarioComputerGameReplayIntoSandbox(t *testing.T) {
 	c, _, e, _ := scenarioCore(t, testSession(false))
 	c.engine = scriptedEngine // read by StartLocalGame on this goroutine
-	c.LoginSms("13800000000", "123456")
+	c.LoginSms("+8613800000000", "123456")
 	c.Sync()
 
 	if err := c.StartLocalGame(local.Config{Engine: [2]bool{rules.Black: true}, Level: local.LevelNovice}); err != nil {
@@ -372,7 +367,7 @@ func TestScenarioJieqiGameWithCheck(t *testing.T) {
 			t.Errorf("unexpected request %s", typ)
 		}
 	}
-	c.LoginSms("13800000000", "123456")
+	c.LoginSms("+8613800000000", "123456")
 	c.Sync() // connected before matching
 	c.StartMatch("jieqi", "free")
 	c.Sync()
@@ -428,7 +423,7 @@ func TestScenarioInvalidTokenBackToLogin(t *testing.T) {
 	c, rec, e, s := scenarioCore(t, testSession(false))
 	var played []string
 	s.on = opponent(t, "free", &played)
-	c.LoginSms("13800000000", "123456")
+	c.LoginSms("+8613800000000", "123456")
 	c.Sync() // connected before matching
 	c.StartMatch("xiangqi", "free")
 	c.Sync()
@@ -440,8 +435,8 @@ func TestScenarioInvalidTokenBackToLogin(t *testing.T) {
 	c.Sync()
 	step(c, e.clock, 2*conn.RetryFirst)
 
-	if got := notes(rec); len(got) != 1 || got[0] != toLogin {
-		t.Fatalf("notes %q, want one %s", got, toLogin)
+	if got := notes(rec); len(got) == 0 || got[0] != toProfile {
+		t.Fatalf("notes %q, want %s first", got, toProfile)
 	}
 	if _, err := e.secure.Load(account.KeySession); err != platform.ErrNotFound {
 		t.Fatalf("token still in secure storage: %v", err)
@@ -455,7 +450,7 @@ func TestScenarioInvalidTokenBackToLogin(t *testing.T) {
 
 	// Logging in again leads home on a new connection.
 	rec.log = nil
-	c.LoginSms("13800000000", "123456")
+	c.LoginSms("+8613800000000", "123456")
 	c.Sync()
 	if got := notes(rec); len(got) != 1 || got[0] != toHome || connState(c) != conn.Ready {
 		t.Fatalf("after logging in again: notes %q, connection %v", got, connState(c))
@@ -465,10 +460,10 @@ func TestScenarioInvalidTokenBackToLogin(t *testing.T) {
 // A sandbox opened on an online xiangqi game tries moves on its own copy:
 // the game goes on under it, and neither touches the other.
 func TestScenarioOnlineGameSandbox(t *testing.T) {
-	c, _, _, s := scenarioCore(t, guestSession())
+	c, _, _, s := scenarioCore(t, testSession(false))
 	var played []string
 	s.on = opponent(t, "free", &played)
-	c.LoginGuest()
+	c.LoginSms("+8613800000000", "123456")
 	c.Sync()
 	c.StartMatch("xiangqi", "free")
 	c.Sync()

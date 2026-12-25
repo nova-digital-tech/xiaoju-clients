@@ -7,7 +7,6 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core"
-	"github.com/nova-digital-tech/xiaoju-clients/core/account"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
 	"github.com/nova-digital-tech/xiaoju-clients/view/page"
@@ -55,7 +54,7 @@ func TestSettings(t *testing.T) {
 // A language shows at once, on the same page, and 跟随系统 goes back to the
 // system's, English here.
 func TestSettingsLanguage(t *testing.T) {
-	f, a, tt := openPage(t, core.PageSettings, account.Snapshot{State: account.SignedIn, Me: guestMe})
+	f, a, tt := openPage(t, core.PageSettings, localUser)
 	publishSettings(f, tt, settings.Snapshot{Skin: settings.SkinPavilion, MoveSound: true, Coordinates: true})
 	for _, c := range []struct{ option, title, row string }{
 		{"English", "Settings", "English"},
@@ -98,7 +97,7 @@ func rowOf(tt interface{ HasText(string) bool }, texts ...string) string {
 func TestLogInLanguage(t *testing.T) {
 	testLanguage.system = "en"
 	t.Cleanup(func() { testLanguage.system = "zh-Hans" })
-	f, a, tt := openPage(t, core.PageSettings, account.Snapshot{State: account.SignedIn, Me: guestMe})
+	f, a, tt := openPage(t, core.PageSettings, localUser)
 	click(t, tt, "Language")
 	click(t, tt, "繁體中文")
 	a.Router.Back()

@@ -180,8 +180,7 @@ type HelloOK struct {
 }
 
 type Account struct {
-	ID   string `json:"id"`
-	Kind string `json:"kind"`
+	ID string `json:"id"`
 }
 
 type Pong struct {
@@ -275,7 +274,6 @@ type Player struct {
 	ID     string  `json:"id"`
 	Name   string  `json:"name"`
 	Avatar *string `json:"avatar"`
-	Guest  bool    `json:"guest"`
 	Level  *int    `json:"level"`
 }
 

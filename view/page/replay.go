@@ -8,7 +8,6 @@ import (
 
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 
-	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
@@ -93,8 +92,8 @@ func replayRecord(e Env, id int) {
 	}, func() string {
 		g := p.game()
 		return locales.SavedSummary(recordTitle(g), len(g.Moves))
-	}, func(name string) { e.Core.SaveRecord(id, name) }, func() { e.LogIn(core.PageRecords, "") })
-	p.over = append(p.over, p.save.open, p.save.guest)
+	}, func(name string) { e.Core.SaveRecord(id, name) }, func() { e.LogIn(func() { openRecords(e) }) })
+	p.over = append(p.over, p.save.open, p.save.login)
 	p.page()
 }
 

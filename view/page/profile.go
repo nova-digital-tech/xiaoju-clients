@@ -10,8 +10,13 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
-// Profile is the profile page (P05), which 编辑 changes in place.
+// Profile is the profile page (P05), which 编辑 changes in place; without an
+// account, the nickname and the avatar kept on this device.
 func Profile(e Env) {
+	if e.Account.Peek().Me == nil {
+		localProfile(e)
+		return
+	}
 	editing := ui.NewSignal(false)
 	ui.Show(editing.Get, func() { editProfile(e, func() { editing.Set(false) }) }, func() {
 		component.Header(locales.PageProfile, e.Router.Back, func() {
@@ -19,7 +24,7 @@ func Profile(e Env) {
 		})
 		profileBody(e, false, func() {
 			profileAvatar(func() *string { return e.me().Avatar })
-			text(func() string { return shownName(e.me().Name, e.me().Guest) }, theme.Title18, theme.Ink).Style(s.MarginTop(theme.Space12), s.TextAlign(s.Center))
+			text(func() string { return e.me().Name }, theme.Title18, theme.Ink).Style(s.MarginTop(theme.Space12), s.TextAlign(s.Center))
 			text(func() string { return userNumber(e) }, theme.Text12, theme.InkMuted).Style(s.MarginTop(theme.Space4))
 		})
 	})
@@ -28,7 +33,7 @@ func Profile(e Env) {
 // editProfile is the page while the nickname and the avatar are changed; done
 // ends that.
 func editProfile(e Env, done func()) {
-	f := newProfileForm(e, done)
+	f := newProfileForm(e, ui.Untrack(e.me), done)
 	// A save on its way cannot be taken back.
 	cancel := func() {
 		if !f.saving.Peek() {

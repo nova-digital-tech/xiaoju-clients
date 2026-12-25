@@ -123,9 +123,9 @@ func recordTitle(g record.Game) string {
 
 func opponent(g record.Game) string {
 	if g.Side == "red" {
-		return shownName(g.Players.Black, g.Guests.Black)
+		return g.Players.Black
 	}
-	return shownName(g.Players.Red, g.Guests.Red)
+	return g.Players.Red
 }
 
 func playedSide(side string) string {

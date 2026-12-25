@@ -66,16 +66,13 @@ func Mode(e Env, arg string) {
 			ui.Column().Style(s.Grow(1), s.Padding(theme.Space24, theme.Space20), s.Gap(theme.Space24)).Children(func() {
 				ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
 					framedAvatar(theme.ModeAvatar, theme.ModeFrame, func() *string { return e.me().Avatar })
-					text(func() string { return shownName(e.me().Name, e.me().Guest) }, theme.Text16, theme.Ink).Style(s.SingleLine(true))
+					text(func() string { return e.me().Name }, theme.Text16, theme.Ink).Style(s.SingleLine(true))
 				})
 				if rated {
 					rating(e, game, func() protocol.Strength { return of(e.me().Ratings) })
 				}
 				if !rated {
 					freeRecord(func() *protocol.FreeRecord {
-						if e.me().Guest {
-							return nil
-						}
 						r := of(e.me().Ratings).Free
 						return &r
 					})
@@ -155,7 +152,7 @@ func rating(e Env, game string, of func() protocol.Strength) {
 	})
 }
 
-// freeRecord is the account's record of free games (product doc §6, P34); a guest has none.
+// freeRecord is the account's record of free games (product doc §6, P34).
 func freeRecord(of func() *protocol.FreeRecord) {
 	ui.Show(func() bool { return of() != nil }, func() {
 		ui.Row().Style(s.Height(theme.RowHeight), s.Align(s.Center), s.Justify(s.SpaceBetween), s.BorderWidth(theme.RowLine, 0), s.BorderColor(theme.Line)).Children(func() {

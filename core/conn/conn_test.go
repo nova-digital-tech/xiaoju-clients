@@ -48,7 +48,7 @@ func newHarness(t *testing.T) *harness {
 		switch m["type"] {
 		case "hello":
 			sc.Push(mustJSON(map[string]any{"type": "hello-ok", "re": m["id"], "v": 1, "now": now,
-				"account": map[string]any{"id": "a_1", "kind": "guest"}, "resume": "none"}))
+				"account": map[string]any{"id": "a_1"}, "resume": "none"}))
 		case "ping":
 			if !h.silent {
 				sc.Push(mustJSON(map[string]any{"type": "pong", "re": m["id"], "now": now}))
@@ -448,7 +448,7 @@ func TestRepliesOfOtherTypesAreIgnored(t *testing.T) {
 		t.Fatalf("after other frames: state=%v pushes=%v", h.c.State(), h.pushes)
 	}
 	now := h.clock.Now().Add(h.serverAhead).UnixMilli()
-	sc.Push(fmt.Appendf(nil, `{"type":"hello-ok","re":"c1","v":1,"now":%d,"account":{"id":"a_1","kind":"guest"},"resume":"none"}`, now))
+	sc.Push(fmt.Appendf(nil, `{"type":"hello-ok","re":"c1","v":1,"now":%d,"account":{"id":"a_1"},"resume":"none"}`, now))
 	h.flush()
 	if h.c.State() != Ready || h.c.ServerNow().Sub(h.clock.Now()) != h.serverAhead {
 		t.Fatalf("after hello-ok: state=%v offset=%v", h.c.State(), h.c.ServerNow().Sub(h.clock.Now()))

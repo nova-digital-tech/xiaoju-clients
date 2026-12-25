@@ -111,9 +111,9 @@ func TestHomeRows(t *testing.T) {
 		wantPath(t, a, "/home")
 	}
 
-	f, _, tt = startHome(t, guestMe)
+	f, _, tt = startHome(t, nil)
 	wantText(t, tt, "登录后查看")
 	if f.counted != 0 {
-		t.Error("a guest's saved games are counted")
+		t.Error("saved games are counted without an account")
 	}
 }

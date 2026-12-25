@@ -3,7 +3,6 @@ package view
 import (
 	"errors"
 	"fmt"
-	"slices"
 	"testing"
 	"time"
 
@@ -39,6 +38,7 @@ func startEditor(t *testing.T) *computerGame {
 	g.sync()
 	a.navigate(core.Navigate{To: core.PageHome})
 	g.sync()
+	a.Account.Set(account.Snapshot{State: account.SignedIn, Me: newMe}) // 模拟棋局 needs an account
 	click(t, g.Tester, "模拟棋局")
 	g.sync()
 	wantPath(t, a, "/game/editor")
@@ -618,7 +618,7 @@ func TestSimulationLeaveAndResume(t *testing.T) {
 // A study no draft keeps asks before its moves are lost, saves the whole line
 // and leaves only once the server has it.
 func TestSimulationLeaveUnkept(t *testing.T) {
-	f, a, tt := openStudy(t, false)
+	f, a, tt := openStudy(t)
 	leave := func() {
 		t.Helper()
 		click(t, tt, "返回")
@@ -653,7 +653,7 @@ func TestSimulationLeaveUnkept(t *testing.T) {
 	wantPath(t, a, "/home")
 	wantText(t, tt, "已保存到我的棋谱")
 
-	f, a, tt = openStudy(t, false)
+	f, a, tt = openStudy(t)
 	leave()
 	click(t, tt, "直接返回")
 	tt.Advance(time.Second)
@@ -670,11 +670,11 @@ func standardSquares() [rules.Squares]rules.Piece {
 }
 
 // openStudy opens the page on a study of three moves, shown at the second.
-func openStudy(t *testing.T, guest bool) (*fakeCore, *App, *ui.Tester) {
+func openStudy(t *testing.T) (*fakeCore, *App, *ui.Tester) {
 	t.Helper()
 	f, a, tt := start(t)
 	notify(f, tt, core.Navigate{To: core.PageHome})
-	f.l.Snapshot(account.Snapshot{State: account.SignedIn, Me: &protocol.Me{ID: "u_1", Guest: guest}})
+	f.l.Snapshot(account.Snapshot{State: account.SignedIn, Me: &protocol.Me{ID: "u_1"}})
 	st := local.NewStudy()
 	st.Edit((*local.Editor).Standard)
 	st.Start()
@@ -694,7 +694,7 @@ func openStudy(t *testing.T, guest bool) (*fakeCore, *App, *ui.Tester) {
 // Saving on the way out keeps the whole line, is sent once, and stays with the
 // name typed when the server fails; only its success closes it.
 func TestSimulationSave(t *testing.T) {
-	f, _, tt := openStudy(t, false)
+	f, _, tt := openStudy(t)
 	click(t, tt, "结束模拟")
 	tt.Advance(time.Second)
 	click(t, tt, "保存并结束")
@@ -738,40 +738,6 @@ func TestSimulationSave(t *testing.T) {
 	wantText(t, tt, "红方先行 · 保存至第 2 步")
 	click(t, tt, "保存到我的棋谱")
 	wantCalls(t, f, fmt.Sprintf("study save 模拟棋局 · 2 步 false %d", local.StudyStay))
-}
-
-// A guest who logs in to save comes back to the save they were about to make;
-// one who does not finds the study as it was.
-func TestSimulationGuestSave(t *testing.T) {
-	f, a, tt := openStudy(t, true)
-	leave := func() {
-		t.Helper()
-		click(t, tt, "结束模拟")
-		tt.Advance(time.Second)
-		wantText(t, tt, "未保存的走法将丢失，可先登录保存。")
-		click(t, tt, "登录后保存")
-		tt.Advance(time.Second)
-		wantPath(t, a, "/login")
-	}
-	leave()
-	a.Router.Back()
-	tt.Frame()
-	tt.Advance(time.Second)
-	wantPath(t, a, "/game/editor")
-	if tt.HasText("原棋谱 · 共 3 步") || slices.Contains(f.calls, "close study") {
-		t.Fatalf("a log-in not made: calls %q, %q", f.calls, tt.Texts())
-	}
-	leave()
-	f.l.Snapshot(account.Snapshot{State: account.SignedIn, Me: &protocol.Me{ID: "u_2"}})
-	notify(f, tt, core.Navigate{To: core.PageHome})
-	tt.Advance(time.Second)
-	wantPath(t, a, "/game/editor")
-	wantText(t, tt, "原棋谱 · 共 3 步")
-	click(t, tt, "保存并结束")
-	wantCalls(t, f, fmt.Sprintf("study save 模拟棋局 · 3 步 true %d", local.StudyEnd))
-	if slices.Contains(f.calls, "close study") {
-		t.Fatal("the study was closed on the way")
-	}
 }
 
 // In both skins, three languages and each layout the board keeps its place
