@@ -5,6 +5,8 @@
 package protocol
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/url"
@@ -330,6 +332,22 @@ type Status struct {
 	Winner *string `json:"winner"`
 	Reason *string `json:"reason"`
 }
+
+// Digest is the check value of ws.md 5.4 for a position and a status.
+func Digest(gameID string, seq int, fen string, s Status) string {
+	str := func(p *string) string {
+		if p == nil {
+			return ""
+		}
+		return *p
+	}
+	sum := sha256.Sum256(fmt.Appendf(nil, "%s|%d|%s|%t|%s|%s", gameID, seq, fen, s.Over, str(s.Winner), str(s.Reason)))
+	return hex.EncodeToString(sum[:])[:32]
+}
+
+// ReasonVoid is an end of Wi-Fi play only, not of codes.md: a device did not come back, so
+// the game has no result and is not recorded.
+const ReasonVoid = "void"
 
 // Deal is the jieqi deal: the commitment during the game, start and salt after it.
 type Deal struct {

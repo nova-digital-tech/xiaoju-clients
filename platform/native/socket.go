@@ -27,9 +27,14 @@ var (
 type Socket struct{}
 
 func (Socket) Open(url string, ev platform.SocketEvents) platform.Conn {
+	c := newConn()
+	go c.run(url, ev)
+	return c
+}
+
+func newConn() *conn {
 	c := &conn{send: make(chan []byte, sendBuffer)}
 	c.ctx, c.end = context.WithCancel(context.Background())
-	go c.run(url, ev)
 	return c
 }
 
@@ -66,6 +71,12 @@ func (c *conn) run(url string, ev platform.SocketEvents) {
 	}
 	ws.SetReadLimit(readLimit)
 	ev.Opened()
+	c.serve(ws, ev)
+}
+
+// serve runs an open connection until it ends.
+func (c *conn) serve(ws *websocket.Conn, ev platform.SocketEvents) {
+	defer c.end()
 	go c.write(ws)
 	for {
 		// Not c.ctx: ending a read cuts the connection, and what is queued at Close is still to be sent.

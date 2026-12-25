@@ -79,11 +79,19 @@ func (c *Core) newLobby() {
 	})
 	c.room = room.New(room.Config{
 		Request: c.wsRequest,
-		Me:      func() string { return c.me },
+		Me: func() string {
+			if c.wifi != nil {
+				return c.wifi.me
+			}
+			return c.me
+		},
 		Publish: func(s room.Snapshot) { publish(c, s) },
 		Events: room.Events{
 			Entered: func(code string) { c.notify(Navigate{To: PageRoom, Arg: code}) },
-			Left:    func() { c.notify(Navigate{To: PageFriend}) },
+			Left: func() {
+				c.endWifi("")
+				c.notify(Navigate{To: PageFriend})
+			},
 			// The game-start answering start-room comes as a reply, not a push.
 			Started: func(data []byte) {
 				c.gameStarted(data)
@@ -164,6 +172,7 @@ func (c *Core) lobbyPush(typ string, data []byte) {
 	case protocol.TypeRoomClosed:
 		// Only the guest is told by a push: the host dissolved the room.
 		if c.room.Clear() {
+			c.endWifi("")
 			c.notify(Navigate{To: PageFriend})
 			c.notify(Toast{protocol.TypeRoomClosed})
 		}

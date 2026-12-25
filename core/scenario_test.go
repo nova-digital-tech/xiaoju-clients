@@ -103,7 +103,7 @@ func xiangqiGame(t *testing.T, mode string, moves []string) (protocol.Game, prot
 			st.Winner = &w
 		}
 	}
-	pg.Digest = online.Digest(pg.GameID, pg.Seq, pg.Fen, st)
+	pg.Digest = protocol.Digest(pg.GameID, pg.Seq, pg.Fen, st)
 	return pg, st
 }
 

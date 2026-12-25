@@ -1,6 +1,6 @@
-// Package platform defines the six interfaces through which the client core
+// Package platform defines the seven interfaces through which the client core
 // reaches the device: plain storage, secure storage, time and timers, the long
-// connection, log-in, and app information; and the desktop window, which the
+// connection, connections from the same network, log-in, and app information; and the desktop window, which the
 // UI sizes. Real implementations live in
 // platform/native, fakes for tests in platform/mock.
 //
@@ -53,6 +53,23 @@ type Socket interface {
 	// once if the connection is established, Message for each message
 	// received, and Closed exactly once, also when opening fails.
 	Open(url string, ev SocketEvents) Conn
+}
+
+// Listener lets other devices of the same network connect to this one: the
+// host of a Wi-Fi room.
+type Listener interface {
+	// Listen accepts connections on port, or on another free one when it is
+	// taken. accept is called for each connection, already open, and returns
+	// its callbacks; Opened is not used.
+	Listen(port int, accept func(Conn) SocketEvents) (Listening, error)
+}
+
+// Listening is a Listen under way.
+type Listening interface {
+	// Addrs are the addresses this device may be reached at, "ip:port", as of now.
+	Addrs() []string
+	// Close stops accepting; the connections accepted stay open.
+	Close()
 }
 
 // SocketEvents are the callbacks of one connection.

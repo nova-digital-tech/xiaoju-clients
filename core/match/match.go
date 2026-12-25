@@ -156,6 +156,9 @@ func (m *Match) Resumed(q protocol.Queued) (entered bool) {
 	return entered
 }
 
+// Waiting reports whether the user is in the queue or on the way in or out of it.
+func (m *Match) Waiting() bool { return m.s.State != Idle }
+
 // Matched ends the wait: a game started.
 func (m *Match) Matched() { m.Reset() }
 

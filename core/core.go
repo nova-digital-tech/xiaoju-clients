@@ -29,6 +29,7 @@ type Platform struct {
 	Secure  platform.SecureStorage
 	Clock   platform.Clock
 	Socket  platform.Socket
+	Listen  platform.Listener // for hosting a Wi-Fi room
 	Login   platform.Login
 	App     platform.App
 	// URL is the server's long connection, wss://<host>/ws; HTTP requests go
@@ -70,8 +71,9 @@ type Core struct {
 	// resumeRoom: the last handshake found the account in a room, and the
 	// room the server pushes next has not arrived yet.
 	resumeRoom  bool
-	conn        *conn.Conn
-	down        bool // Link.Down as last published
+	conn        *conn.Conn // to the server, or to the host of the Wi-Fi room
+	wifi        *wifi      // Wi-Fi play under way; nil otherwise
+	down        bool       // Link.Down as last published
 	online      *online.Online
 	onlineLast  online.Snapshot // the online game as last published, for SaveOnlineGame
 	savedReplay string          // the saved game whose replay opens once it arrives (OpenSavedGame)
@@ -145,6 +147,10 @@ func (c *Core) Close() {
 	c.queue = append(c.queue, func() {
 		if c.conn != nil {
 			c.conn.Shutdown()
+		}
+		if c.wifi != nil && c.wifi.room != nil {
+			c.wifi.listening.Close()
+			c.wifi.room.Close()
 		}
 		if c.local != nil {
 			c.local.Close()

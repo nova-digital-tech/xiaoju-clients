@@ -42,7 +42,7 @@ func newJieqiServer(t *testing.T) *jieqiServer {
 	masked := full.View(jieqi.RedViewer).FEN()
 	js.pg = serverGame(t, "red")
 	js.pg.GameID, js.pg.Game, js.pg.StartFen, js.pg.Fen = "g_j", "jieqi", masked, masked
-	js.pg.Digest = online.Digest("g_j", 0, masked, js.pg.Status)
+	js.pg.Digest = protocol.Digest("g_j", 0, masked, js.pg.Status)
 	js.pg.Deal = &protocol.Deal{Commitment: jieqi.Commitment(start, jieqiSalt)}
 	return js
 }
@@ -62,7 +62,7 @@ func (js *jieqiServer) status() protocol.Status {
 }
 
 func (js *jieqiServer) digest(s protocol.Status) string {
-	return online.Digest("g_j", js.full.Plies(), js.full.View(jieqi.RedViewer).FEN(), s)
+	return protocol.Digest("g_j", js.full.Plies(), js.full.View(jieqi.RedViewer).FEN(), s)
 }
 
 // play makes a move and returns the move message red gets for it.

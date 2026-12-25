@@ -64,6 +64,7 @@ func (c *Core) newAccount() *account.Account {
 // sends the UI home, or to the first-log-in profile for a new account. A study
 // opened from a replay just before (ReplayToStudy) stays open.
 func (c *Core) signedIn(id string, isNew, restored bool) {
+	c.endWifi("")
 	c.useAccount(id)
 	kept, _ := c.keptStudy()
 	publish(c, kept.Summary())
@@ -83,6 +84,7 @@ func (c *Core) signedIn(id string, isNew, restored bool) {
 // avatar when this device has none yet. The account's records and drafts stay
 // on the device for its next log-in.
 func (c *Core) signedOut() {
+	c.endWifi("")
 	c.setStudy(nil, "")
 	publish(c, local.DraftSnapshot{})
 	c.closeLocal() // its result would go to the next account's records

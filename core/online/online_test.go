@@ -30,7 +30,7 @@ func TestDigestMatchesExamples(t *testing.T) {
 			m, _ := decode[protocol.GameMsg](e.Message)
 			g := m.Game
 			fens[key(g.GameID, g.Seq)] = g.Fen
-			if got := Digest(g.GameID, g.Seq, g.Fen, g.Status); got != g.Digest {
+			if got := protocol.Digest(g.GameID, g.Seq, g.Fen, g.Status); got != g.Digest {
 				t.Errorf("%s %s seq %d: digest %s, want %s", h.Type, g.GameID, g.Seq, got, g.Digest)
 			}
 			checked++
@@ -40,7 +40,7 @@ func TestDigestMatchesExamples(t *testing.T) {
 			if !ok {
 				continue // no example gives the position it ended in
 			}
-			if got := Digest(m.GameID, m.Seq, fen, protocol.Status{Over: true, Winner: m.Winner, Reason: &m.Reason}); got != m.Digest {
+			if got := protocol.Digest(m.GameID, m.Seq, fen, protocol.Status{Over: true, Winner: m.Winner, Reason: &m.Reason}); got != m.Digest {
 				t.Errorf("game-end %s: digest %s, want %s", m.GameID, got, m.Digest)
 			}
 			ends++

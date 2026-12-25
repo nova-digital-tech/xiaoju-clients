@@ -7,9 +7,11 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -480,4 +482,61 @@ func TestSecureStorageFailedSaveKeepsDeletion(t *testing.T) {
 	if string(store.data[k]) != "new" {
 		t.Fatalf("store holds %q, want new", store.data[k])
 	}
+}
+
+// TestListener: a host over a real local connection, by the core's own socket.
+func TestListener(t *testing.T) {
+	type peer struct {
+		c platform.Conn
+		e events
+	}
+	peers := make(chan peer, 9)
+	accept := func(c platform.Conn) platform.SocketEvents {
+		e := events{nil, make(chan string, 9), make(chan int, 9)}
+		peers <- peer{c, e}
+		return platform.SocketEvents{Message: func(d []byte) { e.msgs <- string(d) }, Closed: func(code int) { e.closed <- code }}
+	}
+	port := func(l platform.Listening) string { return l.(*listening).port }
+	first, err := Listener{}.Listen(0, accept)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n, _ := strconv.Atoi(port(first))
+	l, err := Listener{}.Listen(n, accept) // taken: another one
+	if err != nil || port(l) == port(first) {
+		t.Fatalf("second listener: %v", err)
+	}
+	first.Close()
+	for _, a := range l.Addrs() {
+		if ap, err := netip.ParseAddrPort(a); err != nil || !ap.Addr().IsPrivate() {
+			t.Errorf("address %q", a)
+		}
+	}
+
+	url := "ws://127.0.0.1:" + port(l) + "/ws"
+	c, e := open(url)
+	next(t, "open", e.opened)
+	p := next(t, "peer", peers)
+	c.Send([]byte("hello"))
+	if got := next(t, "message", p.e.msgs); got != "hello" {
+		t.Fatalf("got %q", got)
+	}
+	l.Close() // no more connections; this one stays
+	p.c.Send([]byte("last"))
+	p.c.Close() // what is queued still goes out
+	if got := next(t, "reply", e.msgs); got != "last" {
+		t.Fatalf("got %q", got)
+	}
+	next(t, "close", e.closed)
+	next(t, "close at the host", p.e.closed)
+	_, e = open(url)
+	next(t, "refusal", e.closed)
+
+	// Too long a message ends the connection.
+	l, _ = Listener{}.Listen(0, accept)
+	defer l.Close()
+	c, _ = open("ws://127.0.0.1:" + port(l) + "/ws")
+	p = next(t, "peer", peers)
+	c.Send([]byte(strings.Repeat("x", hostReadLimit+1)))
+	next(t, "close", p.e.closed)
 }

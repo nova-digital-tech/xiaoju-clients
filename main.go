@@ -48,6 +48,7 @@ func main() {
 			Secure:  native.NewSecureStorage(),
 			Clock:   native.Clock{},
 			Socket:  native.Socket{},
+			Listen:  native.Listener{},
 			Login:   native.Login{},
 			App:     native.App{},
 			URL:     url,

@@ -60,6 +60,27 @@ func (q queuedSocket) Open(url string, ev platform.SocketEvents) platform.Conn {
 	})
 }
 
+type queuedListener struct {
+	c *Core
+	l platform.Listener
+}
+
+func (q queuedListener) Listen(port int, accept func(platform.Conn) platform.SocketEvents) (platform.Listening, error) {
+	return q.l.Listen(port, func(conn platform.Conn) platform.SocketEvents {
+		var ev platform.SocketEvents // owned by the queue, which sets it before any other callback runs
+		if !q.c.post(func() { ev = accept(conn) }) {
+			conn.Close()
+		}
+		return platform.SocketEvents{
+			Message: func(data []byte) {
+				data = bytes.Clone(data)
+				q.c.post(func() { ev.Message(data) })
+			},
+			Closed: func(code int) { q.c.post(func() { ev.Closed(code) }) },
+		}
+	})
+}
+
 type queuedLogin struct {
 	c *Core
 	platform.Login

@@ -80,7 +80,7 @@ func serverGame(t *testing.T, you string, moves ...string) protocol.Game {
 		pg.Steps = append(pg.Steps, protocol.Step{Ply: g.Plies(), Move: text, Side: side, Check: g.InCheck(), Clock: clock()})
 	}
 	pg.Seq, pg.Fen, pg.Clock = g.Plies(), g.FEN(), clock()
-	pg.Digest = online.Digest(pg.GameID, pg.Seq, pg.Fen, pg.Status)
+	pg.Digest = protocol.Digest(pg.GameID, pg.Seq, pg.Fen, pg.Status)
 	return pg
 }
 
@@ -447,7 +447,7 @@ func TestOnlineRequestsPresenceAndSettlement(t *testing.T) {
 			winner, level, before, after := "black", 7, 1180, 1166
 			held := serverGame(t, "red")
 			push(sc, protocol.GameEnd{Head: protocol.Head{Type: protocol.TypeGameEnd, Re: id}, GameID: "g_1", Winner: &winner, Reason: "resign", Seq: 0,
-				Digest: online.Digest("g_1", 0, held.Fen, protocol.Status{Over: true, Winner: &winner, Reason: &[]string{"resign"}[0]}),
+				Digest: protocol.Digest("g_1", 0, held.Fen, protocol.Status{Over: true, Winner: &winner, Reason: &[]string{"resign"}[0]}),
 				Rating: &protocol.Rating{Placed: true, Placement: protocol.Placement{Done: 5, Total: 5}, ScoreBefore: &before, ScoreAfter: &after, LevelBefore: &level, LevelAfter: &level}})
 		}
 	}

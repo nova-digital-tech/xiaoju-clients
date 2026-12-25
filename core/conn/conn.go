@@ -46,7 +46,7 @@ const (
 
 // Stop says why the module gave up and will not reconnect by itself:
 // CloseCode is 4002, 4003 or 4005; or CloseCode is 0 and Code is the status
-// code of the failed hello (unsupported-version).
+// code of the failed hello: unsupported-version, or room-full in Wi-Fi play.
 type Stop struct {
 	CloseCode int
 	Code      string
@@ -71,6 +71,10 @@ type Config struct {
 	Socket platform.Socket
 	App    platform.App
 	Token  func() string
+	// Hello turns the hello into the one to send; nil sends it as it is. Wi-Fi play adds to it.
+	Hello func(protocol.Hello) Request
+	// Ping and RetryMax replace PingInterval and RetryMax when not 0.
+	Ping, RetryMax time.Duration
 	// Post runs f on the core's queue; HTTP results come back through it.
 	Post   func(f func()) bool
 	Events Events
@@ -107,7 +111,15 @@ type Conn struct {
 	shut     bool // set by Shutdown; Start does nothing afterwards
 }
 
-func New(cfg Config) *Conn { return &Conn{cfg: cfg, pending: map[string]*pending{}} }
+func New(cfg Config) *Conn {
+	if cfg.Ping == 0 {
+		cfg.Ping = PingInterval
+	}
+	if cfg.RetryMax == 0 {
+		cfg.RetryMax = RetryMax
+	}
+	return &Conn{cfg: cfg, pending: map[string]*pending{}}
+}
 
 func (c *Conn) State() State { return c.state }
 
@@ -190,18 +202,22 @@ func (c *Conn) open() {
 
 func (c *Conn) hello() {
 	app := c.cfg.App
-	m := &protocol.Hello{
+	h := protocol.Hello{
 		Head:  protocol.Head{Type: protocol.TypeHello},
 		V:     protocol.Version,
 		Token: c.cfg.Token(),
 		App:   protocol.HelloApp{Platform: app.Platform(), Version: app.Version()},
 		Core:  app.RulesVersion(),
 	}
+	var m Request = &h
+	if c.cfg.Hello != nil {
+		m = c.cfg.Hello(h)
+	}
 	sent := c.cfg.Clock.Now()
 	c.send(m, protocol.TypeHelloOK, func(data []byte, err error) {
 		var e *protocol.Error
 		switch {
-		case errors.As(err, &e) && e.Code == protocol.CodeUnsupportedVersion:
+		case errors.As(err, &e) && (e.Code == protocol.CodeUnsupportedVersion || e.Code == protocol.CodeRoomFull):
 			c.stop(Stop{Code: e.Code})
 		case errors.As(err, &e):
 			// client-too-old and unauthorized: the server closes with 4005 or 4003 next.
@@ -218,7 +234,7 @@ func (c *Conn) hello() {
 			c.syncTime(sent, ok.Now)
 			c.state = Ready
 			c.attempts = 0
-			c.ping = c.cfg.Clock.AfterFunc(PingInterval, c.heartbeat)
+			c.ping = c.cfg.Clock.AfterFunc(c.cfg.Ping, c.heartbeat)
 			if f := c.cfg.Events.Ready; f != nil {
 				f(ok)
 			}
@@ -228,7 +244,7 @@ func (c *Conn) hello() {
 
 // heartbeat sends a ping; a missing pong means the connection is dead.
 func (c *Conn) heartbeat() {
-	c.ping = c.cfg.Clock.AfterFunc(PingInterval, c.heartbeat)
+	c.ping = c.cfg.Clock.AfterFunc(c.cfg.Ping, c.heartbeat)
 	sent := c.cfg.Clock.Now()
 	c.send(&protocol.Head{Type: protocol.TypePing}, protocol.TypePong, func(data []byte, err error) {
 		var pong protocol.Pong
@@ -319,10 +335,13 @@ func (c *Conn) closed(code int) {
 // drop gives up on the current socket and reconnects.
 func (c *Conn) drop() {
 	if c.abandon(Waiting) {
+		g := c.gen
 		if f := c.cfg.Events.Lost; f != nil {
 			f()
 		}
-		c.reconnect()
+		if c.gen == g { // Lost may have closed the module
+			c.reconnect()
+		}
 	}
 }
 
@@ -334,14 +353,14 @@ func (c *Conn) stop(s Stop) {
 	}
 }
 
-// reconnect waits 1 s, 2 s, 4 s … up to RetryMax, then opens again.
+// reconnect waits 1 s, 2 s, 4 s … up to Config.RetryMax, then opens again.
 // shortcut: no jitter, so clients cut off together retry together; add a
 // seeded jitter if a 4004 storm shows up.
 func (c *Conn) reconnect() {
 	c.state = Waiting
-	d := RetryMax
+	d := c.cfg.RetryMax
 	if c.attempts < 5 {
-		d = min(RetryFirst<<c.attempts, RetryMax)
+		d = min(RetryFirst<<c.attempts, d)
 	}
 	c.attempts++
 	c.retry = c.cfg.Clock.AfterFunc(d, c.open)

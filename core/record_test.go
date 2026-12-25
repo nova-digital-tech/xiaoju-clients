@@ -213,7 +213,7 @@ func TestOnlineGameIsRecordedOnce(t *testing.T) {
 	c, gs, server, _ := onlineCore(t, pg)
 	c.post(func() { c.records.Load("u_1") })
 	end := protocol.GameEnd{Head: protocol.Head{Type: protocol.TypeGameEnd}, GameID: pg.GameID, Reason: "draw-agreed", Seq: pg.Seq}
-	end.Digest = online.Digest(pg.GameID, pg.Seq, pg.Fen, protocol.Status{Over: true, Reason: &end.Reason})
+	end.Digest = protocol.Digest(pg.GameID, pg.Seq, pg.Fen, protocol.Status{Over: true, Reason: &end.Reason})
 	push(server.Last(), end)
 	c.Sync()
 	push(server.Last(), end) // a later snapshot of the finished game
@@ -231,7 +231,7 @@ func TestOnlineGameIsRecordedOnce(t *testing.T) {
 	// The finished game shown again after a reconnect is not kept twice.
 	pg.Status = protocol.Status{Over: true, Reason: &end.Reason}
 	pg.Clock.Active = nil
-	pg.Digest = online.Digest(pg.GameID, pg.Seq, pg.Fen, pg.Status)
+	pg.Digest = protocol.Digest(pg.GameID, pg.Seq, pg.Fen, pg.Status)
 	gs.resume, gs.game = "game", pg
 	server.Last().Drop()
 	c.Sync()
@@ -251,7 +251,7 @@ func TestRatedGameKeepsItsRatingChange(t *testing.T) {
 	before, after, level := 1180, 1192, 7
 	end := protocol.GameEnd{Head: protocol.Head{Type: protocol.TypeGameEnd}, GameID: pg.GameID, Reason: "draw-agreed", Seq: pg.Seq,
 		Rating: &protocol.Rating{Placed: true, Placement: protocol.Placement{Done: 5, Total: 5}, ScoreBefore: &before, ScoreAfter: &after, LevelBefore: &level, LevelAfter: &level}}
-	end.Digest = online.Digest(pg.GameID, pg.Seq, pg.Fen, protocol.Status{Over: true, Reason: &end.Reason})
+	end.Digest = protocol.Digest(pg.GameID, pg.Seq, pg.Fen, protocol.Status{Over: true, Reason: &end.Reason})
 	push(server.Last(), end)
 	c.Sync()
 	c.post(func() { c.records.Load("u_1") }) // read again from storage
@@ -273,7 +273,7 @@ func TestRatingChangeAfterReconnect(t *testing.T) {
 	over := pg
 	over.Status = protocol.Status{Over: true, Winner: &winner, Reason: &reason}
 	over.Clock.Active = nil
-	over.Digest = online.Digest(over.GameID, over.Seq, over.Fen, over.Status)
+	over.Digest = protocol.Digest(over.GameID, over.Seq, over.Fen, over.Status)
 	gs.resume, gs.game = "game", over
 	server.Last().Drop()
 	c.Sync()
@@ -307,7 +307,7 @@ func TestGameWithoutOpeningIsNotRecorded(t *testing.T) {
 	c, _, server, _ := onlineCore(t, pg)
 	c.post(func() { c.records.Load("u_1") })
 	end := protocol.GameEnd{Head: protocol.Head{Type: protocol.TypeGameEnd}, GameID: pg.GameID, Reason: "draw-agreed", Seq: pg.Seq}
-	end.Digest = online.Digest(pg.GameID, pg.Seq, pg.Fen, protocol.Status{Over: true, Reason: &end.Reason})
+	end.Digest = protocol.Digest(pg.GameID, pg.Seq, pg.Fen, protocol.Status{Over: true, Reason: &end.Reason})
 	push(server.Last(), end)
 	c.Sync()
 	if !onlineSnap(c).Over || onlineSnap(c).Final {

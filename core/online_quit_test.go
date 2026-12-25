@@ -5,7 +5,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nova-digital-tech/xiaoju-clients/core/online"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"github.com/nova-digital-tech/xiaoju-clients/core/room"
@@ -41,7 +40,7 @@ func endOf(t *testing.T, re, winner, reason string) protocol.GameEnd {
 	pg := serverGame(t, "red", "h2e2")
 	st := protocol.Status{Over: true, Winner: &winner, Reason: &reason}
 	return protocol.GameEnd{Head: protocol.Head{Type: protocol.TypeGameEnd, Re: re}, GameID: "g_1", Seq: 1, Winner: &winner, Reason: reason,
-		Digest: online.Digest("g_1", 1, pg.Fen, st)}
+		Digest: protocol.Digest("g_1", 1, pg.Fen, st)}
 }
 
 // The user's own quit loses the game once, records it once, and goes where the

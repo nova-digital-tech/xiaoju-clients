@@ -9,7 +9,6 @@ import (
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/match"
 	"github.com/nova-digital-tech/xiaoju-clients/core/mode"
-	"github.com/nova-digital-tech/xiaoju-clients/core/online"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/core/room"
 	"github.com/nova-digital-tech/xiaoju-clients/platform/mock"
@@ -516,7 +515,7 @@ func TestRoomClosedAfterGameNavigates(t *testing.T) {
 	pushBody(c, sc, gameStartBody(t, "4827105"))
 	winner, reason := "black", "resign"
 	end, _ := json.Marshal(protocol.GameEnd{Head: protocol.Head{Type: protocol.TypeGameEnd}, GameID: "g_1", Winner: &winner, Reason: reason,
-		Digest: online.Digest("g_1", 0, serverGame(t, "red").Fen, protocol.Status{Over: true, Winner: &winner, Reason: &reason})})
+		Digest: protocol.Digest("g_1", 0, serverGame(t, "red").Fen, protocol.Status{Over: true, Winner: &winner, Reason: &reason})})
 	sc.Push(end)
 	pushBody(c, sc, roomBody("waiting", guestSeat(false)))
 	if g := onlineSnap(c); !g.Over {

@@ -594,3 +594,17 @@ func TestStartFromShutdownCallback(t *testing.T) {
 		t.Fatalf("state = %v, conns = %d", h.c.State(), len(h.server.Conns()))
 	}
 }
+
+// TestCloseFromLost: a module closed from its Lost callback does not reconnect.
+func TestCloseFromLost(t *testing.T) {
+	clock, server := mock.NewClock(time.Unix(0, 0)), mock.NewServer()
+	server.FailOpens = 1
+	var c *Conn
+	c = New(Config{Clock: clock, Socket: server, App: mock.App{}, Token: func() string { return "" },
+		Events: Events{Lost: func() { c.Shutdown() }}})
+	c.Start()
+	clock.Advance(time.Minute)
+	if len(server.Conns()) != 1 || c.State() != Idle {
+		t.Fatalf("%d connections, state %v", len(server.Conns()), c.State())
+	}
+}

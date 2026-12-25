@@ -36,7 +36,7 @@ func TestDependencies(t *testing.T) {
 			forbidden = append(forbidden, module+"/core")
 		}
 		if d := module + "/core/"; under(f[0], module+"/core") && f[0] != module+"/core" {
-			for _, m := range []string{"account", "chat", "local", "match", "mode", "online", "record", "room", "settings"} {
+			for _, m := range []string{"account", "chat", "lan", "local", "match", "mode", "online", "record", "room", "settings"} {
 				if f[0] != d+m {
 					forbidden = append(forbidden, d+m)
 				}

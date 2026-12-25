@@ -1,6 +1,7 @@
 package core
 
 import (
+	"github.com/nova-digital-tech/xiaoju-clients/core/conn"
 	"github.com/nova-digital-tech/xiaoju-clients/core/online"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/core/record"
@@ -29,7 +30,16 @@ func (c *Core) OnlineResign() { c.post(c.online.Resign) }
 // OnlineLeave quits a game in progress, which counts as a loss: once the
 // server ended it and it is recorded, the core closes it and says where to go
 // (quitOnline). It closes a finished one.
-func (c *Core) OnlineLeave() { c.post(c.online.Leave) }
+//
+// In Wi-Fi play nobody loses a game left while the connection is lost.
+func (c *Core) OnlineLeave() {
+	c.post(func() {
+		if c.wifi != nil && c.conn.State() != conn.Ready {
+			c.wifiGone("")
+		}
+		c.online.Leave()
+	})
+}
 
 func (c *Core) newOnline() *online.Online {
 	return online.New(online.Deps{
@@ -41,7 +51,9 @@ func (c *Core) newOnline() *online.Online {
 			publish(c, s)
 			// The game changed the rank, score and records the pages show: read them again.
 			if s.Over && !c.onlineLast.Over {
-				c.account.Refresh()
+				if c.wifi == nil {
+					c.account.Refresh()
+				}
 				// The server took an invited player who quit out of the room (ws.md 5.5);
 				// a host stays in it.
 				if s.Mode == "friend" && s.Result.Reason == online.ReasonQuit && !s.Result.Drawn && s.Result.Winner != s.You && !c.room.Host() {
@@ -73,6 +85,7 @@ func (c *Core) quitOnline(s online.Snapshot) {
 	case code != "":
 		c.notify(Navigate{To: PageRoom, Arg: code})
 	default:
+		c.endWifi("")
 		c.notify(Navigate{To: PageFriend})
 	}
 }
@@ -80,8 +93,11 @@ func (c *Core) quitOnline(s online.Snapshot) {
 // recordOnline writes the finished online game to the local records, once:
 // Add knows the game by its id, also when the game is shown again after a
 // reconnect or a restart. It waits for a Final snapshot, whose moves are the
-// whole game. A jieqi game is not kept: Add refuses its start.
+// whole game. A jieqi game is not kept: Add refuses its start. Nor is a void one.
 func (c *Core) recordOnline(s online.Snapshot) {
+	if s.Result.Reason == protocol.ReasonVoid {
+		return
+	}
 	g := record.Game{Side: s.You.String(), GameID: s.GameID, RecordInput: c.onlineInput(s)}
 	if r := s.Result.Rating; s.Result.Rated && r.Placed && r.PlacedBefore {
 		d := r.ScoreAfter - r.ScoreBefore

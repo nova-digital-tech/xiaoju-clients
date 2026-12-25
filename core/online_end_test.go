@@ -23,7 +23,7 @@ func ended(pg protocol.Game) (protocol.Game, protocol.GameEnd) {
 	reason := "draw-agreed"
 	pg.Status = protocol.Status{Over: true, Reason: &reason}
 	pg.Clock.Active = nil
-	pg.Digest = online.Digest(pg.GameID, pg.Seq, pg.Fen, pg.Status)
+	pg.Digest = protocol.Digest(pg.GameID, pg.Seq, pg.Fen, pg.Status)
 	return pg, protocol.GameEnd{Head: protocol.Head{Type: protocol.TypeGameEnd}, GameID: pg.GameID, Reason: reason, Seq: pg.Seq, Digest: pg.Digest}
 }
 

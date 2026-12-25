@@ -140,6 +140,17 @@ func (a *Account) Name() string {
 	return a.local.Name
 }
 
+// Avatar is the user's avatar, as Name; empty without one.
+func (a *Account) Avatar() string {
+	if a.state != SignedIn {
+		return a.local.Avatar
+	}
+	if a.me.Avatar == nil {
+		return ""
+	}
+	return *a.me.Avatar
+}
+
 // Start looks for a session (product doc §4.1): one signs in at once and
 // refreshes the account; without one, or when it could not be read, the module
 // stays signed out and sends nothing.

@@ -13,8 +13,6 @@
 package online
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -226,12 +224,6 @@ func str(p *string) string {
 		return ""
 	}
 	return *p
-}
-
-// Digest is the check value of ws.md 5.4 for a position and a status.
-func Digest(gameID string, seq int, fen string, s protocol.Status) string {
-	sum := sha256.Sum256(fmt.Appendf(nil, "%s|%d|%s|%t|%s|%s", gameID, seq, fen, s.Over, str(s.Winner), str(s.Reason)))
-	return hex.EncodeToString(sum[:])[:32]
 }
 
 func decode[T any](data []byte) (m T, ok bool) {
@@ -492,7 +484,7 @@ func (st *game) state() protocol.Status {
 // agrees reports whether the confirmed position is the server's.
 func (st *game) agrees(seq int, fen, digest string) bool {
 	return seq == st.seq() && fen == st.p.FEN() &&
-		digest == Digest(st.info.GameID, seq, fen, st.state())
+		digest == protocol.Digest(st.info.GameID, seq, fen, st.state())
 }
 
 // replay brings g to moves, taking back and playing only what differs. The
@@ -526,7 +518,7 @@ func (x *Online) Tap(s rules.Square) {
 	if st == nil {
 		return
 	}
-	if st.status.Over || st.sent || st.syncing || st.offline {
+	if st.status.Over || st.sent || st.syncing || st.offline || st.paused() {
 		st.b.Clear()
 		x.publish()
 		return
@@ -635,6 +627,24 @@ func (x *Online) Offline() {
 		x.publish()
 	}
 }
+
+// Void ends a game in progress without a result: in Wi-Fi play the other device,
+// which judges the game, did not come back.
+func (x *Online) Void() {
+	st := x.cur
+	if st == nil || st.status.Over {
+		return
+	}
+	reason := protocol.ReasonVoid
+	st.status = protocol.Status{Over: true, Reason: &reason}
+	st.pending, st.forfeit, st.clock.Active = nil, [2]int64{}, nil
+	st.offline, st.quit = false, false
+	x.publish()
+}
+
+// paused: in Wi-Fi play the clocks stand while the opponent is away, and nothing can
+// be played. The server's clock always has a deadline.
+func (st *game) paused() bool { return st.clock.Active != nil && st.clock.DeadlineAt == nil }
 
 // Resumed follows each handshake with its resume state (ws.md 2.1). With
 // "game" the server pushes the game next; anything else means a game still
@@ -870,7 +880,7 @@ func (x *Online) publish() {
 	}
 	// The server decides who may move: not after it ended the game, and not
 	// while a move or a sync waits for it.
-	s.Board.CanMove = s.Board.CanMove && !st.status.Over && !st.sent && !st.syncing && !st.offline
+	s.Board.CanMove = s.Board.CanMove && !st.status.Over && !st.sent && !st.syncing && !st.offline && !st.paused()
 	s.Board.Sending = st.sent && !st.status.Over && !st.offline
 	if a, at := st.clock.Active, st.clock.DeadlineAt; a != nil && at != nil {
 		s.Clock.Running, s.Clock.Active, s.Clock.Deadline = true, side(*a), x.d.Local(*at)
