@@ -140,7 +140,8 @@
       }
     }
   },
-  "needLogIn": "需登录",
+  "homeSavedLogIn": "登录后查看",
+  "homeStudyLogIn": "登录后可用",
   "serverDown": "暂时无法连接",
   "serverDownWait": "暂时无法连接，恢复后即可继续",
   "homeRecords": "对局记录",

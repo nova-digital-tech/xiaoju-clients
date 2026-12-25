@@ -170,8 +170,8 @@ func TestHubPagesLocal(t *testing.T) {
 	for _, game := range []struct{ entry, rated, path string }{{"象棋", "棋力测评", "/xiangqi"}, {"揭棋", "揭棋测评", "/jieqi"}} {
 		click(t, tt, game.entry)
 		wantPath(t, a, game.path)
-		wantTags(t, tt, 2) // rated and free play
-		wantNoText(t, tt, "未定级")
+		wantText(t, tt, "登录后可测评")
+		wantNoText(t, tt, "历史最高", "未定级")
 		wantBadge(t, tt, game.rated, "none")
 
 		click(t, tt, game.rated)

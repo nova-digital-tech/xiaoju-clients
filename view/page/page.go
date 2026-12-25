@@ -265,16 +265,6 @@ func (e Env) online(login *ui.Signal[bool], do func()) func() {
 	}
 }
 
-// logInTag marks an entry that asks to log in when it is pressed; it shows
-// only without an account.
-func (e Env) logInTag() {
-	ui.Show(func() bool { return !e.signedIn() }, func() {
-		ui.Row().Style(s.NoShrink(true), s.Height(theme.Space20), s.PaddingX(theme.Space4+1), s.Align(s.Center), s.Radius(theme.RadiusSm), s.BorderWidth(1), s.BorderColor(theme.HomeStudyAction)).Children(func() {
-			text(locales.NeedLogIn, theme.Text12, theme.HomeStudyAction).Style(s.FontWeight(s.Semibold), s.SingleLine(true))
-		})
-	})
-}
-
 // orDown is note, or while the server cannot be reached that it cannot.
 func (e Env) orDown(note func() string) func() string {
 	return func() string {

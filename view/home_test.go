@@ -112,7 +112,7 @@ func TestHomeRows(t *testing.T) {
 	}
 
 	f, _, tt = startHome(t, nil)
-	wantTags(t, tt, 2)
+	wantText(t, tt, "登录后查看")
 	if f.counted != 0 {
 		t.Error("saved games are counted without an account")
 	}

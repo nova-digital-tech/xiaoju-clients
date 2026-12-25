@@ -53,8 +53,8 @@ func Friend(e Env) {
 	component.Header(locales.PageFriend, e.Router.Back, nil)
 	scroll(func() {
 		ui.Column().Style(s.Grow(1), s.Padding(theme.Space24, theme.Space20, theme.Space16)).Children(func() {
-			ticket(e, locales.CreateRoom, e.orDown(locales.CreateRoomNote), func() { ticketIcon(homeIcon) }, locales.RoomGameKind, locales.RoomGameKinds, e.online(login, func() { create.Set(true) }))
-			ticket(e, locales.JoinRoom, e.orDown(locales.JoinRoomNote), func() { ticketIcon(enterIcon) }, locales.RoomCode, locales.RoomCodeDigits, e.online(login, func() {
+			ticket(locales.CreateRoom, e.orDown(locales.CreateRoomNote), func() { ticketIcon(homeIcon) }, locales.RoomGameKind, locales.RoomGameKinds, e.online(login, func() { create.Set(true) }))
+			ticket(locales.JoinRoom, e.orDown(locales.JoinRoomNote), func() { ticketIcon(enterIcon) }, locales.RoomCode, locales.RoomCodeDigits, e.online(login, func() {
 				e.JoinFailed.Set("")
 				join.Set(true)
 			}))

@@ -63,14 +63,9 @@ func hub(e Env, g hubGame) {
 			rateTicket(e, g, rated)
 			section(locales.HubPractice).Style(s.MarginTop(theme.Space32))
 			ui.Box().Style(s.Height(theme.RowLine), s.MarginTop(theme.Space8), s.Background(theme.Line))
-			row(peopleIcon, locales.FreePlay, e.orDown(func() string {
-				if !e.signedIn() {
-					return "" // the tag instead
-				}
-				return locales.FreePlayNote()
-			}), e.logInTag, free)
+			row(peopleIcon, locales.FreePlay, e.orDown(locales.FreePlayNote), free)
 			if g.computer {
-				row(gridIcon, locales.ComputerGame, locales.ComputerNote, nil, func() { setup.Set(true) })
+				row(gridIcon, locales.ComputerGame, locales.ComputerNote, func() { setup.Set(true) })
 			}
 			proverb(g.saying)
 		})
@@ -79,7 +74,7 @@ func hub(e Env, g hubGame) {
 
 // rateTicket is the rated entry, a ticket (入口票据卡, visual spec 3.2): the
 // account's rank and score, and the best rank on its stub. Without an
-// account there is an empty place for the badge, and the tag to log in on the stub.
+// account there is an empty place for the badge and a hint to log in.
 func rateTicket(e Env, g hubGame, onClick func()) {
 	strength := func() protocol.Strength { return g.of(e.me().Ratings) }
 	rank := func(level *int) string {
@@ -114,10 +109,18 @@ func rateTicket(e Env, g hubGame, onClick func()) {
 				ui.Icon(nextIcon).Style(s.Size(s.Px(theme.RowArrow), s.Px(theme.RowArrow)), s.NoShrink(true), s.TextColor(theme.Ink))
 			})
 			ui.Row().Style(s.Height(theme.TicketStub), s.PaddingX(theme.Space20), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
-				text(locales.BestRank, theme.Text12, theme.InkMuted)
-				ui.Show(e.signedIn, func() {
-					text(func() string { return rank(strength().BestLevel) }, theme.Text12, theme.Ink)
-				}, e.logInTag)
+				text(func() string {
+					if !e.signedIn() {
+						return locales.RatingLogIn()
+					}
+					return locales.BestRank()
+				}, theme.Text12, theme.InkMuted)
+				text(func() string {
+					if !e.signedIn() {
+						return ""
+					}
+					return rank(strength().BestLevel)
+				}, theme.Text12, theme.Ink)
 			})
 		})
 	})
