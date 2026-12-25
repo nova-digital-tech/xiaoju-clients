@@ -30,6 +30,7 @@ type Platform struct {
 	Clock   platform.Clock
 	Socket  platform.Socket
 	Listen  platform.Listener // for hosting a Wi-Fi room
+	Nearby  platform.Nearby   // for the list of Wi-Fi rooms; nil where there is none
 	Login   platform.Login
 	App     platform.App
 	// URL is the server's long connection, wss://<host>/ws; HTTP requests go
@@ -73,6 +74,8 @@ type Core struct {
 	resumeRoom  bool
 	conn        *conn.Conn // to the server, or to the host of the Wi-Fi room
 	wifi        *wifi      // Wi-Fi play under way; nil otherwise
+	stopLooking func()     // ends the search for nearby rooms; nil without one
+	looking     int        // numbers the searches
 	down        bool       // Link.Down as last published
 	online      *online.Online
 	onlineLast  online.Snapshot // the online game as last published, for SaveOnlineGame
@@ -126,6 +129,7 @@ func newCore(p Platform, httpDo protocol.Do) *Core {
 	c.online = c.newOnline()
 	c.chat = c.newChat()
 	c.post(func() {
+		publish(c, Nearby{Can: p.Nearby != nil})
 		c.useAccount("") // an account found takes over
 		c.account.Start()
 		c.checkVersion()
@@ -151,6 +155,12 @@ func (c *Core) Close() {
 		if c.wifi != nil && c.wifi.room != nil {
 			c.wifi.listening.Close()
 			c.wifi.room.Close()
+			if c.wifi.unannounce != nil {
+				c.wifi.unannounce()
+			}
+		}
+		if c.stopLooking != nil {
+			c.stopLooking()
 		}
 		if c.local != nil {
 			c.local.Close()
@@ -201,6 +211,10 @@ func (c *Core) SetForeground(fg bool) {
 			// The user may have turned Wi-Fi or a hotspot on meanwhile.
 			if c.wifi != nil && c.wifi.listening != nil {
 				c.publishWifi()
+				c.announce()
+			}
+			if c.stopLooking != nil {
+				c.look()
 			}
 		}
 		c.foreground = fg

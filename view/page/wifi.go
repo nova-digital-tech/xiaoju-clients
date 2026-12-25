@@ -1,6 +1,7 @@
 package page
 
 import (
+	"fmt"
 	"strings"
 
 	qr "github.com/piglig/go-qr/v2"
@@ -51,35 +52,34 @@ func ways(wifi *ui.Signal[bool], goOnline func()) {
 	})
 }
 
-// JoinWifi joins a friend's Wi-Fi room (P15): a phone scans the QR code of the
-// host's 邀请, or the address is typed, which is all a computer offers. While the
-// host is looked for the page says so, and leaving it stops that.
-func JoinWifi(e Env) {
-	c := ui.Current()
-	scanning := ui.NewSignal(e.Phone())
-	failed := ui.NewSignal("") // why the last try did not work, in place of the camera or at the input
+// byAddress is how a room not listed is joined on this device.
+func byAddress(e Env) func() string {
+	if e.Phone() {
+		return locales.JoinWifiNote
+	}
+	return locales.TypeAddress
+}
+
+// joinWifi is the joining of a Wi-Fi room from the page around it, which shows
+// content, or that the host is looked for. try joins by a host's addresses; failed is
+// why the last try did not work. Leaving the page gives up.
+func joinWifi(e Env, content func(try func(addrs []string), failed *ui.Signal[string])) {
+	failed := ui.NewSignal("")
 	version := ui.NewSignal(false)
-	address := ui.NewSignal("")
-	joining := func() bool { return e.Wifi.Get().Joining }
-	asked := false // a try is under way: how it ends is for this page
-	try := func(text, none string) {
-		if asked && e.Wifi.Peek().Joining {
-			return
-		}
-		addrs := lan.Addrs(text)
-		if len(addrs) == 0 {
-			failed.Set(none)
+	asked := ui.NewSignal(false) // a try is under way: how it ends is for this page
+	try := func(addrs []string) {
+		if asked.Peek() {
 			return
 		}
 		failed.Set("")
-		asked = true
+		asked.Set(true)
 		e.Core.JoinWifi(addrs)
 	}
 	ui.WatchFunc(e.Wifi.Get, func(now, _ core.Wifi) {
-		if !asked || now.Active {
+		if !asked.Peek() || now.Active {
 			return
 		}
-		asked = false
+		asked.Set(false)
 		switch now.Failed {
 		case "": // the user gave up
 		case protocol.CodeUnsupportedVersion:
@@ -95,13 +95,105 @@ func JoinWifi(e Env) {
 
 	component.ConfirmDialog(version, component.Confirm{Title: locales.WifiVersionTitle, Text: locales.WifiVersionText,
 		Confirm: locales.GotIt, OnConfirm: func() { version.Set(false) }})
-	component.Header(locales.JoinRoom, e.Router.Back, nil)
-	ui.Show(joining, func() {
+	ui.Show(func() bool { return asked.Get() && e.Wifi.Get().Joining }, func() {
 		blank(func() {
 			text(locales.JoiningWifi, theme.Text14, theme.InkMuted).Style(s.TextAlign(s.Center))
 			component.SecondaryButton(component.Normal, locales.Cancel, e.Core.CancelJoinWifi).Style(s.MarginTop(theme.Space16))
 		})
-	}, func() {
+	}, func() { content(try, failed) })
+}
+
+// NearbyRooms is the list of the Wi-Fi rooms open nearby (P15), which fills by
+// itself; a room not in it is joined by scanning or typing its address.
+func NearbyRooms(e Env) {
+	component.Header(locales.PageNearby, e.Router.Back, nil)
+	e.Core.LookNearby()
+	ui.OnCleanup(e.Core.StopNearby)
+	create := ui.NewSignal(false)
+	createSheet(e, create, false, true)
+	rooms := func() []lan.Card { return e.Nearby.Get().Rooms }
+	note := func(t func() string) {
+		text(t, theme.Text14, theme.InkMuted).Style(s.TextAlign(s.Center))
+	}
+	joinWifi(e, func(try func([]string), failed *ui.Signal[string]) {
+		scroll(func() {
+			ui.Column().Style(s.Grow(1), s.Padding(theme.Space16, theme.Space20), s.Gap(theme.Space12)).Children(func() {
+				ui.Show(func() bool { return failed.Get() != "" }, func() { text(failed.Get, theme.Text14, theme.Danger) })
+				ui.Show(func() bool { return !e.Nearby.Get().Denied }, func() { text(locales.NearbyLooking, theme.Text12, theme.InkMuted) })
+				ui.Show(func() bool { return len(rooms()) > 0 }, func() {
+					// Keyed by the serial too: a changed room is a new row.
+					ui.For(rooms, func(r lan.Card) string { return fmt.Sprint(r.ID, r.Serial) }, func(r lan.Card) { nearbyRow(r, func() { try(r.Addrs) }) })
+					ui.Box().Style(s.Grow(1))
+				}, func() {
+					blank(func() {
+						ui.Show(func() bool { return e.Nearby.Get().Denied }, func() {
+							text(locales.NearbyDenied, theme.Title18, theme.Ink).Style(s.TextAlign(s.Center))
+							note(locales.NearbyDeniedText)
+						}, func() {
+							text(locales.NearbyEmpty, theme.Title18, theme.Ink).Style(s.TextAlign(s.Center))
+							note(locales.NearbyEmptyText)
+							component.PrimaryButton(component.Normal, locales.NearbyCreate, func() { create.Set(true) }).Style(s.MarginY(theme.Space8))
+							text(locales.NearbyHotspot, theme.Text12, theme.InkMuted).Style(s.TextAlign(s.Center))
+						})
+					})
+				})
+				text(locales.NearbyMissing, theme.Text12, theme.InkMuted).Style(s.TextAlign(s.Center))
+				component.SecondaryButton(component.Normal, byAddress(e), func() { e.Open(core.PageJoinWifi, "") })
+			})
+		})
+	})
+}
+
+// nearbyRow is a room of the list: its host, its game and 加入, or why not.
+func nearbyRow(r lan.Card, join func()) {
+	taken := func() string { return "" }
+	switch {
+	case r.Playing:
+		taken = locales.NearbyPlaying
+	case r.Full:
+		taken = locales.NearbyFull
+	}
+	rules := func() string {
+		parts := []string{roomGameName(r.Settings.Game), minutes(r.Settings.BaseMs), locales.MoveLimitRule(seconds(r.Settings.MoveLimitMs))}
+		if n := len(r.Settings.Handicap); n > 0 {
+			parts = append(parts, locales.RoomHandicap(n))
+		}
+		return strings.Join(parts, " · ")
+	}
+	ui.Row().Style(plaqueLook, s.Gap(theme.Space12)).Children(func() {
+		component.Avatar(theme.NearbyAvatar, func() *string {
+			if r.Host.Avatar == "" {
+				return nil
+			}
+			return &r.Host.Avatar
+		})
+		ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(theme.Space4)).Children(func() {
+			text(func() string { return r.Host.Name }, theme.Text16, theme.Ink).Style(s.FontWeight(s.Semibold), s.SingleLine(true))
+			text(rules, theme.Text12, theme.InkMuted)
+		})
+		if r.Full {
+			text(taken, theme.Text14, theme.InkMuted)
+		} else {
+			component.SecondaryButton(component.Small, locales.Join, join).Label(func() string { return locales.JoinRoomOf(r.Host.Name) })
+		}
+	})
+}
+
+// JoinWifi joins a friend's Wi-Fi room that is not listed: a phone scans the QR code
+// of the host's 邀请, or the address is typed, which is all a computer offers.
+func JoinWifi(e Env) {
+	c := ui.Current()
+	scanning := ui.NewSignal(e.Phone())
+	address := ui.NewSignal("")
+	component.Header(locales.JoinRoom, e.Router.Back, nil)
+	joinWifi(e, func(join func([]string), failed *ui.Signal[string]) {
+		try := func(text, none string) {
+			if addrs := lan.Addrs(text); len(addrs) > 0 {
+				join(addrs)
+			} else {
+				failed.Set(none)
+			}
+		}
 		scroll(func() {
 			ui.Column().Style(s.Grow(1), s.Padding(theme.Space16, theme.Space20), s.Gap(theme.Space16)).Children(func() {
 				if e.Phone() {
@@ -152,7 +244,7 @@ func camera(e Env, onCode func(text string)) {
 
 // wifiPlaque says how a Wi-Fi room stands, in the place of the room number; while
 // the host waits for a friend it has 邀请.
-func wifiPlaque(host, joined func() bool, onInvite func()) {
+func wifiPlaque(e Env, host, joined func() bool, onInvite func()) {
 	of := func(open, full, guest func() string) func() string {
 		return func() string {
 			switch {
@@ -167,7 +259,12 @@ func wifiPlaque(host, joined func() bool, onInvite func()) {
 	ui.Row().Style(plaqueLook, s.Gap(theme.Space12)).Children(func() {
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(theme.Space4)).Children(func() {
 			text(of(locales.WifiRoomOpen, locales.WifiFriendIn, locales.WifiYouIn), theme.Title18, theme.Ink)
-			text(of(locales.WifiRoomOpenNote, locales.WifiFriendInNote, locales.WifiYouInNote), theme.Text12, theme.InkMuted)
+			text(of(func() string {
+				if e.Nearby.Get().Can {
+					return locales.WifiRoomSeenNote()
+				}
+				return locales.WifiRoomOpenNote()
+			}, locales.WifiFriendInNote, locales.WifiYouInNote), theme.Text12, theme.InkMuted)
 		})
 		ui.Show(func() bool { return host() && !joined() }, func() {
 			component.SecondaryButton(component.Small, locales.Invite, onInvite)

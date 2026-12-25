@@ -41,6 +41,12 @@ type wifi struct {
 	room      *lan.Room
 	listening platform.Listening // with room, on the host's device
 	gone      platform.Timer     // runs while the connection is lost
+	// What the host shows the devices nearby: the room's id, the number of the last
+	// card, its text and what takes it back.
+	id         string
+	serial     int64
+	text       map[string]string
+	unannounce func()
 }
 
 // HostWifi opens a Wi-Fi room on this device; it ends with Navigate{PageRoom}.
@@ -60,7 +66,7 @@ func (c *Core) HostWifi(s protocol.RoomSettings) {
 			publish(c, Wifi{Failed: protocol.CodeUnavailable})
 			return
 		}
-		c.startWifi(&wifi{me: lan.HostID, room: room, listening: l})
+		c.startWifi(&wifi{me: lan.HostID, room: room, listening: l, id: rand.Text()})
 		c.wifiConnect(queuedSocket{c, room}, "")
 	})
 }
@@ -209,6 +215,9 @@ func (c *Core) endWifi(failed string) {
 	if w.room != nil {
 		w.listening.Close()
 		w.room.Close()
+		if w.unannounce != nil {
+			w.unannounce()
+		}
 	}
 	publish(c, Wifi{Failed: failed})
 	if c.account.Token() != "" {

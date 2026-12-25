@@ -53,6 +53,8 @@ type Core interface {
 	HostWifi(protocol.RoomSettings)
 	JoinWifi(addrs []string)
 	CancelJoinWifi()
+	LookNearby()
+	StopNearby()
 	StartRoom()
 	LeaveRoom()
 	CloseRoom()
@@ -154,6 +156,7 @@ type Env struct {
 	Replay   *ui.Signal[local.ReplaySnapshot]
 	Link     *ui.Signal[core.Link]
 	Wifi     *ui.Signal[core.Wifi]
+	Nearby   *ui.Signal[core.Nearby]
 	Skin     *ui.Signal[*skin.Skin]
 	// Suspends counts how often the app went to the background, or the
 	// computer to sleep: what plays by itself stops then.

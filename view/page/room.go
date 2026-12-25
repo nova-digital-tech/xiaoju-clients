@@ -86,7 +86,7 @@ func Room(e Env, code string) {
 		scroll(func() {
 			ui.Column().Style(s.Grow(1), s.Padding(theme.Space24, theme.Space20, theme.Space16), s.Gap(theme.Space16)).Children(func() {
 				if wifi {
-					wifiPlaque(host, func() bool { return guest() != nil }, func() { invite.Set(true) })
+					wifiPlaque(e, host, func() bool { return guest() != nil }, func() { invite.Set(true) })
 				} else {
 					plaque(func() string { return r().Code }, func() {
 						c.WriteClipboard(ui.Untrack(r).Code)

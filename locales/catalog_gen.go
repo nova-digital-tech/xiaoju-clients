@@ -9133,6 +9133,186 @@ func (msgs Messages) CreateWifiNote() string {
 	return Catalog.Format(msgs.locale, "createWifiNote", nil)
 }
 
+// PageNearby says "附近的房间"
+// in the language the app shows.
+func PageNearby() string {
+	return Catalog.Say("pageNearby", nil)
+}
+
+// PageNearby says "附近的房间"
+// in the language of msgs.
+func (msgs Messages) PageNearby() string {
+	return Catalog.Format(msgs.locale, "pageNearby", nil)
+}
+
+// JoinNearbyNote says "从附近的房间里选"
+// in the language the app shows.
+func JoinNearbyNote() string {
+	return Catalog.Say("joinNearbyNote", nil)
+}
+
+// JoinNearbyNote says "从附近的房间里选"
+// in the language of msgs.
+func (msgs Messages) JoinNearbyNote() string {
+	return Catalog.Format(msgs.locale, "joinNearbyNote", nil)
+}
+
+// NotListed says "找不到时"
+// in the language the app shows.
+func NotListed() string {
+	return Catalog.Say("notListed", nil)
+}
+
+// NotListed says "找不到时"
+// in the language of msgs.
+func (msgs Messages) NotListed() string {
+	return Catalog.Format(msgs.locale, "notListed", nil)
+}
+
+// NearbyLooking says "正在寻找附近的房间…"
+// in the language the app shows.
+func NearbyLooking() string {
+	return Catalog.Say("nearbyLooking", nil)
+}
+
+// NearbyLooking says "正在寻找附近的房间…"
+// in the language of msgs.
+func (msgs Messages) NearbyLooking() string {
+	return Catalog.Format(msgs.locale, "nearbyLooking", nil)
+}
+
+// NearbyEmpty says "附近还没有房间"
+// in the language the app shows.
+func NearbyEmpty() string {
+	return Catalog.Say("nearbyEmpty", nil)
+}
+
+// NearbyEmpty says "附近还没有房间"
+// in the language of msgs.
+func (msgs Messages) NearbyEmpty() string {
+	return Catalog.Format(msgs.locale, "nearbyEmpty", nil)
+}
+
+// NearbyEmptyText says "请好友先创建房间，\n并确认两台设备在同一 Wi-Fi 下"
+// in the language the app shows.
+func NearbyEmptyText() string {
+	return Catalog.Say("nearbyEmptyText", nil)
+}
+
+// NearbyEmptyText says "请好友先创建房间，\n并确认两台设备在同一 Wi-Fi 下"
+// in the language of msgs.
+func (msgs Messages) NearbyEmptyText() string {
+	return Catalog.Format(msgs.locale, "nearbyEmptyText", nil)
+}
+
+// NearbyHotspot says "没有 Wi-Fi，也可以由一方开启手机热点"
+// in the language the app shows.
+func NearbyHotspot() string {
+	return Catalog.Say("nearbyHotspot", nil)
+}
+
+// NearbyHotspot says "没有 Wi-Fi，也可以由一方开启手机热点"
+// in the language of msgs.
+func (msgs Messages) NearbyHotspot() string {
+	return Catalog.Format(msgs.locale, "nearbyHotspot", nil)
+}
+
+// NearbyCreate says "由我创建房间"
+// in the language the app shows.
+func NearbyCreate() string {
+	return Catalog.Say("nearbyCreate", nil)
+}
+
+// NearbyCreate says "由我创建房间"
+// in the language of msgs.
+func (msgs Messages) NearbyCreate() string {
+	return Catalog.Format(msgs.locale, "nearbyCreate", nil)
+}
+
+// NearbyMissing says "没看到好友的房间？"
+// in the language the app shows.
+func NearbyMissing() string {
+	return Catalog.Say("nearbyMissing", nil)
+}
+
+// NearbyMissing says "没看到好友的房间？"
+// in the language of msgs.
+func (msgs Messages) NearbyMissing() string {
+	return Catalog.Format(msgs.locale, "nearbyMissing", nil)
+}
+
+// NearbyPlaying says "对局中"
+// in the language the app shows.
+func NearbyPlaying() string {
+	return Catalog.Say("nearbyPlaying", nil)
+}
+
+// NearbyPlaying says "对局中"
+// in the language of msgs.
+func (msgs Messages) NearbyPlaying() string {
+	return Catalog.Format(msgs.locale, "nearbyPlaying", nil)
+}
+
+// NearbyFull says "已满"
+// in the language the app shows.
+func NearbyFull() string {
+	return Catalog.Say("nearbyFull", nil)
+}
+
+// NearbyFull says "已满"
+// in the language of msgs.
+func (msgs Messages) NearbyFull() string {
+	return Catalog.Format(msgs.locale, "nearbyFull", nil)
+}
+
+// NearbyDenied says "需要「本地网络」权限"
+// in the language the app shows.
+func NearbyDenied() string {
+	return Catalog.Say("nearbyDenied", nil)
+}
+
+// NearbyDenied says "需要「本地网络」权限"
+// in the language of msgs.
+func (msgs Messages) NearbyDenied() string {
+	return Catalog.Format(msgs.locale, "nearbyDenied", nil)
+}
+
+// NearbyDeniedText says "请在系统设置里允许使用本地网络。\n对局只在两台设备之间进行"
+// in the language the app shows.
+func NearbyDeniedText() string {
+	return Catalog.Say("nearbyDeniedText", nil)
+}
+
+// NearbyDeniedText says "请在系统设置里允许使用本地网络。\n对局只在两台设备之间进行"
+// in the language of msgs.
+func (msgs Messages) NearbyDeniedText() string {
+	return Catalog.Format(msgs.locale, "nearbyDeniedText", nil)
+}
+
+// JoinRoomOf says "加入{name}的房间"
+// in the language the app shows.
+func JoinRoomOf(name string) string {
+	return Catalog.Say("joinRoomOf", map[string]any{"name": name})
+}
+
+// JoinRoomOf says "加入{name}的房间"
+// in the language of msgs.
+func (msgs Messages) JoinRoomOf(name string) string {
+	return Catalog.Format(msgs.locale, "joinRoomOf", map[string]any{"name": name})
+}
+
+// WifiRoomSeenNote says "好友在「加入房间」里就能看到你"
+// in the language the app shows.
+func WifiRoomSeenNote() string {
+	return Catalog.Say("wifiRoomSeenNote", nil)
+}
+
+// WifiRoomSeenNote says "好友在「加入房间」里就能看到你"
+// in the language of msgs.
+func (msgs Messages) WifiRoomSeenNote() string {
+	return Catalog.Format(msgs.locale, "wifiRoomSeenNote", nil)
+}
+
 // JoinWifiNote says "扫码或输入地址"
 // in the language the app shows.
 func JoinWifiNote() string {

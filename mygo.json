@@ -8,12 +8,14 @@
   "ios": {
     "orientations": ["portrait"],
     "infoPlist": {
+      "NSBonjourServices": ["_xiaoju._tcp"],
       "NSLocalNetworkUsageDescription": "用来与同一 Wi-Fi 下的好友对弈",
       "NSCameraUsageDescription": "用来扫描房主的二维码，加入 Wi-Fi 房间"
     }
   },
   "macos": {
     "infoPlist": {
+      "NSBonjourServices": ["_xiaoju._tcp"],
       "NSLocalNetworkUsageDescription": "用来与同一 Wi-Fi 下的好友对弈"
     }
   },

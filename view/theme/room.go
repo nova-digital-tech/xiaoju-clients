@@ -17,7 +17,8 @@ const (
 
 // Wi-Fi play, plain until it is designed.
 const (
-	QRSize     = 200 // the QR code of a room
-	QRModule   = 16  // pixels of one of its modules in the picture, which is scaled down
-	ScanHeight = 280 // the camera's picture, at least
+	NearbyAvatar = 44  // of a host in the list of nearby rooms
+	QRSize       = 200 // the QR code of a room
+	QRModule     = 16  // pixels of one of its modules in the picture, which is scaled down
+	ScanHeight   = 280 // the camera's picture, at least
 )

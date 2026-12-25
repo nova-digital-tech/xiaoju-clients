@@ -12,7 +12,7 @@ import (
 )
 
 // Network is a fake local network that several cores share: a platform.Listener
-// for the hosts and a platform.Socket for those who join them. Any address that
+// and platform.Nearby for the hosts and a platform.Socket for those who join them. Any address that
 // is none of a host goes to Server. Callbacks run as those of Server do.
 type Network struct {
 	Server *Server // for the addresses outside the network; nil: they cannot be reached
@@ -24,6 +24,10 @@ type Network struct {
 	n     int
 	hosts map[string]func(platform.Conn) platform.SocketEvents
 	ends  []*networkConn
+	// The rooms announced, in order, and those who browse, nil once stopped.
+	texts    []map[string]string
+	browsers []func([]map[string]string)
+	Denied   bool // Browse finds nothing: the user refused the local network
 }
 
 func NewNetwork() *Network {
@@ -131,7 +135,57 @@ func (n *Network) SetMute(mute bool) {
 	n.mute = mute
 }
 
+func (n *Network) Announce(_ int, text map[string]string) (stop func()) {
+	n.mu.Lock()
+	n.texts = append(n.texts, text)
+	i := len(n.texts) - 1
+	n.mu.Unlock()
+	n.announced()
+	return func() {
+		n.mu.Lock()
+		n.texts[i] = nil
+		n.mu.Unlock()
+		n.announced()
+	}
+}
+
+func (n *Network) Browse(found func([]map[string]string), denied func()) (stop func()) {
+	n.mu.Lock()
+	if n.Denied {
+		n.mu.Unlock()
+		denied()
+		return func() {}
+	}
+	n.browsers = append(n.browsers, found)
+	i := len(n.browsers) - 1
+	n.mu.Unlock()
+	n.announced()
+	return func() {
+		n.mu.Lock()
+		defer n.mu.Unlock()
+		n.browsers[i] = nil
+	}
+}
+
+// announced tells the browsers, who only queue it, in the order of the changes.
+func (n *Network) announced() {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	var texts []map[string]string
+	for _, t := range n.texts {
+		if t != nil {
+			texts = append(texts, t)
+		}
+	}
+	for _, found := range n.browsers {
+		if found != nil {
+			found(texts)
+		}
+	}
+}
+
 var (
+	_ platform.Nearby   = (*Network)(nil)
 	_ platform.Listener = (*Network)(nil)
 	_ platform.Socket   = (*Network)(nil)
 )

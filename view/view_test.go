@@ -74,6 +74,8 @@ func (f *fakeCore) HostWifi(s protocol.RoomSettings) {
 func (f *fakeCore) JoinWifi(addrs []string) {
 	f.calls = append(f.calls, fmt.Sprint("join wifi ", addrs))
 }
+func (f *fakeCore) LookNearby()     { f.calls = append(f.calls, "look nearby") }
+func (f *fakeCore) StopNearby()     { f.calls = append(f.calls, "stop nearby") }
 func (f *fakeCore) CancelJoinWifi() { f.calls = append(f.calls, "cancel wifi") }
 func (f *fakeCore) StartRoom()      { f.calls = append(f.calls, "start room") }
 func (f *fakeCore) LeaveRoom()      { f.calls = append(f.calls, "leave room") }

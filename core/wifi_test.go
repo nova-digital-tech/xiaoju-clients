@@ -35,7 +35,7 @@ type wifiPair struct {
 func wifiCore(t *testing.T, n *mock.Network, clock *mock.Clock, name, avatar string) (*Core, *recorder) {
 	e := newAccountEnv()
 	e.clock = clock
-	c := newCore(Platform{Storage: e.storage, Secure: e.secure, Clock: clock, Socket: n, Listen: n,
+	c := newCore(Platform{Storage: e.storage, Secure: e.secure, Clock: clock, Socket: n, Listen: n, Nearby: n,
 		Login: e.login, App: mock.App{}, URL: "wss://test/ws"}, e.http.do)
 	t.Cleanup(c.Close)
 	rec := &recorder{}
@@ -465,5 +465,63 @@ func TestWifiSuspendsServer(t *testing.T) {
 	c.Sync()
 	if openSockets(e.server) != 1 || connState(c) != conn.Ready || snapOf[Wifi](c).Active || snapOf[Link](c).Down {
 		t.Fatal("not back on the server")
+	}
+}
+
+// A host's room is listed nearby as it is now, and gone when it closes.
+func TestNearby(t *testing.T) {
+	p := newWifiPair(t)
+	rooms := func() []lan.Card { return snapOf[Nearby](p.b).Rooms }
+	p.b.LookNearby()
+	p.b.LookNearby() // does nothing
+	p.sync()
+	if n := snapOf[Nearby](p.b); !n.Can || len(n.Rooms) != 0 {
+		t.Fatalf("%+v", n)
+	}
+	p.a.HostWifi(xiangqiRoom())
+	p.sync()
+	if r := rooms(); len(r) != 1 || r[0].Host != (lan.Profile{Name: "松风", Avatar: "m"}) || r[0].Full || r[0].Settings.BaseMs != xiangqiRoom().BaseMs {
+		t.Fatalf("%+v", r)
+	}
+	id := rooms()[0].ID
+	changed := xiangqiRoom()
+	changed.BaseMs = 300000
+	p.a.UpdateRoom(changed)
+	p.sync()
+	if r := rooms(); len(r) != 1 || r[0].ID != id || r[0].Settings.BaseMs != 300000 {
+		t.Fatalf("after a change %+v", r)
+	}
+	p.b.JoinWifi(rooms()[0].Addrs)
+	p.sync()
+	if r := rooms(); len(r) != 1 || !r[0].Full || r[0].Playing {
+		t.Fatalf("with a guest %+v", r)
+	}
+	p.b.SetReady(true)
+	p.sync()
+	p.a.StartRoom()
+	p.sync()
+	if r := rooms(); len(r) != 1 || !r[0].Playing {
+		t.Fatalf("in a game %+v", r)
+	}
+	p.b.SetForeground(false)
+	p.b.SetForeground(true) // looks anew
+	p.sync()
+	if len(rooms()) != 1 {
+		t.Fatalf("back in the foreground %+v", rooms())
+	}
+	p.a.OnlineLeave()
+	p.sync()
+	p.a.CloseRoom()
+	p.sync()
+	p.wait(cardOverlap) // of the last change
+	if r := rooms(); len(r) != 0 {
+		t.Fatalf("closed %+v", r)
+	}
+	p.b.StopNearby()
+	p.net.Denied = true
+	p.b.LookNearby()
+	p.sync()
+	if !snapOf[Nearby](p.b).Denied {
+		t.Fatal("not denied")
 	}
 }

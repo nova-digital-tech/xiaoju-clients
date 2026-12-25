@@ -409,7 +409,7 @@ func newWifiPlay(t *testing.T) *wifiPlay {
 	p := &wifiPlay{t: t, net: mock.NewNetwork(), clock: mock.NewClock(now)}
 	for i, name := range []string{"松风", "竹影"} {
 		c := core.New(core.Platform{Storage: mock.NewStorage(), Secure: mock.NewSecureStorage(), Clock: p.clock,
-			Socket: p.net, Listen: p.net, Login: mock.NewLogin(), App: mock.App{}, URL: "ws://test/ws"})
+			Socket: p.net, Listen: p.net, Nearby: p.net, Login: mock.NewLogin(), App: mock.App{}, URL: "ws://test/ws"})
 		t.Cleanup(c.Close)
 		a := New(c)
 		tt := ui.NewTester(a.View, 360, 740)
@@ -428,9 +428,9 @@ func newWifiPlay(t *testing.T) *wifiPlay {
 	return p
 }
 
-// begin opens a room on one device, joins it from the other by its QR code and
+// begin opens a room on one device, joins it from the other by its QR code or from the list, and
 // starts a game.
-func (p *wifiPlay) begin() {
+func (p *wifiPlay) begin(scanned bool) {
 	p.t.Helper()
 	p.click(0, "创建房间")
 	p.click(0, "创建房间")
@@ -441,7 +441,13 @@ func (p *wifiPlay) begin() {
 		p.t.Fatal(err)
 	}
 	p.click(1, "加入房间")
-	onScan(img.Text)
+	p.want(1, "/nearby", "松风", "象棋 · 5 分钟 · 步时 不限")
+	if scanned {
+		p.click(1, "扫码或输入地址")
+		onScan(img.Text)
+	} else {
+		p.click(1, "加入松风的房间")
+	}
 	p.wait(time.Second)
 	p.want(1, "/room/wifi", "你已入座", "松风")
 	p.want(0, "/room/wifi", "好友已入座", "竹影")
@@ -459,7 +465,7 @@ func (p *wifiPlay) begin() {
 // in the room to a second game that a lost connection makes void.
 func TestWifiPlay(t *testing.T) {
 	p := newWifiPlay(t)
-	p.begin()
+	p.begin(true)
 	p.click(1, "棋局菜单")
 	p.click(1, "认输")
 	p.click(1, "确认认输")
@@ -496,7 +502,7 @@ func TestWifiPlay(t *testing.T) {
 // to the friend page.
 func TestWifiLeaveWhileAway(t *testing.T) {
 	p := newWifiPlay(t)
-	p.begin()
+	p.begin(false)
 	p.net.SetDown(true)
 	p.wait(2 * time.Second)
 	p.click(0, "退出")
@@ -538,8 +544,17 @@ func TestWifiLayout(t *testing.T) {
 				notify(f, tt, core.Navigate{To: core.PageHome})
 				check("home")
 				a.env.Phone = func() bool { return true }
+				send(f, tt, core.Nearby{Can: true})
 				notify(f, tt, core.Navigate{To: core.PageFriend})
 				check("friend")
+				a.env.Open(core.PageNearby, "")
+				check("nearby-none")
+				send(f, tt, core.Nearby{Can: true, Denied: true})
+				check("nearby-denied")
+				send(f, tt, core.Nearby{Can: true, Rooms: nearbyCards()})
+				check("nearby")
+				a.env.Router.Back()
+				tt.Advance(time.Second)
 				a.env.Open(core.PageJoinWifi, "")
 				check("scan")
 				a.env.Router.Back()
@@ -568,5 +583,68 @@ func TestWifiLayout(t *testing.T) {
 				send(f, tt, core.Wifi{})
 			})
 		}
+	}
+}
+
+func nearbyCards() []lan.Card {
+	card := func(id, name, avatar, game string, base, move int64, state int) lan.Card {
+		return lan.Card{ID: id, Host: lan.Profile{Name: name, Avatar: avatar}, Full: state > 0, Playing: state > 1, Addrs: []string{wifiAddr},
+			Settings: protocol.RoomSettings{Game: game, HostSide: "red", BaseMs: base, MoveLimitMs: move, Handicap: []string{}}}
+	}
+	first := card("1", "松风", "m", "xiangqi", 600000, 60000, 0)
+	first.Settings.Handicap = []string{"b0", "h0"}
+	return []lan.Card{first, card("2", "山月", "f", "jieqi", 900000, 0, 1), card("3", "阿七", "", "xiangqi", 300000, 30000, 2)}
+}
+
+// The list fills by itself; a room is joined from it, a taken one says so, and a
+// room not listed by its address. The search goes with the page.
+func TestNearbyRooms(t *testing.T) {
+	f, a, tt := openFriendLocal(t)
+	a.env.Phone = func() bool { return true }
+	wantText(t, tt, "两台设备") // where rooms cannot be looked for
+	send(f, tt, core.Nearby{Can: true})
+	wantText(t, tt, "从附近的房间里选")
+	f.calls = nil
+	click(t, tt, "加入房间")
+	wantPath(t, a, "/nearby")
+	wantCalls(t, f, "look nearby")
+	if bad := tt.Untracked(); len(bad) > 0 {
+		t.Errorf("signals read outside tracking: %v", bad)
+	}
+	wantText(t, tt, "附近还没有房间")
+	send(f, tt, core.Nearby{Can: true, Denied: true})
+	wantText(t, tt, "需要「本地网络」权限")
+	send(f, tt, core.Nearby{Can: true, Rooms: nearbyCards()})
+	wantNoText(t, tt, "附近还没有房间")
+	wantText(t, tt, "象棋 · 10 分钟 · 步时 60 秒 · 让 2 子")
+	wantText(t, tt, "已满")
+	wantText(t, tt, "对局中")
+	if hasLabel(tt, "加入山月的房间") {
+		t.Error("a taken room can be joined")
+	}
+	f.calls = nil
+	click(t, tt, "加入松风的房间")
+	wantCalls(t, f, "join wifi ["+wifiAddr+"]")
+	send(f, tt, core.Wifi{Active: true, Joining: true})
+	wantText(t, tt, "正在连接房主的设备…")
+	send(f, tt, core.Wifi{Failed: protocol.CodeRoomFull})
+	tt.Advance(time.Second)
+	wantText(t, tt, "房间已满")
+	f.calls = nil
+	click(t, tt, "扫码或输入地址")
+	wantPath(t, a, "/wifi")
+	if !slices.Contains(f.calls, "stop nearby") {
+		t.Errorf("still looking: %q", f.calls)
+	}
+	f.calls = nil
+	back(t, a, tt, "/nearby")
+	if !slices.Contains(f.calls, "look nearby") {
+		t.Errorf("not looking again: %q", f.calls)
+	}
+	send(f, tt, core.Nearby{Can: true})
+	click(t, tt, "由我创建房间")
+	click(t, tt, "创建房间")
+	if got := f.calls[len(f.calls)-1]; !strings.HasPrefix(got, "host wifi ") {
+		t.Errorf("calls %q", f.calls)
 	}
 }

@@ -63,6 +63,7 @@ type App struct {
 	Version  *ui.Signal[core.AppVersion]
 	Link     *ui.Signal[core.Link]
 	Wifi     *ui.Signal[core.Wifi]
+	Nearby   *ui.Signal[core.Nearby]
 
 	// Skin is the look of the skin chosen in Settings.
 	Skin *ui.Signal[*skin.Skin]
@@ -114,10 +115,11 @@ func New(c Core) *App {
 	a.Version = signal[core.AppVersion](a)
 	a.Link = signal[core.Link](a)
 	a.Wifi = signal[core.Wifi](a)
+	a.Nearby = signal[core.Nearby](a)
 	a.Skin = ui.NewSignal(skin.Of(""))
 	a.outdated, a.replaced = ui.NewSignal(false), ui.NewSignal(false)
 	a.env = page.Env{
-		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Room: a.Room, Local: a.Local, Study: a.Study, Draft: a.Draft, Sandbox: a.Sandbox, Online: a.Online, Chat: a.Chat, Record: a.Record, Replay: a.Replay, Link: a.Link, Wifi: a.Wifi, Skin: a.Skin, Suspends: ui.NewSignal(0),
+		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Room: a.Room, Local: a.Local, Study: a.Study, Draft: a.Draft, Sandbox: a.Sandbox, Online: a.Online, Chat: a.Chat, Record: a.Record, Replay: a.Replay, Link: a.Link, Wifi: a.Wifi, Nearby: a.Nearby, Skin: a.Skin, Suspends: ui.NewSignal(0),
 		Starting: ui.NewSignal(false), Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false), JoinFailed: ui.NewSignal(""),
 		Language: language.chosen, SetLanguage: language.set,
 		BeforeClose:     func(ask func() bool) { a.beforeClose, a.closePath = ask, ui.Untrack(a.Router.Path) },

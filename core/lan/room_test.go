@@ -3,6 +3,7 @@ package lan
 import (
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -186,6 +187,31 @@ func TestAddrs(t *testing.T) {
 	} {
 		if got := Addrs(text); !slices.Equal(got, want) {
 			t.Errorf("%q: %q, want %q", text, got, want)
+		}
+	}
+}
+
+// A card survives the text record, and one that names no room is refused.
+func TestCard(t *testing.T) {
+	c := Card{ID: "R1", Serial: 3, Host: Profile{"松风", "m"}, Full: true, Playing: true, Addrs: []string{"192.168.1.8:17890"},
+		Settings: protocol.RoomSettings{Game: "xiangqi", HostSide: "red", BaseMs: 600000, MoveLimitMs: 60000, Handicap: []string{"b0", "h0"}}}
+	got, ok := CardOf(c.Text())
+	if !ok || !reflect.DeepEqual(got, c) {
+		t.Fatalf("%v %+v", ok, got)
+	}
+	for range 20 {
+		c.Addrs = append(c.Addrs, "192.168.100.100:17890")
+	}
+	for k, v := range c.Text() {
+		if len(k)+1+len(v) > 255 {
+			t.Errorf("%s takes %d bytes", k, len(v))
+		}
+	}
+	for key, bad := range map[string]string{"id": "", "name": " ", "game": "go", "base": "-1", "side": "x", "give": "z9", "at": "8.8.8.8:1"} {
+		text := c.Text()
+		text[key] = bad
+		if _, ok := CardOf(text); ok {
+			t.Errorf("%s %q passes", key, bad)
 		}
 	}
 }

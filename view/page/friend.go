@@ -34,8 +34,7 @@ var joinFailureText = map[string]func() string{
 // Friend is the friend page (P13): how to play, online or over Wi-Fi, and two
 // tickets. Online they open, in place, the settings of a new room (P14) and the
 // input of a room number (P15), and need an account; over Wi-Fi they open the
-// settings and the page that joins by the host's address, and need neither account
-// nor server. The core opens the room once it is created or joined.
+// settings and the list of nearby rooms, and need neither account nor server. The core opens the room once it is created or joined.
 func Friend(e Env) {
 	// Each visit starts from what the user can do: the choice is not kept.
 	wifi := ui.NewSignal(e.Account.Peek().Me == nil)
@@ -74,9 +73,21 @@ func Friend(e Env) {
 			}
 		}
 	}
-	joinNote := locales.JoinWifiTypeNote
-	if e.Phone() {
-		joinNote = locales.JoinWifiNote
+	// Where rooms nearby cannot be looked for the address is typed at once.
+	can := func(yes, no func() string) func() string {
+		return func() string {
+			if e.Nearby.Get().Can {
+				return yes()
+			}
+			return no()
+		}
+	}
+	openJoin := func() {
+		if e.Nearby.Peek().Can {
+			e.Open(core.PageNearby, "")
+		} else {
+			e.Open(core.PageJoinWifi, "")
+		}
 	}
 	component.Header(locales.PageFriend, e.Router.Back, nil)
 	scroll(func() {
@@ -90,12 +101,12 @@ func Friend(e Env) {
 			})
 			ticket(locales.CreateRoom, either(e.orDown(locales.CreateRoomNote), locales.CreateWifiNote), func() { ticketIcon(homeIcon) }, locales.RoomGameKind, locales.RoomGameKinds,
 				press(e.online(login, func() { create.Set(true) }), func() { createWifi.Set(true) }))
-			ticket(locales.JoinRoom, either(e.orDown(locales.JoinRoomNote), joinNote), func() { ticketIcon(enterIcon) },
-				either(locales.RoomCode, locales.BothDevices), either(locales.RoomCodeDigits, locales.SameWifi),
+			ticket(locales.JoinRoom, either(e.orDown(locales.JoinRoomNote), can(locales.JoinNearbyNote, byAddress(e))), func() { ticketIcon(enterIcon) },
+				either(locales.RoomCode, can(locales.NotListed, locales.BothDevices)), either(locales.RoomCodeDigits, can(byAddress(e), locales.SameWifi)),
 				press(e.online(login, func() {
 					e.JoinFailed.Set("")
 					join.Set(true)
-				}), func() { e.Open(core.PageJoinWifi, "") }))
+				}), openJoin))
 			ui.Show(func() bool { return !wifi.Get() && e.Link.Get().Down }, func() {
 				component.Pressable(func() { wifi.Set(true) }).Label(locales.WifiInstead).Style(s.AlignSelf(s.Center), s.MinHeight(44), s.Align(s.Center)).Children(func() {
 					text(locales.WifiInstead, theme.Text14, theme.Ink).Style(component.Sink, s.FontWeight(s.Semibold), s.TextAlign(s.Center))

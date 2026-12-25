@@ -85,7 +85,10 @@ func (c *Core) newLobby() {
 			}
 			return c.me
 		},
-		Publish: func(s room.Snapshot) { publish(c, s) },
+		Publish: func(s room.Snapshot) {
+			publish(c, s)
+			c.announce()
+		},
 		Events: room.Events{
 			Entered: func(code string) { c.notify(Navigate{To: PageRoom, Arg: code}) },
 			Left: func() {

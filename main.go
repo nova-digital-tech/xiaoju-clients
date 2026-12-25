@@ -49,6 +49,7 @@ func main() {
 			Clock:   native.Clock{},
 			Socket:  native.Socket{},
 			Listen:  native.Listener{},
+			Nearby:  native.NewNearby(),
 			Login:   native.Login{},
 			App:     native.App{},
 			URL:     url,
