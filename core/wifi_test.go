@@ -357,8 +357,13 @@ func TestWifiSilence(t *testing.T) {
 	p.a.OnlineLeave()
 	p.b.OnlineLeave()
 	p.sync()
-	if s := onlineSnap(p.a); s.Result.Reason != protocol.ReasonVoid || !s.Result.Drawn {
-		t.Fatalf("host %+v", s.Result)
+	// The host's game is closed, and the room is shown again.
+	toRoom := note(Navigate{To: PageRoom, Arg: lan.RoomCode})
+	if n := notes(p.ra); onlineSnap(p.a).Active || n[len(n)-1] != toRoom {
+		t.Fatalf("host %+v, %q", onlineSnap(p.a), n)
+	}
+	if r := snapOf[record.Snapshot](p.a); r.Total != 0 {
+		t.Fatalf("a void game was recorded: %+v", r)
 	}
 	if snapOf[Wifi](p.b).Active {
 		t.Fatal("the guest is still there")

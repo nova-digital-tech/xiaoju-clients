@@ -3,6 +3,7 @@ package lan
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"testing"
 	"time"
 
@@ -170,3 +171,21 @@ type lateClock struct {
 }
 
 func (c *lateClock) Now() time.Time { return c.Clock.Now().Add(c.late) }
+
+// What a room's code holds, or a user types on any keyboard, gives the addresses.
+func TestAddrs(t *testing.T) {
+	two := []string{"192.168.1.8:17890", "10.0.0.5:17890"}
+	for text, want := range map[string][]string{
+		Invite(two):                         two,
+		" 192。168。1。8：17890 ":               two[:1],
+		"192.168.1.8:17890\n10.0.0.5:17890": two,
+		"192.168.1.8":                       {"192.168.1.8"},
+		"https://example.com":               nil,
+		"8.8.8.8:17890, 10.0.0.5:17890":     two[1:],
+		"":                                  nil,
+	} {
+		if got := Addrs(text); !slices.Equal(got, want) {
+			t.Errorf("%q: %q, want %q", text, got, want)
+		}
+	}
+}

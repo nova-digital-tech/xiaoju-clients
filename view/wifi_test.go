@@ -1,0 +1,572 @@
+package view
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"image/png"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+	qr "github.com/piglig/go-qr/v2"
+
+	"github.com/nova-digital-tech/xiaoju-core/rules"
+
+	"github.com/nova-digital-tech/xiaoju-clients/core"
+	"github.com/nova-digital-tech/xiaoju-clients/core/account"
+	"github.com/nova-digital-tech/xiaoju-clients/core/lan"
+	"github.com/nova-digital-tech/xiaoju-clients/core/online"
+	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
+	"github.com/nova-digital-tech/xiaoju-clients/core/room"
+	"github.com/nova-digital-tech/xiaoju-clients/platform/mock"
+)
+
+const wifiAddr = "192.168.1.8:17890"
+
+// awake counts what keeps the screen on; onScan is the open camera's, nil while it is shut.
+var (
+	awake  int
+	onScan func(string)
+)
+
+func init() {
+	keepAwake = func() func() { awake++; return func() { awake-- } }
+	scan = func(onCode func(string)) (ui.NativeWebView, func(), error) {
+		onScan = onCode
+		return nil, func() { onScan = nil }, nil
+	}
+}
+
+func wantWay(t *testing.T, tt *ui.Tester, want string) {
+	t.Helper()
+	for _, way := range []string{"联网", "Wi-Fi"} {
+		if on := tt.Checked(way); on != (way == want) {
+			t.Fatalf("%s chosen: %v, want %s", way, on, want)
+		}
+	}
+}
+
+func openFriendLocal(t *testing.T) (*fakeCore, *App, *ui.Tester) {
+	t.Helper()
+	f, a, tt := start(t)
+	publish(f, tt, localUser)
+	click(t, tt, "好友对战")
+	wantPath(t, a, "/friend")
+	return f, a, tt
+}
+
+// openJoin is on the page that joins a Wi-Fi room; a computer has no scanning.
+func openJoin(t *testing.T, phone bool) (*fakeCore, *App, *ui.Tester) {
+	t.Helper()
+	f, a, tt := openFriendLocal(t)
+	a.env.Phone = func() bool { return phone }
+	click(t, tt, "加入房间")
+	wantPath(t, a, "/wifi")
+	if bad := tt.Untracked(); len(bad) > 0 {
+		t.Errorf("signals read outside tracking: %v", bad)
+	}
+	f.calls = nil
+	return f, a, tt
+}
+
+// A signed-in user starts online, may choose Wi-Fi, and starts online again on
+// the next visit; with the server down the page stays online and offers Wi-Fi.
+func TestFriendWays(t *testing.T) {
+	f, a, tt := openFriend(t)
+	wantWay(t, tt, "联网")
+	click(t, tt, "Wi-Fi")
+	wantWay(t, tt, "Wi-Fi")
+	wantText(t, tt, "设好棋类和局时，等好友加入")
+	back(t, a, tt, "/home")
+	click(t, tt, "好友对战")
+	wantWay(t, tt, "联网")
+
+	send(f, tt, core.Link{Down: true})
+	wantWay(t, tt, "联网")
+	wantText(t, tt, "暂时无法连接")
+	click(t, tt, "好友在身边？可以用 Wi-Fi 对弈")
+	wantWay(t, tt, "Wi-Fi")
+	wantNoText(t, tt, "暂时无法连接")
+	f.calls = nil
+	click(t, tt, "创建房间")
+	wantText(t, tt, "创建 Wi-Fi 房间")
+}
+
+// A Wi-Fi room needs neither account nor server, and has the client's own times.
+func TestWifiCreate(t *testing.T) {
+	f, _, tt := openFriendLocal(t)
+	click(t, tt, "创建房间")
+	for _, text := range []string{"5 分钟", "15 分钟", "60 秒", "让子设置"} {
+		wantText(t, tt, text)
+	}
+	click(t, tt, "10 分钟")
+	click(t, tt, "30 秒")
+	tapHalf(t, tt, "b0")
+	f.calls = nil
+	click(t, tt, "创建房间")
+	wantCalls(t, f, "host wifi xiangqi red 600000 30000 [b0]")
+	send(f, tt, core.Wifi{Failed: protocol.CodeUnavailable})
+	wantText(t, tt, "暂时无法创建房间，请稍后再试")
+}
+
+// On a computer the address is typed; what is none is refused at the input, and
+// a failure shows there.
+func TestWifiJoinTyped(t *testing.T) {
+	f, a, tt := openJoin(t, false)
+	wantNoText(t, tt, "扫码")
+	typeIn(t, tt, "房间地址", "8.8.8.8")
+	click(t, tt, "加入")
+	wantText(t, tt, "请检查地址，例如 192.168.1.8:17890")
+	wantCalls(t, f)
+	if err := tt.Focus("房间地址"); err != nil {
+		t.Fatal(err)
+	}
+	for range len("8.8.8.8") {
+		tt.Key(0, ui.KeyBackspace)
+	}
+	typeIn(t, tt, "房间地址", "192。168。1。8：17890")
+	wantNoText(t, tt, "请检查地址，例如 192.168.1.8:17890")
+	click(t, tt, "加入")
+	wantCalls(t, f, "join wifi ["+wifiAddr+"]")
+	send(f, tt, core.Wifi{Active: true, Joining: true})
+	tt.Advance(time.Second)
+	wantText(t, tt, "正在连接房主的设备…")
+	click(t, tt, "取消")
+	wantCalls(t, f, "join wifi ["+wifiAddr+"]", "cancel wifi")
+	send(f, tt, core.Wifi{})
+	tt.Advance(time.Second)
+
+	for _, c := range [][2]string{
+		{protocol.CodeUnavailable, "没有找到房间。请确认两台设备连着同一个 Wi-Fi，房间也还开着"},
+		{protocol.CodeRoomFull, "房间已满"},
+		{protocol.CodeUnsupportedVersion, "请都更新到最新版本，再来对弈。"},
+	} {
+		click(t, tt, "加入") // the address is kept
+		send(f, tt, core.Wifi{Active: true, Joining: true})
+		send(f, tt, core.Wifi{Failed: c[0]})
+		tt.Advance(time.Second)
+		wantText(t, tt, c[1])
+	}
+	click(t, tt, "知道了")
+	wantNoText(t, tt, "请都更新到最新版本，再来对弈。")
+
+	// Leaving the page gives up.
+	f.calls = nil
+	back(t, a, tt, "/friend")
+	wantCalls(t, f, "cancel wifi")
+}
+
+// A phone scans first. Another code is told apart; after a failure the camera is
+// off until asked for again, and it goes with the page.
+func TestWifiJoinScanned(t *testing.T) {
+	f, a, tt := openJoin(t, true)
+	see := func(text string) {
+		t.Helper()
+		if onScan == nil {
+			t.Fatal("the camera is off")
+		}
+		onScan(text)
+		tt.Frame()
+		tt.Advance(time.Second)
+	}
+	see("https://example.com")
+	wantText(t, tt, "这不是房间的二维码")
+	wantCalls(t, f)
+	if onScan != nil {
+		t.Fatal("the camera is on beside the failure")
+	}
+	click(t, tt, "重新扫码")
+	see("10.0.0.5:17890," + wifiAddr)
+	wantCalls(t, f, "join wifi [10.0.0.5:17890 "+wifiAddr+"]")
+	send(f, tt, core.Wifi{Active: true, Joining: true})
+	tt.Advance(time.Second)
+	if onScan != nil {
+		t.Fatal("the camera is on while the host is looked for")
+	}
+	send(f, tt, core.Wifi{Failed: protocol.CodeUnavailable})
+	tt.Advance(time.Second)
+	click(t, tt, "输入地址")
+	wantNoText(t, tt, "没有找到房间。请确认两台设备连着同一个 Wi-Fi，房间也还开着")
+	click(t, tt, "扫码")
+	if onScan == nil {
+		t.Fatal("the camera is off")
+	}
+	back(t, a, tt, "/friend")
+	if onScan != nil {
+		t.Fatal("the camera is on after the page was left")
+	}
+}
+
+func wifiRoom(guest *protocol.RoomGuest, host bool) room.Snapshot {
+	r := aRoom(guest)
+	r.Code = lan.RoomCode
+	return room.Snapshot{Room: r, Host: host}
+}
+
+// The host's room has the invitation in place of a number: a QR code a camera
+// reads and the address, or that there is no Wi-Fi. The screen stays on.
+func TestWifiRoom(t *testing.T) {
+	awake = 0 // other tests end with a room open
+	f, a, tt := openRoom(t, wifiRoom(nil, true))
+	wantNoText(t, tt, "房间号")
+	send(f, tt, core.Wifi{Active: true})
+	if awake != 1 {
+		t.Fatalf("kept awake %d times", awake)
+	}
+	wantOrder(t, tt, "Wi-Fi 房间", "房间已开，静候好友", "点「邀请」，请好友扫码或输入地址")
+	click(t, tt, "邀请")
+	wantText(t, tt, "尚未连接 Wi-Fi")
+	send(f, tt, core.Wifi{Active: true, Addrs: []string{wifiAddr, "10.0.0.5:17890"}})
+	tt.Advance(time.Second)
+	wantText(t, tt, wifiAddr+"\n10.0.0.5:17890")
+	r, ok := tt.Find("房间二维码")
+	if !ok {
+		t.Fatal("no QR code")
+	}
+	got, err := qr.Decode(tt.Image())
+	if err != nil || got.Text != wifiAddr+",10.0.0.5:17890" {
+		t.Fatalf("the code at %v reads %+v, %v", r, got, err)
+	}
+	click(t, tt, "复制地址")
+	if got := lan.Addrs(tt.Clipboard()); !slices.Equal(got, []string{wifiAddr, "10.0.0.5:17890"}) {
+		t.Fatalf("copied %q", tt.Clipboard())
+	}
+	send(f, tt, wifiRoom(&roomGuest, true))
+	tt.Advance(time.Second)
+	wantNoText(t, tt, "邀请好友")
+	wantText(t, tt, "好友已入座")
+	f.calls = nil
+	tt.Key(0, ui.KeyBack)
+	tt.Advance(time.Second)
+	wantText(t, tt, "好友会一并离开这个房间。")
+	click(t, tt, "取消")
+	wantCalls(t, f)
+	wantPath(t, a, "/room/wifi")
+	send(f, tt, core.Wifi{Failed: protocol.CodeUnavailable})
+	if awake != 0 {
+		t.Fatal("still kept awake")
+	}
+}
+
+func wifiGame() online.Snapshot {
+	g := onlineGame()
+	g.Mode, g.RoomCode = "friend", lan.RoomCode
+	return g
+}
+
+// openWifiGame shows a Wi-Fi game to its host or to the one invited.
+func openWifiGame(t *testing.T, host bool) (*fakeCore, *App, *ui.Tester) {
+	t.Helper()
+	f, a, tt := start(t)
+	publish(f, tt, localUser)
+	send(f, tt, wifiRoom(&roomGuest, host))
+	send(f, tt, core.Wifi{Active: true})
+	t.Cleanup(func() { f.l.Snapshot(core.Wifi{}); tt.Frame() })
+	notify(f, tt, core.Navigate{To: core.PageFriend})
+	publishOnline(f, tt, wifiGame())
+	notify(f, tt, core.Navigate{To: core.PageGame, Arg: "g1"})
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read untracked: %v", u)
+	}
+	f.calls = nil
+	return f, a, tt
+}
+
+// No chat, no ranks and no player card.
+func TestWifiGame(t *testing.T) {
+	for _, size := range [][2]float32{{360, 740}, {1280, 800}} {
+		_, _, tt := openWifiGame(t, true)
+		tt.Resize(size[0], size[1])
+		tt.Advance(time.Second)
+		wantText(t, tt, "象棋 · Wi-Fi")
+		wantText(t, tt, "房主")
+		wantText(t, tt, "好友")
+		for _, label := range tt.Texts() {
+			if strings.Contains(label, "聊天") || strings.Contains(label, "未定级") || strings.Contains(label, "资料") {
+				t.Errorf("%v shows %q", size, label)
+			}
+		}
+	}
+}
+
+// The host waits for the friend: leaving opens the same dialog and never asks to
+// resign, and 退出 leaves it to the core.
+func TestWifiFriendAway(t *testing.T) {
+	f, a, tt := openWifiGame(t, true)
+	g := wifiGame()
+	g.Online[rules.Black] = false
+	g.ForfeitAt[rules.Black] = a.window.Now().Add(48 * time.Second).UnixMilli()
+	publishOnline(f, tt, g)
+	wantText(t, tt, "好友的连接断开了")
+	wantText(t, tt, "剩余 48 秒")
+	click(t, tt, "继续等待")
+	wantNoText(t, tt, "好友的连接断开了")
+	tt.Key(0, ui.KeyBack)
+	tt.Advance(time.Second)
+	wantNoText(t, tt, "确定退出棋局？")
+	wantText(t, tt, "好友的连接断开了")
+	wantCalls(t, f)
+	click(t, tt, "退出")
+	wantCalls(t, f, "online leave")
+
+	// Back in time: the wait ends by itself.
+	f, a, tt = openWifiGame(t, true)
+	g.ForfeitAt[rules.Black] = a.window.Now().Add(48 * time.Second).UnixMilli()
+	publishOnline(f, tt, g)
+	publishOnline(f, tt, wifiGame())
+	wantNoText(t, tt, "好友的连接断开了")
+}
+
+// The friend waits for the host; a game that ended void says so, without a result
+// or a second word about the connection.
+func TestWifiHostAway(t *testing.T) {
+	f, a, tt := openWifiGame(t, false)
+	g := wifiGame()
+	g.Reconnecting = true
+	publishOnline(f, tt, g)
+	wantText(t, tt, "房主的连接断开了")
+	g.Reconnecting, g.Over = false, true
+	g.Result = online.Result{Drawn: true, Reason: protocol.ReasonVoid}
+	publishOnline(f, tt, g)
+	send(f, tt, room.Snapshot{})
+	send(f, tt, core.Wifi{Failed: protocol.CodeUnavailable})
+	tt.Advance(3 * time.Second)
+	wantNoText(t, tt, "房主的连接断开了")
+	wantNoText(t, tt, "与房主的连接断开了")
+	wantText(t, tt, "本局作废")
+	wantNoText(t, tt, "再来一局")
+	click(t, tt, "知道了")
+	wantCalls(t, f, "online leave")
+	wantPath(t, a, "/friend")
+
+	// Leaving instead of waiting: straight to the friend page.
+	f, a, tt = openWifiGame(t, false)
+	g = wifiGame()
+	g.Reconnecting = true
+	publishOnline(f, tt, g)
+	click(t, tt, "退出")
+	wantCalls(t, f, "online leave")
+	wantPath(t, a, "/friend")
+}
+
+// wifiSide is a whole app: the pages over the real core.
+type wifiSide struct {
+	c  *core.Core
+	a  *App
+	tt *ui.Tester
+}
+
+type wifiPlay struct {
+	t     *testing.T
+	net   *mock.Network
+	clock *mock.Clock
+	sides [2]*wifiSide // the host and the friend
+}
+
+func (p *wifiPlay) wait(d time.Duration) {
+	for ; d >= 0; d -= time.Second {
+		if d > 0 {
+			p.clock.Advance(time.Second)
+		}
+		for range 12 {
+			p.sides[0].c.Sync()
+			p.sides[1].c.Sync()
+		}
+		for _, s := range p.sides {
+			s.tt.Frame()
+			if d > 0 {
+				s.tt.Advance(time.Second)
+			}
+		}
+	}
+}
+
+func (p *wifiPlay) click(side int, label string) {
+	p.t.Helper()
+	if err := p.sides[side].tt.Click(label); err != nil {
+		p.t.Fatalf("side %d: %v; the window shows %q", side, err, p.sides[side].tt.Texts())
+	}
+	p.wait(time.Second)
+}
+
+func (p *wifiPlay) want(side int, path string, texts ...string) {
+	p.t.Helper()
+	wantPath(p.t, p.sides[side].a, path)
+	for _, text := range texts {
+		wantText(p.t, p.sides[side].tt, text)
+	}
+}
+
+func newWifiPlay(t *testing.T) *wifiPlay {
+	var now time.Time
+	probe := ui.NewTester(func() { now = ui.Current().Now() }, 10, 10)
+	probe.Close()
+	p := &wifiPlay{t: t, net: mock.NewNetwork(), clock: mock.NewClock(now)}
+	for i, name := range []string{"松风", "竹影"} {
+		c := core.New(core.Platform{Storage: mock.NewStorage(), Secure: mock.NewSecureStorage(), Clock: p.clock,
+			Socket: p.net, Listen: p.net, Login: mock.NewLogin(), App: mock.App{}, URL: "ws://test/ws"})
+		t.Cleanup(c.Close)
+		a := New(c)
+		tt := ui.NewTester(a.View, 360, 740)
+		t.Cleanup(tt.Close)
+		tt.SetLocale("zh-Hans")
+		a.env.Phone = func() bool { return true }
+		c.SetLocalProfile(name, "m")
+		p.sides[i] = &wifiSide{c, a, tt}
+	}
+	p.wait(time.Second)
+	for _, s := range p.sides {
+		s.a.navigate(core.Navigate{To: core.PageHome})
+		s.a.env.Open(core.PageFriend, "")
+	}
+	p.wait(time.Second)
+	return p
+}
+
+// begin opens a room on one device, joins it from the other by its QR code and
+// starts a game.
+func (p *wifiPlay) begin() {
+	p.t.Helper()
+	p.click(0, "创建房间")
+	p.click(0, "创建房间")
+	p.want(0, "/room/wifi", "房间已开，静候好友")
+	p.click(0, "邀请")
+	img, err := qr.Decode(p.sides[0].tt.Image())
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	p.click(1, "加入房间")
+	onScan(img.Text)
+	p.wait(time.Second)
+	p.want(1, "/room/wifi", "你已入座", "松风")
+	p.want(0, "/room/wifi", "好友已入座", "竹影")
+	p.click(1, "准备")
+	p.click(0, "开始对局")
+	for i := range p.sides {
+		if path := ui.Untrack(p.sides[i].a.Router.Path); !strings.HasPrefix(path, "/game/") {
+			p.t.Fatalf("side %d on %s", i, path)
+		}
+		p.want(i, ui.Untrack(p.sides[i].a.Router.Path), "象棋 · Wi-Fi", "松风", "竹影")
+	}
+}
+
+// Two apps play over a fake local network from the friend page to the result, back
+// in the room to a second game that a lost connection makes void.
+func TestWifiPlay(t *testing.T) {
+	p := newWifiPlay(t)
+	p.begin()
+	p.click(1, "棋局菜单")
+	p.click(1, "认输")
+	p.click(1, "确认认输")
+	p.wait(4 * time.Second)
+	for i := range p.sides {
+		p.want(i, ui.Untrack(p.sides[i].a.Router.Path), "再来一局")
+	}
+	p.click(0, "再来一局")
+	p.click(1, "再来一局")
+	p.want(0, "/room/wifi")
+	p.want(1, "/room/wifi")
+	p.click(1, "准备")
+	p.click(0, "开始对局")
+
+	p.net.SetDown(true)
+	p.wait(2 * time.Second)
+	p.want(0, ui.Untrack(p.sides[0].a.Router.Path), "好友的连接断开了")
+	p.want(1, ui.Untrack(p.sides[1].a.Router.Path), "房主的连接断开了")
+	p.net.SetDown(false)
+	p.wait(5 * time.Second)
+	wantNoText(t, p.sides[0].tt, "好友的连接断开了")
+	wantNoText(t, p.sides[1].tt, "房主的连接断开了")
+	p.net.SetDown(true)
+	p.wait(62 * time.Second)
+	for i := range p.sides {
+		p.want(i, ui.Untrack(p.sides[i].a.Router.Path), "本局作废")
+		p.click(i, "知道了")
+	}
+	p.want(0, "/room/wifi")
+	p.want(1, "/friend")
+}
+
+// Leaving while the connection is lost: the host goes back to the room, the friend
+// to the friend page.
+func TestWifiLeaveWhileAway(t *testing.T) {
+	p := newWifiPlay(t)
+	p.begin()
+	p.net.SetDown(true)
+	p.wait(2 * time.Second)
+	p.click(0, "退出")
+	p.click(1, "退出")
+	p.want(0, "/room/wifi")
+	p.want(1, "/friend")
+	wantNoText(t, p.sides[0].tt, "本局作废")
+	wantNoText(t, p.sides[1].tt, "本局作废")
+}
+
+// The pages fit their windows in every language. WIFI_SHOTS keeps the pictures.
+func TestWifiLayout(t *testing.T) {
+	for _, lang := range []string{"zh-Hans", "zh-Hant", "en"} {
+		for _, size := range [][2]float32{{320, 568}, {390, 844}} {
+			t.Run(fmt.Sprintf("%s-%v", lang, size[0]), func(t *testing.T) {
+				f, a, tt := start(t)
+				tt.SetLocale(lang)
+				tt.Resize(size[0], size[1])
+				check := func(state string) {
+					t.Helper()
+					tt.Frame()
+					tt.Advance(time.Second)
+					for _, label := range tt.Texts() {
+						if r, ok := tt.Find(label); ok && (r.X < 0 || r.X+r.W > size[0]+0.5) {
+							t.Errorf("%s: %q at %v is out of the window", state, label, r)
+						}
+					}
+					if dir := os.Getenv("WIFI_SHOTS"); dir != "" {
+						var b bytes.Buffer
+						if err := errors.Join(png.Encode(&b, tt.Image()),
+							os.WriteFile(filepath.Join(dir, fmt.Sprintf("%s-%v-%s.png", lang, size[0], state)), b.Bytes(), 0o600)); err != nil {
+							t.Fatal(err)
+						}
+					}
+				}
+				publish(f, tt, account.Snapshot{Local: account.Local{Agreed: true}})
+				check("guide")
+				publish(f, tt, localUser)
+				notify(f, tt, core.Navigate{To: core.PageHome})
+				check("home")
+				a.env.Phone = func() bool { return true }
+				notify(f, tt, core.Navigate{To: core.PageFriend})
+				check("friend")
+				a.env.Open(core.PageJoinWifi, "")
+				check("scan")
+				a.env.Router.Back()
+				tt.Advance(time.Second)
+				a.env.Phone = func() bool { return false }
+				a.env.Open(core.PageJoinWifi, "")
+				check("type")
+				send(f, tt, wifiRoom(nil, true))
+				notify(f, tt, core.Navigate{To: core.PageRoom, Arg: lan.RoomCode})
+				send(f, tt, core.Wifi{Active: true, Addrs: []string{wifiAddr}})
+				check("room")
+				click(t, tt, map[string]string{"zh-Hans": "邀请", "zh-Hant": "邀請", "en": "Invite"}[lang])
+				check("invite")
+				send(f, tt, wifiRoom(&roomGuest, true))
+				check("seated")
+				g := wifiGame()
+				publishOnline(f, tt, g)
+				notify(f, tt, core.Navigate{To: core.PageGame, Arg: "g1"})
+				check("game")
+				g.ForfeitAt[rules.Black] = a.window.Now().Add(48 * time.Second).UnixMilli()
+				publishOnline(f, tt, g)
+				check("away")
+				g.Over, g.Result = true, online.Result{Drawn: true, Reason: protocol.ReasonVoid}
+				publishOnline(f, tt, g)
+				check("void")
+				send(f, tt, core.Wifi{})
+			})
+		}
+	}
+}

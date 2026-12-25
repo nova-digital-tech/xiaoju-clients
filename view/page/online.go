@@ -10,8 +10,10 @@ import (
 
 	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/core/board"
+	"github.com/nova-digital-tech/xiaoju-clients/core/lan"
 	"github.com/nova-digital-tech/xiaoju-clients/core/match"
 	"github.com/nova-digital-tech/xiaoju-clients/core/online"
+	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
 	"github.com/nova-digital-tech/xiaoju-clients/view/component"
 	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
@@ -25,10 +27,16 @@ import (
 // and the result over the final board (P21). Leaving a game under way asks
 // first and loses it, without its result: the core goes on once the server
 // ended it (product doc §12.2).
+//
+// In Wi-Fi play (product doc §4.5) there is no chat, no rank and no player card.
+// While a connection is lost the clocks stand and a dialog waits for it; leaving
+// meanwhile, or a minute without it, makes the game void, which a dialog says in
+// place of the result.
 func OnlineGame(e Env) {
 	// The page keeps the game's last picture after the core closed it.
 	game := ui.NewSignalFunc(e.Online.Peek(), nil)
 	c := ui.Current()
+	wifi, wifiHost := game.Peek().RoomCode == lan.RoomCode, e.Room.Peek().Host
 	// got is the device's time, in ms, when the shown clock came; a running
 	// clock counts down from it.
 	got := c.Now().UnixMilli()
@@ -57,7 +65,19 @@ func OnlineGame(e Env) {
 	you := func() rules.Color { return game.Get().You }
 	them := func() rules.Color { return you().Opponent() }
 	// A game ending by the user's own quit shows no result.
-	over := func() bool { g := game.Get(); return g.Over && !g.Quitting }
+	over := func() bool { g := game.Get(); return g.Over && !g.Quitting && !isVoid(g) }
+	// awayUntil is when a lost connection makes a Wi-Fi game void, 0 with both there.
+	awayUntil := func() int64 {
+		switch g := game.Get(); {
+		case !wifi || g.Over:
+			return 0
+		case g.Reconnecting:
+			return cutAt + lan.AwayLimit.Milliseconds()
+		default:
+			return g.ForfeitAt[g.You.Opponent()]
+		}
+	}
+	away := func() bool { return awayUntil() > 0 }
 	clock := func(side rules.Color) (main, step string, low int) {
 		g := game.Get()
 		v, limit := g.Clock, g.Control.MoveLimitMs
@@ -87,6 +107,12 @@ func OnlineGame(e Env) {
 	// plate's colour already tells the side, and the clocks leave little room.
 	note := func(side func() rules.Color) func() string {
 		return func() string {
+			if wifi {
+				if (side() == you()) == wifiHost {
+					return locales.RoomHost()
+				}
+				return locales.WifiFriend()
+			}
 			if p := game.Get().Players[side()]; p.Level > 0 {
 				return rankName(game.Get().Game, p.Level)
 			}
@@ -97,12 +123,16 @@ func OnlineGame(e Env) {
 	asking := ui.NewSignal("")
 	// While the connection is lost a request would be dropped: the dialogs
 	// that send one wait, saying so, until the server's game is back.
-	offline := func() bool { return game.Get().Reconnecting }
+	offline := func() bool { return game.Get().Reconnecting || away() }
 	offlineNote := func() string {
 		if offline() {
 			return locales.WaitReconnect()
 		}
 		return ""
+	}
+	closeApp := locales.CloseAppOnline
+	if wifi {
+		closeApp = locales.CloseAppWifi
 	}
 	exit := newExits(e, func() bool { g := e.Online.Peek(); return g.Active && !g.Over && !g.Quitting }, func() { asking.Set("") }, exitTexts{
 		rated: func() string {
@@ -120,12 +150,12 @@ func OnlineGame(e Env) {
 			}
 			return locales.LeaveRoomToo()
 		},
-		closeApp: locales.CloseAppOnline,
+		closeApp: closeApp,
 	}, offline, offlineNote, e.Core.OnlineLeave, e.Core.OnlineResign)
 	// dissolving asks the host, leaving a finished friend game, to dissolve
 	// the room.
 	dissolving := ui.NewSignal(false)
-	component.ConfirmDialog(dissolving, component.Confirm{Title: locales.DissolveTitle, Text: locales.DissolveText,
+	component.ConfirmDialog(dissolving, component.Confirm{Title: locales.DissolveTitle, Text: dissolveText(wifi),
 		Cancel: locales.Cancel, Confirm: locales.DissolveRoom, Danger: true, Look: e.overlay, OnConfirm: func() {
 			e.Core.OnlineLeave()
 			e.Core.CloseRoom()
@@ -135,7 +165,13 @@ func OnlineGame(e Env) {
 	// A finished friend game leaves the room too (product doc §7.3): the guest
 	// gives up the seat, the host dissolves the room once asked, and the core
 	// moves to the friend page when the server has answered.
+	waiting := ui.NewSignal(false) // the dialog of a lost connection in Wi-Fi play is open
 	leave := func() {
+		if !e.Online.Peek().Quitting && ui.Untrack(away) {
+			exit.shut()
+			waiting.Set(true) // its 退出 loses nothing
+			return
+		}
 		if e.Online.Peek().Quitting || !exit.may(exit.leaving) {
 			return
 		}
@@ -198,17 +234,34 @@ func OnlineGame(e Env) {
 		return locales.SavedSummary(sourceTitle(g.Mode), len(g.Moves))
 	}, e.Core.SaveOnlineGame, func() { e.LogIn(nil) })
 	showEnd(res, over, func() rules.Status { return game.Peek().Board.Status }, save, menu, exit)
+	if wifi {
+		voidDialogs(e, game, waiting, away, func() int { return int(max(0, (awayUntil()-now()+999)/1000)) }, wifiHost, func() {
+			menu.Set(false)
+			exit.shut()
+		})
+	}
 
 	sandboxKey := sandbox(e, e.Core.OnlineToSandbox, over, nil)
 	layout := gameRoom(e)
-	talk := newGameChat(e, game, layout)
-	title := func() string { g := game.Get(); return modeTitle(g.Game, g.Mode)() }
+	var talk *gameChat // nil in Wi-Fi play
+	carding := func() bool { return talk != nil && talk.showing() }
+	if !wifi {
+		t := newGameChat(e, game, layout)
+		talk = &t
+	}
+	title := func() string {
+		g := game.Get()
+		if wifi {
+			return roomGameName(g.Game) + " · Wi-Fi"
+		}
+		return modeTitle(g.Game, g.Mode)()
+	}
 	plateOf := func(side func() rules.Color, form plateForm) {
 		player := func() online.Player { return game.Get().Players[side()] }
 		rank := note(side)
-		if form == plateCard { // it has the room to say of which kind the rank is
+		if form == plateCard && !wifi { // it has the room to say of which kind the rank is
 			rank = func() string {
-				if talk.showing() {
+				if carding() {
 					return note(side)()
 				}
 				kind := "象"
@@ -218,8 +271,12 @@ func OnlineGame(e Env) {
 				return kind + " · " + note(side)()
 			}
 		}
-		plate(e, form, talk.showing, turn(side), func() *string { a := player().Avatar; return &a }, func() string { return player().Name }, rank,
-			func() (string, string, int) { return clock(side()) }, func() { talk.card(side()) })
+		var card func()
+		if talk != nil {
+			card = func() { talk.card(side()) }
+		}
+		plate(e, form, carding, turn(side), func() *string { a := player().Avatar; return &a }, func() string { return player().Name }, rank,
+			func() (string, string, int) { return clock(side()) }, card)
 	}
 	// An ask is grey once the game ended or its three are used.
 	askOff := func(kind string) func() string {
@@ -250,7 +307,12 @@ func OnlineGame(e Env) {
 	}, lastItems(setting, over, exit, leave)...)
 	drawBoard := func() {
 		playBoard(e, func() bool { return game.Get().Active }, func() board.Snapshot { return game.Get().Board }, e.Core.OnlineTap, urgent)
-		status(e, game, now, leave)
+		status(e, game, now, leave, func() string {
+			if !away() {
+				return ""
+			}
+			return locales.WifiWaiting(int(max(0, (awayUntil()-now()+999)/1000)))
+		}, func() { waiting.Set(true) })
 	}
 	res.keys(e, leave)
 	// 复盘 (product doc §12.2) opens the replay of the finished game.
@@ -306,7 +368,7 @@ func OnlineGame(e Env) {
 			}
 			return line
 		},
-		board: drawBoard, tools: tools, items: items, menu: menu, chat: &talk})
+		board: drawBoard, tools: tools, items: items, menu: menu, chat: talk})
 	boardSettings(e, setting)
 }
 
@@ -320,8 +382,9 @@ const askWindow = 15
 // and 回到棋局; the opponent's with what accepting does, 拒绝 and 同意), and a
 // line over the board while it lasts, which opens the dialog again. Escape and
 // Back only close a dialog: they never withdraw, refuse or leave. quit asks
-// whether to leave the game.
-func status(e Env, game *ui.Signal[online.Snapshot], now func() int64, quit func()) {
+// whether to leave the game. In Wi-Fi play a lost connection has its own dialog
+// (voidDialogs): away is its line, "" with both players there, and onAway opens it.
+func status(e Env, game *ui.Signal[online.Snapshot], now func() int64, quit func(), away func() string, onAway func()) {
 	secs := func(at int64) int { return int(max(0, (at-now()+999)/1000)) }
 	// state is what the dialogs follow: the lost connection, else the
 	// request, of which a new one opens its dialog again.
@@ -332,7 +395,7 @@ func status(e Env, game *ui.Signal[online.Snapshot], now func() int64, quit func
 	}
 	cur := func() state {
 		g := game.Get()
-		if g.Over {
+		if g.Over || g.RoomCode == lan.RoomCode && (g.Reconnecting || g.ForfeitAt[g.You.Opponent()] > 0) {
 			return state{}
 		}
 		return state{offline: g.Reconnecting, ask: g.Pending, asking: g.Asking && !g.Reconnecting}
@@ -346,6 +409,8 @@ func status(e Env, game *ui.Signal[online.Snapshot], now func() int64, quit func
 	})
 	reopen := func() {
 		switch s := cur(); {
+		case away() != "":
+			onAway()
 		case s.offline:
 			offline.Set(true)
 		case s.asking && s.ask.From == game.Peek().You:
@@ -381,6 +446,8 @@ func status(e Env, game *ui.Signal[online.Snapshot], now func() int64, quit func
 	line := func() string {
 		g := game.Get()
 		switch s := cur(); {
+		case away() != "":
+			return away()
 		case s.offline:
 			return locales.Reconnecting()
 		case s.asking && mine():
@@ -401,6 +468,47 @@ func status(e Env, game *ui.Signal[online.Snapshot], now func() int64, quit func
 			})
 		})
 	})
+}
+
+// isVoid is whether a Wi-Fi game ended because a connection did not come back.
+func isVoid(g online.Snapshot) bool { return g.Over && g.Result.Reason == protocol.ReasonVoid }
+
+// voidDialogs are the two of a lost connection in Wi-Fi play: the wait for it,
+// which away opens and closes and open shows again, with left seconds to go, and
+// that the game is void. shut closes what else is open as it ends.
+func voidDialogs(e Env, game *ui.Signal[online.Snapshot], open *ui.Signal[bool], away func() bool, left func() int, host bool, shut func()) {
+	gone, void := false, ui.NewSignal(false) // gone: the user left, and needs no telling
+	ui.Watch(away, func(now, _ bool) { open.Set(now) })
+	title, why := locales.WifiHostAway, locales.WifiHostAwayText
+	if host {
+		title, why = locales.WifiFriendAway, locales.WifiFriendAwayText
+	}
+	component.ConfirmDialog(open, component.Confirm{Title: title, Text: why, Note: func() string { return locales.WifiAwayLeft(left()) },
+		Cancel: locales.Leave, Confirm: locales.KeepWaiting, Dismiss: true, Look: e.overlay, OnCancel: func() {
+			gone = true
+			// The host's core goes back to the room once its referee ended the game;
+			// the friend's has nobody to ask.
+			friend := game.Peek().Reconnecting
+			e.Core.OnlineLeave()
+			if friend {
+				e.Go(core.PageFriend, "")
+			}
+		}})
+	ui.Watch(func() bool { g := game.Get(); return isVoid(g) && !g.Quitting }, func(now, _ bool) {
+		if now {
+			shut()
+		}
+		void.Set(now && !gone)
+	})
+	component.ConfirmDialog(void, component.Confirm{Title: locales.VoidTitle, Text: locales.VoidText, Confirm: locales.GotIt, Look: e.overlay, OnConfirm: func() {
+		void.Set(false)
+		e.Core.OnlineLeave()
+		if e.Room.Peek().Room != nil {
+			e.Core.PlayAgain() // back to the host's room, which is still open
+		} else {
+			e.Go(core.PageFriend, "")
+		}
+	}})
 }
 
 // ratingChange is the rated game's change in the result: the rank with the

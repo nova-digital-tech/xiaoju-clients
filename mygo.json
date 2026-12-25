@@ -6,7 +6,16 @@
   "out": "build",
   "resources": ["assets/fonts/OFL-LXGWWenKai.txt", "assets/fonts/OFL-NotoSerifSC.txt"],
   "ios": {
-    "orientations": ["portrait"]
+    "orientations": ["portrait"],
+    "infoPlist": {
+      "NSLocalNetworkUsageDescription": "用来与同一 Wi-Fi 下的好友对弈",
+      "NSCameraUsageDescription": "用来扫描房主的二维码，加入 Wi-Fi 房间"
+    }
+  },
+  "macos": {
+    "infoPlist": {
+      "NSLocalNetworkUsageDescription": "用来与同一 Wi-Fi 下的好友对弈"
+    }
   },
   "linux": {
     "comment": "中国象棋与揭棋对弈",

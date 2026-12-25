@@ -53,21 +53,22 @@ func TestLogInGoesOn(t *testing.T) {
 	}
 }
 
-// The friend page opens without an account; making or joining a room asks for
-// one and comes back to the page.
+// Without an account the friend page starts on Wi-Fi; 联网 asks for one, stays on
+// Wi-Fi, and once logged in the page is back and online.
 func TestFriendLogIn(t *testing.T) {
-	for _, entry := range []string{"创建房间", "加入房间"} {
-		f, a, tt := start(t)
-		publish(f, tt, localUser)
-		click(t, tt, "好友对战")
-		wantPath(t, a, "/friend")
-		click(t, tt, entry)
-		wantText(t, tt, "登录后可联网约战好友")
-		logInHere(t, f, a, tt)
-		wantPath(t, a, "/friend")
-		wantNoText(t, tt, "登录后可联网约战好友")
-		back(t, a, tt, "/home")
-	}
+	f, a, tt := start(t)
+	publish(f, tt, localUser)
+	click(t, tt, "好友对战")
+	wantPath(t, a, "/friend")
+	wantWay(t, tt, "Wi-Fi")
+	click(t, tt, "联网")
+	wantText(t, tt, "登录后可联网约战好友")
+	wantWay(t, tt, "Wi-Fi")
+	logInHere(t, f, a, tt)
+	wantPath(t, a, "/friend")
+	wantNoText(t, tt, "登录后可联网约战好友")
+	wantWay(t, tt, "联网")
+	back(t, a, tt, "/home")
 }
 
 // With the server out of reach the user stays who they are: the online

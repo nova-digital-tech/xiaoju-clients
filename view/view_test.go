@@ -68,10 +68,17 @@ func (f *fakeCore) SetReady(ready bool)  { f.calls = append(f.calls, fmt.Sprint(
 func (f *fakeCore) UpdateRoom(s protocol.RoomSettings) {
 	f.calls = append(f.calls, fmt.Sprintf("update %s %s %d %d %v", s.Game, s.HostSide, s.BaseMs, s.MoveLimitMs, s.Handicap))
 }
-func (f *fakeCore) StartRoom() { f.calls = append(f.calls, "start room") }
-func (f *fakeCore) LeaveRoom() { f.calls = append(f.calls, "leave room") }
-func (f *fakeCore) CloseRoom() { f.calls = append(f.calls, "close room") }
-func (f *fakeCore) PlayAgain() { f.calls = append(f.calls, "play again") }
+func (f *fakeCore) HostWifi(s protocol.RoomSettings) {
+	f.calls = append(f.calls, fmt.Sprintf("host wifi %s %s %d %d %v", s.Game, s.HostSide, s.BaseMs, s.MoveLimitMs, s.Handicap))
+}
+func (f *fakeCore) JoinWifi(addrs []string) {
+	f.calls = append(f.calls, fmt.Sprint("join wifi ", addrs))
+}
+func (f *fakeCore) CancelJoinWifi() { f.calls = append(f.calls, "cancel wifi") }
+func (f *fakeCore) StartRoom()      { f.calls = append(f.calls, "start room") }
+func (f *fakeCore) LeaveRoom()      { f.calls = append(f.calls, "leave room") }
+func (f *fakeCore) CloseRoom()      { f.calls = append(f.calls, "close room") }
+func (f *fakeCore) PlayAgain()      { f.calls = append(f.calls, "play again") }
 
 func (f *fakeCore) StartLocalGame(cfg local.Config) error {
 	f.calls = append(f.calls, "start "+string(cfg.Level))

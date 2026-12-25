@@ -247,6 +247,7 @@ tt.SetLocale("zh-Hans")
 - 存成用户选的文件：先写到 `mygo.App.Path(mygo.PathCache)`，再调 `mygo.Dialog.SaveCopy(路径, 文件名)`，五个平台通用；它会一直等到用户选完，要放在 goroutine 里，取消时返回空路径（`view/savefile.go`）。
 - `ui.Popover`、`ui.PopoverBase` 和 `ui.MenuBase` 点外面关闭时，那一下会继续落到下面的页面上。要拦住它，在 `ui.DialogBase` 里用 `ui.AttachTo` 把面板挂到触发的元素旁（见 `component.Menu`）；点触发元素本身不算「外面」，要在背景上另外处理。
 - 弹窗要放到页面里某个元素的位置上时，用 `backdrop.Placer(…)` 自己摆 `panel`：`Place` 里读那个元素的 `LayoutBounds()`，窗口、皮肤等变化时在 `ui.Effect` 里调 `backdrop.Relayout()`。棋手名片在三栏窗口里就这样盖在左栏中间，点外面、Esc、焦点归还仍由 `ui.DialogBase` 管（`view/page/playercard.go`）。
+- 相机扫码用 `plugins/camera`：它是一个网页视图，自己申请权限，并给 Android 加 CAMERA 权限和 androidx 依赖；用户拒绝时只在画面里显示，不通知应用。识别结果在别的 goroutine 里到，用 `c.Post` 回到界面；元素移走时要调 `Destroy`（见 `view/wifi.go`、`view/page/wifi.go`）。
 - 弹窗在关闭动画期间还能收到点击，回调里先看 `open.Peek()`。
 - 返回之后路由还留着那一页（最多十页），`ui.OnCleanup` 这时不会运行。离开页面就要停的事，记下自己的路径，用 `ui.Watch` 看 `e.Router.Path()` 是否还是它（`view/page/library.go`、`replay.go`）。
 - `component.Pressable` 是横排：`s.Justify` 管左右，`s.Align` 管上下。

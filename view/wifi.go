@@ -1,0 +1,48 @@
+package view
+
+import (
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/camera"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/nova-digital-tech/xiaoju-clients/core"
+	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
+	"github.com/nova-digital-tech/xiaoju-clients/locales"
+	"github.com/nova-digital-tech/xiaoju-clients/view/component"
+)
+
+// keepAwake keeps the screen on until release. Tests replace it.
+var keepAwake = func() (release func()) { return mygo.Power.KeepAwake(locales.PageWifiRoom(), true) }
+
+// scan is page.Env.Scan. Tests replace it.
+var scan = func(onCode func(string)) (ui.NativeWebView, func(), error) {
+	cam, err := camera.New(mygo.Windows()[0], camera.Options{OnCode: func(c camera.Code) { onCode(c.Text) }})
+	if err != nil {
+		return nil, nil, err
+	}
+	return cam, cam.Destroy, nil
+}
+
+// wifi follows Wi-Fi play. The screen stays on meanwhile: a phone that locks itself
+// loses the connection, and the host's takes the game with it. What ended or
+// prevented it is told here, but for joining, whose page tells it, and a game under
+// way, which ends as void.
+func (a *App) wifi(now, was core.Wifi) {
+	if on := now.Active && !now.Joining; on && a.awake == nil {
+		a.awake = keepAwake()
+	} else if !on && a.awake != nil {
+		a.awake()
+		a.awake = nil
+	}
+	if now.Failed == "" || was.Joining {
+		return
+	}
+	if o := a.Online.Peek(); o.Active && o.Result.Reason == protocol.ReasonVoid {
+		return
+	}
+	text := locales.WifiHostFailed
+	if was.Active {
+		text = locales.WifiLost
+	}
+	component.ShowToast(a.window, text())
+}

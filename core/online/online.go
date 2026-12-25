@@ -839,7 +839,8 @@ func val(p *int) int {
 // ended it, and all of it is here or may still come. Any other end, or a rest
 // that cannot be fetched, shows as a normal result.
 func (st *game) quitDone(you rules.Color) {
-	own := st.status.Winner != nil && side(*st.status.Winner) != you && str(st.status.Reason) == ReasonQuit
+	own := st.status.Winner != nil && side(*st.status.Winner) != you && str(st.status.Reason) == ReasonQuit ||
+		str(st.status.Reason) == protocol.ReasonVoid // Wi-Fi play: quit while the opponent was away
 	if !own || !st.final && !st.syncing && !st.sent {
 		st.quit = false
 	}

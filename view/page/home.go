@@ -149,7 +149,7 @@ func Home(e Env) {
 						})
 					})
 				}
-				entry(peopleIcon, locales.PageFriend, e.orDown(locales.HomeFriendNote), func() { e.Open(core.PageFriend, "") })
+				entry(peopleIcon, locales.PageFriend, locales.HomeFriendNote, func() { e.Open(core.PageFriend, "") })
 				entry(historyIcon, locales.HomeRecords, locales.HomeRecordsNote, func() { openRecords(e) })
 				entry(bookIcon, locales.HomeSavedGames, e.orDown(func() string {
 					if !e.signedIn() {

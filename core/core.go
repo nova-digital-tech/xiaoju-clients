@@ -198,6 +198,10 @@ func (c *Core) SetForeground(fg bool) {
 				c.conn.Check()
 			}
 			c.checkVersion()
+			// The user may have turned Wi-Fi or a hotspot on meanwhile.
+			if c.wifi != nil && c.wifi.listening != nil {
+				c.publishWifi()
+			}
 		}
 		c.foreground = fg
 	})

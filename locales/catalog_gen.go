@@ -337,13 +337,13 @@ func (msgs Messages) GuidePlay() string {
 	return Catalog.Format(msgs.locale, "guidePlay", nil)
 }
 
-// GuidePlayNote says "不用注册，和电脑过过招，棋局只记在本机"
+// GuidePlayNote says "和电脑过过招，或与身边的好友连 Wi-Fi 对弈"
 // in the language the app shows.
 func GuidePlayNote() string {
 	return Catalog.Say("guidePlayNote", nil)
 }
 
-// GuidePlayNote says "不用注册，和电脑过过招，棋局只记在本机"
+// GuidePlayNote says "和电脑过过招，或与身边的好友连 Wi-Fi 对弈"
 // in the language of msgs.
 func (msgs Messages) GuidePlayNote() string {
 	return Catalog.Format(msgs.locale, "guidePlayNote", nil)
@@ -937,13 +937,13 @@ func (msgs Messages) HomeJieqiNote() string {
 	return Catalog.Format(msgs.locale, "homeJieqiNote", nil)
 }
 
-// HomeFriendNote says "创建 · 加入房间"
+// HomeFriendNote says "联网 · Wi-Fi"
 // in the language the app shows.
 func HomeFriendNote() string {
 	return Catalog.Say("homeFriendNote", nil)
 }
 
-// HomeFriendNote says "创建 · 加入房间"
+// HomeFriendNote says "联网 · Wi-Fi"
 // in the language of msgs.
 func (msgs Messages) HomeFriendNote() string {
 	return Catalog.Format(msgs.locale, "homeFriendNote", nil)
@@ -9047,4 +9047,676 @@ func UnpickThis() string {
 // in the language of msgs.
 func (msgs Messages) UnpickThis() string {
 	return Catalog.Format(msgs.locale, "unpickThis", nil)
+}
+
+// WayLabel says "对弈方式"
+// in the language the app shows.
+func WayLabel() string {
+	return Catalog.Say("wayLabel", nil)
+}
+
+// WayLabel says "对弈方式"
+// in the language of msgs.
+func (msgs Messages) WayLabel() string {
+	return Catalog.Format(msgs.locale, "wayLabel", nil)
+}
+
+// WayOnline says "联网"
+// in the language the app shows.
+func WayOnline() string {
+	return Catalog.Say("wayOnline", nil)
+}
+
+// WayOnline says "联网"
+// in the language of msgs.
+func (msgs Messages) WayOnline() string {
+	return Catalog.Format(msgs.locale, "wayOnline", nil)
+}
+
+// WayOnlineNote says "好友在远方"
+// in the language the app shows.
+func WayOnlineNote() string {
+	return Catalog.Say("wayOnlineNote", nil)
+}
+
+// WayOnlineNote says "好友在远方"
+// in the language of msgs.
+func (msgs Messages) WayOnlineNote() string {
+	return Catalog.Format(msgs.locale, "wayOnlineNote", nil)
+}
+
+// WayWifiNote says "好友在身边"
+// in the language the app shows.
+func WayWifiNote() string {
+	return Catalog.Say("wayWifiNote", nil)
+}
+
+// WayWifiNote says "好友在身边"
+// in the language of msgs.
+func (msgs Messages) WayWifiNote() string {
+	return Catalog.Format(msgs.locale, "wayWifiNote", nil)
+}
+
+// WifiInstead says "好友在身边？可以用 Wi-Fi 对弈"
+// in the language the app shows.
+func WifiInstead() string {
+	return Catalog.Say("wifiInstead", nil)
+}
+
+// WifiInstead says "好友在身边？可以用 Wi-Fi 对弈"
+// in the language of msgs.
+func (msgs Messages) WifiInstead() string {
+	return Catalog.Format(msgs.locale, "wifiInstead", nil)
+}
+
+// CreateWifiRoom says "创建 Wi-Fi 房间"
+// in the language the app shows.
+func CreateWifiRoom() string {
+	return Catalog.Say("createWifiRoom", nil)
+}
+
+// CreateWifiRoom says "创建 Wi-Fi 房间"
+// in the language of msgs.
+func (msgs Messages) CreateWifiRoom() string {
+	return Catalog.Format(msgs.locale, "createWifiRoom", nil)
+}
+
+// CreateWifiNote says "设好棋类和局时，等好友加入"
+// in the language the app shows.
+func CreateWifiNote() string {
+	return Catalog.Say("createWifiNote", nil)
+}
+
+// CreateWifiNote says "设好棋类和局时，等好友加入"
+// in the language of msgs.
+func (msgs Messages) CreateWifiNote() string {
+	return Catalog.Format(msgs.locale, "createWifiNote", nil)
+}
+
+// JoinWifiNote says "扫码或输入地址"
+// in the language the app shows.
+func JoinWifiNote() string {
+	return Catalog.Say("joinWifiNote", nil)
+}
+
+// JoinWifiNote says "扫码或输入地址"
+// in the language of msgs.
+func (msgs Messages) JoinWifiNote() string {
+	return Catalog.Format(msgs.locale, "joinWifiNote", nil)
+}
+
+// JoinWifiTypeNote says "输入房主的地址"
+// in the language the app shows.
+func JoinWifiTypeNote() string {
+	return Catalog.Say("joinWifiTypeNote", nil)
+}
+
+// JoinWifiTypeNote says "输入房主的地址"
+// in the language of msgs.
+func (msgs Messages) JoinWifiTypeNote() string {
+	return Catalog.Format(msgs.locale, "joinWifiTypeNote", nil)
+}
+
+// BothDevices says "两台设备"
+// in the language the app shows.
+func BothDevices() string {
+	return Catalog.Say("bothDevices", nil)
+}
+
+// BothDevices says "两台设备"
+// in the language of msgs.
+func (msgs Messages) BothDevices() string {
+	return Catalog.Format(msgs.locale, "bothDevices", nil)
+}
+
+// SameWifi says "连同一个 Wi-Fi"
+// in the language the app shows.
+func SameWifi() string {
+	return Catalog.Say("sameWifi", nil)
+}
+
+// SameWifi says "连同一个 Wi-Fi"
+// in the language of msgs.
+func (msgs Messages) SameWifi() string {
+	return Catalog.Format(msgs.locale, "sameWifi", nil)
+}
+
+// JoinBy says "加入方式"
+// in the language the app shows.
+func JoinBy() string {
+	return Catalog.Say("joinBy", nil)
+}
+
+// JoinBy says "加入方式"
+// in the language of msgs.
+func (msgs Messages) JoinBy() string {
+	return Catalog.Format(msgs.locale, "joinBy", nil)
+}
+
+// ScanCode says "扫码"
+// in the language the app shows.
+func ScanCode() string {
+	return Catalog.Say("scanCode", nil)
+}
+
+// ScanCode says "扫码"
+// in the language of msgs.
+func (msgs Messages) ScanCode() string {
+	return Catalog.Format(msgs.locale, "scanCode", nil)
+}
+
+// TypeAddress says "输入地址"
+// in the language the app shows.
+func TypeAddress() string {
+	return Catalog.Say("typeAddress", nil)
+}
+
+// TypeAddress says "输入地址"
+// in the language of msgs.
+func (msgs Messages) TypeAddress() string {
+	return Catalog.Format(msgs.locale, "typeAddress", nil)
+}
+
+// ScanHint says "对准房主「邀请」里的二维码"
+// in the language the app shows.
+func ScanHint() string {
+	return Catalog.Say("scanHint", nil)
+}
+
+// ScanHint says "对准房主「邀请」里的二维码"
+// in the language of msgs.
+func (msgs Messages) ScanHint() string {
+	return Catalog.Format(msgs.locale, "scanHint", nil)
+}
+
+// ScanNoPicture says "看不到画面？请在系统设置里允许使用相机，或改用「输入地址」"
+// in the language the app shows.
+func ScanNoPicture() string {
+	return Catalog.Say("scanNoPicture", nil)
+}
+
+// ScanNoPicture says "看不到画面？请在系统设置里允许使用相机，或改用「输入地址」"
+// in the language of msgs.
+func (msgs Messages) ScanNoPicture() string {
+	return Catalog.Format(msgs.locale, "scanNoPicture", nil)
+}
+
+// ScanOther says "这不是房间的二维码"
+// in the language the app shows.
+func ScanOther() string {
+	return Catalog.Say("scanOther", nil)
+}
+
+// ScanOther says "这不是房间的二维码"
+// in the language of msgs.
+func (msgs Messages) ScanOther() string {
+	return Catalog.Format(msgs.locale, "scanOther", nil)
+}
+
+// ScanAgain says "重新扫码"
+// in the language the app shows.
+func ScanAgain() string {
+	return Catalog.Say("scanAgain", nil)
+}
+
+// ScanAgain says "重新扫码"
+// in the language of msgs.
+func (msgs Messages) ScanAgain() string {
+	return Catalog.Format(msgs.locale, "scanAgain", nil)
+}
+
+// RoomAddress says "房间地址"
+// in the language the app shows.
+func RoomAddress() string {
+	return Catalog.Say("roomAddress", nil)
+}
+
+// RoomAddress says "房间地址"
+// in the language of msgs.
+func (msgs Messages) RoomAddress() string {
+	return Catalog.Format(msgs.locale, "roomAddress", nil)
+}
+
+// RoomAddressNote says "房主点「邀请」可以看到地址和二维码"
+// in the language the app shows.
+func RoomAddressNote() string {
+	return Catalog.Say("roomAddressNote", nil)
+}
+
+// RoomAddressNote says "房主点「邀请」可以看到地址和二维码"
+// in the language of msgs.
+func (msgs Messages) RoomAddressNote() string {
+	return Catalog.Format(msgs.locale, "roomAddressNote", nil)
+}
+
+// RoomAddressPlaceholder says "如 192.168.1.8:17890"
+// in the language the app shows.
+func RoomAddressPlaceholder() string {
+	return Catalog.Say("roomAddressPlaceholder", nil)
+}
+
+// RoomAddressPlaceholder says "如 192.168.1.8:17890"
+// in the language of msgs.
+func (msgs Messages) RoomAddressPlaceholder() string {
+	return Catalog.Format(msgs.locale, "roomAddressPlaceholder", nil)
+}
+
+// RoomAddressWrong says "请检查地址，例如 192.168.1.8:17890"
+// in the language the app shows.
+func RoomAddressWrong() string {
+	return Catalog.Say("roomAddressWrong", nil)
+}
+
+// RoomAddressWrong says "请检查地址，例如 192.168.1.8:17890"
+// in the language of msgs.
+func (msgs Messages) RoomAddressWrong() string {
+	return Catalog.Format(msgs.locale, "roomAddressWrong", nil)
+}
+
+// JoiningWifi says "正在连接房主的设备…"
+// in the language the app shows.
+func JoiningWifi() string {
+	return Catalog.Say("joiningWifi", nil)
+}
+
+// JoiningWifi says "正在连接房主的设备…"
+// in the language of msgs.
+func (msgs Messages) JoiningWifi() string {
+	return Catalog.Format(msgs.locale, "joiningWifi", nil)
+}
+
+// WifiNotFound says "没有找到房间。请确认两台设备连着同一个 Wi-Fi，房间也还开着"
+// in the language the app shows.
+func WifiNotFound() string {
+	return Catalog.Say("wifiNotFound", nil)
+}
+
+// WifiNotFound says "没有找到房间。请确认两台设备连着同一个 Wi-Fi，房间也还开着"
+// in the language of msgs.
+func (msgs Messages) WifiNotFound() string {
+	return Catalog.Format(msgs.locale, "wifiNotFound", nil)
+}
+
+// WifiVersionTitle says "双方版本不兼容"
+// in the language the app shows.
+func WifiVersionTitle() string {
+	return Catalog.Say("wifiVersionTitle", nil)
+}
+
+// WifiVersionTitle says "双方版本不兼容"
+// in the language of msgs.
+func (msgs Messages) WifiVersionTitle() string {
+	return Catalog.Format(msgs.locale, "wifiVersionTitle", nil)
+}
+
+// WifiVersionText says "请都更新到最新版本，再来对弈。"
+// in the language the app shows.
+func WifiVersionText() string {
+	return Catalog.Say("wifiVersionText", nil)
+}
+
+// WifiVersionText says "请都更新到最新版本，再来对弈。"
+// in the language of msgs.
+func (msgs Messages) WifiVersionText() string {
+	return Catalog.Format(msgs.locale, "wifiVersionText", nil)
+}
+
+// GotIt says "知道了"
+// in the language the app shows.
+func GotIt() string {
+	return Catalog.Say("gotIt", nil)
+}
+
+// GotIt says "知道了"
+// in the language of msgs.
+func (msgs Messages) GotIt() string {
+	return Catalog.Format(msgs.locale, "gotIt", nil)
+}
+
+// WifiHostFailed says "暂时无法创建房间，请稍后再试"
+// in the language the app shows.
+func WifiHostFailed() string {
+	return Catalog.Say("wifiHostFailed", nil)
+}
+
+// WifiHostFailed says "暂时无法创建房间，请稍后再试"
+// in the language of msgs.
+func (msgs Messages) WifiHostFailed() string {
+	return Catalog.Format(msgs.locale, "wifiHostFailed", nil)
+}
+
+// WifiLost says "与房主的连接断开了"
+// in the language the app shows.
+func WifiLost() string {
+	return Catalog.Say("wifiLost", nil)
+}
+
+// WifiLost says "与房主的连接断开了"
+// in the language of msgs.
+func (msgs Messages) WifiLost() string {
+	return Catalog.Format(msgs.locale, "wifiLost", nil)
+}
+
+// PageWifiRoom says "Wi-Fi 房间"
+// in the language the app shows.
+func PageWifiRoom() string {
+	return Catalog.Say("pageWifiRoom", nil)
+}
+
+// PageWifiRoom says "Wi-Fi 房间"
+// in the language of msgs.
+func (msgs Messages) PageWifiRoom() string {
+	return Catalog.Format(msgs.locale, "pageWifiRoom", nil)
+}
+
+// WifiRoomOpen says "房间已开，静候好友"
+// in the language the app shows.
+func WifiRoomOpen() string {
+	return Catalog.Say("wifiRoomOpen", nil)
+}
+
+// WifiRoomOpen says "房间已开，静候好友"
+// in the language of msgs.
+func (msgs Messages) WifiRoomOpen() string {
+	return Catalog.Format(msgs.locale, "wifiRoomOpen", nil)
+}
+
+// WifiRoomOpenNote says "点「邀请」，请好友扫码或输入地址"
+// in the language the app shows.
+func WifiRoomOpenNote() string {
+	return Catalog.Say("wifiRoomOpenNote", nil)
+}
+
+// WifiRoomOpenNote says "点「邀请」，请好友扫码或输入地址"
+// in the language of msgs.
+func (msgs Messages) WifiRoomOpenNote() string {
+	return Catalog.Format(msgs.locale, "wifiRoomOpenNote", nil)
+}
+
+// WifiFriendIn says "好友已入座"
+// in the language the app shows.
+func WifiFriendIn() string {
+	return Catalog.Say("wifiFriendIn", nil)
+}
+
+// WifiFriendIn says "好友已入座"
+// in the language of msgs.
+func (msgs Messages) WifiFriendIn() string {
+	return Catalog.Format(msgs.locale, "wifiFriendIn", nil)
+}
+
+// WifiFriendInNote says "好友准备好，即可开局"
+// in the language the app shows.
+func WifiFriendInNote() string {
+	return Catalog.Say("wifiFriendInNote", nil)
+}
+
+// WifiFriendInNote says "好友准备好，即可开局"
+// in the language of msgs.
+func (msgs Messages) WifiFriendInNote() string {
+	return Catalog.Format(msgs.locale, "wifiFriendInNote", nil)
+}
+
+// WifiYouIn says "你已入座"
+// in the language the app shows.
+func WifiYouIn() string {
+	return Catalog.Say("wifiYouIn", nil)
+}
+
+// WifiYouIn says "你已入座"
+// in the language of msgs.
+func (msgs Messages) WifiYouIn() string {
+	return Catalog.Format(msgs.locale, "wifiYouIn", nil)
+}
+
+// WifiYouInNote says "双方准备好，由房主开局"
+// in the language the app shows.
+func WifiYouInNote() string {
+	return Catalog.Say("wifiYouInNote", nil)
+}
+
+// WifiYouInNote says "双方准备好，由房主开局"
+// in the language of msgs.
+func (msgs Messages) WifiYouInNote() string {
+	return Catalog.Format(msgs.locale, "wifiYouInNote", nil)
+}
+
+// Invite says "邀请"
+// in the language the app shows.
+func Invite() string {
+	return Catalog.Say("invite", nil)
+}
+
+// Invite says "邀请"
+// in the language of msgs.
+func (msgs Messages) Invite() string {
+	return Catalog.Format(msgs.locale, "invite", nil)
+}
+
+// InviteFriend says "邀请好友"
+// in the language the app shows.
+func InviteFriend() string {
+	return Catalog.Say("inviteFriend", nil)
+}
+
+// InviteFriend says "邀请好友"
+// in the language of msgs.
+func (msgs Messages) InviteFriend() string {
+	return Catalog.Format(msgs.locale, "inviteFriend", nil)
+}
+
+// InviteHint says "请好友在「加入房间」里扫码或输入地址"
+// in the language the app shows.
+func InviteHint() string {
+	return Catalog.Say("inviteHint", nil)
+}
+
+// InviteHint says "请好友在「加入房间」里扫码或输入地址"
+// in the language of msgs.
+func (msgs Messages) InviteHint() string {
+	return Catalog.Format(msgs.locale, "inviteHint", nil)
+}
+
+// InviteCode says "房间二维码"
+// in the language the app shows.
+func InviteCode() string {
+	return Catalog.Say("inviteCode", nil)
+}
+
+// InviteCode says "房间二维码"
+// in the language of msgs.
+func (msgs Messages) InviteCode() string {
+	return Catalog.Format(msgs.locale, "inviteCode", nil)
+}
+
+// CopyAddress says "复制地址"
+// in the language the app shows.
+func CopyAddress() string {
+	return Catalog.Say("copyAddress", nil)
+}
+
+// CopyAddress says "复制地址"
+// in the language of msgs.
+func (msgs Messages) CopyAddress() string {
+	return Catalog.Format(msgs.locale, "copyAddress", nil)
+}
+
+// AddressCopied says "已复制地址"
+// in the language the app shows.
+func AddressCopied() string {
+	return Catalog.Say("addressCopied", nil)
+}
+
+// AddressCopied says "已复制地址"
+// in the language of msgs.
+func (msgs Messages) AddressCopied() string {
+	return Catalog.Format(msgs.locale, "addressCopied", nil)
+}
+
+// NoWifi says "尚未连接 Wi-Fi"
+// in the language the app shows.
+func NoWifi() string {
+	return Catalog.Say("noWifi", nil)
+}
+
+// NoWifi says "尚未连接 Wi-Fi"
+// in the language of msgs.
+func (msgs Messages) NoWifi() string {
+	return Catalog.Format(msgs.locale, "noWifi", nil)
+}
+
+// NoWifiText says "与好友连同一个 Wi-Fi 就能下，\n也可以由一方开启手机热点"
+// in the language the app shows.
+func NoWifiText() string {
+	return Catalog.Say("noWifiText", nil)
+}
+
+// NoWifiText says "与好友连同一个 Wi-Fi 就能下，\n也可以由一方开启手机热点"
+// in the language of msgs.
+func (msgs Messages) NoWifiText() string {
+	return Catalog.Format(msgs.locale, "noWifiText", nil)
+}
+
+// WifiDissolveText says "好友会一并离开这个房间。"
+// in the language the app shows.
+func WifiDissolveText() string {
+	return Catalog.Say("wifiDissolveText", nil)
+}
+
+// WifiDissolveText says "好友会一并离开这个房间。"
+// in the language of msgs.
+func (msgs Messages) WifiDissolveText() string {
+	return Catalog.Format(msgs.locale, "wifiDissolveText", nil)
+}
+
+// WifiFriend says "好友"
+// in the language the app shows.
+func WifiFriend() string {
+	return Catalog.Say("wifiFriend", nil)
+}
+
+// WifiFriend says "好友"
+// in the language of msgs.
+func (msgs Messages) WifiFriend() string {
+	return Catalog.Format(msgs.locale, "wifiFriend", nil)
+}
+
+// WifiHostAway says "房主的连接断开了"
+// in the language the app shows.
+func WifiHostAway() string {
+	return Catalog.Say("wifiHostAway", nil)
+}
+
+// WifiHostAway says "房主的连接断开了"
+// in the language of msgs.
+func (msgs Messages) WifiHostAway() string {
+	return Catalog.Format(msgs.locale, "wifiHostAway", nil)
+}
+
+// WifiHostAwayText says "棋钟已暂停，正在等房主回来。\n60 秒内没有回来，本局作废。"
+// in the language the app shows.
+func WifiHostAwayText() string {
+	return Catalog.Say("wifiHostAwayText", nil)
+}
+
+// WifiHostAwayText says "棋钟已暂停，正在等房主回来。\n60 秒内没有回来，本局作废。"
+// in the language of msgs.
+func (msgs Messages) WifiHostAwayText() string {
+	return Catalog.Format(msgs.locale, "wifiHostAwayText", nil)
+}
+
+// WifiFriendAway says "好友的连接断开了"
+// in the language the app shows.
+func WifiFriendAway() string {
+	return Catalog.Say("wifiFriendAway", nil)
+}
+
+// WifiFriendAway says "好友的连接断开了"
+// in the language of msgs.
+func (msgs Messages) WifiFriendAway() string {
+	return Catalog.Format(msgs.locale, "wifiFriendAway", nil)
+}
+
+// WifiFriendAwayText says "棋钟已暂停，正在等好友回来。\n60 秒内没有回来，本局作废。"
+// in the language the app shows.
+func WifiFriendAwayText() string {
+	return Catalog.Say("wifiFriendAwayText", nil)
+}
+
+// WifiFriendAwayText says "棋钟已暂停，正在等好友回来。\n60 秒内没有回来，本局作废。"
+// in the language of msgs.
+func (msgs Messages) WifiFriendAwayText() string {
+	return Catalog.Format(msgs.locale, "wifiFriendAwayText", nil)
+}
+
+// KeepWaiting says "继续等待"
+// in the language the app shows.
+func KeepWaiting() string {
+	return Catalog.Say("keepWaiting", nil)
+}
+
+// KeepWaiting says "继续等待"
+// in the language of msgs.
+func (msgs Messages) KeepWaiting() string {
+	return Catalog.Format(msgs.locale, "keepWaiting", nil)
+}
+
+// WifiAwayLeft says "剩余 {n} 秒"
+// in the language the app shows.
+func WifiAwayLeft(n int) string {
+	return Catalog.Say("wifiAwayLeft", map[string]any{"n": n})
+}
+
+// WifiAwayLeft says "剩余 {n} 秒"
+// in the language of msgs.
+func (msgs Messages) WifiAwayLeft(n int) string {
+	return Catalog.Format(msgs.locale, "wifiAwayLeft", map[string]any{"n": n})
+}
+
+// WifiWaiting says "棋钟已暂停，等对方回来，剩余 {n} 秒"
+// in the language the app shows.
+func WifiWaiting(n int) string {
+	return Catalog.Say("wifiWaiting", map[string]any{"n": n})
+}
+
+// WifiWaiting says "棋钟已暂停，等对方回来，剩余 {n} 秒"
+// in the language of msgs.
+func (msgs Messages) WifiWaiting(n int) string {
+	return Catalog.Format(msgs.locale, "wifiWaiting", map[string]any{"n": n})
+}
+
+// VoidTitle says "本局作废"
+// in the language the app shows.
+func VoidTitle() string {
+	return Catalog.Say("voidTitle", nil)
+}
+
+// VoidTitle says "本局作废"
+// in the language of msgs.
+func (msgs Messages) VoidTitle() string {
+	return Catalog.Format(msgs.locale, "voidTitle", nil)
+}
+
+// VoidText says "连接没有恢复，本局不分胜负，\n也不计入对局记录。"
+// in the language the app shows.
+func VoidText() string {
+	return Catalog.Say("voidText", nil)
+}
+
+// VoidText says "连接没有恢复，本局不分胜负，\n也不计入对局记录。"
+// in the language of msgs.
+func (msgs Messages) VoidText() string {
+	return Catalog.Format(msgs.locale, "voidText", nil)
+}
+
+// CloseAppWifi says "退出应用后连接断开，本局作废。"
+// in the language the app shows.
+func CloseAppWifi() string {
+	return Catalog.Say("closeAppWifi", nil)
+}
+
+// CloseAppWifi says "退出应用后连接断开，本局作废。"
+// in the language of msgs.
+func (msgs Messages) CloseAppWifi() string {
+	return Catalog.Format(msgs.locale, "closeAppWifi", nil)
 }

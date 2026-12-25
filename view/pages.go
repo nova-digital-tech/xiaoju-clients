@@ -39,8 +39,9 @@ var pages = map[core.Page]entry{
 	core.PageFriend:       {"/friend", 1, locales.PageFriend, func(a *App, _ string) { page.Friend(a.env) }},
 	core.PageRecords:      {"/records", 1, locales.PageRecords, func(a *App, arg string) { page.Records(a.env, arg) }},
 	core.PageSavedGames:   {"/saved-games", 1, locales.PageSavedGames, func(a *App, arg string) { page.SavedGames(a.env, arg) }},
+	core.PageJoinWifi:     {"/wifi", 2, locales.JoinRoom, func(a *App, _ string) { page.JoinWifi(a.env) }},
 	core.PageMode:         {"/mode", 2, locales.PageMode, func(a *App, arg string) { page.Mode(a.env, arg) }},
-	core.PageRoom:         {"/room", 2, locales.PageRoom, func(a *App, _ string) { page.Room(a.env) }},
+	core.PageRoom:         {"/room", 2, locales.PageRoom, func(a *App, arg string) { page.Room(a.env, arg) }},
 	core.PageGame:         {"/game", 3, locales.PageGame, game},
 }
 
@@ -83,8 +84,8 @@ func (a *App) page(r *ui.Route) {
 		}
 		r.Title(p.title)
 		// The settings hold the pictures of every skin, for the previews: they
-		// go with the page once it is out of sight.
-		r.KeepAlive(p.path != pages[core.PageSettings].path)
+		// go with the page once it is out of sight. So does the camera of joining over Wi-Fi.
+		r.KeepAlive(p.path != pages[core.PageSettings].path && p.path != pages[core.PageJoinWifi].path)
 		p.view(a, r.Param("arg"))
 		return
 	}

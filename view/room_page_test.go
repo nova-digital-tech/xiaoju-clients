@@ -35,7 +35,7 @@ func openRoom(t *testing.T, s room.Snapshot) (*fakeCore, *App, *ui.Tester) {
 	notify(f, tt, core.Navigate{To: core.PageFriend})
 	send(f, tt, s)
 	notify(f, tt, core.Navigate{To: core.PageRoom, Arg: s.Room.Code})
-	wantPath(t, a, "/room/1234567")
+	wantPath(t, a, "/room/"+s.Room.Code)
 	if bad := tt.Untracked(); len(bad) > 0 {
 		t.Errorf("signals read outside tracking: %v", bad)
 	}

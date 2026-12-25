@@ -95,6 +95,22 @@ func URL(addr string) (url string, ok bool) {
 	return "ws://" + ap.String() + "/ws", true
 }
 
+// Addrs are the host's addresses in what was scanned or typed: one, or several
+// apart by commas as a room's QR code holds them. A Chinese keyboard's marks count
+// as the plain ones. What is no address of a local network is left out.
+func Addrs(text string) (found []string) {
+	text = strings.NewReplacer("：", ":", "。", ".", "，", ",").Replace(text)
+	for _, a := range strings.FieldsFunc(text, func(r rune) bool { return r == ',' || unicode.IsSpace(r) }) {
+		if _, ok := URL(a); ok {
+			found = append(found, a)
+		}
+	}
+	return found
+}
+
+// Invite is what a room's QR code holds, and what 复制地址 copies.
+func Invite(addrs []string) string { return strings.Join(addrs, ",") }
+
 // preset drops an avatar that is not a preset code: the address of a picture is of
 // no use without the internet, and one from a stranger is not to be opened.
 func preset(p Profile) Profile {

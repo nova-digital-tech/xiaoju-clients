@@ -62,6 +62,7 @@ type App struct {
 	Replay   *ui.Signal[local.ReplaySnapshot]
 	Version  *ui.Signal[core.AppVersion]
 	Link     *ui.Signal[core.Link]
+	Wifi     *ui.Signal[core.Wifi]
 
 	// Skin is the look of the skin chosen in Settings.
 	Skin *ui.Signal[*skin.Skin]
@@ -75,6 +76,8 @@ type App struct {
 	quitting    bool             // the user said yes to it: the window closes without asking
 
 	desk *desk // the desktop window, nil on a phone
+
+	awake func() // lets the screen turn off again; nil while it may
 
 	// resume goes on after a log-in, over the home page the core sends the UI
 	// to; nil for nothing.
@@ -110,10 +113,11 @@ func New(c Core) *App {
 	a.Replay = signal[local.ReplaySnapshot](a)
 	a.Version = signal[core.AppVersion](a)
 	a.Link = signal[core.Link](a)
+	a.Wifi = signal[core.Wifi](a)
 	a.Skin = ui.NewSignal(skin.Of(""))
 	a.outdated, a.replaced = ui.NewSignal(false), ui.NewSignal(false)
 	a.env = page.Env{
-		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Room: a.Room, Local: a.Local, Study: a.Study, Draft: a.Draft, Sandbox: a.Sandbox, Online: a.Online, Chat: a.Chat, Record: a.Record, Replay: a.Replay, Link: a.Link, Skin: a.Skin, Suspends: ui.NewSignal(0),
+		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Room: a.Room, Local: a.Local, Study: a.Study, Draft: a.Draft, Sandbox: a.Sandbox, Online: a.Online, Chat: a.Chat, Record: a.Record, Replay: a.Replay, Link: a.Link, Wifi: a.Wifi, Skin: a.Skin, Suspends: ui.NewSignal(0),
 		Starting: ui.NewSignal(false), Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false), JoinFailed: ui.NewSignal(""),
 		Language: language.chosen, SetLanguage: language.set,
 		BeforeClose:     func(ask func() bool) { a.beforeClose, a.closePath = ask, ui.Untrack(a.Router.Path) },
@@ -180,6 +184,7 @@ func New(c Core) *App {
 			a.buzz()
 		},
 		Phone: func() bool { return a.desk == nil },
+		Scan:  func(onCode func(string)) (ui.NativeWebView, func(), error) { return scan(onCode) },
 		Lifted: func(c board.Call) {
 			if s := a.Settings.Peek(); s.MoveSound && s.PieceVoice {
 				moveVoices.lift(c)
@@ -320,12 +325,15 @@ func (l listener) Snapshot(v any) {
 		return
 	}
 	l.a.post(func() {
+		was := l.a.Wifi.Peek()
 		set(v)
 		switch v := v.(type) {
 		case account.Snapshot:
 			l.a.leaveStart(v)
 		case match.Snapshot:
 			l.a.env.Starting.Set(false)
+		case core.Wifi:
+			l.a.wifi(v, was)
 		case settings.Snapshot:
 			l.a.Skin.Set(skin.Of(v.Skin))
 			if !v.MoveSound {

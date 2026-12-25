@@ -14,3 +14,10 @@ const (
 	RoomCodeTracking  = 5
 	RoomStampTracking = 2
 )
+
+// Wi-Fi play, plain until it is designed.
+const (
+	QRSize     = 200 // the QR code of a room
+	QRModule   = 16  // pixels of one of its modules in the picture, which is scaled down
+	ScanHeight = 280 // the camera's picture, at least
+)

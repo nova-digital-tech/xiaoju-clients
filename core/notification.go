@@ -36,4 +36,5 @@ const (
 	PageGame                         // game
 	PageRecords                      // game records
 	PageSavedGames                   // saved games
+	PageJoinWifi                     // joining a Wi-Fi room: scanning or typing the host's address
 )

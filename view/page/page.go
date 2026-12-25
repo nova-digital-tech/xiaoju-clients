@@ -50,6 +50,9 @@ type Core interface {
 	JoinRoom(code string)
 	SetReady(ready bool)
 	UpdateRoom(protocol.RoomSettings)
+	HostWifi(protocol.RoomSettings)
+	JoinWifi(addrs []string)
+	CancelJoinWifi()
 	StartRoom()
 	LeaveRoom()
 	CloseRoom()
@@ -150,6 +153,7 @@ type Env struct {
 	Record   *ui.Signal[record.Snapshot]
 	Replay   *ui.Signal[local.ReplaySnapshot]
 	Link     *ui.Signal[core.Link]
+	Wifi     *ui.Signal[core.Wifi]
 	Skin     *ui.Signal[*skin.Skin]
 	// Suspends counts how often the app went to the background, or the
 	// computer to sleep: what plays by itself stops then.
@@ -224,7 +228,11 @@ type Env struct {
 	// it sounds while the move sound is on, and a phone vibrates once, lightly,
 	// while the switch 振动 is on.
 	Refused func()
-	// Phone says whether the app runs on a phone, which can vibrate.
+	// Scan opens a phone's camera, whose picture view shows, and tells onCode, on
+	// the main thread, of each QR code that comes into it; stop shuts it. The
+	// system asks the user first, and does not say when they refuse.
+	Scan func(onCode func(text string)) (view ui.NativeWebView, stop func(), err error)
+	// Phone says whether the app runs on a phone, which can vibrate and scan.
 	Phone func() bool
 }
 
