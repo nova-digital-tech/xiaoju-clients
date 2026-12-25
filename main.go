@@ -18,8 +18,8 @@ import (
 )
 
 // serverURL is the server's long connection, ws(s)://<host>/ws. A build writes
-// it in (make build-* SERVER=…, through MYGO_LDFLAGS); there is no default
-// while the production host is not decided.
+// it in (make release, or make build-* SERVER=…, through MYGO_LDFLAGS). There is
+// no default here: the production address is in the Makefile alone.
 var serverURL string
 
 // EnvServerURL gives the address when the build wrote none: mygo dev on a

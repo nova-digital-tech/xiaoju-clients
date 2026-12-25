@@ -150,7 +150,18 @@ make test         # go test ./...
 
 ### 打包
 
-打包必须用 `SERVER` 给出服务端地址，没有默认值；`VERSION` 可选，不给则用 `mygo.json` 里的版本。产物在 `build/`。
+产物在 `build/`。服务端地址在打包时写进包里，发布后不能改。
+
+**正式包**用 `make release`，地址固定为 `Makefile` 里的 `PRODUCTION`（`wss://api.xiaoj.space/ws`）。必须给 `VERSION`，不能给 `SERVER`：
+
+```bash
+make release VERSION=1.0.0           # 五个平台
+make release-macos VERSION=1.0.0     # 单个平台，另有 release-windows、release-linux、release-android、release-ios
+```
+
+`mygo.json` 还没有配置安卓的密钥库（`android.keystore`），这时 `make release` 和 `make release-android` 会报错，免得把调试签名的包当成正式包；其他平台先逐个出。
+
+**连别的服务端的包**用 `make build-*`，必须用 `SERVER` 给出地址，没有默认值；`VERSION` 可选，不给则用 `mygo.json` 里的版本：
 
 ```bash
 make build-macos   SERVER=wss://<域名>/ws VERSION=1.0.0   # .app 和 .dmg

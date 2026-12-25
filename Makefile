@@ -8,6 +8,8 @@ MYGO := go tool mygo
 # the local server (xiaoju: make run); the Android emulator reaches the host's
 # localhost at 10.0.2.2. The build targets have no default: SERVER is required.
 SERVER  ?=
+# The production server, which make release writes in.
+PRODUCTION := wss://api.xiaoj.space/ws
 LOCAL   := ws://localhost:8080/ws
 ANDROID := ws://10.0.2.2:8080/ws
 
@@ -28,6 +30,11 @@ build_env = $(if $(SERVER),MYGO_LDFLAGS='-X main.serverURL=$(SERVER)',$(error SE
 comma     := ,
 build     = $(build_env) $(MYGO) build -platform $(1) $(if $(VERSION),-version $(VERSION))
 
+# A release takes the production address and no other, and always a version.
+release_ok = $(if $(SERVER),$(error make release always uses $(PRODUCTION): drop SERVER, or use make build-*))$(if $(VERSION),,$(error VERSION is required, e.g. make $@ VERSION=1.0.0))
+signed_ok  = $(if $(shell grep '"keystore"' mygo.json),,$(error mygo.json names no android.keystore, so the package would have the debug key: release the other platforms one by one))
+
+.PHONY: release release-macos release-windows release-linux release-ios release-android
 .PHONY: dev dev-ios dev-android build build-macos build-windows build-linux build-ios build-android build-all \
 	check test clean doctor devices
 
@@ -62,6 +69,15 @@ build-android: ## .apk and .aab; the debug key signs unless mygo.json names a ke
 	$(call build,android)
 
 build-all: build-macos build-windows build-linux build-ios build-android
+
+release: ## every platform for the production server; VERSION is required
+	$(release_ok)$(signed_ok)$(MAKE) build-all SERVER=$(PRODUCTION)
+
+release-macos release-windows release-linux release-ios: ## one platform of it
+	$(release_ok)$(MAKE) build-$(@:release-%=%) SERVER=$(PRODUCTION)
+
+release-android: ## the same, only with the release key
+	$(release_ok)$(signed_ok)$(MAKE) build-android SERVER=$(PRODUCTION)
 
 check: ## gofmt, vet, MyGo's check of the UI code and of the catalogs
 	@test -z "$$(gofmt -l .)" || { gofmt -l .; echo "gofmt: the files above need formatting"; exit 1; }
