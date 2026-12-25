@@ -75,7 +75,8 @@ type Listening interface {
 // Nearby announces a room in the local network and finds those of other devices, by
 // mDNS. What it carries is a room's text record (lan.Card).
 type Nearby interface {
-	// Announce shows text to the devices that browse, until stop.
+	// Announce shows text to the devices that browse, until stop, which may be called
+	// again.
 	Announce(port int, text map[string]string) (stop func())
 	// Browse calls found with all the texts now announced each time they change,
 	// until stop, and denied when the user does not let the app use the local network.

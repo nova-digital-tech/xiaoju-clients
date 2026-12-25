@@ -74,6 +74,7 @@ type Core struct {
 	resumeRoom  bool
 	conn        *conn.Conn // to the server, or to the host of the Wi-Fi room
 	wifi        *wifi      // Wi-Fi play under way; nil otherwise
+	wantNearby  bool       // a page shows the nearby rooms
 	stopLooking func()     // ends the search for nearby rooms; nil without one
 	looking     int        // numbers the searches
 	down        bool       // Link.Down as last published
@@ -155,9 +156,7 @@ func (c *Core) Close() {
 		if c.wifi != nil && c.wifi.room != nil {
 			c.wifi.listening.Close()
 			c.wifi.room.Close()
-			if c.wifi.unannounce != nil {
-				c.wifi.unannounce()
-			}
+			c.wifi.takeBack()
 		}
 		if c.stopLooking != nil {
 			c.stopLooking()
@@ -200,10 +199,18 @@ func (c *Core) Sync() {
 // SetForeground tells the core the app went to the background (false) or
 // came back to the foreground (true). Coming back checks the connection
 // once; a reconnect brings the game in progress with it (ws.md 2.1). It also
-// checks the version if that has not worked yet.
+// checks the version if that has not worked yet. In the background nearby rooms are
+// neither looked for nor is the one hosted here announced. A computer only counts as
+// in the background while it sleeps.
 func (c *Core) SetForeground(fg bool) {
 	c.post(func() {
-		if fg && !c.foreground {
+		back := fg && !c.foreground
+		c.foreground = fg
+		c.look()
+		if !fg && c.wifi != nil {
+			c.wifi.takeBack()
+		}
+		if back {
 			if c.conn != nil {
 				c.conn.Check()
 			}
@@ -213,11 +220,7 @@ func (c *Core) SetForeground(fg bool) {
 				c.publishWifi()
 				c.announce()
 			}
-			if c.stopLooking != nil {
-				c.look()
-			}
 		}
-		c.foreground = fg
 	})
 }
 

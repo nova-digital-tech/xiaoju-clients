@@ -29,45 +29,46 @@ func (n Nearby) Clone() Nearby {
 	return n
 }
 
-// LookNearby keeps Nearby.Rooms up to date until StopNearby.
+// LookNearby keeps Nearby.Rooms up to date until StopNearby, but for the time the app
+// is in the background.
 func (c *Core) LookNearby() {
 	c.post(func() {
-		if c.p.Nearby != nil && c.stopLooking == nil {
-			c.look()
-		}
-	})
-}
-
-// look starts looking, or starts again: a system may drop it in the background.
-func (c *Core) look() {
-	if c.stopLooking != nil {
-		c.stopLooking()
-	}
-	c.looking++
-	n := c.looking
-	on := func(f func()) {
-		c.post(func() {
-			if c.looking == n && c.stopLooking != nil {
-				f()
-			}
-		})
-	}
-	c.stopLooking = c.p.Nearby.Browse(func(texts []map[string]string) {
-		on(func() { publish(c, Nearby{Can: true, Rooms: rooms(texts)}) })
-	}, func() {
-		on(func() { publish(c, Nearby{Can: true, Denied: true}) })
+		c.wantNearby = c.p.Nearby != nil
+		c.look()
 	})
 }
 
 // StopNearby ends LookNearby.
 func (c *Core) StopNearby() {
 	c.post(func() {
-		if c.stopLooking != nil {
-			c.stopLooking()
-			c.stopLooking = nil
-			publish(c, Nearby{Can: true})
-		}
+		c.wantNearby = false
+		c.look()
 	})
+}
+
+// look starts or stops looking, as the page and the foreground ask for.
+func (c *Core) look() {
+	on := c.wantNearby && c.foreground
+	if on == (c.stopLooking != nil) {
+		return
+	}
+	c.looking++
+	if !on {
+		c.stopLooking()
+		c.stopLooking = nil
+		publish(c, Nearby{Can: true}) // what was found may be gone by the next time
+		return
+	}
+	n := c.looking
+	show := func(s Nearby) {
+		c.post(func() {
+			if c.looking == n {
+				publish(c, s)
+			}
+		})
+	}
+	c.stopLooking = c.p.Nearby.Browse(func(texts []map[string]string) { show(Nearby{Can: true, Rooms: rooms(texts)}) },
+		func() { show(Nearby{Can: true, Denied: true}) })
 }
 
 // rooms reads what was announced: each room once, by its newest card, as a host
@@ -87,9 +88,10 @@ func rooms(texts []map[string]string) []lan.Card {
 }
 
 // announce shows the room hosted here to the devices nearby, anew when its card changed.
+// Not in the background, where a system soon stops the app and nobody could join.
 func (c *Core) announce() {
 	w := c.wifi
-	if c.p.Nearby == nil || w == nil || w.room == nil {
+	if c.p.Nearby == nil || w == nil || w.room == nil || !c.foreground {
 		return
 	}
 	card := w.room.Card()
@@ -100,9 +102,22 @@ func (c *Core) announce() {
 	w.serial++
 	card.Serial = w.serial
 	w.text = card.Text()
-	old := w.unannounce
-	w.unannounce = c.p.Nearby.Announce(lan.Port, w.text)
-	if old != nil {
-		c.clock.AfterFunc(cardOverlap, old)
+	if w.unannounceOld != nil {
+		w.unannounceOld()
 	}
+	w.unannounceOld = w.unannounce
+	w.unannounce = c.p.Nearby.Announce(lan.Port, w.text)
+	if w.unannounceOld != nil {
+		c.clock.AfterFunc(cardOverlap, w.unannounceOld)
+	}
+}
+
+// takeBack ends what announce showed.
+func (w *wifi) takeBack() {
+	for _, f := range []func(){w.unannounceOld, w.unannounce} {
+		if f != nil {
+			f()
+		}
+	}
+	w.unannounceOld, w.unannounce = nil, nil
 }

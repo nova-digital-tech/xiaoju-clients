@@ -167,7 +167,7 @@ MyGo 尚在测试期，下列各项先用一个小样例验证。验证分三档
 - **与服务端的连接。** 已登录的用户进入 Wi-Fi 对战时断开，离开后重新连上（`core/wifi.go`）。
 - **重复的部分。** 求和、悔棋、准备等逻辑与服务端的 `driver/game`、`driver/room` 各写一份，没有共用：服务端的一份带有快照、积分和并发处理。规则和棋钟都来自 `xiaoju-core`。改动其中一份时检查另一份。
 - **保密。** 揭棋的牌在房主设备的内存里，两边的界面都只收到各自能看到的部分；改过的应用可以在房主设备上看到，已接受。
-- **附近的房间。** 用 mDNS（DNS-SD）：房主登记 `_xiaoju._tcp` 服务，好友在「附近的房间」页查找，离开页面就停。房间的一切（编号、昵称、头像、设置、是否已满或对局中、地址）都放在服务的文本记录里（`lan.Card`），不解析服务的地址；点「加入」与扫码走同一条路。信息变了就登记新的一份，3 秒后撤掉旧的，收到两份时取序号大的。
+- **附近的房间。** 用 mDNS（DNS-SD）：房主登记 `_xiaoju._tcp` 服务，好友在「附近的房间」页查找，离开页面就停。应用在后台时（电脑上只有睡眠时），好友停止查找，房主撤掉登记，回来再开始：系统很快会停掉后台的应用，那时的房间加入不了。房间的一切（编号、昵称、头像、设置、是否已满或对局中、地址）都放在服务的文本记录里（`lan.Card`），不解析服务的地址；点「加入」与扫码走同一条路。信息变了就登记新的一份，3 秒后撤掉旧的，收到两份时取序号大的。
   - 原生模块 `platform/native/nearby`：Swift 一份供 iOS 和 macOS（`NWBrowser` 和 `dnssd`），Kotlin 一份供 Android（`NsdManager`）。改接口后运行 `go tool mygo native check platform/native/nearby`。要在本机真的登记和查找一遍，先 `go tool mygo native build -target host ./platform/native/nearby`，再 `NEARBY=1 go test ./platform/native/nearby`。
   - Windows 和 Linux 还没有实现（`NewNearby` 返回 nil），好友对战页直接进入输入地址，房主仍用「邀请」。
   - iOS 和 macOS 只能查找写在 `mygo.json` 的 `NSBonjourServices` 里的服务。Android 13 之前要组播锁，权限写在模块自己的清单里。

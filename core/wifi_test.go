@@ -503,11 +503,40 @@ func TestNearby(t *testing.T) {
 	if r := rooms(); len(r) != 1 || !r[0].Playing {
 		t.Fatalf("in a game %+v", r)
 	}
+	// In the background the friend does not look, and the host, whose card has just
+	// changed, shows neither card.
+	for name, c := range map[string]*Core{"friend": p.b, "host": p.a} {
+		c.SetForeground(false)
+		p.sync()
+		if r := rooms(); len(r) != 0 {
+			t.Fatalf("%s in the background: %+v", name, r)
+		}
+		c.SetForeground(true)
+		p.sync()
+		if r := rooms(); len(r) != 1 || r[0].ID != id || !r[0].Playing {
+			t.Fatalf("%s back: %+v", name, r)
+		}
+	}
 	p.b.SetForeground(false)
-	p.b.SetForeground(true) // looks anew
+	p.b.StopNearby()
+	p.b.SetForeground(true) // the page is gone
 	p.sync()
-	if len(rooms()) != 1 {
-		t.Fatalf("back in the foreground %+v", rooms())
+	if len(rooms()) != 0 {
+		t.Fatalf("looks without a page: %+v", rooms())
+	}
+	p.b.LookNearby()
+	p.sync()
+	// A change in the background shows on the return.
+	p.a.SetForeground(false)
+	p.b.OnlineLeave()
+	p.sync()
+	if r := rooms(); len(r) != 0 {
+		t.Fatalf("announced in the background: %+v", r)
+	}
+	p.a.SetForeground(true)
+	p.sync()
+	if r := rooms(); len(r) != 1 || r[0].Playing {
+		t.Fatalf("after the change: %+v", r)
 	}
 	p.a.OnlineLeave()
 	p.sync()
