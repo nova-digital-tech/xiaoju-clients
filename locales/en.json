@@ -361,6 +361,7 @@
   "jieqiMove": "A hidden piece moves as the piece whose starting point it stands on, turns face up after it moves, and then moves as what it is.",
   "jieqiFree": "Once face up, advisors and elephants may leave the palace and cross the river.",
   "jieqiCaptured": "When a hidden piece is captured, only the player who took it learns what it was.",
+  "jieqiPerpetualCheck": "Perpetual check is not allowed: a move that repeats a position for the 3rd time by checking on every move cannot be played, and you must choose another. If you have no other move, you lose.",
   "jieqiDraw": "The game is drawn when only the two generals are left, when a position occurs for the 5th time, after 60 moves by each side without a capture (turning a piece face up is not a capture), or after 400 moves in all.",
   "spanSeconds": "{s} s",
   "spanMinutesSeconds": "{n} min {s} s",

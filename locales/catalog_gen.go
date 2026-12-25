@@ -3937,6 +3937,18 @@ func (msgs Messages) JieqiCaptured() string {
 	return Catalog.Format(msgs.locale, "jieqiCaptured", nil)
 }
 
+// JieqiPerpetualCheck says "不能长将：连续将军使同一局面第 3 …"
+// in the language the app shows.
+func JieqiPerpetualCheck() string {
+	return Catalog.Say("jieqiPerpetualCheck", nil)
+}
+
+// JieqiPerpetualCheck says "不能长将：连续将军使同一局面第 3 …"
+// in the language of msgs.
+func (msgs Messages) JieqiPerpetualCheck() string {
+	return Catalog.Format(msgs.locale, "jieqiPerpetualCheck", nil)
+}
+
 // JieqiDraw says "只剩将、帅两子，同一局面第 5 次出现，连续 60 …"
 // in the language the app shows.
 func JieqiDraw() string {

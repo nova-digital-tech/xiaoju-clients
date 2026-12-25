@@ -204,7 +204,7 @@ func rulesNote(game string, rated bool, rule func() *protocol.ModeRule, placemen
 			ui.Column().Style(s.Padding(theme.Space4, theme.Space16, theme.Space16), s.Gap(theme.Space16)).Children(func() {
 				if game == "jieqi" {
 					rulesPart(locales.RulesJieqi, func() []string {
-						return []string{locales.JieqiDark(), locales.JieqiMove(), locales.JieqiFree(), locales.JieqiCaptured(), locales.JieqiDraw()}
+						return []string{locales.JieqiDark(), locales.JieqiMove(), locales.JieqiFree(), locales.JieqiCaptured(), locales.JieqiPerpetualCheck(), locales.JieqiDraw()}
 					})
 				}
 				rulesPart(locales.RulesPlay, func() []string { return playRules(rule(), rated) })
