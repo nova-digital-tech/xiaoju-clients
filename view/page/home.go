@@ -137,7 +137,7 @@ func Home(e Env) {
 				homeTicket(e, l, locales.PageJieqi, locales.HomeJieqiNote, board.Cell{Piece: rules.Piece{Color: rules.Black}, Dark: true}, "jieqi", func(r protocol.Ratings) protocol.Strength { return r.Jieqi }, func() { e.Open(core.PageJieqi, "") })
 				homeStudy(e, l)
 
-				entry := func(icon *ui.SVG, title, note func() string, onClick func()) {
+				entry := func(icon *ui.SVG, title, note func() string, tag, onClick func()) {
 					component.Pressable(onClick).Label(title).Style(high(func(l homeLayout) float32 { return l.row }), s.Align(s.Stretch), s.BorderWidth(0, 0, 1), s.BorderColor(theme.Line)).Children(func() {
 						ui.Row().Style(component.Sink, s.Grow(1), s.Align(s.Center), s.Gap(theme.HomeRowGap)).Children(func() {
 							ui.Row().Style(s.Width(theme.HomeRowIcon), s.NoShrink(true), s.Justify(s.Center)).Children(func() {
@@ -145,21 +145,21 @@ func Home(e Env) {
 							})
 							text(title, theme.Text16, theme.Ink).Style(name, s.Grow(1), s.MinWidth(0))
 							text(note, theme.Text12, theme.InkMuted).Style(s.SingleLine(true))
+							if tag != nil {
+								tag()
+							}
 							ui.Icon(nextIcon).Style(s.NoShrink(true), s.Size(s.Px(theme.HomeArrow), s.Px(theme.HomeArrow)), s.TextColor(theme.Ink))
 						})
 					})
 				}
-				entry(peopleIcon, locales.PageFriend, e.orDown(locales.HomeFriendNote), func() { e.Open(core.PageFriend, "") })
-				entry(historyIcon, locales.HomeRecords, locales.HomeRecordsNote, func() { openRecords(e) })
+				entry(peopleIcon, locales.PageFriend, e.orDown(locales.HomeFriendNote), nil, func() { e.Open(core.PageFriend, "") })
+				entry(historyIcon, locales.HomeRecords, locales.HomeRecordsNote, nil, func() { openRecords(e) })
 				entry(bookIcon, locales.HomeSavedGames, e.orDown(func() string {
-					if !e.signedIn() {
-						return locales.HomeSavedLogIn()
-					}
-					if r := e.Record.Get(); r.Listed && !r.More {
+					if r := e.Record.Get(); e.signedIn() && r.Listed && !r.More {
 						return locales.HomeSavedCount(len(r.Saved))
 					}
-					return "" // not known
-				}), e.online(savedLogin, func() { e.Open(core.PageSavedGames, "") }))
+					return "" // not known, or the tag instead
+				}), e.logInTag, e.online(savedLogin, func() { e.Open(core.PageSavedGames, "") }))
 
 				ui.Box().Style(s.Grow(1))
 				// A saying of two lines, in English on a narrow window, takes from the space over it.
@@ -223,7 +223,7 @@ func homeStudy(e Env, l func() homeLayout) {
 	note := func() string {
 		switch d := e.Draft.Get(); {
 		case !e.signedIn():
-			return locales.HomeStudyLogIn()
+			return "" // the tag instead
 		case !d.Kept:
 			return locales.HomeStudyNone()
 		case d.Playing:
@@ -273,6 +273,7 @@ func homeStudy(e Env, l func() homeLayout) {
 			}
 			text(locales.HomeEditor, theme.Title18, theme.Ink).Style(part(theme.Title18.LineHeight, -0.21, -6), s.LetterSpacing(1), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.FontSize(l().heading) }))
 			text(note, theme.Text12, theme.InkMuted).Style(part(theme.Text12.LineHeight, 0, 1), s.SingleLine(true))
+			ui.Row().Style(part(theme.Space20, 0, 1), s.Align(s.Center)).Children(e.logInTag)
 			ui.Row().Style(part(theme.Text12.LineHeight, 0.31, -4), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
 				text(action, theme.Text12, theme.HomeStudyAction).Style(s.FontSize(theme.HomeStudyActionSize), s.FontWeight(s.Semibold), s.SingleLine(true))
 				ui.Box().Style(s.NoShrink(true), s.Size(s.Px(theme.HomeStudyGo), s.Px(10))).Draw(func(p *ui.Painter, r ui.Rect) {
@@ -419,8 +420,9 @@ func framedAvatar(diameter, frame float32, avatar func() *string) ui.Element {
 }
 
 // ticket is an entry ticket (入口票据卡, visual spec 3.2): mark, the title and
-// a note above the dashed line, and two texts on the stub below it.
-func ticket(title, note func() string, mark func(), stubLeft, stubRight func() string, onClick func()) {
+// a note above the dashed line, and two texts on the stub below it, the
+// second giving way to the tag of an entry that needs an account.
+func ticket(e Env, title, note func() string, mark func(), stubLeft, stubRight func() string, onClick func()) {
 	component.Pressable(onClick).Label(title).Style(s.MarginBottom(theme.Space12)).Children(func() {
 		ticketCard(func() float32 { return theme.TicketTop }).Children(func() {
 			ui.Row().Style(s.Height(theme.TicketTop), s.PaddingLeft(theme.Space24), s.PaddingRight(theme.Space16), s.Align(s.Center), s.Gap(theme.Space24)).Children(func() {
@@ -433,7 +435,7 @@ func ticket(title, note func() string, mark func(), stubLeft, stubRight func() s
 			})
 			ui.Row().Style(s.Height(theme.TicketStub), s.PaddingX(theme.Space20), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
 				text(stubLeft, theme.Text12, theme.InkMuted)
-				text(stubRight, theme.Text12, theme.Ink)
+				ui.Show(e.signedIn, func() { text(stubRight, theme.Text12, theme.Ink) }, e.logInTag)
 			})
 		})
 	})
@@ -464,12 +466,16 @@ func notches(top float32) func(p *ui.Painter, r ui.Rect) {
 
 var rowLook = s.Of(s.Height(52), s.Align(s.Center), s.BorderWidth(0, 0, 1), s.BorderColor(theme.Line))
 
-// row is an entry in the list below the cards.
-func row(icon *ui.SVG, title, note func() string, onClick func()) {
+// row is an entry in the list below the cards; tag comes after its note, nil
+// for none.
+func row(icon *ui.SVG, title, note func() string, tag, onClick func()) {
 	component.Pressable(onClick).Label(title).Style(rowLook).Children(func() {
 		ui.Row().Style(component.Sink, s.Grow(1), s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
 			rowTitle(icon, title)
 			text(note, theme.Text12, theme.InkMuted)
+			if tag != nil {
+				tag()
+			}
 			ui.Icon(nextIcon).Style(s.Size(s.Px(16), s.Px(16)), s.TextColor(theme.Ink))
 		})
 	})

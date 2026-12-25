@@ -315,7 +315,7 @@ func TestHome(t *testing.T) {
 	tt.Advance(time.Second)
 
 	// So for 模拟棋局.
-	wantText(t, tt, "登录后可用")
+	wantTags(t, tt, 2) // 模拟棋局 and 我的棋谱
 	click(t, tt, "模拟棋局")
 	wantText(t, tt, "自由摆棋，推演变化，还可存为棋谱")
 	wantPath(t, a, "/home")
@@ -356,6 +356,7 @@ func TestHome(t *testing.T) {
 		t.Error("a log-in page lies below the home page")
 	}
 	wantText(t, tt, "未定级")
+	wantTags(t, tt, 0)
 	if tt.HasText("登录后可测评") {
 		t.Error("an account is told to log in")
 	}

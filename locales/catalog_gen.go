@@ -1057,28 +1057,16 @@ func (msgs Messages) HomeSavedCount(n int) string {
 	return Catalog.Format(msgs.locale, "homeSavedCount", map[string]any{"n": n})
 }
 
-// HomeSavedLogIn says "登录后查看"
+// NeedLogIn says "需登录"
 // in the language the app shows.
-func HomeSavedLogIn() string {
-	return Catalog.Say("homeSavedLogIn", nil)
+func NeedLogIn() string {
+	return Catalog.Say("needLogIn", nil)
 }
 
-// HomeSavedLogIn says "登录后查看"
+// NeedLogIn says "需登录"
 // in the language of msgs.
-func (msgs Messages) HomeSavedLogIn() string {
-	return Catalog.Format(msgs.locale, "homeSavedLogIn", nil)
-}
-
-// HomeStudyLogIn says "登录后可用"
-// in the language the app shows.
-func HomeStudyLogIn() string {
-	return Catalog.Say("homeStudyLogIn", nil)
-}
-
-// HomeStudyLogIn says "登录后可用"
-// in the language of msgs.
-func (msgs Messages) HomeStudyLogIn() string {
-	return Catalog.Format(msgs.locale, "homeStudyLogIn", nil)
+func (msgs Messages) NeedLogIn() string {
+	return Catalog.Format(msgs.locale, "needLogIn", nil)
 }
 
 // ServerDown says "暂时无法连接"
