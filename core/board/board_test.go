@@ -317,6 +317,29 @@ func TestJieqiMasked(t *testing.T) {
 	}
 }
 
+// Perpetual check is forbidden in jieqi as in xiangqi: the move that would make
+// it is not offered, though it is legal in the position itself.
+func TestJieqiPerpetualCheck(t *testing.T) {
+	g, err := jieqi.NewVisibleGame("4k4/9/9/8x/9/9/8X/9/R8/5K3 w - - 0 1", jieqi.RedViewer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range []string{"a1a9", "e9e8", "a9a8", "e8e9", "a8a9", "e9e8", "a9a8", "e8e9"} {
+		if err := g.Play(mv(t, m), rules.NoKind, jieqi.Capture{}); err != nil {
+			t.Fatalf("%s: %v", m, err)
+		}
+	}
+	p, err := jieqi.ParseFEN(g.FEN())
+	if err != nil || !p.IsLegal(mv(t, "a8a9")) {
+		t.Fatalf("a8a9 is not legal in the position (%v); the test proves nothing", err)
+	}
+	b := NewJieqi(g, true, false)
+	b.Tap(sq(t, "a8"))
+	if s := b.Snapshot(); slices.Contains(s.Targets, sq(t, "a9")) || !slices.Contains(s.Targets, sq(t, "a7")) {
+		t.Fatalf("targets %v: want a7 and not a9", s.Targets)
+	}
+}
+
 func TestClone(t *testing.T) {
 	_, b := xiangqi(t, rules.StartFEN, true, true, "h2h9")
 	b.Update()
