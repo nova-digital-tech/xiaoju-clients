@@ -18,8 +18,8 @@ github.com/jfreymuth/oggvorbis v1.0.6 h1:tDsGSDyyvonacsvge6mUP9lN4T+7PZZ/CnTUcEt
 github.com/jfreymuth/oggvorbis v1.0.6/go.mod h1:B7bS+pWCtjSqks+24YBvmwTL6YbMWx15/Jx2lXlXFfc=
 github.com/klauspost/compress v1.18.6 h1:2jupLlAwFm95+YDR+NwD2MEfFO9d4z4Prjl1XXDjuao=
 github.com/klauspost/compress v1.18.6/go.mod h1:cwPg85FWrGar70rWktvGQj8/hthj3wpl0PGDogxkrSQ=
-github.com/nova-digital-tech/xiaoju-core v0.0.0-20261225032900-f430566be095 h1:orp1hK/50n7k4rNoHnOyXzAR1/+YP/RfVIsxkI7aRZU=
-github.com/nova-digital-tech/xiaoju-core v0.0.0-20261225032900-f430566be095/go.mod h1:Z2kWVSQsfyksKCziA/rpWMhbJuAuPe9IVDQF07AwGMY=
+github.com/nova-digital-tech/xiaoju-core v0.0.0-20261227102730-39e6f51b0c9f h1:an40Kkwj8549qpJJWiy5e8P8f7UP6fQr+ja6fZqteDg=
+github.com/nova-digital-tech/xiaoju-core v0.0.0-20261227102730-39e6f51b0c9f/go.mod h1:Z2kWVSQsfyksKCziA/rpWMhbJuAuPe9IVDQF07AwGMY=
 github.com/piglig/go-qr/v2 v2.7.0 h1:+pVV+Vn7Bev9nNYZJIAbH3dV9GzjDZhf5prUYZCrxUw=
 github.com/piglig/go-qr/v2 v2.7.0/go.mod h1:MmOJawPWUOpQbp7w9SIrYEGyK1usDHNTuEGqFdxPdNI=
 github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZbAQM=

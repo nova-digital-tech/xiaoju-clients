@@ -55,4 +55,5 @@ const ttSize = 1 << 16
 type ttEntry struct {
 	key  uint64
 	move rules.Move
+	gen  uint32 // the search that wrote the entry; it fits where the padding was
 }

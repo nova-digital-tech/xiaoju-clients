@@ -13,6 +13,7 @@ import (
 	"context"
 	"errors"
 	"math/rand/v2"
+	"sync"
 	"time"
 
 	"github.com/nova-digital-tech/xiaoju-core/rules"
@@ -83,7 +84,10 @@ func Search(ctx context.Context, req Request) (rules.Move, error) {
 	if len(root) == 0 {
 		return rules.Move{}, ErrNoMove
 	}
-	s := &searcher{g: game, done: ctx.Done(), tt: make([]ttEntry, ttSize)}
+	s := takeSearcher(game, ctx.Done())
+	// Search runs in this goroutine alone, so when it returns, stopped or not,
+	// nothing reads the searcher any more.
+	defer s.release()
 	h := hashOf(game)
 	best, score, depth := root[0], 0, 0
 	for d := 1; d <= req.Depth; d++ {
@@ -115,8 +119,61 @@ type searcher struct {
 	g       *rules.Game
 	done    <-chan struct{}
 	aborted bool
+	// tt is kept from one search to the next, and gen says which entries are
+	// this search's own: what an earlier search wrote is never read.
 	tt      []ttEntry
+	gen     uint32
 	killers [maxPly][2]rules.Move
+	// moves[ply] is the room for the moves of the node at ply, kept from node
+	// to node. A node's moves are in use until it returns, and the nodes below
+	// it are at other plies.
+	moves [maxPly][]rules.Move
+}
+
+// spare is the searcher of the last search that ended, for the next to use:
+// one at most, so searches that run at the same time each make their own and
+// all but one are let go. A searcher is about one mebibyte, nearly all of it
+// the table.
+var spare struct {
+	sync.Mutex
+	s *searcher
+}
+
+// takeSearcher returns a searcher for one search of game: the spare one, as
+// good as new, or a new one.
+func takeSearcher(game *rules.Game, done <-chan struct{}) *searcher {
+	spare.Lock()
+	s := spare.s
+	spare.s = nil
+	spare.Unlock()
+	if s == nil {
+		s = &searcher{tt: make([]ttEntry, ttSize)}
+	}
+	s.g, s.done, s.aborted = game, done, false
+	s.killers = [maxPly][2]rules.Move{}
+	s.gen++
+	if s.gen == 0 { // every number has been used: start over with an empty table
+		clear(s.tt)
+		s.gen = 1
+	}
+	return s
+}
+
+// release hands the searcher over to the next search. Nothing may use it
+// afterwards.
+func (s *searcher) release() {
+	s.g, s.done = nil, nil
+	spare.Lock()
+	spare.s = s
+	spare.Unlock()
+}
+
+// legalMoves returns the moves of the game's current position, the node at
+// ply, in the searcher's room for that ply.
+func (s *searcher) legalMoves(ply int) []rules.Move {
+	moves := s.g.AppendLegalMoves(s.moves[ply][:0])
+	s.moves[ply] = moves // keeps the room when the list grew
+	return moves
 }
 
 func (s *searcher) stopped() bool {
@@ -222,10 +279,10 @@ func (s *searcher) negamax(h uint64, depth, alpha, beta, ply int) int {
 	// the game's history (repetitions, the counters), so none is reused.
 	e := &s.tt[h&(ttSize-1)]
 	var ttMove rules.Move
-	if e.key == h {
+	if e.key == h && e.gen == s.gen {
 		ttMove = e.move
 	}
-	moves := s.g.LegalMoves()
+	moves := s.legalMoves(ply)
 	s.order(moves, ttMove, ply)
 	best, bestMove := -infinite, rules.Move{}
 	for _, m := range moves {
@@ -248,7 +305,7 @@ func (s *searcher) negamax(h uint64, depth, alpha, beta, ply int) int {
 			break
 		}
 	}
-	*e = ttEntry{key: h, move: bestMove}
+	*e = ttEntry{key: h, move: bestMove, gen: s.gen}
 	return best
 }
 
@@ -266,12 +323,16 @@ func (s *searcher) quiesce(h uint64, alpha, beta, ply int) int {
 		return standPat
 	}
 	alpha = max(alpha, standPat)
-	var captures []rules.Move
-	for _, m := range s.g.LegalMoves() {
+	// The captures among the legal moves, in their order, in the same room.
+	captures := s.legalMoves(ply)
+	n := 0
+	for _, m := range captures {
 		if s.g.PieceAt(m.To).Kind != rules.NoKind {
-			captures = append(captures, m)
+			captures[n] = m
+			n++
 		}
 	}
+	captures = captures[:n]
 	s.order(captures, rules.Move{}, ply)
 	best := standPat
 	for _, m := range captures {
@@ -320,4 +381,12 @@ func (s *searcher) order(moves []rules.Move, ttMove rules.Move, ply int) {
 			moves[j], moves[j-1] = moves[j-1], moves[j]
 		}
 	}
+}
+
+// dropWorkspace forgets what searches keep for the next one; the tests use it
+// to measure a first search.
+func dropWorkspace() {
+	spare.Lock()
+	spare.s = nil
+	spare.Unlock()
 }
