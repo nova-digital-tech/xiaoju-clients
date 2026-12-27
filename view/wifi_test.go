@@ -44,7 +44,7 @@ func init() {
 
 func wantWay(t *testing.T, tt *ui.Tester, want string) {
 	t.Helper()
-	for _, way := range []string{"联网", "Wi-Fi"} {
+	for _, way := range []string{"在线对战", "Wi-Fi 对战"} {
 		if on := tt.Checked(way); on != (way == want) {
 			t.Fatalf("%s chosen: %v, want %s", way, on, want)
 		}
@@ -78,19 +78,23 @@ func openJoin(t *testing.T, phone bool) (*fakeCore, *App, *ui.Tester) {
 // the next visit; with the server down the page stays online and offers Wi-Fi.
 func TestFriendWays(t *testing.T) {
 	f, a, tt := openFriend(t)
-	wantWay(t, tt, "联网")
-	click(t, tt, "Wi-Fi")
-	wantWay(t, tt, "Wi-Fi")
-	wantText(t, tt, "设好棋类和局时，等好友加入")
+	wantWay(t, tt, "在线对战")
+	click(t, tt, "Wi-Fi 对战")
+	wantWay(t, tt, "Wi-Fi 对战")
+	wantText(t, tt, "选择象棋或揭棋，等待好友")
 	back(t, a, tt, "/home")
 	click(t, tt, "好友对战")
-	wantWay(t, tt, "联网")
+	wantWay(t, tt, "在线对战")
 
 	send(f, tt, core.Link{Down: true})
-	wantWay(t, tt, "联网")
+	wantWay(t, tt, "在线对战")
 	wantText(t, tt, "暂时无法连接")
-	click(t, tt, "好友在身边？可以用 Wi-Fi 对弈")
-	wantWay(t, tt, "Wi-Fi")
+	f.calls = nil
+	click(t, tt, "创建房间") // cannot be taken now
+	wantNoText(t, tt, "棋类")
+	wantCalls(t, f)
+	click(t, tt, "暂时无法连接，可切换至 Wi-Fi 对战")
+	wantWay(t, tt, "Wi-Fi 对战")
 	wantNoText(t, tt, "暂时无法连接")
 	f.calls = nil
 	click(t, tt, "创建房间")
@@ -131,17 +135,17 @@ func TestWifiCreate(t *testing.T) {
 func TestWifiJoinTyped(t *testing.T) {
 	f, a, tt := openJoin(t, false)
 	wantNoText(t, tt, "扫码")
-	typeIn(t, tt, "房间地址", "8.8.8.8")
+	typeIn(t, tt, "如 192.168.1.8:17890", "8.8.8.8")
 	click(t, tt, "加入")
 	wantText(t, tt, "请检查地址，例如 192.168.1.8:17890")
 	wantCalls(t, f)
-	if err := tt.Focus("房间地址"); err != nil {
+	if err := tt.Focus("如 192.168.1.8:17890"); err != nil {
 		t.Fatal(err)
 	}
 	for range len("8.8.8.8") {
 		tt.Key(0, ui.KeyBackspace)
 	}
-	typeIn(t, tt, "房间地址", "192。168。1。8：17890")
+	typeIn(t, tt, "如 192.168.1.8:17890", "192。168。1。8：17890")
 	wantNoText(t, tt, "请检查地址，例如 192.168.1.8:17890")
 	click(t, tt, "加入")
 	wantCalls(t, f, "join wifi ["+wifiAddr+"]")
@@ -626,9 +630,9 @@ func nearbyCards() []lan.Card {
 func TestNearbyRooms(t *testing.T) {
 	f, a, tt := openFriendLocal(t)
 	a.env.Phone = func() bool { return true }
-	wantText(t, tt, "两台设备") // where rooms cannot be looked for
+	wantText(t, tt, "扫码或输入地址") // where rooms cannot be looked for
 	send(f, tt, core.Nearby{Can: true})
-	wantText(t, tt, "从附近的房间里选")
+	wantText(t, tt, "查找附近房间，或扫码加入")
 	f.calls = nil
 	click(t, tt, "加入房间")
 	wantPath(t, a, "/nearby")

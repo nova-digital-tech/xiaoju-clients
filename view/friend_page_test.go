@@ -21,7 +21,7 @@ func openFriend(t *testing.T) (*fakeCore, *App, *ui.Tester) {
 	notify(f, tt, core.Navigate{To: core.PageHome})
 	click(t, tt, "好友对战")
 	wantPath(t, a, "/friend")
-	wantOrder(t, tt, "创建房间", "设好棋类和局时，邀请好友", "棋类", "象棋 · 揭棋", "加入房间", "输入好友给你的 7 位房间号", "房间号", "7 位数字", "棋逢对手，将遇良才")
+	wantOrder(t, tt, "千里对弈", "好友在远方", "在线对战", "Wi-Fi 对战", "创建房间", "设置棋类和局时，邀请好友", "加入房间", "输入好友发来的 7 位房间号", "好友不在身边？用房间号相约对弈", "棋逢对手，将遇良才")
 	if bad := tt.Untracked(); len(bad) > 0 {
 		t.Errorf("signals read outside tracking: %v", bad)
 	}

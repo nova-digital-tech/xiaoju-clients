@@ -25,30 +25,40 @@ func AfterStart(a account.Snapshot) core.Page {
 	return core.PageHome
 }
 
-// Guide is the first page of a new user (product doc §4.1): to log in, or to
-// play on this device without an account.
+// Guide is the page of the first start (P01): the logo over a scene, the two ways
+// on, and the agreements. Its sizes follow the window's height as the visual
+// draft's guidePage does, from 548 up to 840.
 func Guide(e Env) {
 	agree := consent(e)
+	size := pageRoom()
+	grown := func() float32 { return clamp((size().Height-homeLeast)/292, 0, 1) }
+	by := func(of func(f float32) s.Attr) s.Attr { return s.Dynamic(func() s.Attr { return of(grown()) }) }
+	way := func(b ui.Element, note func() string, under float32) {
+		b.Style(s.Width(s.Fill), by(func(f float32) s.Attr { return s.Height(46 + 8*f) }))
+		text(note, theme.Text12, theme.InkMuted).Style(s.TextAlign(s.Center), s.MarginTop(theme.Space8), by(func(f float32) s.Attr { return s.MarginBottom(under + 15*f) }))
+	}
 	scroll(func() {
-		ui.Column().Style(s.Grow(1), s.Padding(theme.Space32, theme.Space20, 0)).Children(func() {
-			text(locales.GuideWelcome, theme.Title22, theme.Ink).Style(s.TextAlign(s.Center))
-			text(locales.GuideLine, theme.Text14, theme.InkMuted).Style(s.MarginTop(theme.Space8), s.TextAlign(s.Center))
-			ui.Column().Style(s.Grow(1), s.Justify(s.Center), s.PaddingY(theme.Space24)).Children(logo)
-			choice := func(title, note func() string, to core.Page) {
-				component.Pressable(func() { agree(func() { e.Open(to, "") }) }).Label(title).Style(s.MarginBottom(theme.Space12)).Children(func() {
-					ui.Row().Style(component.Sink, s.Grow(1), s.Padding(theme.Space16, theme.Space20), s.Align(s.Center), s.Gap(theme.Space12), s.Radius(theme.RadiusMd),
-						s.BorderWidth(theme.TicketBorder), s.BorderColor(theme.LineCard), s.Background(theme.Paper), s.Shadow(theme.ShadowCard)).Children(func() {
-						ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(theme.Space4)).Children(func() {
-							text(title, theme.Title18, theme.Ink)
-							text(note, theme.Text12, theme.InkMuted)
-						})
-						ui.Icon(nextIcon).Style(s.Size(s.Px(theme.RowArrow), s.Px(theme.RowArrow)), s.NoShrink(true), s.TextColor(theme.Ink))
+		ui.Column().Style(s.Grow(1), s.Align(s.Center), by(func(f float32) s.Attr { return s.PaddingTop(30 + 42*f) })).Children(func() {
+			ui.Image(logoImage).AccessHidden(true).Style(s.NoShrink(true), by(func(f float32) s.Attr { return s.Size(s.Px(76+36*f), s.Px(76+36*f)) }))
+			ui.Image(wordmark).Label("小J对弈").Style(s.NoShrink(true), s.Size(s.Px(106.4), s.Px(34.7)), s.MarginTop(theme.Space12))
+			text(locales.GuideLine, theme.Text14, theme.Ink).Style(s.FontSize(15), s.FontWeight(s.Medium), s.MarginTop(theme.Space12), s.TextAlign(s.Center))
+			// The scene runs out at its top and bottom into the page.
+			ui.Box().Style(s.Grow(1), s.Width(s.Fill), s.MaxWidth(theme.HomeColumn+2*theme.Space20), s.MinHeight(theme.GuideScene), s.MarginY(theme.Space8)).Children(func() {
+				landscape(sceneWifi).Style(s.Position(s.Absolute), s.Insets(0)).Mask(ui.Mask{Image: ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+					{Color: theme.Ink.Alpha(0)}, {Color: theme.Ink, At: 0.3}, {Color: theme.Ink, At: 0.68}, {Color: theme.Ink.Alpha(0), At: 1}}}})
+				ui.Show(func() bool { return e.Link.Get().Down }, func() {
+					ui.Row().Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Bottom(0), s.Justify(s.Center)).Children(func() {
+						text(locales.GuideOffline, theme.Text12, theme.Paper).Style(s.FontSize(13), s.FontWeight(s.Medium), s.Padding(theme.Space4, theme.Space16),
+							s.Radius(theme.RadiusFull), s.Background(theme.Ink), s.TextAlign(s.Center))
 					})
 				})
-			}
-			choice(locales.GuideLogIn, locales.GuideLogInNote, core.PageLogin)
-			choice(locales.GuidePlay, locales.GuidePlayNote, core.PageProfileSetup)
-			text(locales.GuideLater, theme.Text12, theme.InkMuted).Style(s.MarginY(theme.Space8), s.TextAlign(s.Center))
+			})
+			column(func() {
+				ui.Column().Style(s.PaddingX(theme.Space20)).Children(func() {
+					way(component.PrimaryButton(component.Normal, locales.LogInOrSignUp, func() { agree(func() { e.Open(core.PageLogin, "") }) }), locales.GuideLogInNote, 9)
+					way(component.SecondaryButton(component.Normal, locales.GuidePlay, func() { agree(func() { e.Open(core.PageProfileSetup, "") }) }), locales.GuidePlayNote, 0)
+				})
+			}).Style(s.Grow(0))
 		})
 		agreement(e)
 	})

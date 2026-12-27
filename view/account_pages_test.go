@@ -10,6 +10,7 @@ import (
 
 	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/core/account"
+	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 )
 
@@ -34,6 +35,18 @@ func typeIn(t *testing.T, tt *ui.Tester, field, text string) {
 	t.Helper()
 	if err := tt.Focus(field); err != nil {
 		t.Fatal(err)
+	}
+	tt.Type(text)
+}
+
+// retype puts text in the place of the nickname.
+func retype(t *testing.T, tt *ui.Tester, text string) {
+	t.Helper()
+	if err := tt.Focus("请输入昵称"); err != nil {
+		t.Fatal(err)
+	}
+	for range 12 {
+		tt.Key(0, ui.KeyBackspace)
 	}
 	tt.Type(text)
 }
@@ -77,13 +90,13 @@ func TestStart(t *testing.T) {
 func TestGuide(t *testing.T) {
 	f, a, tt := start(t)
 	publish(f, tt, account.Snapshot{})
-	wantOrder(t, tt, "新棋友，欢迎你", "棋盘已经摆好，请坐，来一局？", "登录 / 注册，会会棋友", "先下一局", "想找人切磋时再注册也不迟，棋局记录会跟着你")
-	click(t, tt, "先下一局")
+	wantOrder(t, tt, "小J对弈", "棋盘已备，请君入座", "登录 / 注册", "棋力测评、在线对弈、保存棋谱", "免注册使用", "人机对战、Wi-Fi 好友对弈", "我已阅读并同意")
+	click(t, tt, "免注册使用")
 	wantText(t, tt, "请先阅读并同意")
 	click(t, tt, "不同意")
 	wantCalls(t, f)
 	wantPath(t, a, "/guide")
-	click(t, tt, "登录 / 注册，会会棋友")
+	click(t, tt, "登录 / 注册")
 	click(t, tt, "同意并继续")
 	wantCalls(t, f, "agree")
 	wantPath(t, a, "/login")
@@ -93,23 +106,24 @@ func TestGuide(t *testing.T) {
 	click(t, tt, "手机号登录")
 	f.l.Notify(core.Toast{Code: "unavailable"})
 	tt.Frame()
-	wantText(t, tt, "暂时连不上，先和电脑下一局吧")
+	wantText(t, tt, "暂时无法连接，可先免注册使用")
 	tt.Advance(3 * time.Second)
 	click(t, tt, "返回")
 	click(t, tt, "返回")
 	wantPath(t, a, "/guide")
 
-	click(t, tt, "先下一局") // agreed already
+	click(t, tt, "免注册使用") // agreed already
 	wantPath(t, a, "/profile-setup")
 	click(t, tt, "返回")
 	wantPath(t, a, "/guide")
-	click(t, tt, "先下一局")
-	wantOrder(t, tt, "如何称呼", "选一个头像，取一个昵称", "只存在本机，随时可以修改", "开始下棋")
-	click(t, tt, "更换头像")
+	click(t, tt, "免注册使用")
+	wantOrder(t, tt, "如何称呼你？", "选一个头像，取一个昵称", "男", "女", "棋客", "随机昵称", "资料保存在本机，随时可以修改", "进入首页")
 	click(t, tt, "棋客")
-	click(t, tt, "清空")
-	tt.Type("老棋")
-	click(t, tt, "开始下棋")
+	if !tt.Checked("棋客") || tt.Checked("男") {
+		t.Error("the avatar pressed is not the one chosen")
+	}
+	retype(t, tt, "老棋")
+	click(t, tt, "进入首页")
 	wantCalls(t, f, "agree", "local profile 老棋 k")
 	publish(f, tt, localUser)
 	wantPath(t, a, "/home")
@@ -127,7 +141,7 @@ func openPhone(t *testing.T) (*fakeCore, *App, *ui.Tester) {
 	t.Helper()
 	f, a, tt := start(t)
 	publish(f, tt, account.Snapshot{Local: account.Local{Agreed: true}})
-	click(t, tt, "登录 / 注册，会会棋友")
+	click(t, tt, "登录 / 注册")
 	click(t, tt, "手机号登录")
 	wantPath(t, a, "/login/phone")
 	return f, a, tt
@@ -212,7 +226,7 @@ func TestPhone(t *testing.T) {
 	tt.Type("4")
 	for code, text := range map[string]string{
 		"rate-limited": "操作太频繁", "sms-too-fast": "验证码发送太频繁", "provider-unavailable": "登录或短信服务暂时不可用",
-		"bad-request": "操作没有成功", "unavailable": "暂时连不上，先和电脑下一局吧", "client-too-old": "当前版本过旧", "internal": "出了点问题",
+		"bad-request": "操作没有成功", "unavailable": "暂时无法连接，可先免注册使用", "client-too-old": "当前版本过旧", "internal": "出了点问题",
 	} {
 		f.l.Notify(core.Toast{Code: code})
 		tt.Frame()
@@ -300,7 +314,16 @@ func TestHome(t *testing.T) {
 	f, a, tt := start(t)
 	publish(f, tt, localUser)
 	wantText(t, tt, "老棋")
-	wantText(t, tt, "登录后可测评")
+	wantOrder(t, tt, "人机对战立即可用", "登录后可对弈")
+	// The draft the core still has of the last account is not this user's.
+	send(f, tt, local.DraftSnapshot{Kept: true, Playing: true, Total: 12})
+	wantText(t, tt, "开始摆棋")
+	wantNoText(t, tt, "继续研究")
+	// With the server out of reach the tickets say what still works.
+	send(f, tt, core.Link{Down: true})
+	wantOrder(t, tt, "可人机对战", "暂时无法连接")
+	wantNoText(t, tt, "人机对战立即可用")
+	send(f, tt, core.Link{})
 	if err := tt.Click("我的棋谱"); err != nil {
 		t.Fatal(err)
 	}
@@ -315,7 +338,6 @@ func TestHome(t *testing.T) {
 	tt.Advance(time.Second)
 
 	// So for 模拟棋局.
-	wantText(t, tt, "登录后可用")
 	click(t, tt, "模拟棋局")
 	wantText(t, tt, "自由摆棋，推演变化，还可存为棋谱")
 	wantPath(t, a, "/home")
@@ -356,7 +378,7 @@ func TestHome(t *testing.T) {
 		t.Error("a log-in page lies below the home page")
 	}
 	wantText(t, tt, "未定级")
-	if tt.HasText("登录后可测评") {
+	if tt.HasText("人机对战立即可用") || tt.HasText("登录后可对弈") {
 		t.Error("an account is told to log in")
 	}
 }
@@ -401,7 +423,7 @@ func TestAccountMenu(t *testing.T) {
 	for entry, path := range map[string]string{"个人资料": "/profile", "账号绑定与安全": "/bindings", "系统设置": "/settings"} {
 		openMenu(t, tt)
 		wantText(t, tt, "编号 XJ K7M 3PQ9")
-		wantNoText(t, tt, "登录 / 注册", "资料和记录只存在本机")
+		wantNoText(t, tt, "登录 / 注册", "资料只存在本机")
 		click(t, tt, entry)
 		wantPath(t, a, path)
 		a.Router.Back()
@@ -437,14 +459,14 @@ func TestLogOut(t *testing.T) {
 	if ui.Untrack(a.Router.CanGoBack) {
 		t.Error("Back leads to the account that logged out")
 	}
-	wantText(t, tt, "如何称呼")
+	wantText(t, tt, "如何称呼你？")
 }
 
 func TestLocalMenu(t *testing.T) {
 	f, a, tt := start(t)
 	publish(f, tt, localUser)
 	openMenu(t, tt)
-	wantText(t, tt, "资料和记录只存在本机，登录后可匹配对手、保存棋谱")
+	wantText(t, tt, "资料只存在本机")
 	wantText(t, tt, "系统设置")
 	wantNoText(t, tt, "编号", "个人资料", "账号绑定与安全", "退出登录")
 
@@ -460,8 +482,7 @@ func TestLocalMenu(t *testing.T) {
 	openMenu(t, tt)
 	click(t, tt, "头像和昵称")
 	wantPath(t, a, "/profile")
-	click(t, tt, "清空")
-	tt.Type("新棋")
+	retype(t, tt, "新棋")
 	click(t, tt, "保存")
 	wantCalls(t, f, "local profile 新棋 k")
 	publish(f, tt, account.Snapshot{Local: account.Local{Agreed: true, Name: "新棋", Avatar: "k"}})

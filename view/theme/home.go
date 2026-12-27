@@ -5,8 +5,10 @@ package theme
 const (
 	HomeColumn = 432 // the widest the column gets
 
-	HomeAvatarRim  = 4 // the wooden ring around the picture and its border
-	HomeAvatarGap  = 9 // from the ring to the name
+	HomeAvatarRim  = 4  // the wooden ring around the picture and its border
+	HomeAvatarGap  = 9  // from the ring to the name
+	HomeLogInGap   = 10 // from the name to 登录 / 注册 beside it
+	HomeLogInKey   = 31
 	HomeKey        = 44
 	HomeKeyDisc    = 34
 	HomeArrow      = 16
@@ -20,9 +22,13 @@ const (
 	HomeStudyRise       = 3 // the solid edge under it
 	HomeStudyArtWidth   = 176
 	HomeStudyArtHeight  = 112
-	HomeStudyText       = 140 // left of the drawing, at least
-	HomeStudyActionSize = 13  // the size of its letters
-	HomeStudyGo         = 20  // the length of the arrow after it
+	HomeStudyText       = 140  // left of the drawing, at least
+	HomeStudyActionSize = 13   // the size of its letters
+	HomeStudyFlat       = 0.32 // of the card's width, before its face turns to the celadon
+	HomeStudyWashShare  = 0.46 // the opacity of what lies under the lines of its board
+	HomeStudyLineShare  = 0.48 // of the lines
+	HomeStudyCrossShare = 0.42 // of the diagonals of the palace
+	HomeStudyGo         = 20   // the length of the arrow after it
 	HomeStudyGoWidth    = 1.4
 
 	HomeRowIcon = 26 // the place of a row's icon

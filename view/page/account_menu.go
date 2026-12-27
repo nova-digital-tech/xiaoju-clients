@@ -45,7 +45,7 @@ func accountMenu(e Env, anchor ui.Element, open *ui.Signal[bool]) {
 		})
 		if !signedIn {
 			component.ListRow(component.Row{Icon: userIcon, Label: locales.LogInOrSignUp, Arrow: true}, to(core.PageLogin))
-			component.ListRow(component.Row{Icon: swapIcon, Label: locales.AvatarAndNickname, Arrow: true}, to(core.PageProfile))
+			component.ListRow(component.Row{Icon: penIcon, Label: locales.AvatarAndNickname, Arrow: true}, to(core.PageProfile))
 			component.ListRow(component.Row{Icon: gearIcon, Label: locales.PageSettings, Arrow: true}, to(core.PageSettings))
 			return
 		}
@@ -60,6 +60,7 @@ var (
 	userIcon   = icon("M11 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8M3 20q0-7 8-7t8 7")
 	shieldIcon = icon("M11 2l8 3v6q0 6-8 9-8-3-8-9V5z M7.5 11l2.5 2.5 4.5-4.5")
 	gearIcon   = icon("M11 8a3 3 0 1 0 .01 0M11 2v3M11 17v3M2 11h3M17 11h3M4.6 4.6l2.1 2.1M15.3 15.3l2.1 2.1M4.6 17.4l2.1-2.1M15.3 6.7l2.1-2.1")
+	penIcon    = icon("M4 18l1-4L15 4l3 3L8 17zM13 6l3 3")
 	logOutIcon = icon("M13 3H5v16h8M10 11h10M16 7l4 4-4 4")
 )
 

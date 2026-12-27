@@ -10,6 +10,7 @@ import (
 
 	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/core/board"
+	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
 	"github.com/nova-digital-tech/xiaoju-clients/view/component"
@@ -107,18 +108,25 @@ func Home(e Env) {
 						})
 					})
 					accountMenu(e, avatar, menu)
-					ui.Column().Style(s.MinWidth(0), s.Grow(1), s.Basis(0)).Children(func() {
-						text(func() string { return e.me().Name }, theme.Text16, theme.Ink).Style(name)
-						ui.Show(e.signedIn, func() {
+					ui.Show(e.signedIn, func() {
+						ui.Column().Style(s.MinWidth(0), s.Grow(1), s.Basis(0)).Children(func() {
+							text(func() string { return e.me().Name }, theme.Text16, theme.Ink).Style(name)
 							ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space4)).Children(func() {
 								rank(e, "象", theme.SealRed, "xiangqi", func(r protocol.Ratings) protocol.Strength { return r.Xiangqi })
 								ui.Box().Style(s.Width(theme.Space8))
 								rank(e, "揭", theme.Ink, "jieqi", func(r protocol.Ratings) protocol.Strength { return r.Jieqi })
 							})
 						})
-					})
-					ui.Show(func() bool { return !e.signedIn() }, func() {
-						component.SecondaryButton(component.Small, locales.LogInOrSignUp, func() { e.Open(core.PageLogin, "") }).Style(s.NoShrink(true))
+					}, func() {
+						ui.Row().Style(s.MinWidth(0), s.Grow(1), s.Basis(0), s.Align(s.Center), s.Gap(theme.HomeLogInGap)).Children(func() {
+							text(func() string { return e.me().Name }, theme.Text16, theme.Ink).Style(name, s.Shrink(1), s.MinWidth(0))
+							component.Pressable(func() { e.Open(core.PageLogin, "") }).Label(locales.LogInOrSignUp).Style(s.NoShrink(true), s.Height(theme.HomeKey), s.Align(s.Center)).Children(func() {
+								ui.Row().Style(component.Sink, s.Height(theme.HomeLogInKey), s.PaddingX(theme.Space8), s.Align(s.Center), s.Radius(theme.RadiusSm), s.Background(theme.Paper),
+									s.BorderWidth(1), s.BorderColor(theme.BtnSecondaryBorder)).Children(func() {
+									text(locales.LogInOrSignUp, theme.Text14, theme.Ink).Style(s.FontWeight(s.Semibold), s.SingleLine(true))
+								})
+							})
+						})
 					})
 					// The second way into the account menu, which the avatar alone does not show.
 					component.Pressable(func() { menu.Set(true) }).Label(locales.Account).Style(s.Size(s.Px(theme.HomeKey), s.Px(theme.HomeKey)), s.NoShrink(true),
@@ -133,8 +141,8 @@ func Home(e Env) {
 				section(locales.HomePlay).Style(s.Height(homeEyebrow), s.NoShrink(true), s.Dynamic(func() s.Attr { return s.Of(s.MarginTop(l().eyebrow), s.MarginBottom(l().gap)) }))
 				// The pieces of the game page, in the default skin: the home page has no skin.
 				king := board.Cell{Piece: rules.Piece{Color: rules.Red, Kind: rules.King}}
-				homeTicket(e, l, locales.PageXiangqi, locales.HomeXiangqiNote, king, "xiangqi", func(r protocol.Ratings) protocol.Strength { return r.Xiangqi }, func() { e.Open(core.PageXiangqi, "") })
-				homeTicket(e, l, locales.PageJieqi, locales.HomeJieqiNote, board.Cell{Piece: rules.Piece{Color: rules.Black}, Dark: true}, "jieqi", func(r protocol.Ratings) protocol.Strength { return r.Jieqi }, func() { e.Open(core.PageJieqi, "") })
+				homeTicket(e, l, locales.PageXiangqi, locales.HomeXiangqiNote, king, locales.HomeComputerReady, locales.HomeComputerOnly, "xiangqi", func(r protocol.Ratings) protocol.Strength { return r.Xiangqi }, func() { e.Open(core.PageXiangqi, "") })
+				homeTicket(e, l, locales.PageJieqi, locales.HomeJieqiNote, board.Cell{Piece: rules.Piece{Color: rules.Black}, Dark: true}, locales.HomeJieqiLogIn, locales.ServerDown, "jieqi", func(r protocol.Ratings) protocol.Strength { return r.Jieqi }, func() { e.Open(core.PageJieqi, "") })
 				homeStudy(e, l)
 
 				entry := func(icon *ui.SVG, title, note func() string, onClick func()) {
@@ -172,8 +180,9 @@ func Home(e Env) {
 }
 
 // homeTicket is the entry of xiangqi or jieqi, with the player's rank and
-// rating on its stub.
-func homeTicket(e Env, l func() homeLayout, title, note func() string, mark board.Cell, game string, of func(protocol.Ratings) protocol.Strength, onClick func()) {
+// rating on its stub: without an account local in their place, and while the
+// server cannot be reached down.
+func homeTicket(e Env, l func() homeLayout, title, note func() string, mark board.Cell, local, down func() string, game string, of func(protocol.Ratings) protocol.Strength, onClick func()) {
 	component.Pressable(onClick).Label(title).Style(s.NoShrink(true), s.Align(s.Stretch), s.Dynamic(func() s.Attr { return s.Of(s.Height(l().card), s.MarginBottom(l().under)) })).Children(func() {
 		ticketCard(func() float32 { return l().cut - theme.TicketBorder }).Children(func() {
 			ui.Row().Style(s.Dynamic(func() s.Attr { return s.Height(l().cut - theme.TicketBorder) }), s.PaddingRight(theme.HomeArrowEnd), s.Align(s.Center)).Children(func() {
@@ -188,13 +197,16 @@ func homeTicket(e Env, l func() homeLayout, title, note func() string, mark boar
 			})
 			ui.Row().Style(s.Grow(1), s.PaddingX(theme.HomeStubInset), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
 				text(func() string {
-					if !e.signedIn() {
-						return locales.RatingLogIn()
+					switch {
+					case e.Link.Get().Down:
+						return down()
+					case !e.signedIn():
+						return local()
 					}
 					return locales.RatingNow()
 				}, theme.Text12, theme.InkMuted)
 				text(func() string {
-					if !e.signedIn() {
+					if !e.signedIn() || e.Link.Get().Down {
 						return ""
 					}
 					r := of(e.me().Ratings)
@@ -220,10 +232,15 @@ func homeStudy(e Env, l func() homeLayout) {
 		e.Open(core.PageGame, EditorArg)
 	}
 	loginSheet(login, component.AppOverlay, locales.LoginStudyTitle, locales.LoginStudyText, func() { e.LogIn(open) })
+	// draft is none without an account, whatever the core still has of the last one.
+	draft := func() local.DraftSnapshot {
+		if !e.signedIn() {
+			return local.DraftSnapshot{}
+		}
+		return e.Draft.Get()
+	}
 	note := func() string {
-		switch d := e.Draft.Get(); {
-		case !e.signedIn():
-			return locales.HomeStudyLogIn()
+		switch d := draft(); {
 		case !d.Kept:
 			return locales.HomeStudyNone()
 		case d.Playing:
@@ -233,7 +250,7 @@ func homeStudy(e Env, l func() homeLayout) {
 		}
 	}
 	action := func() string {
-		switch d := e.Draft.Get(); {
+		switch d := draft(); {
 		case !d.Kept:
 			return locales.HomeStudyStart()
 		case d.Playing:
@@ -257,7 +274,7 @@ func homeStudy(e Env, l func() homeLayout) {
 		}
 		open()
 	}).Label(func() string { return locales.HomeEditor() + " · " + action() }).Style(s.NoShrink(true), s.Align(s.Stretch), s.Dynamic(func() s.Attr { return s.Of(s.Height(l().study), s.MarginBottom(l().gap)) })).Children(func() {
-		ui.Box().AccessHidden(true).Style(component.Sink, s.Grow(1), s.Radius(theme.HomeStudyRadius), s.Background(theme.HomeStudy), s.BorderWidth(1), s.BorderColor(theme.HomeStudyBorder),
+		ui.Box().AccessHidden(true).Style(component.Sink, s.Grow(1), s.Radius(theme.HomeStudyRadius), ui.GradientFill(ui.LinearGradient{Angle: 90, From: theme.HomeStudy, To: theme.HomeStudyEnd, Start: theme.HomeStudyFlat, End: 1}), s.BorderWidth(1), s.BorderColor(theme.HomeStudyBorder),
 			s.Shadow(s.BoxShadow{Y: theme.HomeStudyRise, Color: theme.HomeStudyEdge})).Children(func() {
 			art := func() ui.Rect {
 				l := l()
@@ -290,42 +307,58 @@ var studyMen = [...]struct {
 	kind    rules.Kind
 	x, y, r float32
 }{
-	{rules.Black, rules.King, 61, 25, 15.7},
+	{rules.Black, rules.King, 75, 41, 15.7},
 	{rules.Red, rules.Rook, 42, 74, 18.3},
-	{rules.Red, rules.Knight, 145, 49, 16.2},
+	{rules.Red, rules.Knight, 141, 41, 16.2},
 }
 
-// drawStudyArt draws what lies under the men: a ring on a cross, and the way
-// of the rook.
+// drawStudyArt draws what lies under the men: a corner of a celadon board, whose
+// lines stay inside a rounded box, and the way of the rook. The draft's drawing
+// begins at 4 of its own height; here everything is 4 higher.
 func drawStudyArt(p *ui.Painter, r ui.Rect) {
-	const cx, cy = 95, 56
 	k := r.W / theme.HomeStudyArtWidth
 	top := (r.H - theme.HomeStudyArtHeight*k) / 2
-	ring := func(radius float32) *ui.Path { return (&ui.Path{}).Circle(cx, cy, radius) }
 	p.Transform(ui.Matrix{A: k, D: k, X: r.X, Y: r.Y + top}, func() {
-		p.FillPath(ring(54), theme.HomeStudyRing)
-		p.FillPath(ring(45), theme.HomeStudy)
-		for _, radius := range []float32{54, 36} {
-			p.StrokePath(ring(radius).Dash(0, 2, 4), 1, theme.HomeStudyDash)
-		}
-		p.StrokePath(drawing("M15 56H175M95 0V112"), 1, theme.HomeStudyCross)
-		p.StrokePath(drawing("M42 74H108").Dash(0, 5, 4), 2, theme.HomeStudyArrow)
-		p.StrokePath(drawing("M102 68L109 74L102 80"), 2, theme.HomeStudyArrow)
-		p.StrokePath((&ui.Path{}).Circle(109, 74, 11), 1, theme.HomeStudyTarget)
+		p.Clip(ui.Rect{X: 6, Y: 2, W: 165, H: 108}, 12, func() {
+			p.FillPath(studyWash, theme.HomeStudyWash.Alpha(theme.HomeStudyWashShare))
+			line := theme.HomeStudyGrid.Alpha(theme.HomeStudyLineShare)
+			for x := float32(9); x <= 141; x += 33 {
+				p.Line(x, 0, x, theme.HomeStudyArtHeight, 1, line)
+			}
+			for y := float32(8); y <= 107; y += 33 {
+				p.Line(9, y, 172, y, 1, line)
+			}
+			p.StrokePath(studyPalace, 1, theme.HomeStudyGrid.Alpha(theme.HomeStudyCrossShare))
+			p.StrokePath(studyMark, 1, theme.HomeStudyMark)
+		})
+		p.StrokePath(studyWay, 2, theme.HomeStudyArrow)
+		p.StrokePath(studyHead, 2, theme.HomeStudyArrow)
+		p.StrokePath(studyGoal, 1, theme.HomeStudyTarget)
 	})
 }
+
+var (
+	studyWash   = drawing("M5 0H172V112H5Q52 56 5 0Z")
+	studyPalace = drawing("M75 8L141 74M141 8L75 74")
+	studyMark   = drawing("M103 36h-6v-6m16 6h6v-6m-16 16h-6v6m16-6h6v6")
+	studyWay    = drawing("M62 74H108").Dash(0, 5, 3)
+	studyHead   = drawing("M101 68L108 74L101 80")
+	studyGoal   = (&ui.Path{}).Circle(108, 74, 10)
+)
 
 // hills are the ink hills and two birds at the foot of the home page, behind
 // the proverb. They take no room and no taps.
 func hills(place func() ui.Rect) {
-	ui.Box().AccessHidden(true).Style(at(place)).Draw(func(p *ui.Painter, r ui.Rect) {
-		p.Transform(ui.Matrix{A: r.W / theme.HomeHillsBox, D: r.H / theme.HomeHillsRise, X: r.X, Y: r.Y}, func() {
-			for i, share := range []float32{0.16, 0.18, 0.22} {
-				ink := theme.HomeHills.Alpha(theme.HomeHillsOpacity * share * theme.HomeHillsInk)
-				p.FillPathGradient(hillPaths[i], ui.LinearGradient{Angle: 180, From: ink, To: ink.Alpha(0)})
-			}
-			p.StrokePath(birdPath, 1, theme.HomeHills.Alpha(theme.HomeHillsOpacity*theme.HomeBirds))
-		})
+	ui.Box().AccessHidden(true).Style(at(place)).Draw(drawHills)
+}
+
+func drawHills(p *ui.Painter, r ui.Rect) {
+	p.Transform(ui.Matrix{A: r.W / theme.HomeHillsBox, D: r.H / theme.HomeHillsRise, X: r.X, Y: r.Y}, func() {
+		for i, share := range []float32{0.16, 0.18, 0.22} {
+			ink := theme.HomeHills.Alpha(theme.HomeHillsOpacity * share * theme.HomeHillsInk)
+			p.FillPathGradient(hillPaths[i], ui.LinearGradient{Angle: 180, From: ink, To: ink.Alpha(0)})
+		}
+		p.StrokePath(birdPath, 1, theme.HomeHills.Alpha(theme.HomeHillsOpacity*theme.HomeBirds))
 	})
 }
 

@@ -97,14 +97,23 @@ func (f *profileForm) save() {
 // nameInput is the input of the nickname, with the button that clears it. Like
 // the avatar, it takes no change while a save is on its way: the answer is
 // compared with what the form shows.
-func (f *profileForm) nameInput() *ui.TextInputElement {
+// nameInput is the input of the nickname, with a key at its end: it clears the
+// input, or with again puts another made-up nickname in it.
+func (f *profileForm) nameInput(again bool) *ui.TextInputElement {
 	in := component.TextInput(f.name, locales.Nickname, nil, f.save)
 	in.Disabled(f.saving.Get)
 	in.ReturnKey(ui.ReturnDone)
 	in.MaxLength(maxName) // typing stops at the limit; a name the account came with may be longer
 	in.Style(s.PaddingRight(44), s.Focused(s.PaddingRight(43)))
+	key := s.Of(s.Position(s.Absolute), s.Right(0), s.Top(0), s.Size(s.Px(44), s.Px(44)), s.Align(s.Center), s.Justify(s.Center))
+	if again {
+		component.Pressable(func() { f.name.Set(account.DefaultName()) }).Label(locales.RandomName).Disabled(f.saving.Get).Style(key).Children(func() {
+			ui.Icon(shuffleIcon).Style(component.Sink, s.Size(s.Px(22), s.Px(22)), s.TextColor(theme.Ink))
+		})
+		return in
+	}
 	component.Pressable(func() { f.name.Set(""); in.Focus() }).Label(locales.Clear).Disabled(f.saving.Get).Hidden(func() bool { return f.name.Get() == "" }).
-		Style(s.Position(s.Absolute), s.Right(0), s.Top(0), s.Size(s.Px(44), s.Px(44)), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+		Style(key).Children(func() {
 		ui.Row().Style(s.Size(s.Px(16), s.Px(16)), s.Align(s.Center), s.Justify(s.Center), s.Radius(theme.RadiusFull), s.Background(theme.Line)).Children(func() {
 			ui.Icon(crossIcon).Style(s.Size(s.Px(12), s.Px(12)), s.TextColor(theme.Paper))
 		})

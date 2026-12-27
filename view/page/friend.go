@@ -32,10 +32,12 @@ var joinFailureText = map[string]func() string{
 	"room-playing":            locales.CodeRoomPlaying,
 }
 
-// Friend is the friend page (P13): how to play, online or over Wi-Fi, and two
-// tickets. Online they open, in place, the settings of a new room (P14) and the
-// input of a room number (P15), and need an account; over Wi-Fi they open the
-// settings and the list of nearby rooms, and need neither account nor server. The core opens the room once it is created or joined.
+// Friend is the friend page (P13): a scene with the choice between playing online
+// and over Wi-Fi, and the two ways into a room. Online they open, in place, the
+// settings of a new room (P14) and the input of a room number (P15), and need an
+// account, asked for when one is pressed; over Wi-Fi they open the settings and
+// the list of nearby rooms, and need neither account nor server. Changing the
+// choice asks for nothing. The core opens the room once it is created or joined.
 func Friend(e Env) {
 	// Each visit starts from what the user can do: the choice is not kept.
 	wifi := ui.NewSignal(e.Account.Peek().Me == nil)
@@ -56,6 +58,8 @@ func Friend(e Env) {
 	loginSheet(login, component.AppOverlay, locales.LoginFriendTitle, locales.LoginFriendText, func() {
 		e.LogIn(func() { e.Open(core.PageFriend, "") })
 	})
+	// off: the way chosen needs the server, which cannot be reached.
+	off := func() bool { return !wifi.Get() && e.Link.Get().Down }
 	// either is the text or the press of the way chosen.
 	either := func(online, near func() string) func() string {
 		return func() string {
@@ -75,13 +79,14 @@ func Friend(e Env) {
 		}
 	}
 	// Where rooms nearby cannot be looked for the address is typed at once.
-	can := func(yes, no func() string) func() string {
-		return func() string {
-			if e.Nearby.Get().Can {
-				return yes()
-			}
-			return no()
+	joinNote := func() string {
+		switch {
+		case !e.Nearby.Get().Can:
+			return byAddress(e)()
+		case e.Phone():
+			return locales.JoinNearbyNote()
 		}
+		return locales.JoinNearbyTypeNote()
 	}
 	openJoin := func() {
 		if e.Nearby.Peek().Can {
@@ -90,30 +95,107 @@ func Friend(e Env) {
 			e.Open(core.PageJoinWifi, "")
 		}
 	}
+	size := pageRoom()
+	grown := func() float32 { return clamp((size().Height-homeLeast)/292, 0, 1) }
+	by := func(of func(f float32) s.Attr) s.Attr { return s.Dynamic(func() s.Attr { return of(grown()) }) }
+	way := func(mark *ui.SVG, disc, ink s.Color, title, note func() string, onClick func()) {
+		component.Pressable(onClick).Label(title).Disabled(off).Style(s.Align(s.Stretch), by(func(f float32) s.Attr { return s.Height(76 + 34*f) }), s.Dynamic(func() s.Attr {
+			if off() {
+				return s.Opacity(theme.FriendsOff)
+			}
+			return s.Opacity(1)
+		})).Children(func() {
+			ui.Row().Style(component.Sink, s.Grow(1), s.Align(s.Center), s.PaddingRight(theme.Space16), by(func(f float32) s.Attr { return s.Of(s.PaddingLeft(15+f), s.Gap(13+f)) })).Children(func() {
+				ui.Row().AccessHidden(true).Style(s.NoShrink(true), s.Radius(theme.RadiusFull), s.Background(disc), s.Align(s.Center), s.Justify(s.Center),
+					by(func(f float32) s.Attr { return s.Size(s.Px(38+10*f), s.Px(38+10*f)) })).Children(func() {
+					ui.Icon(mark).Style(s.Size(s.Px(theme.TicketIcon), s.Px(theme.TicketIcon)), s.TextColor(ink))
+				})
+				ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(theme.Space4)).Children(func() {
+					text(title, theme.Title18, theme.Ink).Style(s.SingleLine(true), by(func(f float32) s.Attr { return s.FontSize(17 + 2*f) }))
+					text(note, theme.Text12, theme.InkMuted)
+				})
+				ui.Icon(nextIcon).Style(s.Size(s.Px(theme.RowArrow), s.Px(theme.RowArrow)), s.NoShrink(true), s.TextColor(theme.Ink))
+			})
+		})
+	}
 	component.Header(locales.PageFriend, e.Router.Back, nil)
 	scroll(func() {
-		ui.Column().Style(s.Grow(1), s.Padding(theme.Space24, theme.Space20, theme.Space16)).Children(func() {
-			ways(wifi, func() {
-				if e.Account.Peek().Me == nil {
-					login.Set(true) // logged in, the user comes back to a page that starts online
-				} else {
-					wifi.Set(false)
-				}
-			})
-			ticket(locales.CreateRoom, either(e.orDown(locales.CreateRoomNote), locales.CreateWifiNote), func() { ticketIcon(homeIcon) }, locales.RoomGameKind, locales.RoomGameKinds,
-				press(e.online(login, func() { create.Set(true) }), func() { createWifi.Set(true) }))
-			ticket(locales.JoinRoom, either(e.orDown(locales.JoinRoomNote), can(locales.JoinNearbyNote, byAddress(e))), func() { ticketIcon(enterIcon) },
-				either(locales.RoomCode, can(locales.NotListed, locales.BothDevices)), either(locales.RoomCodeDigits, can(byAddress(e), locales.SameWifi)),
-				press(e.online(login, func() {
-					e.JoinFailed.Set("")
-					join.Set(true)
-				}), openJoin))
-			ui.Show(func() bool { return !wifi.Get() && e.Link.Get().Down }, func() {
-				component.Pressable(func() { wifi.Set(true) }).Label(locales.WifiInstead).Style(s.AlignSelf(s.Center), s.MinHeight(44), s.Align(s.Center)).Children(func() {
-					text(locales.WifiInstead, theme.Text14, theme.Ink).Style(component.Sink, s.FontWeight(s.Semibold), s.TextAlign(s.Center))
+		column(func() {
+			ui.Column().Style(s.Grow(1), s.Padding(0, theme.Space20, theme.Space16), by(func(f float32) s.Attr { return s.Of(s.PaddingTop(11+12*f), s.Gap(12+10*f)) })).Children(func() {
+				friendScene(wifi, by(func(f float32) s.Attr { return s.Height(170 + 100*f) }))
+				ui.Column().Style(s.NoShrink(true), s.Radius(theme.FriendsCardRadius), s.Background(theme.FriendsCard), s.BorderWidth(theme.RuleWidth), s.BorderColor(theme.FriendsCardBorder)).Children(func() {
+					way(homeIcon, theme.FriendsCreate, theme.FriendsCreateIcon, locales.CreateRoom, either(e.orDown(locales.CreateRoomNote), locales.CreateWifiNote),
+						press(e.online(login, func() { create.Set(true) }), func() { createWifi.Set(true) }))
+					ui.Box().Style(s.Height(theme.RuleWidth), s.MarginX(theme.FriendsRowInset), s.Background(theme.FriendsCardLine))
+					way(enterIcon, theme.FriendsJoin, theme.FriendsJoinIcon, locales.JoinRoom, either(e.orDown(locales.JoinRoomNote), joinNote),
+						press(e.online(login, func() {
+							e.JoinFailed.Set("")
+							join.Set(true)
+						}), openJoin))
+				})
+				// While the server cannot be reached the line under the ways is the way to the other.
+				ui.Show(off, func() {
+					component.Pressable(func() { wifi.Set(true) }).Label(locales.WifiInstead).Style(s.AlignSelf(s.Center), s.MinHeight(44), s.Align(s.Center)).Children(func() {
+						text(locales.WifiInstead, theme.Text12, theme.InkMuted).Style(component.Sink, s.TextAlign(s.Center))
+					})
+				}, func() {
+					text(either(locales.FriendHintOnline, locales.FriendHintWifi), theme.Text12, theme.InkMuted).Style(s.TextAlign(s.Center))
+				})
+				// The hills take what is left under the ways, to the foot of the page.
+				ui.Column().Style(s.Grow(1)).Children(func() {
+					ui.Box().AccessHidden(true).Style(s.Position(s.Absolute), s.Top(0), s.Left(-theme.Space20), s.Right(-theme.Space20), s.Bottom(-theme.Space16)).Draw(func(p *ui.Painter, r ui.Rect) {
+						if h := min(r.H, theme.FootHills); h >= theme.FootHillsLeast {
+							drawHills(p, ui.Rect{X: r.X, Y: r.Y + r.H - h, W: r.W, H: h})
+						}
+					})
+					proverb(locales.ProverbFriend)
 				})
 			})
-			proverb(locales.ProverbFriend)
+		})
+	})
+}
+
+// friendScene is the scene at the top of the friend page, which follows the way
+// chosen, and over its foot the choice itself.
+func friendScene(wifi *ui.Signal[bool], high s.Attr) {
+	over := s.Of(s.Position(s.Absolute), s.Insets(0))
+	ui.Box().Style(high, s.NoShrink(true), s.Radius(theme.FriendsSceneRadius), s.Overflow(s.Clip)).Children(func() {
+		ui.Show(wifi.Get, func() { landscape(sceneWifi).Style(over) }, func() { landscape(sceneOnline).Style(over) })
+		ui.Box().AccessHidden(true).Style(over, s.Radius(theme.FriendsSceneRadius), s.BorderWidth(theme.RuleWidth), s.BorderColor(theme.FriendsSceneBorder))
+		ui.Column().Style(s.Position(s.Absolute), s.Left(theme.Space16), s.Top(theme.Space12), s.Gap(theme.Space4)).Children(func() {
+			text(func() string {
+				if wifi.Get() {
+					return locales.WayWifiTitle()
+				}
+				return locales.WayOnlineTitle()
+			}, theme.Title18, theme.Ink)
+			text(func() string {
+				if wifi.Get() {
+					return locales.WayWifiNote()
+				}
+				return locales.WayOnlineNote()
+			}, theme.Text12, theme.InkMuted)
+		})
+		ui.Row().Role(ui.RoleRadioGroup).Label(locales.WayLabel).Style(s.Position(s.Absolute), s.Left(theme.FriendsSwitchInset), s.Right(theme.FriendsSwitchInset), s.Bottom(theme.FriendsSwitchInset),
+			s.Height(theme.FriendsSwitchHeight), s.Padding(theme.FriendsSwitchPad-theme.RuleWidth), s.Radius(theme.RadiusMd+theme.FriendsSwitchPad), s.Background(theme.FriendsSwitch),
+			s.BorderWidth(theme.RuleWidth), s.BorderColor(theme.FriendsSwitchBorder)).Children(func() {
+			for _, near := range []bool{false, true} {
+				on := func() bool { return wifi.Get() == near }
+				title, mark := locales.WayOnline, globeIcon
+				if near {
+					title, mark = locales.WayWifi, wifiIcon
+				}
+				component.Pressable(func() { wifi.Set(near) }).Role(ui.RoleRadio).Checked(on).Label(title).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Height(s.Fill),
+					s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space8), s.Radius(theme.RadiusMd), s.Dynamic(func() s.Attr {
+						if on() {
+							return s.Of(s.Background(theme.FriendsSwitchOn), s.TextColor(theme.Paper))
+						}
+						return s.TextColor(theme.Ink)
+					})).Children(func() {
+					ui.Icon(mark).Style(s.Size(s.Px(theme.WifiMarkIcon), s.Px(theme.WifiMarkIcon)), s.NoShrink(true))
+					ui.Text(title).Style(component.TextStyle(theme.Text14), s.FontSize(15), s.FontWeight(s.Semibold), s.SingleLine(true))
+				})
+			}
 		})
 	})
 }
@@ -325,16 +407,10 @@ func joinSheet(e Env, open *ui.Signal[bool]) {
 	})
 }
 
-// ticketIcon is the mark of a friend ticket: a line icon on a soft disc
-// (visual draft, gameCard's icon mark).
-func ticketIcon(svg *ui.SVG) {
-	ui.Row().AccessHidden(true).Style(s.Size(s.Px(theme.TicketIconDisc), s.Px(theme.TicketIconDisc)), s.NoShrink(true), s.Radius(theme.RadiusFull),
-		s.Background(theme.SurfaceSoft), s.BorderWidth(theme.RuleWidth), s.BorderColor(theme.Line), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-		ui.Icon(svg).Style(s.Size(s.Px(theme.TicketIcon), s.Px(theme.TicketIcon)), s.TextColor(theme.Ink))
-	})
-}
-
 var (
-	homeIcon  = icon("M2 10l9-8 9 8M5 9v11h12V9")       // the draft's home
-	enterIcon = icon("M9 3h8v16H9M2 11h10M8 7l4 4-4 4") // its 退出, entering
+	homeIcon  = icon("M1 10L11 1L21 10M4 8V20H18V8M11 10V17M7.5 13.5H14.5") // the draft's house, with a plus
+	enterIcon = icon("M10 2H19V20H10M1 11H14M9 6L14 11L9 16")               // its door, entering
+	globeIcon = icon("M1 11a10 10 0 1 0 20 0a10 10 0 1 0-20 0M11 1a4.5 10 0 1 0 0 20a4.5 10 0 1 0 0-20M1 11h20M2.5 6h17M2.5 16h17")
+	wifiIcon  = icon("M0 5a15.6 15.6 0 0 1 22 0M4 9.4a10 10 0 0 1 14 0M8 13.8a4.3 4.3 0 0 1 6 0M10.4 18a.6 .6 0 1 0 1.2 0a.6 .6 0 1 0-1.2 0")
+	scanIcon  = icon("M3 8V3h5M14 3h5v5M19 14v5h-5M8 19H3v-5M6 11h10")
 )

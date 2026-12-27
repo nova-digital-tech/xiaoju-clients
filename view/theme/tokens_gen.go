@@ -60,6 +60,10 @@ var (
 	BtnSecondaryDisabledEdge = style.Hex("#e6dfcb")
 	// 次按钮不可用时的文字。
 	BtnSecondaryDisabledText = style.Hex("#a3a898")
+	// 房间里「开始对局」还不能点时的底，描边用 btn-secondary-disabled-border。
+	BtnUnready = style.Hex("#e9e2cf")
+	// 房间里「开始对局」还不能点时的文字。
+	BtnUnreadyText = style.Hex("#8f957f")
 	// 轻提示的底：#18332f，92%。文字用 paper。
 	Toast = style.Hex("#18332feb")
 	// 只靠边框识别的控件（输入框、开关）的边框，在宣纸上不低于 3:1。也可以用 ink-muted。
@@ -68,26 +72,70 @@ var (
 	ListSelected = style.Hex("#e1e9d9")
 	// 列表里没选中的勾选圈的边。装饰用，旁边有名称，整格可点。
 	ListCheckBorder = style.Hex("#b6b7a5")
-	// 首页「模拟棋局」卡的底，也是图案中间圆的底。
-	HomeStudy = style.Hex("#f6f5e9")
+	// 首页「模拟棋局」卡的底：左侧到 32% 保持这个颜色，再向右渐变到 home-study-end。
+	HomeStudy = style.Hex("#f6f6eb")
 	// 首页「模拟棋局」卡：1px 描边，圆角 9。
-	HomeStudyBorder = style.Hex("#becbc0")
+	HomeStudyBorder = style.Hex("#a6bfb4")
 	// 首页「模拟棋局」卡：下方 3px 底边。
 	HomeStudyEdge = style.Hex("#e3dcc9")
-	// 首页「模拟棋局」卡的图案：青灰圆环。
+	// 已停用：2026-12-27 起首页「模拟棋局」卡换成青瓷棋枰，不再有青灰圆环。留着给还没有升级的客户端。
 	HomeStudyRing = style.Hex("#dce7e2")
-	// 首页「模拟棋局」卡的图案：两圈虚线。
+	// 已停用：2026-12-27 起首页「模拟棋局」卡换成青瓷棋枰，不再有虚线圈。留着给还没有升级的客户端。
 	HomeStudyDash = style.Hex("#6a928e")
-	// 首页「模拟棋局」卡的图案：十字线。
+	// 已停用：2026-12-27 起首页「模拟棋局」卡换成青瓷棋枰，不再有十字线。留着给还没有升级的客户端。
 	HomeStudyCross = style.Hex("#93afaa")
-	// 首页「模拟棋局」卡的图案：車的推演箭头。
-	HomeStudyArrow = style.Hex("#286863")
-	// 首页「模拟棋局」卡的图案：箭头终点的圆圈。
-	HomeStudyTarget = style.Hex("#7ca79b")
+	// 首页「模拟棋局」卡的图案：車的推演箭头，虚线 5 3，线宽 2。
+	HomeStudyArrow = style.Hex("#285f55")
+	// 首页「模拟棋局」卡的图案：箭头落点的圆圈，半径 10。
+	HomeStudyTarget = style.Hex("#528674")
 	// 首页「模拟棋局」卡：操作文字「开始摆棋」「继续摆棋」「继续研究」。写在 home-study 上。
 	HomeStudyAction = style.Hex("#745025")
+	// 首页「模拟棋局」卡的底：渐变的右端。
+	HomeStudyEnd = style.Hex("#cfe3da")
+	// 首页「模拟棋局」卡的图案：棋格底下的弧形浅色，不透明度 46%。
+	HomeStudyWash = style.Hex("#e3f1e9")
+	// 首页「模拟棋局」卡的图案：棋格线（48%）和九宫斜线（42%）。
+	HomeStudyGrid = style.Hex("#709d8d")
+	// 首页「模拟棋局」卡的图案：中心的炮位标记。
+	HomeStudyMark = style.Hex("#477969")
 	// 首页底部的淡墨远山和飞鸟，整体不透明度 73%，向下淡出。
 	HomeHills = style.Hex("#48665e")
+	// 好友对战页：山水场景的 1px 描边，圆角 13。
+	FriendsSceneBorder = style.Hex("#c9bfa4")
+	// 好友对战页：对战方式分段的底，浮在山水场景下沿，圆角 11。
+	FriendsSwitch = style.Hex("#fffaf0ed")
+	// 好友对战页：对战方式分段的 1px 描边。
+	FriendsSwitchBorder = style.Hex("#fcf7e8")
+	// 好友对战页：分段的选中项，字和图标用 paper。
+	FriendsSwitchOn = style.Hex("#245149")
+	// 好友对战页：「创建房间」「加入房间」两行共用的卡片底，圆角 12。
+	FriendsCard = style.Hex("#fffdf5be")
+	// 好友对战页：两行卡片的 1px 描边。
+	FriendsCardBorder = style.Hex("#d1c5a9")
+	// 好友对战页：两行之间的分隔线，两端缩进 15。
+	FriendsCardLine = style.Hex("#d5ceba")
+	// 好友对战页：「创建房间」图标的圆底。
+	FriendsCreate = style.Hex("#e3ece2")
+	// 好友对战页：「创建房间」图标。
+	FriendsCreateIcon = style.Hex("#255249")
+	// 好友对战页：「加入房间」图标的圆底。
+	FriendsJoin = style.Hex("#f3e4cd")
+	// 好友对战页：「加入房间」图标。
+	FriendsJoinIcon = style.Hex("#905e2b")
+	// 本机资料页：选中头像的描边，宽 2。
+	AvatarPick = style.Hex("#b18a50")
+	// 本机资料页：没选中的头像的 1px 描边。
+	AvatarPickIdle = style.Hex("#d1c8ae")
+	// 本机资料页：昵称输入框的描边。
+	NickBorder = style.Hex("#789088")
+	// 扫码页：相机画面外的深色底，渐变的外圈。
+	ScanBg = style.Hex("#14211f")
+	// 扫码页：深色底渐变的中心。
+	ScanBgLight = style.Hex("#4b5a52")
+	// 扫码页：取景框外的压暗，不透明度 55%。
+	ScanMask = style.Hex("#0c1716")
+	// 扫码页：取景框的四个角和扫描线。
+	ScanCorner = style.Hex("#ebce91")
 	// 工具键菜单的深木色底托。
 	ToolTray = style.Hex("#5a4128")
 	// 工具键菜单底托的描边。
@@ -536,6 +584,10 @@ type SkinColors struct {
 	GameResultDangerBorder style.Color
 	// 对局结果的「退出」、模拟中的「结束模拟」：字。
 	GameResultDangerText style.Color
+	// 第 3 局人机结束后的登录提示：底，不透明度 94%。
+	GameLoginTip style.Color
+	// 第 3 局人机结束后的登录提示：描边。
+	GameLoginTipBorder style.Color
 	// 对局页模式牌：模式名。山亭夜弈写在深漆小牌上；海棠春晓是一行 14 号半粗的字，没有牌子。
 	GameTitleText style.Color
 	// 对局页气泡：对手说的话的底。
@@ -714,6 +766,8 @@ var Skins = map[string]SkinColors{
 		GameResultDangerBg:      style.Hex("#b23a2e"),
 		GameResultDangerBorder:  style.Hex("#7e231b"),
 		GameResultDangerText:    style.Hex("#f8efdc"),
+		GameLoginTip:            style.Hex("#1d322e"),
+		GameLoginTipBorder:      style.Hex("#b5935a"),
 		GameTitleText:           style.Hex("#f6e7c1"),
 		GameBubbleBg:            style.Hex("#fbf6e6"),
 		GameBubbleBorder:        style.Hex("#c9a45a"),
@@ -826,6 +880,8 @@ var Skins = map[string]SkinColors{
 		GameResultDangerBg:      style.Hex("#a32547"),
 		GameResultDangerBorder:  style.Hex("#8a2415"),
 		GameResultDangerText:    style.Hex("#f7f2e4"),
+		GameLoginTip:            style.Hex("#fcfbf2"),
+		GameLoginTipBorder:      style.Hex("#95b5a9"),
 		GameTitleText:           style.Hex("#274f53"),
 		GameBubbleBg:            style.Hex("#e1f6f1"),
 		GameBubbleBorder:        style.Hex("#93bfb6"),

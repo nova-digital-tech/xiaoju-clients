@@ -86,7 +86,7 @@ func Room(e Env, code string) {
 		scroll(func() {
 			ui.Column().Style(s.Grow(1), s.Padding(theme.Space24, theme.Space20, theme.Space16), s.Gap(theme.Space16)).Children(func() {
 				if wifi {
-					wifiPlaque(e, host, func() bool { return guest() != nil }, func() { invite.Set(true) })
+					wifiPlaque(e, host, func() bool { return guest() != nil })
 				} else {
 					plaque(func() string { return r().Code }, func() {
 						c.WriteClipboard(ui.Untrack(r).Code)
@@ -103,13 +103,24 @@ func Room(e Env, code string) {
 					ui.Show(func() bool { return !host() }, func() { guestSeat(r) })
 					ui.Text("VS").AccessHidden(true).Style(component.TextStyle(theme.Vs22), s.TextColor(theme.SealRed))
 					ui.Show(func() bool { return host() && guest() != nil }, func() { guestSeat(r) })
-					ui.Show(func() bool { return host() && guest() == nil }, emptySeat)
+					ui.Show(func() bool { return host() && guest() == nil }, func() {
+						if wifi {
+							emptySeat(func() { invite.Set(true) })
+						} else {
+							emptySeat(nil)
+						}
+					})
 					ui.Show(func() bool { return !host() }, func() { hostSeat(r) })
 				})
 				proverb(locales.ProverbFriend)
 			})
 		})
 		ui.Column().Style(s.Padding(theme.Space12, theme.Space20, theme.Space24), s.Gap(theme.Space8), s.Align(s.Center)).Children(func() {
+			if wifi {
+				ui.Show(func() bool { return host() && guest() == nil }, func() {
+					component.SecondaryButton(component.Normal, locales.InviteFriend, func() { invite.Set(true) }).Style(s.Width(s.Fill))
+				})
+			}
 			ui.Show(host, func() {
 				component.PrimaryButton(component.Normal, locales.StartGame, e.Core.StartRoom).Style(s.Width(s.Fill)).
 					Disabled(func() bool { g := guest(); return busy() || g == nil || !g.Ready })
@@ -224,12 +235,17 @@ func seat(player func() protocol.Player, role func() string, ready func() bool) 
 }
 
 // emptySeat is the guest's seat before anyone sits down.
-func emptySeat() {
+// emptySeat is the seat nobody has taken yet, with 邀请 where the host can invite from here.
+func emptySeat(onInvite func()) {
 	seatCard(func() {
 		ui.Row().Style(s.Size(s.Px(theme.ModeAvatar+2*theme.ModeFrame), s.Px(theme.ModeAvatar+2*theme.ModeFrame)), s.Align(s.Center), s.Justify(s.Center),
 			s.Radius(theme.RadiusFull), s.BorderWidth(theme.RuleWidth), s.BorderColor(theme.InkMuted)).Children(func() {
 			text("?", theme.Text16, theme.InkMuted).AccessHidden(true)
 		})
 		text(locales.WaitFriend, theme.Text14, theme.InkMuted).Style(s.MarginTop(theme.Space8), s.TextAlign(s.Center))
+		if onInvite != nil {
+			ui.Box().Style(s.Grow(1))
+			component.SecondaryButton(component.Small, locales.Invite, onInvite)
+		}
 	})
 }

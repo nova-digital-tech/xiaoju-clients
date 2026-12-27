@@ -97,6 +97,10 @@ ui.Column().Style(s.Grow(1), s.Gap(theme.Space8)).Children(func() {
 | 头像 | `component.Avatar(直径, func() *string)`；直径随皮肤变时用 `component.AvatarSized` |
 | 字阶 | `component.TextStyle(theme.Text14)`；页面里用 `text(文字, 字阶, 颜色)` |
 | 整页可滚动的内容 | `page` 包的 `scroll(func() { … })` |
+| 竖排页面在宽窗口里居中成一栏 | `page` 包的 `column(func() { … })`，放在 `scroll` 里，最宽与首页相同 |
+| 页脚的水墨远山 | `page` 包的 `footHills()`，放在 `column` 里的第一个，画在内容后面；要让它只占剩下的高度时自己放一个 `Draw` 调 `drawHills`（`friend.go`） |
+| 好友对战的两张场景图 | `page` 包的 `landscape(sceneWifi)`、`landscape(sceneOnline)`，拉伸到元素的大小；引导页用 `.Mask` 让上下两边淡出 |
+| 没有内容或没有权限的整页状态 | `page` 包的 `state(图标, 颜色, 是否带红色叹号, 标题, 说明, 其余)`（`wifi.go`） |
 | 线条图标 | `page` 包的 `icon("路径")`（22 格、线宽 1.55）；别的格数或线宽用 `component.LineIcon(格数, 线宽, "路径")`，填实的用 `component.FilledIcon`；用 `ui.Icon(图标).Style(s.Size(…), s.TextColor(…))` 显示，颜色跟 `TextColor` |
 | 图片 | 素材嵌入在 `assets` 包；`ui.DecodeBitmap(字节)` 或 `ui.MustParseSVG(字节)` 在包级变量里解一次，`ui.Image(图)` 显示。皮肤的场景图例外，按需解码，见第 8 节「皮肤的场景图」 |
 
@@ -260,6 +264,8 @@ tt.SetLocale("zh-Hans")
 - 要整块放大或缩小的面板用 `s.Scale` 加 `s.Origin`：排版按原尺寸，画出来和点击区域都跟着缩放。缩小时按钮会不足 44，要加高（`panels.high`）或用 `s.HitSlop` 补。
 - 共用的弹层和确认框（`SkinSheet`、`FixedSheet`、`ConfirmDialog`）的位置和大小由 `skin.Overlay.Spot` 给，零值是默认位置；研究与复盘的页面在 `Env.spot` 里设。
 - `s.Justify(s.End)` 的行，内容比行宽时不会向左溢出，要给行留够宽度（`study.sandboxKey`）。
+- 元素上下淡出：`el.Mask(ui.Mask{Image: ui.LinearGradient{Angle: 180, Stops: …}})`，只看渐变各点的透明度（引导页的场景图）。
+- `tt.Focus`、`tt.Click` 不认输入框的占位文字。输入框上面有同名的标题时，给输入框另一个 `Label`（加入 Wi-Fi 房间页的地址输入框用占位文字作名字）。
 - `Row` 的子元素默认不拉满高度，要整高的栏加 `s.Align(s.Stretch)`。`Column` 里的元素不要写 `s.Basis(0)`：那是高度，会把固定高度压成 0。
 - `tt.Find`、`tt.Click` 按读屏顺序取第一个同名元素，标了 `AccessHidden` 的文字也算。标题和按键同名时测试会点错，读屏也分不清，给它们不同的名字。
 - macOS 上 `DisableMaximize` 在开窗时不生效（之后设置的可全屏又把绿色按钮打开了），开窗后要再调一次 `SetMaximizable(false)`，按钮才是灰的。窗口打开后 MyGo 不能再关掉「可全屏」，菜单或快捷键仍可能进全屏：`main.go` 在 `OnEnterFullScreen` 里隔一秒再 `SetFullScreen(false)`；在事件里直接调用不生效。

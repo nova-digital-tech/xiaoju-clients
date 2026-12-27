@@ -19,7 +19,7 @@ func ProfileSetup(e Env) {
 		if ui.Untrack(e.Router.CanGoBack) {
 			component.Header("", e.Router.Back, nil)
 		}
-		profileFields(newProfileForm(e, me, home), locales.LocalNameTitle, locales.LocalNameHint, locales.LocalNameNote, locales.LocalNameStart)
+		localFields(newProfileForm(e, me, home), locales.LocalNameTitle, locales.LocalNameStart)
 		return
 	}
 	note := locales.NicknameLater
@@ -35,7 +35,7 @@ func ProfileSetup(e Env) {
 // localProfile changes the nickname and the avatar used without an account.
 func localProfile(e Env) {
 	component.Header(locales.AvatarAndNickname, e.Router.Back, nil)
-	profileFields(newProfileForm(e, ui.Untrack(e.me), e.Router.Back), nil, locales.LocalNameHint, locales.LocalNameNote, locales.Save)
+	localFields(newProfileForm(e, ui.Untrack(e.me), e.Router.Back), nil, locales.Save)
 }
 
 // profileFields are the avatar and the nickname of f, to be kept with the
@@ -44,14 +44,8 @@ func profileFields(f *profileForm, title, hint, note, save func() string) {
 	choose := ui.NewSignal(false)
 	avatarSheet(choose, f.avatar)
 	scroll(func() {
-		top := float32(theme.Space32 * 2)
-		if title == nil {
-			top = theme.Space24
-		}
-		ui.Column().Style(s.Padding(top, theme.Space20, theme.Space24), s.Align(s.Center)).Children(func() {
-			if title != nil {
-				text(title, theme.Title22, theme.Ink).Style(s.TextAlign(s.Center))
-			}
+		ui.Column().Style(s.Padding(theme.Space32*2, theme.Space20, theme.Space24), s.Align(s.Center)).Children(func() {
+			text(title, theme.Title22, theme.Ink).Style(s.TextAlign(s.Center))
 			text(hint, theme.Text12, theme.InkMuted).Style(s.MarginTop(theme.Space4), s.TextAlign(s.Center))
 
 			component.Pressable(func() { choose.Set(true) }).Label(locales.ChangeAvatar).Disabled(f.saving.Get).Style(s.MarginTop(theme.Space32)).Children(func() {
@@ -65,7 +59,7 @@ func profileFields(f *profileForm, title, hint, note, save func() string) {
 			})
 
 			ui.Box().Style(s.Width(s.Fill), s.MarginTop(theme.Space24)).Children(func() {
-				f.nameInput()
+				f.nameInput(false)
 			})
 			ui.Row().Style(s.Width(s.Fill), s.MarginTop(theme.Space8), s.Gap(theme.Space8)).Children(func() {
 				text(note, theme.Text12, theme.InkMuted).Style(s.Grow(1), s.Basis(0))
@@ -73,6 +67,51 @@ func profileFields(f *profileForm, title, hint, note, save func() string) {
 			})
 			component.PrimaryButton(component.Normal, save, f.save).KeepFocus().Style(s.Width(s.Fill), s.MarginTop(theme.Space24)).
 				Disabled(func() bool { return !f.valid() })
+		})
+	})
+}
+
+// localFields is the form of the profile this device keeps (P02): the three
+// preset avatars to choose from and a nickname, another at a press. title is nil
+// where the page's header says what it is.
+func localFields(f *profileForm, title, save func() string) {
+	size := pageRoom()
+	radius := func() float32 {
+		return min(39, (min(size().Width, theme.HomeColumn+2*theme.Space20)-2*theme.Space20)/9)
+	}
+	scroll(func() {
+		column(func() {
+			footHills()
+			ui.Column().Style(s.Padding(0, theme.Space20, theme.Space24), s.Align(s.Center), s.Dynamic(func() s.Attr {
+				return s.PaddingTop(max(min(224, size().Height*0.29)-74, theme.Space16)) // the draft's title, less the header and its own ascent
+			})).Children(func() {
+				if title != nil {
+					text(title, theme.Title22, theme.Ink).Style(s.TextAlign(s.Center), s.MarginBottom(theme.Space8))
+				}
+				text(locales.LocalNameHint, theme.Text14, theme.InkMuted).Style(s.TextAlign(s.Center))
+				ui.Row().Role(ui.RoleRadioGroup).Label(locales.ChooseAvatar).Style(s.MarginTop(theme.Space24), s.Justify(s.Center), s.Dynamic(func() s.Attr {
+					return s.Gap(min((size().Width-2*theme.Space20)*0.31, theme.PickGap) - 2*(radius()+theme.PickRing))
+				})).Children(func() {
+					for _, o := range presets {
+						chosen := func() bool { return f.avatar.Get() == o.code }
+						component.Pressable(func() { f.avatar.Set(o.code) }).Role(ui.RoleRadio).Checked(chosen).Label(o.name).Disabled(f.saving.Get).Children(func() {
+							ui.Box().Style(component.Sink, s.Radius(theme.RadiusFull), s.Background(theme.Paper), s.Dynamic(func() s.Attr {
+								if chosen() {
+									return s.Of(s.BorderWidth(2), s.BorderColor(theme.AvatarPick), s.Padding(theme.PickRing-2))
+								}
+								return s.Of(s.BorderWidth(1), s.BorderColor(theme.AvatarPickIdle), s.Padding(theme.PickRing-1))
+							})).Children(func() {
+								component.AvatarSized(func() float32 { return 2 * radius() }, func() *string { return &o.code })
+								badge(checkIcon, theme.PickCheck).Style(s.Right(0), s.Bottom(0)).Hidden(func() bool { return !chosen() })
+							})
+						})
+					}
+				})
+				ui.Box().Style(s.Width(s.Fill), s.MarginTop(theme.Space32)).Children(func() { f.nameInput(true) })
+				text(locales.LocalNameNote, theme.Text12, theme.InkMuted).Style(s.FontSize(13), s.MarginTop(theme.Space12), s.TextAlign(s.Center))
+				component.PrimaryButton(component.Normal, save, f.save).KeepFocus().Style(s.Width(s.Fill), s.MarginTop(theme.Space12)).
+					Disabled(func() bool { return !f.valid() })
+			})
 		})
 	})
 }
@@ -126,6 +165,7 @@ func badge(icon *ui.SVG, size float32) ui.Element {
 }
 
 var (
-	swapIcon  = icon("M3 8h16l-4-4M19 14H3l4 4")
-	crossIcon = icon("M6 6l10 10M16 6L6 16")
+	swapIcon    = icon("M3 8h16l-4-4M19 14H3l4 4")
+	shuffleIcon = icon("M19 8A9 9 0 1 0 19 15M19 1V8H12")
+	crossIcon   = icon("M6 6l10 10M16 6L6 16")
 )

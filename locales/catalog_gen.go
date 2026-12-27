@@ -277,97 +277,61 @@ func (msgs Messages) LogIn() string {
 	return Catalog.Format(msgs.locale, "logIn", nil)
 }
 
-// GuideWelcome says "新棋友，欢迎你"
-// in the language the app shows.
-func GuideWelcome() string {
-	return Catalog.Say("guideWelcome", nil)
-}
-
-// GuideWelcome says "新棋友，欢迎你"
-// in the language of msgs.
-func (msgs Messages) GuideWelcome() string {
-	return Catalog.Format(msgs.locale, "guideWelcome", nil)
-}
-
-// GuideLine says "棋盘已经摆好，请坐，来一局？"
+// GuideLine says "棋盘已备，请君入座"
 // in the language the app shows.
 func GuideLine() string {
 	return Catalog.Say("guideLine", nil)
 }
 
-// GuideLine says "棋盘已经摆好，请坐，来一局？"
+// GuideLine says "棋盘已备，请君入座"
 // in the language of msgs.
 func (msgs Messages) GuideLine() string {
 	return Catalog.Format(msgs.locale, "guideLine", nil)
 }
 
-// GuideLogIn says "登录 / 注册，会会棋友"
-// in the language the app shows.
-func GuideLogIn() string {
-	return Catalog.Say("guideLogIn", nil)
-}
-
-// GuideLogIn says "登录 / 注册，会会棋友"
-// in the language of msgs.
-func (msgs Messages) GuideLogIn() string {
-	return Catalog.Format(msgs.locale, "guideLogIn", nil)
-}
-
-// GuideLogInNote says "遇见旗鼓相当的对手，约上三五好友"
+// GuideLogInNote says "棋力测评、在线对弈、保存棋谱"
 // in the language the app shows.
 func GuideLogInNote() string {
 	return Catalog.Say("guideLogInNote", nil)
 }
 
-// GuideLogInNote says "遇见旗鼓相当的对手，约上三五好友"
+// GuideLogInNote says "棋力测评、在线对弈、保存棋谱"
 // in the language of msgs.
 func (msgs Messages) GuideLogInNote() string {
 	return Catalog.Format(msgs.locale, "guideLogInNote", nil)
 }
 
-// GuidePlay says "先下一局"
+// GuidePlay says "免注册使用"
 // in the language the app shows.
 func GuidePlay() string {
 	return Catalog.Say("guidePlay", nil)
 }
 
-// GuidePlay says "先下一局"
+// GuidePlay says "免注册使用"
 // in the language of msgs.
 func (msgs Messages) GuidePlay() string {
 	return Catalog.Format(msgs.locale, "guidePlay", nil)
 }
 
-// GuidePlayNote says "和电脑过过招，或与身边的好友连 Wi-Fi 对弈"
+// GuidePlayNote says "人机对战、Wi-Fi 好友对弈"
 // in the language the app shows.
 func GuidePlayNote() string {
 	return Catalog.Say("guidePlayNote", nil)
 }
 
-// GuidePlayNote says "和电脑过过招，或与身边的好友连 Wi-Fi 对弈"
+// GuidePlayNote says "人机对战、Wi-Fi 好友对弈"
 // in the language of msgs.
 func (msgs Messages) GuidePlayNote() string {
 	return Catalog.Format(msgs.locale, "guidePlayNote", nil)
 }
 
-// GuideLater says "想找人切磋时再注册也不迟，棋局记录会跟着你"
-// in the language the app shows.
-func GuideLater() string {
-	return Catalog.Say("guideLater", nil)
-}
-
-// GuideLater says "想找人切磋时再注册也不迟，棋局记录会跟着你"
-// in the language of msgs.
-func (msgs Messages) GuideLater() string {
-	return Catalog.Format(msgs.locale, "guideLater", nil)
-}
-
-// GuideOffline says "暂时连不上，先和电脑下一局吧"
+// GuideOffline says "暂时无法连接，可先免注册使用"
 // in the language the app shows.
 func GuideOffline() string {
 	return Catalog.Say("guideOffline", nil)
 }
 
-// GuideOffline says "暂时连不上，先和电脑下一局吧"
+// GuideOffline says "暂时无法连接，可先免注册使用"
 // in the language of msgs.
 func (msgs Messages) GuideOffline() string {
 	return Catalog.Format(msgs.locale, "guideOffline", nil)
@@ -733,13 +697,13 @@ func (msgs Messages) NicknameUsed() string {
 	return Catalog.Format(msgs.locale, "nicknameUsed", nil)
 }
 
-// LocalNameTitle says "如何称呼"
+// LocalNameTitle says "如何称呼你？"
 // in the language the app shows.
 func LocalNameTitle() string {
 	return Catalog.Say("localNameTitle", nil)
 }
 
-// LocalNameTitle says "如何称呼"
+// LocalNameTitle says "如何称呼你？"
 // in the language of msgs.
 func (msgs Messages) LocalNameTitle() string {
 	return Catalog.Format(msgs.locale, "localNameTitle", nil)
@@ -757,25 +721,25 @@ func (msgs Messages) LocalNameHint() string {
 	return Catalog.Format(msgs.locale, "localNameHint", nil)
 }
 
-// LocalNameNote says "只存在本机，随时可以修改"
+// LocalNameNote says "资料保存在本机，随时可以修改"
 // in the language the app shows.
 func LocalNameNote() string {
 	return Catalog.Say("localNameNote", nil)
 }
 
-// LocalNameNote says "只存在本机，随时可以修改"
+// LocalNameNote says "资料保存在本机，随时可以修改"
 // in the language of msgs.
 func (msgs Messages) LocalNameNote() string {
 	return Catalog.Format(msgs.locale, "localNameNote", nil)
 }
 
-// LocalNameStart says "开始下棋"
+// LocalNameStart says "进入首页"
 // in the language the app shows.
 func LocalNameStart() string {
 	return Catalog.Say("localNameStart", nil)
 }
 
-// LocalNameStart says "开始下棋"
+// LocalNameStart says "进入首页"
 // in the language of msgs.
 func (msgs Messages) LocalNameStart() string {
 	return Catalog.Format(msgs.locale, "localNameStart", nil)
@@ -829,13 +793,13 @@ func (msgs Messages) UserNumber(id string) string {
 	return Catalog.Format(msgs.locale, "userNumber", map[string]any{"id": id})
 }
 
-// LocalNote says "资料和记录只存在本机，登录后可匹配对手、保存棋谱"
+// LocalNote says "资料只存在本机"
 // in the language the app shows.
 func LocalNote() string {
 	return Catalog.Say("localNote", nil)
 }
 
-// LocalNote says "资料和记录只存在本机，登录后可匹配对手、保存棋谱"
+// LocalNote says "资料只存在本机"
 // in the language of msgs.
 func (msgs Messages) LocalNote() string {
 	return Catalog.Format(msgs.locale, "localNote", nil)
@@ -937,13 +901,13 @@ func (msgs Messages) HomeJieqiNote() string {
 	return Catalog.Format(msgs.locale, "homeJieqiNote", nil)
 }
 
-// HomeFriendNote says "联网 · Wi-Fi"
+// HomeFriendNote says "在线 · Wi-Fi"
 // in the language the app shows.
 func HomeFriendNote() string {
 	return Catalog.Say("homeFriendNote", nil)
 }
 
-// HomeFriendNote says "联网 · Wi-Fi"
+// HomeFriendNote says "在线 · Wi-Fi"
 // in the language of msgs.
 func (msgs Messages) HomeFriendNote() string {
 	return Catalog.Format(msgs.locale, "homeFriendNote", nil)
@@ -1069,18 +1033,6 @@ func (msgs Messages) HomeSavedLogIn() string {
 	return Catalog.Format(msgs.locale, "homeSavedLogIn", nil)
 }
 
-// HomeStudyLogIn says "登录后可用"
-// in the language the app shows.
-func HomeStudyLogIn() string {
-	return Catalog.Say("homeStudyLogIn", nil)
-}
-
-// HomeStudyLogIn says "登录后可用"
-// in the language of msgs.
-func (msgs Messages) HomeStudyLogIn() string {
-	return Catalog.Format(msgs.locale, "homeStudyLogIn", nil)
-}
-
 // ServerDown says "暂时无法连接"
 // in the language the app shows.
 func ServerDown() string {
@@ -1127,18 +1079,6 @@ func HomeSavedGames() string {
 // in the language of msgs.
 func (msgs Messages) HomeSavedGames() string {
 	return Catalog.Format(msgs.locale, "homeSavedGames", nil)
-}
-
-// RatingLogIn says "登录后可测评"
-// in the language the app shows.
-func RatingLogIn() string {
-	return Catalog.Say("ratingLogIn", nil)
-}
-
-// RatingLogIn says "登录后可测评"
-// in the language of msgs.
-func (msgs Messages) RatingLogIn() string {
-	return Catalog.Format(msgs.locale, "ratingLogIn", nil)
 }
 
 // RatingNow says "当前"
@@ -4825,13 +4765,13 @@ func (msgs Messages) CreateRoom() string {
 	return Catalog.Format(msgs.locale, "createRoom", nil)
 }
 
-// CreateRoomNote says "设好棋类和局时，邀请好友"
+// CreateRoomNote says "设置棋类和局时，邀请好友"
 // in the language the app shows.
 func CreateRoomNote() string {
 	return Catalog.Say("createRoomNote", nil)
 }
 
-// CreateRoomNote says "设好棋类和局时，邀请好友"
+// CreateRoomNote says "设置棋类和局时，邀请好友"
 // in the language of msgs.
 func (msgs Messages) CreateRoomNote() string {
 	return Catalog.Format(msgs.locale, "createRoomNote", nil)
@@ -4849,13 +4789,13 @@ func (msgs Messages) JoinRoom() string {
 	return Catalog.Format(msgs.locale, "joinRoom", nil)
 }
 
-// JoinRoomNote says "输入好友给你的 7 位房间号"
+// JoinRoomNote says "输入好友发来的 7 位房间号"
 // in the language the app shows.
 func JoinRoomNote() string {
 	return Catalog.Say("joinRoomNote", nil)
 }
 
-// JoinRoomNote says "输入好友给你的 7 位房间号"
+// JoinRoomNote says "输入好友发来的 7 位房间号"
 // in the language of msgs.
 func (msgs Messages) JoinRoomNote() string {
 	return Catalog.Format(msgs.locale, "joinRoomNote", nil)
@@ -4895,18 +4835,6 @@ func RoomCode() string {
 // in the language of msgs.
 func (msgs Messages) RoomCode() string {
 	return Catalog.Format(msgs.locale, "roomCode", nil)
-}
-
-// RoomCodeDigits says "7 位数字"
-// in the language the app shows.
-func RoomCodeDigits() string {
-	return Catalog.Say("roomCodeDigits", nil)
-}
-
-// RoomCodeDigits says "7 位数字"
-// in the language of msgs.
-func (msgs Messages) RoomCodeDigits() string {
-	return Catalog.Format(msgs.locale, "roomCodeDigits", nil)
 }
 
 // RoomCodePlaceholder says "7 位房间号"
@@ -9061,13 +8989,13 @@ func (msgs Messages) WayLabel() string {
 	return Catalog.Format(msgs.locale, "wayLabel", nil)
 }
 
-// WayOnline says "联网"
+// WayOnline says "在线对战"
 // in the language the app shows.
 func WayOnline() string {
 	return Catalog.Say("wayOnline", nil)
 }
 
-// WayOnline says "联网"
+// WayOnline says "在线对战"
 // in the language of msgs.
 func (msgs Messages) WayOnline() string {
 	return Catalog.Format(msgs.locale, "wayOnline", nil)
@@ -9097,13 +9025,13 @@ func (msgs Messages) WayWifiNote() string {
 	return Catalog.Format(msgs.locale, "wayWifiNote", nil)
 }
 
-// WifiInstead says "好友在身边？可以用 Wi-Fi 对弈"
+// WifiInstead says "暂时无法连接，可切换至 Wi-Fi 对战"
 // in the language the app shows.
 func WifiInstead() string {
 	return Catalog.Say("wifiInstead", nil)
 }
 
-// WifiInstead says "好友在身边？可以用 Wi-Fi 对弈"
+// WifiInstead says "暂时无法连接，可切换至 Wi-Fi 对战"
 // in the language of msgs.
 func (msgs Messages) WifiInstead() string {
 	return Catalog.Format(msgs.locale, "wifiInstead", nil)
@@ -9121,13 +9049,13 @@ func (msgs Messages) CreateWifiRoom() string {
 	return Catalog.Format(msgs.locale, "createWifiRoom", nil)
 }
 
-// CreateWifiNote says "设好棋类和局时，等好友加入"
+// CreateWifiNote says "选择象棋或揭棋，等待好友"
 // in the language the app shows.
 func CreateWifiNote() string {
 	return Catalog.Say("createWifiNote", nil)
 }
 
-// CreateWifiNote says "设好棋类和局时，等好友加入"
+// CreateWifiNote says "选择象棋或揭棋，等待好友"
 // in the language of msgs.
 func (msgs Messages) CreateWifiNote() string {
 	return Catalog.Format(msgs.locale, "createWifiNote", nil)
@@ -9145,28 +9073,16 @@ func (msgs Messages) PageNearby() string {
 	return Catalog.Format(msgs.locale, "pageNearby", nil)
 }
 
-// JoinNearbyNote says "从附近的房间里选"
+// JoinNearbyNote says "查找附近房间，或扫码加入"
 // in the language the app shows.
 func JoinNearbyNote() string {
 	return Catalog.Say("joinNearbyNote", nil)
 }
 
-// JoinNearbyNote says "从附近的房间里选"
+// JoinNearbyNote says "查找附近房间，或扫码加入"
 // in the language of msgs.
 func (msgs Messages) JoinNearbyNote() string {
 	return Catalog.Format(msgs.locale, "joinNearbyNote", nil)
-}
-
-// NotListed says "找不到时"
-// in the language the app shows.
-func NotListed() string {
-	return Catalog.Say("notListed", nil)
-}
-
-// NotListed says "找不到时"
-// in the language of msgs.
-func (msgs Messages) NotListed() string {
-	return Catalog.Format(msgs.locale, "notListed", nil)
 }
 
 // NearbyLooking says "正在寻找附近的房间…"
@@ -9277,13 +9193,13 @@ func (msgs Messages) NearbyDenied() string {
 	return Catalog.Format(msgs.locale, "nearbyDenied", nil)
 }
 
-// NearbyDeniedText says "请在系统设置里允许使用本地网络。\n对局只在两台设备之间进行"
+// NearbyDeniedText says "允许后才能找到身边的好友，\n对局只在两台设备之间进行。\n…"
 // in the language the app shows.
 func NearbyDeniedText() string {
 	return Catalog.Say("nearbyDeniedText", nil)
 }
 
-// NearbyDeniedText says "请在系统设置里允许使用本地网络。\n对局只在两台设备之间进行"
+// NearbyDeniedText says "允许后才能找到身边的好友，\n对局只在两台设备之间进行。\n…"
 // in the language of msgs.
 func (msgs Messages) NearbyDeniedText() string {
 	return Catalog.Format(msgs.locale, "nearbyDeniedText", nil)
@@ -9467,30 +9383,6 @@ func JoinWifiTypeNote() string {
 // in the language of msgs.
 func (msgs Messages) JoinWifiTypeNote() string {
 	return Catalog.Format(msgs.locale, "joinWifiTypeNote", nil)
-}
-
-// BothDevices says "两台设备"
-// in the language the app shows.
-func BothDevices() string {
-	return Catalog.Say("bothDevices", nil)
-}
-
-// BothDevices says "两台设备"
-// in the language of msgs.
-func (msgs Messages) BothDevices() string {
-	return Catalog.Format(msgs.locale, "bothDevices", nil)
-}
-
-// SameWifi says "连同一个 Wi-Fi"
-// in the language the app shows.
-func SameWifi() string {
-	return Catalog.Say("sameWifi", nil)
-}
-
-// SameWifi says "连同一个 Wi-Fi"
-// in the language of msgs.
-func (msgs Messages) SameWifi() string {
-	return Catalog.Format(msgs.locale, "sameWifi", nil)
 }
 
 // JoinBy says "加入方式"
@@ -10031,4 +9923,136 @@ func CloseAppWifi() string {
 // in the language of msgs.
 func (msgs Messages) CloseAppWifi() string {
 	return Catalog.Format(msgs.locale, "closeAppWifi", nil)
+}
+
+// RandomName says "随机昵称"
+// in the language the app shows.
+func RandomName() string {
+	return Catalog.Say("randomName", nil)
+}
+
+// RandomName says "随机昵称"
+// in the language of msgs.
+func (msgs Messages) RandomName() string {
+	return Catalog.Format(msgs.locale, "randomName", nil)
+}
+
+// HomeComputerReady says "人机对战立即可用"
+// in the language the app shows.
+func HomeComputerReady() string {
+	return Catalog.Say("homeComputerReady", nil)
+}
+
+// HomeComputerReady says "人机对战立即可用"
+// in the language of msgs.
+func (msgs Messages) HomeComputerReady() string {
+	return Catalog.Format(msgs.locale, "homeComputerReady", nil)
+}
+
+// HomeComputerOnly says "可人机对战"
+// in the language the app shows.
+func HomeComputerOnly() string {
+	return Catalog.Say("homeComputerOnly", nil)
+}
+
+// HomeComputerOnly says "可人机对战"
+// in the language of msgs.
+func (msgs Messages) HomeComputerOnly() string {
+	return Catalog.Format(msgs.locale, "homeComputerOnly", nil)
+}
+
+// HomeJieqiLogIn says "登录后可对弈"
+// in the language the app shows.
+func HomeJieqiLogIn() string {
+	return Catalog.Say("homeJieqiLogIn", nil)
+}
+
+// HomeJieqiLogIn says "登录后可对弈"
+// in the language of msgs.
+func (msgs Messages) HomeJieqiLogIn() string {
+	return Catalog.Format(msgs.locale, "homeJieqiLogIn", nil)
+}
+
+// WayWifi says "Wi-Fi 对战"
+// in the language the app shows.
+func WayWifi() string {
+	return Catalog.Say("wayWifi", nil)
+}
+
+// WayWifi says "Wi-Fi 对战"
+// in the language of msgs.
+func (msgs Messages) WayWifi() string {
+	return Catalog.Format(msgs.locale, "wayWifi", nil)
+}
+
+// WayOnlineTitle says "千里对弈"
+// in the language the app shows.
+func WayOnlineTitle() string {
+	return Catalog.Say("wayOnlineTitle", nil)
+}
+
+// WayOnlineTitle says "千里对弈"
+// in the language of msgs.
+func (msgs Messages) WayOnlineTitle() string {
+	return Catalog.Format(msgs.locale, "wayOnlineTitle", nil)
+}
+
+// WayWifiTitle says "对坐手谈"
+// in the language the app shows.
+func WayWifiTitle() string {
+	return Catalog.Say("wayWifiTitle", nil)
+}
+
+// WayWifiTitle says "对坐手谈"
+// in the language of msgs.
+func (msgs Messages) WayWifiTitle() string {
+	return Catalog.Format(msgs.locale, "wayWifiTitle", nil)
+}
+
+// JoinNearbyTypeNote says "查找附近房间，或输入地址"
+// in the language the app shows.
+func JoinNearbyTypeNote() string {
+	return Catalog.Say("joinNearbyTypeNote", nil)
+}
+
+// JoinNearbyTypeNote says "查找附近房间，或输入地址"
+// in the language of msgs.
+func (msgs Messages) JoinNearbyTypeNote() string {
+	return Catalog.Format(msgs.locale, "joinNearbyTypeNote", nil)
+}
+
+// FriendHintOnline says "好友不在身边？用房间号相约对弈"
+// in the language the app shows.
+func FriendHintOnline() string {
+	return Catalog.Say("friendHintOnline", nil)
+}
+
+// FriendHintOnline says "好友不在身边？用房间号相约对弈"
+// in the language of msgs.
+func (msgs Messages) FriendHintOnline() string {
+	return Catalog.Format(msgs.locale, "friendHintOnline", nil)
+}
+
+// FriendHintWifi says "连接同一 Wi-Fi，或使用一方的手机热点"
+// in the language the app shows.
+func FriendHintWifi() string {
+	return Catalog.Say("friendHintWifi", nil)
+}
+
+// FriendHintWifi says "连接同一 Wi-Fi，或使用一方的手机热点"
+// in the language of msgs.
+func (msgs Messages) FriendHintWifi() string {
+	return Catalog.Format(msgs.locale, "friendHintWifi", nil)
+}
+
+// RatingLogIn says "登录后可测评"
+// in the language the app shows.
+func RatingLogIn() string {
+	return Catalog.Say("ratingLogIn", nil)
+}
+
+// RatingLogIn says "登录后可测评"
+// in the language of msgs.
+func (msgs Messages) RatingLogIn() string {
+	return Catalog.Format(msgs.locale, "ratingLogIn", nil)
 }

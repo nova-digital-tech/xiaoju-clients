@@ -53,21 +53,24 @@ func TestLogInGoesOn(t *testing.T) {
 	}
 }
 
-// Without an account the friend page starts on Wi-Fi; 联网 asks for one, stays on
-// Wi-Fi, and once logged in the page is back and online.
+// Without an account the friend page starts on Wi-Fi; choosing 在线对战 asks for
+// nothing, a way into a room does, and once logged in the page is back and online.
 func TestFriendLogIn(t *testing.T) {
 	f, a, tt := start(t)
 	publish(f, tt, localUser)
 	click(t, tt, "好友对战")
 	wantPath(t, a, "/friend")
-	wantWay(t, tt, "Wi-Fi")
-	click(t, tt, "联网")
+	wantWay(t, tt, "Wi-Fi 对战")
+	click(t, tt, "在线对战")
+	wantWay(t, tt, "在线对战")
+	wantNoText(t, tt, "登录后可联网约战好友")
+	click(t, tt, "创建房间")
 	wantText(t, tt, "登录后可联网约战好友")
-	wantWay(t, tt, "Wi-Fi")
+	wantCalls(t, f)
 	logInHere(t, f, a, tt)
 	wantPath(t, a, "/friend")
 	wantNoText(t, tt, "登录后可联网约战好友")
-	wantWay(t, tt, "联网")
+	wantWay(t, tt, "在线对战")
 	back(t, a, tt, "/home")
 }
 

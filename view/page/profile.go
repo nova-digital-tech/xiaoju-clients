@@ -57,7 +57,7 @@ func editProfile(e Env, done func()) {
 			})
 		})
 		ui.Box().Style(s.Width(theme.ProfileName), s.MarginTop(theme.Space12)).Children(func() {
-			f.nameInput().Style(s.TextAlign(s.Center))
+			f.nameInput(false).Style(s.TextAlign(s.Center))
 		})
 		f.nameCount().Style(s.MarginTop(theme.Space4))
 		text(func() string { return userNumber(e) }, theme.Text12, theme.BtnSecondaryDisabledText).Style(s.MarginTop(theme.Space4))

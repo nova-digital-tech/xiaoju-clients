@@ -334,9 +334,33 @@ func blank(content func()) {
 }
 
 var (
-	logoImage = bitmap(assets.Logo)
-	wordmark  = ui.MustParseSVG(assets.Wordmark)
+	logoImage   = bitmap(assets.Logo)
+	wordmark    = ui.MustParseSVG(assets.Wordmark)
+	sceneOnline = ui.MustParseSVG(assets.SceneOnline)
+	sceneWifi   = ui.MustParseSVG(assets.SceneWifi)
 )
+
+// landscape is one of the two scenes of playing with a friend, stretched over
+// its box as the visual draft stretches it.
+func landscape(scene *ui.SVG) ui.Element {
+	return ui.Box().AccessHidden(true).Draw(func(p *ui.Painter, r ui.Rect) {
+		p.Transform(ui.Matrix{A: r.W / theme.SceneWidth, D: r.H / theme.SceneHeight, X: r.X, Y: r.Y}, func() {
+			p.Image(scene, ui.Rect{W: theme.SceneWidth, H: theme.SceneHeight}, ui.Contain)
+		})
+	})
+}
+
+// column is a page's content in the middle of a wide window, as wide as the
+// home page's at most.
+func column(body func()) ui.Element {
+	return ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MaxWidth(theme.HomeColumn+2*theme.Space20), s.AlignSelf(s.Center)).Children(body)
+}
+
+// footHills are the home page's ink hills at the foot of another page, behind
+// what the page shows.
+func footHills() {
+	ui.Box().AccessHidden(true).Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Bottom(0), s.Height(theme.FootHills)).Draw(drawHills)
+}
 
 // logo is the upright lockup of the log-in and the start page (visual spec 3.9).
 func logo() {

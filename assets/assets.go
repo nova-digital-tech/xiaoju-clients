@@ -7,6 +7,9 @@
 //	sips -Z 288 logo/png/logo-square-512.png   (shows at 92)
 //	sips -Z 352 -s formatOptions 85 avatar-*.jpg   (shows at up to 110)
 //
+// scene-*.svg are the scenes over the ways to play with a friend (scene-wifi also
+// that of the guide), drawn by the visual draft's scenery() and written out by its code.
+//
 // bg-game-*.jpg are the originals at their full size, compressed without loss.
 //
 // Make them again from the originals when a picture is shown larger.
@@ -62,6 +65,10 @@ var (
 	SceneChunxiao []byte
 	//go:embed bg-game-chunxiao-wide.jpg
 	SceneChunxiaoWide []byte // for a window of three columns
+	//go:embed scene-online.svg
+	SceneOnline []byte
+	//go:embed scene-wifi.svg
+	SceneWifi []byte
 	//go:embed logo/png/logo-square-512.png
 	Logo []byte
 	//go:embed logo/svg/wordmark.svg
