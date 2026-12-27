@@ -1,6 +1,8 @@
 package page
 
 import (
+	"sync"
+
 	"slices"
 
 	s "github.com/egoist/mygo/style"
@@ -28,15 +30,16 @@ func Bindings(e Env) {
 	component.Header(locales.PageBindings, e.Router.Back, nil)
 	scroll(func() {
 		ui.Column().Style(s.Padding(theme.Space24, theme.Space20)).Children(func() {
-			ui.Show(func() bool { return e.Account.Get().WeChat }, func() { method(nil, wechatSymbol, locales.MethodWeChat, protocol.MethodWeChat) })
-			ui.Show(func() bool { return e.Account.Get().QQ }, func() { method(nil, qqSymbol, locales.MethodQQ, protocol.MethodQQ) })
+			ui.Show(func() bool { return e.Account.Get().WeChat }, func() { method(nil, wechatSymbol(), locales.MethodWeChat, protocol.MethodWeChat) })
+			ui.Show(func() bool { return e.Account.Get().QQ }, func() { method(nil, qqSymbol(), locales.MethodQQ, protocol.MethodQQ) })
 			method(phoneIcon, nil, locales.MethodPhone, protocol.MethodPhone)
 		})
 	})
 }
 
 var (
-	wechatSymbol = bitmap(assets.WeChatSymbol)
-	qqSymbol     = bitmap(assets.QQSymbol)
+	// Decoded when an account bound to them is shown, not as the app starts.
+	wechatSymbol = sync.OnceValue(func() *ui.Bitmap { return bitmap(assets.WeChatSymbol) })
+	qqSymbol     = sync.OnceValue(func() *ui.Bitmap { return bitmap(assets.QQSymbol) })
 	phoneIcon    = icon("M7.5 2h7a2.5 2.5 0 0 1 2.5 2.5v13a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 5 17.5v-13A2.5 2.5 0 0 1 7.5 2z M9 17h4")
 )

@@ -43,7 +43,8 @@ func OnlineGame(e Env) {
 	// lost is when the connection was lost: the clocks stand as they were
 	// then, until the server's game comes again.
 	cutAt := got
-	tick := newTicker()
+	seen := e.seen()
+	tick := newTicker(seen)
 	ui.WatchFunc(e.Online.Get, func(g, was online.Snapshot) {
 		if !tick.follow(g.Active, was.Active) {
 			return
@@ -60,7 +61,7 @@ func OnlineGame(e Env) {
 		game.Set(g)
 	}, nil)
 	// now is the device's time in ms, woken by the tick.
-	now := func() int64 { tick.n.Get(); return c.Now().UnixMilli() }
+	now := func() int64 { tick.now(); return c.Now().UnixMilli() }
 
 	you := func() rules.Color { return game.Get().You }
 	them := func() rules.Color { return you().Opponent() }
@@ -99,7 +100,7 @@ func OnlineGame(e Env) {
 		}
 		return clockString(mainMs), step, low
 	}
-	urgent := countdown(e, func() (string, string, int) { return clock(you()) })
+	urgent := countdown(e, seen, func() (string, string, int) { return clock(you()) })
 	turn := func(side func() rules.Color) func() bool {
 		return func() bool { g := game.Get(); return !g.Over && g.Board.Turn == side() }
 	}

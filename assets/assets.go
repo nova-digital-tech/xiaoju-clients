@@ -12,6 +12,24 @@
 //
 // bg-game-*.jpg are the originals at their full size, compressed without loss.
 //
+// bg-preview-*.jpg are the middle of the upright bg-game-*.jpg for the small
+// preview of a skin in the settings (120 by 65), at three times that width and
+// with room above and below, so that the settings decode 360 by 320 pixels and
+// not a whole scene. Made from the pictures here, which stay as they are:
+//
+//	sips --resampleWidth 360 -s format png bg-game-pavilion.jpg --out p.png
+//	sips -c 320 360 p.png
+//	sips -s format jpeg -s formatOptions 90 p.png --out bg-preview-pavilion.jpg
+//
+// Make them again when a scene changes or the preview grows.
+//
+// bg-low-*.jpg are the bg-game-*.jpg whole at a quarter of their width, for
+// the frames a page draws while its scene is still being decoded:
+//
+//	sips --resampleWidth 216 -s format jpeg -s formatOptions 80 bg-game-pavilion.jpg --out bg-low-pavilion.jpg
+//
+// (215 for chunxiao, 396 for chunxiao-wide.) Make them again when a scene changes.
+//
 // Make them again from the originals when a picture is shown larger.
 //
 // sounds/knock.wav is a piece set down on a wooden board, recorded by the Lead
@@ -65,6 +83,16 @@ var (
 	SceneChunxiao []byte
 	//go:embed bg-game-chunxiao-wide.jpg
 	SceneChunxiaoWide []byte // for a window of three columns
+	//go:embed bg-preview-pavilion.jpg
+	PreviewPavilion []byte // the middle of ScenePavilion, small, for the settings
+	//go:embed bg-preview-chunxiao.jpg
+	PreviewChunxiao []byte
+	//go:embed bg-low-pavilion.jpg
+	RoughPavilion []byte // ScenePavilion at a quarter of its size, shown while that is decoded
+	//go:embed bg-low-chunxiao.jpg
+	RoughChunxiao []byte
+	//go:embed bg-low-chunxiao-wide.jpg
+	RoughChunxiaoWide []byte
 	//go:embed scene-online.svg
 	SceneOnline []byte
 	//go:embed scene-wifi.svg

@@ -81,11 +81,12 @@ func lastSeconds(ms int64) int {
 }
 
 // countdown returns how many of the user's last ten seconds are left, 0
-// outside them, and makes each of them heard.
-func countdown(e Env, clock func() (main, step string, low int)) func() int {
+// outside them, and makes each of them heard while the page is seen
+// (Env.seen): a second that came while it was not is never made up for.
+func countdown(e Env, seen func() bool, clock func() (main, step string, low int)) func() int {
 	urgent := func() int { _, _, low := clock(); return low }
 	ui.Watch(urgent, func(now, _ int) {
-		if now > 0 {
+		if now > 0 && ui.Untrack(seen) {
 			e.Countdown(now)
 		}
 	})

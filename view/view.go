@@ -76,7 +76,8 @@ type App struct {
 	replaced    *ui.Signal[bool] // the account connected elsewhere: ask whether to come back
 	quitting    bool             // the user said yes to it: the window closes without asking
 
-	desk *desk // the desktop window, nil on a phone
+	desk *desk  // the desktop window, nil on a phone
+	rest func() // cancels the home page's rest before it prepares a scene, nil for none
 
 	awake func() // lets the screen turn off again; nil while it may
 
@@ -119,7 +120,7 @@ func New(c Core) *App {
 	a.Skin = ui.NewSignal(skin.Of(""))
 	a.outdated, a.replaced = ui.NewSignal(false), ui.NewSignal(false)
 	a.env = page.Env{
-		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Room: a.Room, Local: a.Local, Study: a.Study, Draft: a.Draft, Sandbox: a.Sandbox, Online: a.Online, Chat: a.Chat, Record: a.Record, Replay: a.Replay, Link: a.Link, Wifi: a.Wifi, Nearby: a.Nearby, Skin: a.Skin, Suspends: ui.NewSignal(0),
+		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Room: a.Room, Local: a.Local, Study: a.Study, Draft: a.Draft, Sandbox: a.Sandbox, Online: a.Online, Chat: a.Chat, Record: a.Record, Replay: a.Replay, Link: a.Link, Wifi: a.Wifi, Nearby: a.Nearby, Skin: a.Skin, Suspends: ui.NewSignal(0), Away: ui.NewSignal(false),
 		Starting: ui.NewSignal(false), Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false), JoinFailed: ui.NewSignal(""),
 		Pending:  &page.Pending{},
 		Language: language.chosen, SetLanguage: language.set,
@@ -202,11 +203,20 @@ func New(c Core) *App {
 		c.SetForeground(false)
 		a.post(a.suspended)
 	})
-	mygo.Power.OnResume(func() { c.SetForeground(true) })
+	mygo.Power.OnResume(func() {
+		c.SetForeground(true)
+		a.post(a.resumed)
+	})
 	return a
 }
 
-func (a *App) suspended() { a.env.Suspends.Set(a.env.Suspends.Peek() + 1) }
+// suspended and resumed run on the UI thread.
+func (a *App) suspended() {
+	a.env.Suspends.Set(a.env.Suspends.Peek() + 1)
+	a.env.Away.Set(true)
+}
+
+func (a *App) resumed() { a.env.Away.Set(false) }
 
 // language is where the interface language comes from: MyGo keeps the user's
 // choice on the device and follows the system's languages without one. Every
@@ -237,6 +247,42 @@ func (a *App) View() {
 	c.SetTheme(&look)
 	component.Toasts()
 	ui.Watch(a.Router.Path, a.leftReplay)
+	ui.Watch(a.Router.Path, func(path, _ string) { a.prepare(c, path) })
+	// What the piece voice still had to say belongs to the game it was said in:
+	// it ends when the page with that board is left for another page, when the
+	// game on the page is closed and when another one begins there. A game that
+	// ends stays on its page, and its last line is said. A panel or a dialog
+	// over the board changes none of these.
+	ui.Watch(a.Router.Path, func(path, was string) {
+		if boardPath(was) {
+			moveVoices.clear()
+		}
+	})
+	ui.WatchFunc(a.Local.Get, func(g, was local.Snapshot) {
+		if g.Active != was.Active || g.Plies == 0 && was.Plies > 0 {
+			moveVoices.clear()
+		}
+	}, nil)
+	ui.WatchFunc(a.Online.Get, func(g, was online.Snapshot) {
+		if g.GameID != was.GameID {
+			moveVoices.clear()
+		}
+	}, nil)
+	// The simulation stays on one page from the position set up to the game
+	// played, ended and begun again. Beginning again empties the main line,
+	// which going back to the start or branching never does.
+	ui.WatchFunc(a.Study.Get, func(g, was local.StudySnapshot) {
+		if g.Active != was.Active || g.Playing != was.Playing || g.Total == 0 && was.Total > 0 {
+			moveVoices.clear()
+		}
+	}, nil)
+	// A sandbox opens and closes over its page; reset, it has no trial move
+	// (as when its only one is taken back, whose line need not be said either).
+	ui.WatchFunc(a.Sandbox.Get, func(g, was local.SandboxSnapshot) {
+		if g.Active != was.Active || g.Total == 0 && was.Total > 0 {
+			moveVoices.clear()
+		}
+	}, nil)
 	ui.Watch(func() bool { return boardPath(a.Router.Path()) }, func(now, _ bool) { a.desk.show(now) })
 	ui.Effect(func() {
 		v := c.Size().Get()

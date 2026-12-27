@@ -1,6 +1,8 @@
 package component
 
 import (
+	"sync"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -22,7 +24,9 @@ const AvatarComputer = "computer"
 // its side in diameters of the circle, and the point of it, in fractions of
 // the side, that lies in the circle's middle.
 type portrait struct {
-	image      *ui.Bitmap
+	// image decodes the picture the first time it shows and keeps it: the four
+	// take 4 ms together, and the first page shows none of them.
+	image      func() *ui.Bitmap
 	side, x, y float32
 }
 
@@ -33,12 +37,17 @@ var (
 	traveler = portrait{bitmap(assets.AvatarK), 1.05, 0.5, 0.45}
 )
 
-func bitmap(data []byte) *ui.Bitmap {
-	b, err := ui.DecodeBitmap(data)
-	if err != nil {
-		panic(err) // an embedded file
-	}
-	return b
+// decodeBitmap decodes a picture; a test counts with it.
+var decodeBitmap = ui.DecodeBitmap
+
+func bitmap(data []byte) func() *ui.Bitmap {
+	return sync.OnceValue(func() *ui.Bitmap {
+		b, err := decodeBitmap(data)
+		if err != nil {
+			panic(err) // an embedded file
+		}
+		return b
+	})
 }
 
 // portraitOf is the picture of an avatar: a preset code; nil shows as the male preset.
@@ -67,7 +76,7 @@ func Avatar(diameter float32, avatar func() *string) ui.Element {
 func AvatarSized(diameter func() float32, avatar func() *string) ui.Element {
 	return ui.Box().AccessHidden(true).Style(s.Dynamic(func() s.Attr { return s.Size(s.Px(diameter()), s.Px(diameter())) }), s.NoShrink(true),
 		s.Radius(theme.RadiusFull), s.Overflow(s.Clip), s.Background(theme.SurfaceSoft)).Children(func() {
-		ui.Image(func() ui.ImageSource { return portraitOf(avatar()).image }).Style(s.Position(s.Absolute), s.Dynamic(func() s.Attr {
+		ui.Image(func() ui.ImageSource { return portraitOf(avatar()).image() }).Style(s.Position(s.Absolute), s.Dynamic(func() s.Attr {
 			p, diameter := portraitOf(avatar()), diameter()
 			side := p.side * diameter
 			return s.Of(s.Size(s.Px(side), s.Px(side)), s.Left(diameter/2-p.x*side), s.Top(diameter/2-p.y*side))

@@ -2,9 +2,13 @@ package view
 
 import (
 	"fmt"
+	"github.com/egoist/mygo/audio"
+	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"io/fs"
 	"os"
 	"slices"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -112,10 +116,15 @@ type voiceTest struct {
 	v      *voicer
 	clock  time.Duration
 	said   []*fakeLine
-	timers []struct {
-		at time.Duration
-		f  func()
-	}
+	timers []voiceTimer
+	ids    int
+}
+
+// voiceTimer is a line waiting to be said.
+type voiceTimer struct {
+	id int
+	at time.Duration
+	f  func()
 }
 
 const lineLength = 500 * time.Millisecond
@@ -128,11 +137,13 @@ func newVoiceTest(t *testing.T) *voiceTest {
 			vt.said = append(vt.said, l)
 			return l
 		},
-		after: func(d time.Duration, f func()) {
-			vt.timers = append(vt.timers, struct {
-				at time.Duration
-				f  func()
-			}{vt.clock + d, f})
+		after: func(d time.Duration, f func()) func() {
+			vt.ids++
+			id := vt.ids
+			vt.timers = append(vt.timers, voiceTimer{id, vt.clock + d, f})
+			return func() {
+				vt.timers = slices.DeleteFunc(vt.timers, func(tm voiceTimer) bool { return tm.id == id })
+			}
 		},
 		now: func() time.Time { return time.Unix(1000, 0).Add(vt.clock) },
 	}
@@ -300,4 +311,199 @@ func TestPieceVoiceSwitch(t *testing.T) {
 	a.env.Lifted(rookOut)
 	a.env.Landed(true, rules.ReasonNone)
 	want("clear")
+}
+
+// slowBank is a bank of the real lines whose decoder waits for the test: each
+// value sent to step lets one line be decoded. order is what was decoded.
+func slowBank(t *testing.T) (b *voiceBank, step chan struct{}, order func() []string) {
+	t.Helper()
+	step = make(chan struct{})
+	var mu sync.Mutex
+	var got []string
+	names := map[string]string{}
+	files, err := voiceFiles(assets.Voices)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, f := range files {
+		data, _ := fs.ReadFile(assets.Voices, f)
+		names[string(data)] = name
+	}
+	decode := func(data []byte) (*audio.Sound, error) {
+		<-step
+		mu.Lock()
+		got = append(got, names[string(data)])
+		mu.Unlock()
+		return audio.DecodeSound(data)
+	}
+	return &voiceBank{fsys: assets.Voices, decode: decode}, step, func() []string {
+		mu.Lock()
+		defer mu.Unlock()
+		return slices.Clone(got)
+	}
+}
+
+// waitFor fails unless ok comes true soon.
+func waitFor(t *testing.T, what string, ok func() bool) {
+	t.Helper()
+	for range 2000 {
+		if ok() {
+			return
+		}
+		time.Sleep(time.Millisecond)
+	}
+	t.Fatalf("%s: not in two seconds", what)
+}
+
+// The lines are decoded by one goroutine, however many ask, each once, the
+// lines of a check, a mate and a capture first; asking for a line never waits
+// for the decoder.
+func TestVoiceBank(t *testing.T) {
+	b, step, order := slowBank(t)
+	// Twenty at once: one decoder, which the order and the count below show
+	// (and TestVoiceBankOneDecoderThroughForget counts those at work).
+	var wg sync.WaitGroup
+	for range 20 {
+		wg.Go(b.prepare)
+	}
+	wg.Wait()
+	// Nothing decoded yet: a line asked for is not there, at once.
+	at := time.Now()
+	if b.line("voice/check") != nil || time.Since(at) > 50*time.Millisecond {
+		t.Fatalf("a line not decoded: %v after %v", b.line("voice/check"), time.Since(at))
+	}
+	for range 4 {
+		step <- struct{}{}
+	}
+	waitFor(t, "the first lines", func() bool { return b.line("voice/capture") != nil })
+	if got := order(); !slices.Equal(got, firstVoices) {
+		t.Errorf("decoded first %q, want %q", got, firstVoices)
+	}
+	if b.line("voice/rook-out") != nil {
+		t.Error("a later line is there before it was decoded")
+	}
+	b.prepare() // again while at work: no second goroutine
+	close(step)
+	waitFor(t, "every line", b.ready)
+	got := order()
+	slices.Sort(got)
+	if len(got) != 42 || len(slices.Compact(got)) != 42 {
+		t.Errorf("%d lines decoded, %d different, want 42 once each", len(got), len(slices.Compact(got)))
+	}
+	b.prepare() // done: nothing more
+	time.Sleep(2 * time.Millisecond)
+	if len(order()) != 42 {
+		t.Errorf("after the end: %d decoded", len(order()))
+	}
+}
+
+// Lines let go of while they are decoded stay gone: what the goroutine had in
+// hand is dropped, and the next prepare decodes them anew.
+func TestVoiceBankForget(t *testing.T) {
+	b, step, order := slowBank(t)
+	b.prepare()
+	step <- struct{}{}
+	waitFor(t, "the first line", func() bool { return b.line("voice/check") != nil })
+	playing := b.line("voice/check")
+	b.forget()
+	step <- struct{}{} // the line the goroutine was at
+	waitFor(t, "the goroutine to end", func() bool { return len(order()) == 2 })
+	time.Sleep(5 * time.Millisecond)
+	if b.line("voice/check") != nil || b.line("voice/checkmate") != nil {
+		t.Fatal("lines came back after they were let go of")
+	}
+	if playing.Duration() == 0 {
+		t.Error("the sound in use was emptied")
+	}
+	b.prepare()
+	close(step)
+	waitFor(t, "every line again", b.ready)
+	if b.line("voice/check") == nil || b.line("voice/rook-out") == nil {
+		t.Error("lines are missing after the second prepare")
+	}
+}
+
+// A line that does not decode is left out, and the others are there.
+func TestVoiceBankBadLine(t *testing.T) {
+	line, _ := fs.ReadFile(assets.Voices, "voice/check.ogg")
+	b := &voiceBank{decode: audio.DecodeSound, fsys: fstest.MapFS{"voice/check.ogg": {Data: line}, "voice/rook-out.ogg": {Data: []byte("not a sound")}}}
+	b.prepare()
+	waitFor(t, "the lines", func() bool { done, _ := b.settled(); return done })
+	if b.line("voice/check") == nil || b.line("voice/rook-out") != nil {
+		t.Errorf("check %v, the bad line %v", b.line("voice/check"), b.line("voice/rook-out"))
+	}
+}
+
+// The first move called does not wait for the lines: with a decoder that never
+// answers, lift and land return at once, the move goes uncalled, and no line of
+// it is said later.
+func TestFirstMoveDoesNotWait(t *testing.T) {
+	b, step, _ := slowBank(t)
+	old := theVoices
+	theVoices = b
+	t.Cleanup(func() { theVoices = old; close(step) })
+	theVoicer().mu.Lock()
+	before := theVoicer().speaking // of an earlier test
+	theVoicer().last = time.Time{}
+	theVoicer().mu.Unlock()
+	at := time.Now()
+	lazyVoicer{}.lift(board.Call{Kind: rules.Cannon, Motion: board.Across})
+	lazyVoicer{}.land(false, rules.ReasonNone)
+	if d := time.Since(at); d > 50*time.Millisecond {
+		t.Fatalf("the first move took %v with the decoder stuck", d)
+	}
+	time.Sleep(afterLanding + 40*time.Millisecond) // when the line would be said
+	theVoicer().mu.Lock()
+	said := theVoicer().speaking
+	theVoicer().mu.Unlock()
+	if said != before {
+		t.Error("a line was said that was not decoded")
+	}
+}
+
+// The lines are decoded as the user comes near a game with the piece voice
+// on, not on the home page and not with the voice off; turned on later, they
+// are decoded then; let go of when memory is short, they come back for the
+// next game.
+func TestVoicesPreparedNearAGame(t *testing.T) {
+	var n atomic.Int32
+	old := theVoices
+	theVoices = &voiceBank{fsys: assets.Voices, decode: func(d []byte) (*audio.Sound, error) { n.Add(1); return audio.DecodeSound(d) }}
+	t.Cleanup(func() { theVoices = old })
+	done := func(want int32) {
+		t.Helper()
+		waitFor(t, "the lines", func() bool { return n.Load() == want })
+		time.Sleep(5 * time.Millisecond)
+		if n.Load() != want {
+			t.Fatalf("%d lines decoded, want %d", n.Load(), want)
+		}
+	}
+	g := onlineGame()
+	f, _, tt := start(t)
+	publishSettings(f, tt, settings.Snapshot{MoveSound: true, PieceVoice: false})
+	notify(f, tt, core.Navigate{To: core.PageHome})
+	notify(f, tt, core.Navigate{To: core.PageMode, Arg: g.Game + "/" + g.Mode})
+	tt.Advance(time.Second)
+	done(0) // the voice is off
+
+	publishSettings(f, tt, settings.Snapshot{MoveSound: true, PieceVoice: true})
+	notify(f, tt, core.Navigate{To: core.PageHome})
+	tt.Advance(time.Second)
+	done(0) // on, but the home page is no step before a game
+	notify(f, tt, core.Navigate{To: core.PageMode, Arg: g.Game + "/" + g.Mode})
+	done(42)
+	publishOnline(f, tt, g)
+	notify(f, tt, core.Navigate{To: core.PageGame, Arg: g.GameID})
+	notify(f, tt, core.Navigate{To: core.PageMode, Arg: g.Game + "/" + g.Mode})
+	done(42) // kept from game to game
+
+	ReleaseMemory()
+	if theVoices.line("voice/check") != nil {
+		t.Fatal("the lines are kept through a memory warning")
+	}
+	notify(f, tt, core.Navigate{To: core.PageGame, Arg: g.GameID})
+	done(84)
+	if theVoices.line("voice/check") == nil {
+		t.Error("no lines for the game after a memory warning")
+	}
 }

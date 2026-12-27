@@ -14,7 +14,6 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/platform/native"
 	"github.com/nova-digital-tech/xiaoju-clients/view"
-	"github.com/nova-digital-tech/xiaoju-clients/view/page"
 )
 
 // serverURL is the server's long connection, ws(s)://<host>/ws. A build writes
@@ -72,7 +71,7 @@ func main() {
 			}
 		})
 	})
-	mygo.App.OnMemoryWarning(page.ForgetScenes)
+	mygo.App.OnMemoryWarning(view.ReleaseMemory)
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
 	}

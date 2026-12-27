@@ -47,6 +47,8 @@ func pavilion() *Skin {
 		SkinColors: colors,
 		Scene: Scene{
 			Picture: &Picture{data: assets.ScenePavilion},
+			Preview: &Picture{data: assets.PreviewPavilion},
+			Rough:   &Picture{data: assets.RoughPavilion},
 			Mode:    Label{Face: lacquer, Edge: theme.PlaqueGold, Text: theme.PlaqueText},
 			Fade:    theme.GameShantingSceneFade, Lamp: theme.GameShantingSceneLamp,
 		},

@@ -65,7 +65,8 @@ func chunxiao() *Skin {
 	return &Skin{
 		SkinColors: colors,
 		Stacked:    true,
-		Scene: Scene{Picture: &Picture{data: assets.SceneChunxiao}, Wide: &Picture{data: assets.SceneChunxiaoWide}, Back: flat(theme.ChunxiaoMint),
+		Scene: Scene{Picture: &Picture{data: assets.SceneChunxiao}, Wide: &Picture{data: assets.SceneChunxiaoWide}, Preview: &Picture{data: assets.PreviewChunxiao},
+			Rough: &Picture{data: assets.RoughChunxiao}, WideRough: &Picture{data: assets.RoughChunxiaoWide}, Back: flat(theme.ChunxiaoMint),
 			Mode: Label{Text: colors.GameTitleText}},
 		Board: Board{
 			Sides: theme.PorcelainSides, Top: theme.PorcelainSides, Bottom: theme.PorcelainBottom, Thickness: theme.PorcelainBase,

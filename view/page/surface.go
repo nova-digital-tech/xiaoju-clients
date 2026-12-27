@@ -122,10 +122,12 @@ func (p *surface) ground() {
 	safe := p.c.SafeArea()
 	paint(ui.Box().AccessHidden(true).Style(toScreenEdges()), func() view {
 		k, l := p.e.Skin.Get(), p.l()
-		return view{sceneView{k.Scene, l.band}, k.Table, k.Research.Shadow, l, safe.Get()}
+		return view{sceneOf(p.c, k, l.band), k.Table, k.Research.Shadow, l, safe.Get()}
 	}, func(pt *ui.Painter, r ui.Rect, v view) {
 		pt.FillGradient(r, v.Back, 0)
-		pt.Image(v.picture(), r, ui.Cover)
+		if b := v.picture(); b != nil {
+			pt.Image(b, r, ui.Cover)
+		}
 		x, y := r.X+v.in.Left, r.Y+v.in.Top
 		if v.l.band != bandWide {
 			if v.Fade.A > 0 {

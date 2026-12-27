@@ -1,6 +1,7 @@
 package view
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -200,4 +201,283 @@ func TestFullScreen(t *testing.T) {
 	if w.Full {
 		t.Error("a window of the upright layout stays in full screen")
 	}
+}
+
+// tallyStore counts what is read and written, and fails to save while broken.
+type tallyStore struct {
+	*mock.Storage
+	loads, saves int
+	broken       bool
+	unread       int // the next loads that fail
+}
+
+func (s *tallyStore) Load(k string) ([]byte, error) {
+	s.loads++
+	if s.unread > 0 {
+		s.unread--
+		return nil, errors.New("device busy")
+	}
+	return s.Storage.Load(k)
+}
+func (s *tallyStore) Save(k string, d []byte) error {
+	s.saves++
+	if s.broken {
+		return errors.New("disk full")
+	}
+	return s.Storage.Save(k, d)
+}
+
+// The size and place of the window are written when they changed and not
+// otherwise, read once, written again after a write that failed, and what is
+// kept is always what the window was last left with.
+func TestDesktopWindowSavedOnce(t *testing.T) {
+	f, a, tt := start(t)
+	w := &mock.Window{WorkW: 1440, WorkH: 860, W: 430, H: 800}
+	store := &tallyStore{Storage: mock.NewStorage()}
+	a.SetWindow(w, store)
+	notify(f, tt, core.Navigate{To: core.PageHome})
+	open := func() {
+		g := userGame() // over, so that leaving asks nothing
+		g.Board.Status.Over = true
+		a.Local.Set(g)
+		notify(f, tt, core.Navigate{To: core.PageGame, Arg: "computer"})
+	}
+	leave := func() {
+		a.Router.Back()
+		tt.Advance(time.Second)
+		wantPath(t, a, "/home")
+	}
+	kept := func() string { data, _ := store.Storage.Load(windowKey); return string(data) }
+	want := func(when string, saves int, data string) {
+		t.Helper()
+		if store.saves != saves || store.loads != 1 {
+			t.Errorf("%s: %d writes and %d reads, want %d and 1", when, store.saves, store.loads, saves)
+		}
+		if data != "" && kept() != data {
+			t.Errorf("%s: kept %s, want %s", when, kept(), data)
+		}
+	}
+
+	open()
+	leave()
+	first := kept()
+	want("the first game left", 1, first) // nothing was kept before
+	for range 20 {
+		open()
+		leave()
+	}
+	want("twenty games left with the window as it was", 1, first)
+
+	open()
+	w.W, w.H = 1100, 720
+	leave()
+	want("resized", 2, `{"W":1100,"H":720,"X":0,"Y":0}`)
+	open()
+	if w.W != 1100 || w.H != 720 {
+		t.Errorf("the next game opened at %d×%d", w.W, w.H)
+	}
+	w.X, w.Y = 40, 60
+	leave()
+	want("moved", 3, `{"W":1100,"H":720,"X":40,"Y":60}`)
+	open()
+	leave()
+	want("left as it was after the move", 3, "")
+
+	// Resized and back within one game: what is kept is right already.
+	open()
+	w.W = 900
+	w.W = 1100
+	leave()
+	want("resized and back", 3, "")
+
+	// A write that fails is tried again by the next game left, and what was
+	// kept before stays until one succeeds.
+	store.broken = true
+	open()
+	w.W, w.H = 1000, 700
+	leave()
+	want("a write failed", 4, `{"W":1100,"H":720,"X":40,"Y":60}`)
+	open() // at the size last kept: the window's own was never stored
+	w.W, w.H = 1000, 700
+	leave()
+	want("it failed again", 5, `{"W":1100,"H":720,"X":40,"Y":60}`)
+	store.broken = false
+	open()
+	w.W, w.H = 1000, 700
+	leave()
+	want("the store works again", 6, `{"W":1000,"H":700,"X":40,"Y":60}`)
+
+	// In and out fast, the window dragged each time: every size is written in
+	// turn and the last one is the one kept.
+	for i := range 10 {
+		open()
+		w.W = 1010 + 10*i
+		a.Router.Back()
+		tt.Frame()
+	}
+	tt.Advance(time.Second)
+	want("ten games in a row", 16, `{"W":1100,"H":700,"X":40,"Y":60}`)
+}
+
+// deskGame is a desktop window on the home page with a store, and what opens
+// and leaves a game.
+func deskGame(t *testing.T, store *tallyStore) (w *mock.Window, open, leave func()) {
+	t.Helper()
+	f, a, tt := start(t)
+	w = &mock.Window{WorkW: 1440, WorkH: 860, W: 430, H: 800}
+	a.SetWindow(w, store)
+	notify(f, tt, core.Navigate{To: core.PageHome})
+	open = func() {
+		g := userGame() // over, so that leaving asks nothing
+		g.Board.Status.Over = true
+		a.Local.Set(g)
+		notify(f, tt, core.Navigate{To: core.PageGame, Arg: "computer"})
+	}
+	leave = func() {
+		a.Router.Back()
+		tt.Advance(time.Second)
+		wantPath(t, a, "/home")
+	}
+	return w, open, leave
+}
+
+// What the store says of the window is remembered when it says something: the
+// size, that there is none, or that what it holds is no size. A read that
+// fails is read again, and the default the window then opened at is not
+// written over what the user kept.
+func TestDesktopWindowRead(t *testing.T) {
+	const kept = `{"W":800,"H":650,"X":10,"Y":20}`
+	with := func(data string) *tallyStore {
+		store := &tallyStore{Storage: mock.NewStorage()}
+		if data != "" {
+			store.Storage.Save(windowKey, []byte(data))
+		}
+		return store
+	}
+	has := func(store *tallyStore) string { data, _ := store.Storage.Load(windowKey); return string(data) }
+
+	t.Run("read at once", func(t *testing.T) {
+		store := with(kept)
+		w, open, leave := deskGame(t, store)
+		open()
+		if w.W != 800 || w.H != 650 || w.X != 10 || w.Y != 20 {
+			t.Errorf("opened at %d×%d, %d,%d", w.W, w.H, w.X, w.Y)
+		}
+		leave()
+		if store.loads != 1 || store.saves != 0 {
+			t.Errorf("%d reads, %d writes, want 1 and 0", store.loads, store.saves)
+		}
+	})
+	t.Run("nothing kept", func(t *testing.T) {
+		store := with("")
+		w, open, leave := deskGame(t, store)
+		open()
+		if w.W != 1280 || w.H != 800 {
+			t.Errorf("opened at %d×%d, want the wide layout", w.W, w.H)
+		}
+		leave()
+		open()
+		leave()
+		if store.loads != 1 || store.saves != 1 {
+			t.Errorf("%d reads, %d writes, want 1 and 1", store.loads, store.saves)
+		}
+	})
+	t.Run("the first read fails", func(t *testing.T) {
+		// One failure is over by the time the window is sized: the size is
+		// asked for on the home page at rest, as a board page is neared, and
+		// again as the window opens.
+		store := with(kept)
+		store.unread = 1
+		w, open, _ := deskGame(t, store)
+		open()
+		if w.W != 800 || w.H != 650 || store.loads != 2 {
+			t.Errorf("opened at %d×%d after %d reads, want what was kept at the second read", w.W, w.H, store.loads)
+		}
+		// Three: the window opens without it.
+		store = with(kept)
+		store.unread = 3
+		w, open, leave := deskGame(t, store)
+		open()
+		if w.W != 1280 || w.H != 800 {
+			t.Fatalf("opened at %d×%d without the kept size, want the wide layout", w.W, w.H)
+		}
+		leave() // as it was opened: the default is not the user's choice
+		if got := has(store); got != kept || store.saves != 0 {
+			t.Fatalf("after a read that failed: kept %s, %d writes", got, store.saves)
+		}
+		open()
+		if w.W != 800 || w.H != 650 || w.X != 10 {
+			t.Errorf("the next game opened at %d×%d, %d, want what was kept", w.W, w.H, w.X)
+		}
+		leave()
+		open()
+		leave()
+		if store.loads != 4 || store.saves != 0 {
+			t.Errorf("%d reads, %d writes, want 4 and 0", store.loads, store.saves)
+		}
+	})
+	t.Run("reads keep failing", func(t *testing.T) {
+		store := with(kept)
+		store.unread = 1 << 30
+		w, open, leave := deskGame(t, store)
+		for range 5 {
+			open()
+			leave()
+		}
+		if got := has(store); got != kept || store.saves != 0 {
+			t.Fatalf("kept %s, %d writes, want it untouched", got, store.saves)
+		}
+		// The home page at rest, then for each game: nearing the page, opening
+		// the window, leaving it, the home page at rest again.
+		if store.loads != 21 {
+			t.Errorf("%d reads over five games, want one and four for each", store.loads)
+		}
+		// The user gives the window a size: that one is kept, whatever was.
+		open()
+		w.W, w.H = 1000, 700
+		leave()
+		if got := has(store); got != `{"W":1000,"H":700,"X":0,"Y":0}` {
+			t.Errorf("after a resize: kept %s", got)
+		}
+		reads := store.loads
+		open()
+		leave()
+		if store.loads != reads || store.saves != 1 || w.W != 430 {
+			t.Errorf("once written: %d more reads, %d writes", store.loads-reads, store.saves)
+		}
+	})
+	t.Run("what is kept is no size", func(t *testing.T) {
+		store := with(`{"W":`)
+		w, open, leave := deskGame(t, store)
+		open()
+		if w.W != 1280 || w.H != 800 {
+			t.Errorf("opened at %d×%d, want the wide layout", w.W, w.H)
+		}
+		leave()
+		open()
+		leave()
+		if got := has(store); got != `{"W":1280,"H":800,"X":0,"Y":0}` || store.loads != 1 || store.saves != 1 {
+			t.Errorf("kept %s, %d reads, %d writes", got, store.loads, store.saves)
+		}
+	})
+	t.Run("a hundred games", func(t *testing.T) {
+		store := with("")
+		_, open, leave := deskGame(t, store)
+		for range 100 {
+			open()
+			leave()
+		}
+		if store.loads != 1 || store.saves != 1 {
+			t.Errorf("%d reads, %d writes, want 1 and 1", store.loads, store.saves)
+		}
+		store = with(kept)
+		_, open, leave = deskGame(t, store)
+		for range 100 {
+			open()
+			leave()
+		}
+		if store.loads != 1 || store.saves != 0 {
+			t.Errorf("with the size kept already: %d reads, %d writes, want 1 and 0", store.loads, store.saves)
+		}
+	})
 }

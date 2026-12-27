@@ -163,6 +163,9 @@ type Env struct {
 	// Suspends counts how often the app went to the background, or the
 	// computer to sleep: what plays by itself stops then.
 	Suspends *ui.Signal[int]
+	// Away is whether the app is in the background (or the computer asleep),
+	// which the window's own state does not always say. nil means never.
+	Away *ui.Signal[bool]
 
 	// Starting: a start of matching was asked of the core, which has not
 	// published a match snapshot since. The call reaches the core later, so
@@ -208,6 +211,11 @@ type Env struct {
 
 	// Pending is what a log-in goes on with, on the page it opens next (goOn).
 	Pending *Pending
+
+	// Shown is whether the router shows the page being built, read as a signal
+	// is: false while another page lies over it or it waits in the history. A
+	// page takes it as it is built; nil means always.
+	Shown func() bool
 
 	// SaveFile has the user choose where the file name with data goes, by the
 	// system's own dialog; then hears on the UI thread whether it was saved,

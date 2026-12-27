@@ -87,7 +87,9 @@ func (a *App) page(r *ui.Route) {
 		// The settings hold the pictures of every skin, for the previews: they
 		// go with the page once it is out of sight. So do the search for rooms and the camera of joining over Wi-Fi.
 		r.KeepAlive(p.path != pages[core.PageSettings].path && p.path != pages[core.PageNearby].path && p.path != pages[core.PageJoinWifi].path)
+		a.env.Shown = r.Active
 		p.view(a, r.Param("arg"))
+		a.env.Shown = nil
 		*a.env.Pending = page.Pending{} // for the page just made, and no later one
 		return
 	}

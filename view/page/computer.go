@@ -65,7 +65,8 @@ func ComputerGame(e Env) {
 	// got is when the shown snapshot came, from which its clock counts down.
 	c := ui.Current()
 	got := c.Now()
-	tick := newTicker()
+	seen := e.seen()
+	tick := newTicker(seen)
 	ui.WatchFunc(e.Local.Get, func(g, was local.Snapshot) {
 		if !tick.follow(g.Active, was.Active) {
 			return
@@ -93,7 +94,7 @@ func ComputerGame(e Env) {
 		v, mainMs := g.Clock, g.Clock.Ms[side]
 		stepMs := min(g.MoveLimit, mainMs) // a waiting side has its whole move
 		if v.Running && v.Turn == side && !g.Board.Status.Over {
-			tick.n.Get()
+			tick.now()
 			spent := c.Now().Sub(got).Milliseconds()
 			mainMs -= spent
 			if v.HasDeadline {
@@ -116,7 +117,7 @@ func ComputerGame(e Env) {
 		return rules.Black
 	}
 	user := func() rules.Color { return computer().Opponent() }
-	urgent := countdown(e, func() (string, string, int) { return clock(user()) })
+	urgent := countdown(e, seen, func() (string, string, int) { return clock(user()) })
 
 	restarting := ui.NewSignal(false)
 	component.ConfirmDialog(restarting, component.Confirm{Title: locales.RestartTitle, Text: locales.RestartText, Cancel: locales.Cancel, Confirm: locales.Restart, OnConfirm: e.Core.LocalRestart, Look: e.overlay})

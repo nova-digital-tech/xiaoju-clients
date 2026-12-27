@@ -96,9 +96,10 @@ func skinPreview(look *skin.Skin, coordinates func() bool) {
 	ui.Box().Style(s.Size(s.Px(theme.SkinPreviewWidth), s.Px(theme.SkinPreviewHeight)), s.Radius(theme.RadiusSm), s.Overflow(s.Clip)).
 		Draw(func(p *ui.Painter, r ui.Rect) {
 			p.FillGradient(r, look.Scene.Back, 0)
-			if look.Scene.Picture != nil {
+			// The small picture made for this, not the scene of a game.
+			if look.Scene.Preview != nil {
 				if picture == nil {
-					picture = look.Scene.Picture.Bitmap()
+					picture = look.Scene.Preview.Bitmap()
 				}
 				p.Image(picture, r, ui.Cover)
 			}

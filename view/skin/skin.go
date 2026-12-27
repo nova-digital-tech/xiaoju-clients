@@ -78,6 +78,13 @@ type Scene struct {
 	Back    ui.LinearGradient
 	Mode    Label    // the name of the mode, at the top
 	Wide    *Picture // the picture of a wide window, nil for Picture
+	// Preview is the middle of Picture, small: what the preview of the skin in
+	// the settings shows, so that it decodes no whole scene. nil for none.
+	Preview *Picture
+	// Rough and WideRough are Picture and Wide whole, at a quarter of their
+	// size: what a page draws for the frames in which the picture itself is
+	// still being decoded. Same skin, same picture, so nothing jumps.
+	Rough, WideRough *Picture
 	// Over the picture in the upright layouts: the shade at the top and the
 	// bottom, and the light of its two lamps. Clear for none.
 	Fade, Lamp s.Color
