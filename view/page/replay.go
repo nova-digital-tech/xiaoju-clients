@@ -92,7 +92,19 @@ func replayRecord(e Env, id int) {
 	}, func() string {
 		g := p.game()
 		return locales.SavedSummary(recordTitle(g), len(g.Moves))
-	}, func(name string) { e.Core.SaveRecord(id, name) }, func() { e.LogIn(func() { openRecords(e) }) })
+	}, func(name string) { e.Core.SaveRecord(id, name) }, func() {
+		// The account takes the records of this device over under new ids: the
+		// core finds the game again, and the move shown.
+		g, ply := p.game(), e.Replay.Peek().Ply
+		e.LogIn(func() {
+			e.goOn(pendingSave, g.PlayedAt)
+			e.Core.ReplayRecordLike(g)
+			e.Core.ReplayJump(ply)
+		})
+	})
+	if e.goesOn(pendingSave, ui.Untrack(p.game).PlayedAt) {
+		p.save.press()
+	}
 	p.over = append(p.over, p.save.open, p.save.login)
 	p.page()
 }

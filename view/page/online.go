@@ -232,7 +232,16 @@ func OnlineGame(e Env) {
 	save := newSaveGame(e, func() string { return savedName(opponent(), sourceTitle(game.Peek().Mode), c.Now().UnixMilli()) }, func() string {
 		g := game.Get()
 		return locales.SavedSummary(sourceTitle(g.Mode), len(g.Moves))
-	}, e.Core.SaveOnlineGame, func() { e.LogIn(nil) })
+	}, e.Core.SaveOnlineGame, func() {
+		// Wi-Fi play needs no account; its finished game stays for the log-in.
+		e.LogIn(func() {
+			e.goOn(pendingSave, 0)
+			e.Open(core.PageGame, "")
+		})
+	})
+	if g := e.Online.Peek(); e.goesOn(pendingSave, 0) && g.Active && g.Final {
+		save.press()
+	}
 	showEnd(res, over, func() rules.Status { return game.Peek().Board.Status }, save, menu, exit)
 	if wifi {
 		voidDialogs(e, game, waiting, away, func() int { return int(max(0, (awayUntil()-now()+999)/1000)) }, wifiHost, func() {

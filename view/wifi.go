@@ -1,6 +1,8 @@
 package view
 
 import (
+	"runtime"
+
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/camera"
 	"github.com/egoist/mygo/ui"
@@ -13,6 +15,14 @@ import (
 
 // keepAwake keeps the screen on until release. Tests replace it.
 var keepAwake = func() (release func()) { return mygo.Power.KeepAwake(locales.PageWifiRoom(), true) }
+
+// networkSettings is page.Env.NetworkSettings: iOS opens the app's own page of
+// Settings, macOS the list of Local Network; Android asks no such permission, and
+// Windows and Linux do not look for rooms nearby. Tests replace it.
+var networkSettings = map[string]string{
+	"ios":    "app-settings:",
+	"darwin": "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork",
+}[runtime.GOOS]
 
 // scan is page.Env.Scan. Tests replace it.
 var scan = func(onCode func(string)) (ui.NativeWebView, func(), error) {

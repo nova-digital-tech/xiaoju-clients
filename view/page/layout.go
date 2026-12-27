@@ -245,6 +245,21 @@ func pageRoom() func() ui.Size {
 	}).Get
 }
 
+// pageRise is the height over homeLeast at which a page's sizes stop growing: the
+// draft draws its pages from 548 up to 840.
+const pageRise = 840 - homeLeast
+
+// grownAt is how far a page h high has grown, from 0 at homeLeast to 1.
+func grownAt(h float32) float32 { return clamp((h-homeLeast)/pageRise, 0, 1) }
+
+// byHeight makes the styles that follow the window's height: of gets how far the
+// page has grown (grownAt), and each page keeps its own sizes at the two ends.
+func byHeight() func(of func(f float32) s.Attr) s.Attr {
+	size := pageRoom()
+	grown := ui.NewMemo(func() float32 { return grownAt(size().Height) }).Get
+	return func(of func(f float32) s.Attr) s.Attr { return s.Dynamic(func() s.Attr { return of(grown()) }) }
+}
+
 // gameRoom follows the window with the layout of a game's page.
 func gameRoom(e Env) func() gameLayout {
 	size := pageRoom()

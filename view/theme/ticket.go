@@ -26,5 +26,7 @@ const (
 
 	SectionRule = 20 // the line before a section's title (对 弈, 练 习)
 	ProverbRule = 34 // the lines at either side of the proverb
-	RuleWidth   = 1
+	// ProverbTracking is the letter spacing of the proverb (the draft's 3).
+	ProverbTracking = 3
+	RuleWidth       = 1
 )

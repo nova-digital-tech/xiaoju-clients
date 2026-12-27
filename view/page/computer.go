@@ -138,7 +138,15 @@ func ComputerGame(e Env) {
 	logIn := func() { e.LogIn(func() { e.Open(core.PageGame, ComputerArg) }) }
 	save := newSaveGame(e, func() string { return savedName("", locales.ComputerGame(), c.Now().UnixMilli()) }, func() string {
 		return locales.SavedSummary(locales.ComputerGame(), game.Get().Plies)
-	}, e.Core.SaveLocalGame, logIn)
+	}, e.Core.SaveLocalGame, func() {
+		e.LogIn(func() {
+			e.goOn(pendingSave, 0)
+			e.Open(core.PageGame, ComputerArg)
+		})
+	})
+	if g := e.Local.Peek(); e.goesOn(pendingSave, 0) && g.Active && g.Board.Status.Over {
+		save.press()
+	}
 	showEnd(res, over, func() rules.Status { return game.Peek().Board.Status }, save, menu, exit)
 
 	res.keys(e, leave)

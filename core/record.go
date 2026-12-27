@@ -5,6 +5,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"github.com/nova-digital-tech/xiaoju-core/rules"
+	"strconv"
 )
 
 // The UI's calls into the records module: the local records and the saved
@@ -21,6 +22,19 @@ func (c *Core) ReplayRecord(id int) {
 		if g, ok := c.records.Find(id); ok {
 			c.replayRecord(g.StartFEN, g.Moves, g.Side == rules.Black.String())
 		}
+	})
+}
+
+// ReplayRecordLike opens the replay of the local record that is the game g and
+// sends the UI to it, after a log-in gave the records new ids; to the list of
+// records when the account has no such game.
+func (c *Core) ReplayRecordLike(g record.Game) {
+	c.post(func() {
+		arg := ""
+		if o, ok := c.records.Like(g); ok && c.replayRecord(o.StartFEN, o.Moves, o.Side == rules.Black.String()) {
+			arg = strconv.Itoa(o.ID)
+		}
+		c.notify(Navigate{To: PageRecords, Arg: arg})
 	})
 }
 

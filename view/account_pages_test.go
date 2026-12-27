@@ -1,10 +1,12 @@
 package view
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo/ui"
 
@@ -497,4 +499,92 @@ func TestLocalMenu(t *testing.T) {
 	wantText(t, tt, newMe.Name)
 	openMenu(t, tt)
 	wantText(t, tt, "退出登录")
+}
+
+// shownName is the nickname in the input, when it is one the 随机昵称 key gives:
+// 棋友 and four digits, within the limit of a nickname.
+func shownName(tt *ui.Tester) string {
+	for _, s := range tt.Texts() {
+		if regexp.MustCompile(`^棋友\d{4}$`).MatchString(s) && utf8.RuneCountInString(s) <= 12 {
+			return s
+		}
+	}
+	return ""
+}
+
+// 随机昵称 fills the nickname with one that keeps the rules, each press; the user
+// may still change it, and what is saved is what shows, with the avatar chosen.
+// Opened again, the page has them; an account logged in afterwards keeps its own.
+func TestRandomNickname(t *testing.T) {
+	f, a, tt := start(t)
+	publish(f, tt, account.Snapshot{Local: account.Local{Agreed: true}})
+	click(t, tt, "免注册使用")
+	wantPath(t, a, "/profile-setup")
+	retype(t, tt, "")
+	if got := shownName(tt); got != "" {
+		t.Fatalf("the emptied input shows %q", got)
+	}
+	// Two presses may give the same name: only that each gives a good one is checked.
+	for range 5 {
+		click(t, tt, "随机昵称")
+		if shownName(tt) == "" {
+			t.Fatalf("no random nickname in %q", tt.Texts())
+		}
+	}
+	name := shownName(tt)
+	click(t, tt, "女")
+	f.calls = nil
+	click(t, tt, "进入首页")
+	wantCalls(t, f, "local profile "+name+" f")
+
+	// Changed by hand after a random one.
+	f, a, tt = start(t)
+	publish(f, tt, account.Snapshot{Local: account.Local{Agreed: true}})
+	click(t, tt, "免注册使用")
+	click(t, tt, "随机昵称")
+	retype(t, tt, "阿七")
+	if got := shownName(tt); got != "" {
+		t.Errorf("the random nickname %q stays after typing", got)
+	}
+	click(t, tt, "棋客")
+	f.calls = nil
+	click(t, tt, "进入首页")
+	wantCalls(t, f, "local profile 阿七 k")
+
+	// The profile page has what was saved, and its own random key.
+	kept := account.Snapshot{Local: account.Local{Agreed: true, Name: "阿七", Avatar: "k"}}
+	publish(f, tt, kept)
+	wantPath(t, a, "/home")
+	openMenu(t, tt)
+	click(t, tt, "头像和昵称")
+	wantPath(t, a, "/profile")
+	wantText(t, tt, "阿七")
+	if !tt.Checked("棋客") || tt.Checked("男") || tt.Checked("女") {
+		t.Error("the avatar saved is not the one chosen")
+	}
+	click(t, tt, "随机昵称")
+	name = shownName(tt)
+	if name == "" {
+		t.Fatalf("no random nickname in %q", tt.Texts())
+	}
+	f.calls = nil
+	click(t, tt, "保存")
+	wantCalls(t, f, "local profile "+name+" k")
+	back(t, a, tt, "/home")
+
+	// An account that logs in shows its own name and avatar; nothing of this
+	// device's is sent to it.
+	f.calls = nil
+	in := kept
+	in.State, in.Me = account.SignedIn, newMe
+	publish(f, tt, in)
+	notify(f, tt, core.Navigate{To: core.PageHome})
+	wantText(t, tt, newMe.Name)
+	wantNoText(t, tt, "阿七")
+	wantCalls(t, f)
+	openMenu(t, tt)
+	click(t, tt, "个人资料")
+	wantText(t, tt, newMe.Name)
+	wantNoText(t, tt, "阿七")
+	wantCalls(t, f)
 }

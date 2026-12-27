@@ -801,6 +801,7 @@
   "saveGame": "Save game",
   "gameSaved": "Saved ✓",
   "savedToast": "Saved to My saved games",
+  "recordGone": "The game could not be found, so it was not saved",
   "savedName": "Name this game",
   "saveFailed": "Could not save. Try again.",
   "retry": "Try again",
@@ -958,7 +959,9 @@
   "nearbyPlaying": "Playing",
   "nearbyFull": "Full",
   "nearbyDenied": "Local network access needed",
-  "nearbyDeniedText": "Allow it to find friends nearby.\nThe game stays between your two devices.\nTurn on Local Network in the system settings",
+  "nearbyDeniedText": "Allow it to find friends nearby.\nThe game stays between your two devices",
+  "nearbyDeniedHow": "Turn on Local Network in the system settings",
+  "goSettings": "Open Settings",
   "joinRoomOf": "Join {name}'s room",
   "@joinRoomOf": {
     "placeholders": {

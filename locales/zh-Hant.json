@@ -801,6 +801,7 @@
   "saveGame": "錄入棋譜",
   "gameSaved": "已錄入 ✓",
   "savedToast": "已儲存到我的棋譜",
+  "recordGone": "沒有找到原來的對局，無法錄入棋譜",
   "savedName": "請輸入棋譜名稱",
   "saveFailed": "儲存失敗，請重試",
   "retry": "重試",
@@ -958,7 +959,9 @@
   "nearbyPlaying": "對局中",
   "nearbyFull": "已滿",
   "nearbyDenied": "需要「區域網路」權限",
-  "nearbyDeniedText": "允許後才能找到身邊的好友，\n對局只在兩台裝置之間進行。\n請在系統設定裡允許使用區域網路",
+  "nearbyDeniedText": "允許後才能找到身邊的好友，\n對局只在兩台裝置之間進行",
+  "nearbyDeniedHow": "請在系統設定裡允許使用區域網路",
+  "goSettings": "去設定",
   "joinRoomOf": "加入{name}的房間",
   "@joinRoomOf": {
     "placeholders": {

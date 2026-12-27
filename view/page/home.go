@@ -328,22 +328,27 @@ func drawStudyArt(p *ui.Painter, r ui.Rect) {
 			for y := float32(8); y <= 107; y += 33 {
 				p.Line(9, y, 172, y, 1, line)
 			}
-			p.StrokePath(studyPalace, 1, theme.HomeStudyGrid.Alpha(theme.HomeStudyCrossShare))
-			p.StrokePath(studyMark, 1, theme.HomeStudyMark)
+			// Straight lines are lines and polylines: a path takes a mask each (docs/mygo-usage.md §7).
+			p.StrokePolyline(studyPalace, 1, theme.HomeStudyGrid.Alpha(theme.HomeStudyCrossShare))
+			p.StrokePolyline(studyMark, 1, theme.HomeStudyMark)
 		})
-		p.StrokePath(studyWay, 2, theme.HomeStudyArrow)
-		p.StrokePath(studyHead, 2, theme.HomeStudyArrow)
+		p.StrokePath(studyWay, 2, theme.HomeStudyArrow) // dashed
+		p.StrokePolyline(studyHead, 2, theme.HomeStudyArrow)
 		p.StrokePath(studyGoal, 1, theme.HomeStudyTarget)
 	})
 }
 
+var nan = float32(math.NaN())
+
 var (
 	studyWash   = drawing("M5 0H172V112H5Q52 56 5 0Z")
-	studyPalace = drawing("M75 8L141 74M141 8L75 74")
-	studyMark   = drawing("M103 36h-6v-6m16 6h6v-6m-16 16h-6v6m16-6h6v6")
-	studyWay    = drawing("M62 74H108").Dash(0, 5, 3)
-	studyHead   = drawing("M101 68L108 74L101 80")
-	studyGoal   = (&ui.Path{}).Circle(108, 74, 10)
+	studyPalace = [][2]float32{{75, 8}, {141, 74}, {nan, nan}, {141, 8}, {75, 74}} // p.Line draws no slanted line
+	// The four corners of the cannon's mark around (108, 41), a NaN between them.
+	studyMark = [][2]float32{{103, 36}, {97, 36}, {97, 30}, {nan, nan}, {113, 36}, {119, 36}, {119, 30}, {nan, nan},
+		{103, 46}, {97, 46}, {97, 52}, {nan, nan}, {113, 46}, {119, 46}, {119, 52}}
+	studyWay  = drawing("M62 74H108").Dash(0, 5, 3)
+	studyHead = [][2]float32{{101, 68}, {108, 74}, {101, 80}}
+	studyGoal = (&ui.Path{}).Circle(108, 74, 10)
 )
 
 // hills are the ink hills and two birds at the foot of the home page, behind
@@ -389,10 +394,14 @@ func proverb(saying func() string) {
 // proverbLine is the saying between two rules, over a small line that says
 // what it is. It returns the saying's text.
 func proverbLine(saying func() string) (words ui.Element) {
-	ui.Row().Style(s.AlignSelf(s.Center), s.Align(s.Center), s.Gap(theme.Space16)).Children(func() {
-		ui.Box().Style(s.Size(s.Px(theme.ProverbRule), s.Px(theme.RuleWidth)), s.Background(theme.BtnSecondaryBorder))
-		words = text(saying, theme.Kai16, theme.Ink).Style(s.LetterSpacing(3), s.TextAlign(s.Center))
-		ui.Box().Style(s.Size(s.Px(theme.ProverbRule), s.Px(theme.RuleWidth)), s.Background(theme.BtnSecondaryBorder))
+	// A saying too long for one line takes the rules' room before it takes a line more.
+	rule := func() {
+		ui.Box().Style(s.Grow(1), s.Basis(0), s.MaxWidth(theme.ProverbRule), s.Height(theme.RuleWidth), s.Background(theme.BtnSecondaryBorder))
+	}
+	ui.Row().Style(s.AlignSelf(s.Stretch), s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space16)).Children(func() {
+		rule()
+		words = text(saying, theme.Kai16, theme.Ink).Style(s.MinWidth(0), s.LetterSpacing(theme.ProverbTracking), s.TextAlign(s.Center))
+		rule()
 	})
 	text(locales.ProverbLabel, theme.Text10, theme.InkMuted).Style(s.AlignSelf(s.Center), s.FontWeight(s.Regular))
 	return words

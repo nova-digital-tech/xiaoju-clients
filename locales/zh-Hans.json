@@ -1198,6 +1198,7 @@
   "saveGame": "录入棋谱",
   "gameSaved": "已录入 ✓",
   "savedToast": "已保存到我的棋谱",
+  "recordGone": "没有找到原来的对局，无法录入棋谱",
   "savedName": "请输入棋谱名称",
   "saveFailed": "保存失败，请重试",
   "retry": "重试",
@@ -1661,7 +1662,9 @@
   "nearbyPlaying": "对局中",
   "nearbyFull": "已满",
   "nearbyDenied": "需要「本地网络」权限",
-  "nearbyDeniedText": "允许后才能找到身边的好友，\n对局只在两台设备之间进行。\n请在系统设置里允许使用本地网络",
+  "nearbyDeniedText": "允许后才能找到身边的好友，\n对局只在两台设备之间进行",
+  "nearbyDeniedHow": "请在系统设置里允许使用本地网络",
+  "goSettings": "去设置",
   "joinRoomOf": "加入{name}的房间",
   "@joinRoomOf": {
     "placeholders": {

@@ -100,6 +100,7 @@ type Core interface {
 
 	ShowRecords(n int)
 	ReplayRecord(id int)
+	ReplayRecordLike(g record.Game)
 	ReplayFirst()
 	ReplayJump(n int)
 	ReplayStep(d int)
@@ -205,6 +206,9 @@ type Env struct {
 	// the home page, to go on with what needed the account.
 	LogIn func(then func())
 
+	// Pending is what a log-in goes on with, on the page it opens next (goOn).
+	Pending *Pending
+
 	// SaveFile has the user choose where the file name with data goes, by the
 	// system's own dialog; then hears on the UI thread whether it was saved,
 	// false with no error when the user canceled.
@@ -236,8 +240,38 @@ type Env struct {
 	// the main thread, of each QR code that comes into it; stop shuts it. The
 	// system asks the user first, and does not say when they refuse.
 	Scan func(onCode func(text string)) (view ui.NativeWebView, stop func(), err error)
+	// NetworkSettings is the address of the system's page where the user lets the
+	// app use the local network; "" where the system has no such page.
+	NetworkSettings string
 	// Phone says whether the app runs on a phone, which can vibrate and scan.
 	Phone func() bool
+}
+
+// Pending names the panel a page opens once, after the log-in that panel asked
+// for: the user goes on where they were, and nothing is sent for them. at tells
+// the games of one page apart. Package view drops it after the next page made,
+// so that a page opened later never takes it.
+type Pending struct {
+	name string
+	at   int64
+}
+
+const (
+	pendingCreate = "create" // the settings of a new room
+	pendingJoin   = "join"   // the input of a room number
+	pendingSave   = "save"   // 录入棋谱
+)
+
+// goOn has the page opened next open the panel name.
+func (e Env) goOn(name string, at int64) { *e.Pending = Pending{name, at} }
+
+// goesOn says, once, whether the page being made is to open the panel name.
+func (e Env) goesOn(name string, at int64) bool {
+	if *e.Pending != (Pending{name, at}) {
+		return false
+	}
+	*e.Pending = Pending{}
+	return true
 }
 
 // overlay is the skin's look of the panels over a game.

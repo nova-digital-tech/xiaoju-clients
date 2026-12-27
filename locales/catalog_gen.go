@@ -7309,6 +7309,18 @@ func (msgs Messages) SavedToast() string {
 	return Catalog.Format(msgs.locale, "savedToast", nil)
 }
 
+// RecordGone says "没有找到原来的对局，无法录入棋谱"
+// in the language the app shows.
+func RecordGone() string {
+	return Catalog.Say("recordGone", nil)
+}
+
+// RecordGone says "没有找到原来的对局，无法录入棋谱"
+// in the language of msgs.
+func (msgs Messages) RecordGone() string {
+	return Catalog.Format(msgs.locale, "recordGone", nil)
+}
+
 // SavedName says "请输入棋谱名称"
 // in the language the app shows.
 func SavedName() string {
@@ -9193,16 +9205,40 @@ func (msgs Messages) NearbyDenied() string {
 	return Catalog.Format(msgs.locale, "nearbyDenied", nil)
 }
 
-// NearbyDeniedText says "允许后才能找到身边的好友，\n对局只在两台设备之间进行。\n…"
+// NearbyDeniedText says "允许后才能找到身边的好友，\n对局只在两台设备之间进行"
 // in the language the app shows.
 func NearbyDeniedText() string {
 	return Catalog.Say("nearbyDeniedText", nil)
 }
 
-// NearbyDeniedText says "允许后才能找到身边的好友，\n对局只在两台设备之间进行。\n…"
+// NearbyDeniedText says "允许后才能找到身边的好友，\n对局只在两台设备之间进行"
 // in the language of msgs.
 func (msgs Messages) NearbyDeniedText() string {
 	return Catalog.Format(msgs.locale, "nearbyDeniedText", nil)
+}
+
+// NearbyDeniedHow says "请在系统设置里允许使用本地网络"
+// in the language the app shows.
+func NearbyDeniedHow() string {
+	return Catalog.Say("nearbyDeniedHow", nil)
+}
+
+// NearbyDeniedHow says "请在系统设置里允许使用本地网络"
+// in the language of msgs.
+func (msgs Messages) NearbyDeniedHow() string {
+	return Catalog.Format(msgs.locale, "nearbyDeniedHow", nil)
+}
+
+// GoSettings says "去设置"
+// in the language the app shows.
+func GoSettings() string {
+	return Catalog.Say("goSettings", nil)
+}
+
+// GoSettings says "去设置"
+// in the language of msgs.
+func (msgs Messages) GoSettings() string {
+	return Catalog.Format(msgs.locale, "goSettings", nil)
 }
 
 // JoinRoomOf says "加入{name}的房间"

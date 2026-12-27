@@ -168,6 +168,15 @@ func NearbyRooms(e Env) {
 	createSheet(e, create, false, true)
 	rooms := func() []lan.Card { return e.Nearby.Get().Rooms }
 	denied := func() bool { return e.Nearby.Get().Denied }
+	// Back from the system's settings the search starts again: what was refused
+	// may be allowed now. The core's own restart covers a phone that left the app.
+	c, lost := ui.Current(), ui.NewSignal(false) // lost: the settings did not open
+	ui.Watch(c.WindowActive().Get, func(on, _ bool) {
+		if on && e.Nearby.Peek().Denied {
+			e.Core.StopNearby()
+			e.Core.LookNearby()
+		}
+	})
 	joinWifi(e, func(try func(door), failed *ui.Signal[string]) {
 		scroll(func() {
 			column(func() {
@@ -185,7 +194,17 @@ func NearbyRooms(e Env) {
 						ui.Box().Style(s.Grow(1))
 					}, func() {
 						ui.Show(denied, func() {
-							state(wifiIcon, theme.Ink, true, locales.NearbyDenied, locales.NearbyDeniedText, nil)
+							// Where the system has a page for it, a key goes there; elsewhere, and
+							// when the page did not open, a line says where to allow it.
+							state(wifiIcon, theme.Ink, true, locales.NearbyDenied, locales.NearbyDeniedText, func() {
+								ui.Show(func() bool { return e.NetworkSettings != "" && !lost.Get() }, func() {
+									component.PrimaryButton(component.Normal, locales.GoSettings, func() {
+										c.OpenURLThen(e.NetworkSettings, func(err error) { lost.Set(err != nil) })
+									}).Style(s.Width(theme.StateButton), s.MarginTop(theme.Space8))
+								}, func() {
+									text(locales.NearbyDeniedHow, theme.Text14, theme.InkMuted).Style(s.TextAlign(s.Center))
+								})
+							})
 						}, func() {
 							state(wifiIcon, theme.Ink, false, locales.NearbyEmpty, locales.NearbyEmptyText, func() {
 								component.SecondaryButton(component.Normal, locales.NearbyCreate, func() { create.Set(true) }).Style(s.Width(theme.StateButton), s.MarginY(theme.Space8))
@@ -344,7 +363,7 @@ func camera(e Env, onCode func(text string)) {
 
 // wifiPlaque says how a Wi-Fi room stands, in the place of the room number; while
 // the way to invite is on the empty seat and at the foot of the page.
-func wifiPlaque(e Env, host, joined func() bool) {
+func wifiPlaque(e Env, host, joined func() bool) ui.Element {
 	of := func(open, full, guest func() string) func() string {
 		return func() string {
 			switch {
@@ -356,7 +375,7 @@ func wifiPlaque(e Env, host, joined func() bool) {
 			return open()
 		}
 	}
-	ui.Row().Style(plaqueLook, s.Gap(theme.Space12)).Children(func() {
+	return ui.Row().Style(plaqueLook, s.NoShrink(true), s.Gap(theme.Space12)).Children(func() {
 		ui.Row().AccessHidden(true).Style(s.Size(s.Px(theme.WifiMark), s.Px(theme.WifiMark)), s.NoShrink(true), s.Radius(theme.RadiusFull), s.Background(theme.Ink),
 			s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 			ui.Icon(wifiIcon).Style(s.Size(s.Px(theme.WifiMarkIcon), s.Px(theme.WifiMarkIcon)), s.TextColor(theme.Paper))

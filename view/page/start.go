@@ -30,9 +30,7 @@ func AfterStart(a account.Snapshot) core.Page {
 // draft's guidePage does, from 548 up to 840.
 func Guide(e Env) {
 	agree := consent(e)
-	size := pageRoom()
-	grown := func() float32 { return clamp((size().Height-homeLeast)/292, 0, 1) }
-	by := func(of func(f float32) s.Attr) s.Attr { return s.Dynamic(func() s.Attr { return of(grown()) }) }
+	by := byHeight()
 	way := func(b ui.Element, note func() string, under float32) {
 		b.Style(s.Width(s.Fill), by(func(f float32) s.Attr { return s.Height(46 + 8*f) }))
 		text(note, theme.Text12, theme.InkMuted).Style(s.TextAlign(s.Center), s.MarginTop(theme.Space8), by(func(f float32) s.Attr { return s.MarginBottom(under + 15*f) }))

@@ -88,6 +88,7 @@ func (a *App) page(r *ui.Route) {
 		// go with the page once it is out of sight. So do the search for rooms and the camera of joining over Wi-Fi.
 		r.KeepAlive(p.path != pages[core.PageSettings].path && p.path != pages[core.PageNearby].path && p.path != pages[core.PageJoinWifi].path)
 		p.view(a, r.Param("arg"))
+		*a.env.Pending = page.Pending{} // for the page just made, and no later one
 		return
 	}
 }
@@ -107,7 +108,12 @@ func (a *App) navigate(n core.Navigate) {
 		a.resume = nil
 	}
 	if n.To == core.PageHome && back != nil {
-		defer back()
+		// What the pages left behind close is closed first (the watch of the path
+		// runs later): the replay of before the log-in must not close the one back opens.
+		defer func() {
+			a.leftReplay(a.Router.Path(), "")
+			back()
+		}()
 	}
 	path := p.path
 	if n.Arg != "" {
@@ -140,8 +146,16 @@ func depth(path string) int {
 // replay page cannot do this on its own cleanup; and a return to the replay
 // from the editor it opened keeps the move shown. It goes by the replay's
 // route, not by its snapshot: the core may not have opened the replay yet,
-// and its queue runs the close after the open.
+// and its queue runs the close after the open. The pages of a log-in do not
+// count as leaving.
 func (a *App) leftReplay(path, _ string) {
+	// The log-in pages a replay asked for lie over it, whatever their depth: the
+	// replay stays as it is for the way back. A log-in that succeeds goes by the
+	// home page, which closes it before the account's own game is looked for.
+	if strings.HasPrefix(path, pages[core.PageLogin].path) || strings.HasPrefix(path, pages[core.PageProfileSetup].path) {
+		return
+	}
+	a.resume = nil // a log-in the user went back from goes on with nothing later
 	rec, saved := pages[core.PageRecords], pages[core.PageSavedGames]
 	switch {
 	case strings.HasPrefix(path, rec.path+"/"), strings.HasPrefix(path, saved.path+"/"):

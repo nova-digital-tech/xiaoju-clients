@@ -695,3 +695,70 @@ func TestNearbyRooms(t *testing.T) {
 		t.Errorf("calls %q", f.calls)
 	}
 }
+
+// openDenied is the list of nearby rooms with the local network refused, on a
+// system whose page of settings is at url ("" for a system without one).
+func openDenied(t *testing.T, url string) (*fakeCore, *App, *ui.Tester) {
+	t.Helper()
+	old := networkSettings
+	networkSettings = url
+	t.Cleanup(func() { networkSettings = old })
+	f, a, tt := openFriendLocal(t)
+	wantCalls(t, f) // opening the page of ways asks for nothing
+	send(f, tt, core.Nearby{Can: true})
+	click(t, tt, "加入房间")
+	wantPath(t, a, "/nearby")
+	send(f, tt, core.Nearby{Can: true, Denied: true})
+	wantText(t, tt, "需要「本地网络」权限")
+	wantText(t, tt, "允许后才能找到身边的好友，\n对局只在两台设备之间进行")
+	f.calls = nil
+	return f, a, tt
+}
+
+// With the local network refused the page says why and 去设置 opens the system's
+// page; back in the app the search starts again, and finds rooms once allowed.
+// The address can be typed all along.
+func TestNearbyDenied(t *testing.T) {
+	const url = "app-settings:"
+	f, a, tt := openDenied(t, url)
+	wantNoText(t, tt, "请在系统设置里允许使用本地网络")
+	if r, ok := tt.Find("去设置"); !ok || r.Y+r.H > 740 {
+		t.Fatalf("去设置 at %v", r)
+	}
+	click(t, tt, "去设置")
+	if got := tt.OpenedURLs(); len(got) != 1 || got[0] != url {
+		t.Fatalf("opened %q", got)
+	}
+	wantCalls(t, f) // nothing more until the user is back
+	tt.SetWindowActive(false)
+	tt.Frame()
+	tt.SetWindowActive(true)
+	tt.Frame()
+	wantCalls(t, f, "stop nearby", "look nearby")
+	wantText(t, tt, "去设置") // still refused, as far as is known
+	send(f, tt, core.Nearby{Can: true, Rooms: nearbyCards()})
+	wantNoText(t, tt, "需要「本地网络」权限", "去设置")
+	wantText(t, tt, "松风")
+	// Allowed: coming back to the window asks for nothing more.
+	f.calls = nil
+	tt.SetWindowActive(false)
+	tt.Frame()
+	tt.SetWindowActive(true)
+	tt.Frame()
+	wantCalls(t, f)
+
+	send(f, tt, core.Nearby{Can: true, Denied: true})
+	click(t, tt, "扫码或输入地址")
+	wantPath(t, a, "/wifi")
+}
+
+// A system with no page to open gets the way there in words, and no key.
+func TestNearbyDeniedNoSettings(t *testing.T) {
+	_, a, tt := openDenied(t, "")
+	wantText(t, tt, "请在系统设置里允许使用本地网络")
+	if tt.HasText("去设置") {
+		t.Error("去设置 with no page to open")
+	}
+	click(t, tt, "扫码或输入地址")
+	wantPath(t, a, "/wifi")
+}

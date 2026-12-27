@@ -121,6 +121,7 @@ func New(c Core) *App {
 	a.env = page.Env{
 		Core: c, Router: a.Router, Account: a.Account, Settings: a.Settings, Mode: a.Mode, Match: a.Match, Room: a.Room, Local: a.Local, Study: a.Study, Draft: a.Draft, Sandbox: a.Sandbox, Online: a.Online, Chat: a.Chat, Record: a.Record, Replay: a.Replay, Link: a.Link, Wifi: a.Wifi, Nearby: a.Nearby, Skin: a.Skin, Suspends: ui.NewSignal(0),
 		Starting: ui.NewSignal(false), Agreed: ui.NewSignal(false), WrongCode: ui.NewSignal(false), JoinFailed: ui.NewSignal(""),
+		Pending:  &page.Pending{},
 		Language: language.chosen, SetLanguage: language.set,
 		BeforeClose:     func(ask func() bool) { a.beforeClose, a.closePath = ask, ui.Untrack(a.Router.Path) },
 		Quit:            func() { a.quitting = true; quit() },
@@ -185,8 +186,9 @@ func New(c Core) *App {
 			}
 			a.buzz()
 		},
-		Phone: func() bool { return a.desk == nil },
-		Scan:  func(onCode func(string)) (ui.NativeWebView, func(), error) { return scan(onCode) },
+		Phone:           func() bool { return a.desk == nil },
+		NetworkSettings: networkSettings,
+		Scan:            func(onCode func(string)) (ui.NativeWebView, func(), error) { return scan(onCode) },
 		Lifted: func(c board.Call) {
 			if s := a.Settings.Peek(); s.MoveSound && s.PieceVoice {
 				moveVoices.lift(c)

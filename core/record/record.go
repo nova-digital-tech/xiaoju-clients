@@ -335,6 +335,19 @@ func (m *Records) Find(id int) (Game, bool) {
 	return Game{}, false
 }
 
+// Like returns the local record that is the game g, whatever its id: the records
+// made without an account get new ids when an account takes them over (Load).
+// The page shown becomes the one it is on.
+func (m *Records) Like(g Game) (Game, bool) {
+	for i, o := range m.games {
+		if o.PlayedAt == g.PlayedAt && o.Side == g.Side && o.StartFEN == g.StartFEN && slices.Equal(o.Moves, g.Moves) {
+			m.Page(i / PageSize)
+			return o.clone(), true
+		}
+	}
+	return Game{}, false
+}
+
 // Save keeps a game on the server, from the result dialog. The new saved game
 // is in SavedID and at the head of Saved; then, when not nil, runs before that
 // is published, and never after the account changed.

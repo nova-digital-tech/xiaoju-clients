@@ -55,9 +55,34 @@ func Friend(e Env) {
 	createSheet(e, createWifi, false, true)
 	joinSheet(e, join)
 	login := ui.NewSignal(false)
+	// After the log-in the page comes again with the panel that asked for it.
+	wanted := ""
 	loginSheet(login, component.AppOverlay, locales.LoginFriendTitle, locales.LoginFriendText, func() {
-		e.LogIn(func() { e.Open(core.PageFriend, "") })
+		e.LogIn(func() {
+			e.goOn(wanted, 0)
+			e.Open(core.PageFriend, "")
+		})
 	})
+	openCreate := func() { create.Set(true) }
+	openJoin := func() {
+		e.JoinFailed.Set("")
+		join.Set(true)
+	}
+	account := func(name string, open func()) func() {
+		do := e.online(login, open)
+		return func() {
+			wanted = name
+			do()
+		}
+	}
+	if e.Account.Peek().Me != nil {
+		switch {
+		case e.goesOn(pendingCreate, 0):
+			openCreate()
+		case e.goesOn(pendingJoin, 0):
+			openJoin()
+		}
+	}
 	// off: the way chosen needs the server, which cannot be reached.
 	off := func() bool { return !wifi.Get() && e.Link.Get().Down }
 	// either is the text or the press of the way chosen.
@@ -88,16 +113,14 @@ func Friend(e Env) {
 		}
 		return locales.JoinNearbyTypeNote()
 	}
-	openJoin := func() {
+	openNearby := func() {
 		if e.Nearby.Peek().Can {
 			e.Open(core.PageNearby, "")
 		} else {
 			e.Open(core.PageJoinWifi, "")
 		}
 	}
-	size := pageRoom()
-	grown := func() float32 { return clamp((size().Height-homeLeast)/292, 0, 1) }
-	by := func(of func(f float32) s.Attr) s.Attr { return s.Dynamic(func() s.Attr { return of(grown()) }) }
+	by := byHeight()
 	way := func(mark *ui.SVG, disc, ink s.Color, title, note func() string, onClick func()) {
 		component.Pressable(onClick).Label(title).Disabled(off).Style(s.Align(s.Stretch), by(func(f float32) s.Attr { return s.Height(76 + 34*f) }), s.Dynamic(func() s.Attr {
 			if off() {
@@ -125,13 +148,10 @@ func Friend(e Env) {
 				friendScene(wifi, by(func(f float32) s.Attr { return s.Height(170 + 100*f) }))
 				ui.Column().Style(s.NoShrink(true), s.Radius(theme.FriendsCardRadius), s.Background(theme.FriendsCard), s.BorderWidth(theme.RuleWidth), s.BorderColor(theme.FriendsCardBorder)).Children(func() {
 					way(homeIcon, theme.FriendsCreate, theme.FriendsCreateIcon, locales.CreateRoom, either(e.orDown(locales.CreateRoomNote), locales.CreateWifiNote),
-						press(e.online(login, func() { create.Set(true) }), func() { createWifi.Set(true) }))
+						press(account(pendingCreate, openCreate), func() { createWifi.Set(true) }))
 					ui.Box().Style(s.Height(theme.RuleWidth), s.MarginX(theme.FriendsRowInset), s.Background(theme.FriendsCardLine))
 					way(enterIcon, theme.FriendsJoin, theme.FriendsJoinIcon, locales.JoinRoom, either(e.orDown(locales.JoinRoomNote), joinNote),
-						press(e.online(login, func() {
-							e.JoinFailed.Set("")
-							join.Set(true)
-						}), openJoin))
+						press(account(pendingJoin, openJoin), openNearby))
 				})
 				// While the server cannot be reached the line under the ways is the way to the other.
 				ui.Show(off, func() {

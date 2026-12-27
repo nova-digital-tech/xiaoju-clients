@@ -141,6 +141,7 @@ ui.Box().Style(…).Draw(func(p *ui.Painter, r ui.Rect) {
 ```
 
 - `r` 是元素自己的矩形。`p.Disabled()`、`p.Pressed()` 可以读元素的状态。颜色的透明度：`theme.Gold.Alpha(0.5)`。
+- `p.Line` 只画横线和竖线，斜线画不出来（首页模拟棋局的九宫斜线试过）；斜线用 `p.StrokePolyline`。
 - 直线和折线用 `p.Line`、`p.StrokePolyline`，不要用 `p.StrokePath`。每个 `StrokePath`、`FillPath` 都要占一块遮罩，数量多、每帧都变时遮罩不够用，会退回到 CPU 上画。棋盘的格线、落子标记这类线条都用折线；要断开的线在点之间放一个 NaN 点。曲线和虚线才用路径。
 
 - 画面里要缩放或旋转一块内容：`p.Transform(ui.Rotation(度).Then(ui.Scaling(k, k)).Around(x, y), func() { … })`，中心点不动（棋盘上的印章这样盖下去，见 `view/component/stamp.go`）。MyGo 没有噪声和模糊滤镜，视觉稿里靠滤镜做的毛边和晕，只能用形状和透明度近似。
@@ -261,6 +262,8 @@ tt.SetLocale("zh-Hans")
 - `tt.FingerDown` 等发出的事件 `ev.Pointer` 不是 `ui.PointerTouch`（真机上是），按手指区分的画法在测试里走不到。
 - 界面不整体缩放：页面按窗口的实际宽度（DIP）排，卡片和列表行随宽度拉伸，放不下的页面滚动；不用 `Context.SetZoom`。
 - 带棋盘的页面先用纯函数算出各部分的位置（`view/page/layout.go` 的 `gameLayoutOf`、`studyLayoutOf`），元素用 `at(func() ui.Rect)` 绝对定位，取位置的函数读 `pageRoom()`，窗口一变自动重排，元素不重建。新增部分时在算位置的函数里加，不在页面里临时算。
+- 不带棋盘的页面随高度变化的尺寸：`by := byHeight()`，再写 `by(func(f float32) s.Attr { return s.Height(76 + 34*f) })`，`f` 从 548 高时的 0 到 840 高时的 1（`view/page/layout.go` 的 `grownAt`），两头的数值各页自己定。内容高度随语言变的页面（好友房间）量出不随间距变的那几块（`元素.Size().Get().Height`），用纯函数把剩下的高度分给间距（`room.go` 的 `fitRoom`）；量的东西不能反过来依赖算出的间距，否则会来回跳。
+- 登录后要接着打开的面板：在 `e.LogIn` 的回调里先 `e.goOn(面板名, 0)` 再 `e.Open(页面)`，页面建的时候 `if e.goesOn(面板名, 0) { 打开 }`。只生效一次，不要在回调里直接提交。
 - 要整块放大或缩小的面板用 `s.Scale` 加 `s.Origin`：排版按原尺寸，画出来和点击区域都跟着缩放。缩小时按钮会不足 44，要加高（`panels.high`）或用 `s.HitSlop` 补。
 - 共用的弹层和确认框（`SkinSheet`、`FixedSheet`、`ConfirmDialog`）的位置和大小由 `skin.Overlay.Spot` 给，零值是默认位置；研究与复盘的页面在 `Env.spot` 里设。
 - `s.Justify(s.End)` 的行，内容比行宽时不会向左溢出，要给行留够宽度（`study.sandboxKey`）。

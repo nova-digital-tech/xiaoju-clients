@@ -71,6 +71,9 @@ func TestFriendLogIn(t *testing.T) {
 	wantPath(t, a, "/friend")
 	wantNoText(t, tt, "登录后可联网约战好友")
 	wantWay(t, tt, "在线对战")
+	wantText(t, tt, "让子设置") // the panel that asked for the log-in
+	tt.Key(0, ui.KeyEscape)
+	tt.Advance(time.Second)
 	back(t, a, tt, "/home")
 }
 

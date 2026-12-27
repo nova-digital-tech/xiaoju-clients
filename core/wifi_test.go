@@ -626,3 +626,39 @@ func TestWifiWaitForHost(t *testing.T) {
 		t.Fatalf("not in: %+v", w)
 	}
 }
+
+// A finished Wi-Fi game stays shown through a log-in, which ends the Wi-Fi
+// play, and is then saved to the account as it was played.
+func TestWifiGameSavedAfterLogIn(t *testing.T) {
+	p := &wifiPair{t: t, net: mock.NewNetwork(), clock: mock.NewClock(time.Unix(1000, 0))}
+	p.a, p.ra = wifiCore(t, p.net, p.clock, "松风", "m")
+	e := newAccountEnv()
+	e.clock = p.clock
+	p.b = newCore(Platform{Storage: e.storage, Secure: e.secure, Clock: p.clock, Socket: p.net, Listen: p.net, Nearby: p.net,
+		Login: e.login, App: mock.App{}, URL: "wss://test/ws"}, e.http.do)
+	t.Cleanup(p.b.Close)
+	p.rb = &recorder{}
+	p.b.Subscribe(p.rb)
+	p.b.SetLocalProfile("竹影", "f")
+	p.start(xiangqiRoom())
+	p.play("h2e2", "h9g7")
+	p.a.OnlineResign()
+	p.sync()
+	p.result("black", "resign")
+
+	e.http.set("POST /v1/auth/sms/login", testSession(false))
+	e.http.set("POST /v1/records", `{"id":"r1","name":"n"}`)
+	p.b.LoginSms("+8613800000000", "123456")
+	p.sync()
+	if w := snapOf[Wifi](p.b); w.Active {
+		t.Fatalf("Wi-Fi play goes on: %+v", w)
+	}
+	if s := onlineSnap(p.b); !s.Active || !s.Final || s.RoomCode != lan.RoomCode || len(s.Moves) != 2 {
+		t.Fatalf("the game after the log-in: active %v final %v room %q, %d moves", s.Active, s.Final, s.RoomCode, len(s.Moves))
+	}
+	p.b.SaveOnlineGame("n")
+	p.sync()
+	if r := snapOf[record.Snapshot](p.b); r.SavedID != "r1" {
+		t.Errorf("saved %q, sent %q", r.SavedID, e.http.sent)
+	}
+}

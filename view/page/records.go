@@ -35,6 +35,10 @@ func openRecords(e Env) {
 // recordList is the local records of the account, newest first, a page at a
 // time (product doc §9.1).
 func recordList(e Env) {
+	if e.Pending.name == pendingSave { // the game a log-in was to save is not the account's
+		c := ui.Current()
+		c.Post(func() { component.ShowToast(c, locales.RecordGone()) })
+	}
 	snap := e.Record
 	none := func() bool { return snap.Get().Total == 0 }
 	ui.Column().Style(s.Grow(1), s.MinHeight(0)).Children(func() {

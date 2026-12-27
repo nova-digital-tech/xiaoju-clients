@@ -3,6 +3,8 @@ package core
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -183,7 +185,7 @@ func TestSavedGameOpenedDuringPagination(t *testing.T) {
 // server hears of it, and a log-in takes it along.
 func TestLocalUserPlaysAndLogsIn(t *testing.T) {
 	e := newAccountEnv()
-	c, _ := e.start(t)
+	c, rec := e.start(t)
 	c.engine = blockedEngine // read by StartLocalGame on this goroutine
 	c.SetLocalProfile("老棋", "k")
 	playAndResign(t, c, local.Config{Engine: [2]bool{rules.Black: true}, Level: local.LevelNovice})
@@ -205,6 +207,28 @@ func TestLocalUserPlaysAndLogsIn(t *testing.T) {
 	c.Sync()
 	if s := snapOf[record.Snapshot](c); s.Total != 1 {
 		t.Fatalf("after log-in %d records", s.Total)
+	}
+
+	// The game the user was looking at is found again by what it is, and the
+	// UI is sent to its replay; a game the account has not goes to the list.
+	g := s.Games[0]
+	g.ID = 99 // the id it had means nothing to the account
+	rec.log = nil
+	c.ReplayRecordLike(g)
+	c.Sync()
+	id := snapOf[record.Snapshot](c).Games[0].ID
+	if want := fmt.Sprintf("note core.Navigate{To:%d, Arg:%q}", PageRecords, strconv.Itoa(id)); !slices.Contains(rec.log, want) {
+		t.Errorf("log %q, want %s", rec.log, want)
+	}
+	if r := snapOf[local.ReplaySnapshot](c); !r.Active || r.Total != len(g.Moves) {
+		t.Errorf("replay %+v", r)
+	}
+	g.PlayedAt++
+	rec.log = nil
+	c.ReplayRecordLike(g)
+	c.Sync()
+	if want := fmt.Sprintf("note core.Navigate{To:%d, Arg:\"\"}", PageRecords); !slices.Contains(rec.log, want) {
+		t.Errorf("log %q, want %s", rec.log, want)
 	}
 }
 

@@ -16,6 +16,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/account"
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
+	"github.com/nova-digital-tech/xiaoju-clients/core/record"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
 )
 
@@ -137,12 +138,23 @@ func (f *fakeCore) CloseSandbox()              { f.calls = append(f.calls, "clos
 
 func (f *fakeCore) ShowRecords(n int)   { f.calls = append(f.calls, fmt.Sprint("records ", n)) }
 func (f *fakeCore) ReplayRecord(id int) { f.calls = append(f.calls, fmt.Sprint("replay ", id)) }
-func (f *fakeCore) ReplayFirst()        { f.calls = append(f.calls, "replay first") }
-func (f *fakeCore) ReplayJump(n int)    { f.calls = append(f.calls, fmt.Sprint("replay jump ", n)) }
-func (f *fakeCore) ReplayStep(d int)    { f.calls = append(f.calls, fmt.Sprint("replay step ", d)) }
-func (f *fakeCore) ReplayToSandbox()    { f.calls = append(f.calls, "replay sandbox") }
-func (f *fakeCore) ReplayToStudy()      { f.calls = append(f.calls, "replay study") }
-func (f *fakeCore) CloseReplay()        { f.calls = append(f.calls, "close replay") }
+func (f *fakeCore) ReplayRecordLike(g record.Game) {
+	f.calls = append(f.calls, fmt.Sprint("replay like ", g.PlayedAt))
+}
+func (f *fakeCore) ReplayFirst()     { f.calls = append(f.calls, "replay first") }
+func (f *fakeCore) ReplayJump(n int) { f.calls = append(f.calls, fmt.Sprint("replay jump ", n)) }
+func (f *fakeCore) ReplayStep(d int) { f.calls = append(f.calls, fmt.Sprint("replay step ", d)) }
+func (f *fakeCore) ReplayToSandbox() { f.calls = append(f.calls, "replay sandbox") }
+func (f *fakeCore) ReplayToStudy()   { f.calls = append(f.calls, "replay study") }
+
+// CloseReplay publishes the empty replay, as the core does: a page that still
+// shows the replay then has no game.
+func (f *fakeCore) CloseReplay() {
+	f.calls = append(f.calls, "close replay")
+	if f.l != nil {
+		f.l.Snapshot(local.ReplaySnapshot{})
+	}
+}
 
 func (f *fakeCore) SaveRecord(id int, name string) {
 	f.calls = append(f.calls, fmt.Sprintf("save record %d %s", id, name))
