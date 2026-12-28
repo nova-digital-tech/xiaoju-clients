@@ -23,11 +23,11 @@ func Settings(e Env) {
 	chosen := ui.NewSignal(e.Language())
 	languageSheet(e, choosing, chosen)
 	scroll(func() {
-		ui.Column().Style(s.Padding(theme.Space24, theme.Space20)).Children(func() {
+		hillsAfter(true)(ui.Column().Style(s.Padding(theme.Space24, theme.Space20)).Children(func() {
 			boardPrefs(e)
 			component.ListRow(component.Row{Label: locales.Language, Value: func() string { return languageName(chosen.Get()) }, Arrow: true},
 				func() { choosing.Set(true) })
-		})
+		}))
 	})
 }
 

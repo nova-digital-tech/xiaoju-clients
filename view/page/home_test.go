@@ -32,8 +32,9 @@ func TestHomeLayout(t *testing.T) {
 		near("study", l.study, c.study)
 		near("row", l.row, c.row)
 		near("bottom", l.bottom, c.bottom)
-		near("over the proverb", l.h-l.hills.Y-homeProverb-l.bottom, c.over)
-		if l.hills.H > 172 || l.hills.Y+l.hills.H > l.h {
+		near("over the proverb", l.h-l.end-homeProverb-l.bottom, c.over)
+		// The hills stand at the foot of the page, clear of the rows.
+		if l.hills.h > 172 || l.hills.h > l.h-l.end-14+0.01 || l.hills.w != 390 { // as wide as the page
 			t.Errorf("height %v: hills %v", c.h, l.hills)
 		}
 	}
@@ -52,6 +53,6 @@ func TestHomeLayout(t *testing.T) {
 		near("heading", l.heading, c.heading)
 		near("weight", float32(l.weight), c.weight)
 		near("avatar", l.avatar, c.avatar)
-		near("hills", l.hills.W, min(c.w, 480))
+		near("hills", l.hills.w, min(c.w, 480))
 	}
 }

@@ -188,6 +188,7 @@ func New(c Core) *App {
 			a.buzz()
 		},
 		Phone:           func() bool { return a.desk == nil },
+		Share:           func(text string) bool { return mygo.Share(mygo.ShareOptions{Text: text}) == nil },
 		NetworkSettings: networkSettings,
 		Scan:            func(onCode func(string)) (ui.NativeWebView, func(), error) { return scan(onCode) },
 		Lifted: func(c board.Call) {

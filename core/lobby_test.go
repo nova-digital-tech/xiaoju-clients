@@ -150,7 +150,8 @@ func TestCancelRacingMatchEndsInGame(t *testing.T) {
 		}
 		c.CancelMatch()
 		c.Sync()
-		if s := snapOf[match.Snapshot](c); s != (match.Snapshot{}) {
+		// Out of the queue, and said so: the one end of a wait that counts.
+		if s := snapOf[match.Snapshot](c); s != (match.Snapshot{Left: 1}) {
 			t.Errorf("match after cancel: %+v", s)
 		}
 		if got := notes(rec); len(got) != 0 {
@@ -612,4 +613,181 @@ func TestLeaveLobbyOffline(t *testing.T) {
 	if s := snapOf[room.Snapshot](c); s.Room != nil {
 		t.Errorf("room %+v", s)
 	}
+}
+
+// matchLog records each snapshot of matching as its state and its Left.
+type matchLog struct{ got []string }
+
+func (l *matchLog) Snapshot(s any) {
+	if m, ok := s.(match.Snapshot); ok {
+		l.got = append(l.got, fmt.Sprintf("%d/%d", m.State, m.Left))
+	}
+}
+func (l *matchLog) Notify(Notification) {}
+
+// What the UI may act on after 改为人机对战: match.Snapshot.Left goes up only
+// when the server confirmed the cancel, with the snapshot that shows the wait
+// over, through the whole core: the connection, a game found, the session.
+// The sequences here, as "state/left", are the ones view's tests replay.
+func TestMatchLeftThroughTheCore(t *testing.T) {
+	const idle, queued, cancelling = match.Idle, match.Queued, match.Cancelling
+	seq := func(pairs ...any) (out []string) {
+		for i := 0; i < len(pairs); i += 2 {
+			out = append(out, fmt.Sprintf("%d/%d", pairs[i], pairs[i+1]))
+		}
+		return out
+	}
+	open := func(t *testing.T) (*Core, *recorder, *accountEnv, *lobbyServer, *matchLog) {
+		c, rec, e, l := queuedCore(t)
+		log := &matchLog{}
+		c.Subscribe(log)
+		c.Sync()
+		log.got = nil
+		return c, rec, e, l, log
+	}
+	want := func(t *testing.T, log *matchLog, pairs ...any) {
+		t.Helper()
+		if w := seq(pairs...); !slices.Equal(log.got, w) {
+			t.Errorf("matching went %v, want %v", log.got, w)
+		}
+	}
+	gameStart := gameStartBody(t, "")
+	toGame := note(Navigate{To: PageGame, Arg: "g_1"})
+
+	t.Run("confirmed", func(t *testing.T) {
+		c, _, _, l, log := open(t)
+		l.on = func(sc *mock.ServerConn, typ, id string) { reply(sc, id, `"type":"match-cancelled"`) }
+		c.CancelMatch()
+		c.CancelMatch() // a second tap sends nothing
+		c.Sync()
+		want(t, log, cancelling, 0, idle, 1)
+	})
+
+	t.Run("game-start before the answer", func(t *testing.T) {
+		c, rec, _, l, log := open(t)
+		l.on = func(sc *mock.ServerConn, typ, id string) {
+			sc.Push([]byte("{" + gameStart + "}"))
+			replyError(sc, id, "already-in-game")
+		}
+		c.CancelMatch()
+		c.Sync()
+		want(t, log, cancelling, 0, idle, 0)
+		if !slices.Contains(notes(rec), toGame) {
+			t.Errorf("notes %q", notes(rec))
+		}
+	})
+
+	t.Run("game-start before an answer that says cancelled", func(t *testing.T) {
+		// Not what the server does (ws.md 3.2), but the game still wins here.
+		c, _, _, l, log := open(t)
+		l.on = func(sc *mock.ServerConn, typ, id string) {
+			sc.Push([]byte("{" + gameStart + "}"))
+			reply(sc, id, `"type":"match-cancelled"`)
+		}
+		c.CancelMatch()
+		c.Sync()
+		want(t, log, cancelling, 0, idle, 0)
+	})
+
+	t.Run("already-in-game before game-start", func(t *testing.T) {
+		c, rec, e, l, log := open(t)
+		l.on = func(sc *mock.ServerConn, typ, id string) { replyError(sc, id, "already-in-game") }
+		c.CancelMatch()
+		c.Sync()
+		pushBody(c, e.server.Last(), gameStart)
+		want(t, log, cancelling, 0, queued, 0, idle, 0)
+		if !slices.Contains(notes(rec), toGame) {
+			t.Errorf("notes %q", notes(rec))
+		}
+	})
+
+	t.Run("the connection lost, the cancel owed", func(t *testing.T) {
+		c, _, e, l, log := open(t)
+		var sent []string
+		l.on = func(sc *mock.ServerConn, typ, id string) { sent = append(sent, typ) } // no answer
+		c.CancelMatch()
+		c.Sync()
+		e.server.Last().Drop()
+		c.Sync()
+		want(t, log, cancelling, 0, idle, 0)
+
+		// The handshake finds the account still queued: the cancel is sent
+		// again and answered, and still nothing says the user's cancel worked.
+		l.resume = "queue"
+		l.on = func(sc *mock.ServerConn, typ, id string) {
+			sent = append(sent, typ)
+			reply(sc, id, `"type":"match-cancelled"`)
+		}
+		step(c, e.clock, 2*time.Second)
+		pushBody(c, e.server.Last(), queuedBody)
+		if !slices.Equal(sent, []string{"cancel-match", "cancel-match"}) {
+			t.Errorf("sent %v", sent)
+		}
+		want(t, log, cancelling, 0, idle, 0)
+
+		// The next wait and its cancel are counted as usual.
+		l.resume = "none"
+		l.on = func(sc *mock.ServerConn, typ, id string) {
+			if typ == "match" {
+				reply(sc, id, queuedBody)
+			} else {
+				reply(sc, id, `"type":"match-cancelled"`)
+			}
+		}
+		log.got = nil
+		c.StartMatch("xiangqi", "rated")
+		c.Sync()
+		c.CancelMatch()
+		c.Sync()
+		want(t, log, match.Starting, 0, queued, 0, cancelling, 0, idle, 1)
+	})
+
+	t.Run("the connection lost, a game found meanwhile", func(t *testing.T) {
+		c, rec, e, l, log := open(t)
+		l.on = func(sc *mock.ServerConn, typ, id string) {}
+		c.CancelMatch()
+		c.Sync()
+		e.server.Last().Drop()
+		c.Sync()
+		l.resume = "none"
+		step(c, e.clock, 2*time.Second)
+		pushBody(c, e.server.Last(), gameStart)
+		want(t, log, cancelling, 0, idle, 0)
+		if !slices.Contains(notes(rec), toGame) {
+			t.Errorf("notes %q", notes(rec))
+		}
+	})
+
+	t.Run("refused", func(t *testing.T) {
+		for _, code := range []string{"internal", "not-queued"} {
+			c, rec, _, l, log := open(t)
+			l.on = func(sc *mock.ServerConn, typ, id string) { replyError(sc, id, code) }
+			c.CancelMatch()
+			c.Sync()
+			after := any(queued)
+			if code == "not-queued" {
+				after = idle
+			}
+			want(t, log, cancelling, 0, after, 0)
+			if !slices.Contains(notes(rec), note(Toast{code})) {
+				t.Errorf("%s: notes %q", code, notes(rec))
+			}
+		}
+	})
+
+	t.Run("signed out while cancelling", func(t *testing.T) {
+		c, _, e, l, log := open(t)
+		var held func()
+		l.on = func(sc *mock.ServerConn, typ, id string) {
+			held = func() { reply(sc, id, `"type":"match-cancelled"`) }
+		}
+		c.CancelMatch()
+		c.Sync()
+		e.http.set("POST /v1/auth/logout", map[string]any{})
+		c.Logout()
+		c.Sync()
+		held() // the answer comes to a session that is over
+		c.Sync()
+		want(t, log, cancelling, 0, idle, 0)
+	})
 }

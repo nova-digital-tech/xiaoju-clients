@@ -462,7 +462,6 @@
   "startMatch": "开始匹配",
   "matching": "正在寻找对手",
   "cancelMatch": "取消匹配",
-  "cancelling": "正在取消…",
   "rules": "玩法",
   "rulesHide": "收起",
   "ruleSummary": "局时 {base} · 步时 {step}",
@@ -715,27 +714,9 @@
   "dissolveTitle": "解散这个房间？",
   "dissolveText": "房间内的棋手会被移出，房间号随即失效。",
   "roomHost": "房主",
-  "roomGuest": "受邀棋手",
-  "seatRed": "{role} · 执红",
-  "@seatRed": {
-    "placeholders": {
-      "role": {
-        "type": "String"
-      }
-    }
-  },
-  "seatBlack": "{role} · 执黑",
-  "@seatBlack": {
-    "placeholders": {
-      "role": {
-        "type": "String"
-      }
-    }
-  },
+  "roomGuest": "棋友",
   "ready": "准备",
   "cancelReady": "取消准备",
-  "readyMark": "已准备",
-  "notReady": "未准备",
   "waitHost": "等待房主开始",
   "waitFriend": "等待好友加入",
   "hostRed": "房主执红",
@@ -1673,7 +1654,6 @@
       }
     }
   },
-  "wifiRoomSeenNote": "好友在「加入房间」里就能看到你",
   "wifiPassword": "密码",
   "wifiPasswordOptional": "选填，4 位数字",
   "wifiPasswordShort": "密码是 4 位数字",
@@ -1713,13 +1693,7 @@
   "wifiHostFailed": "暂时无法创建房间，请稍后再试",
   "wifiLost": "与房主的连接断开了",
   "pageWifiRoom": "Wi-Fi 房间",
-  "wifiRoomOpen": "房间已开，静候好友",
-  "wifiRoomOpenNote": "点「邀请」，请好友扫码或输入地址",
-  "wifiFriendIn": "好友已入座",
-  "wifiFriendInNote": "好友准备好，即可开局",
-  "wifiYouIn": "你已入座",
-  "wifiYouInNote": "双方准备好，由房主开局",
-  "invite": "邀请",
+  "wifiRoomOpenNote": "点「邀请好友」，请好友扫码或输入地址",
   "inviteFriend": "邀请好友",
   "inviteHint": "请好友在「加入房间」里扫码或输入地址",
   "inviteCode": "房间二维码",
@@ -1763,5 +1737,93 @@
   "joinNearbyTypeNote": "查找附近房间，或输入地址",
   "friendHintOnline": "好友不在身边？用房间号相约对弈",
   "friendHintWifi": "连接同一 Wi-Fi，或使用一方的手机热点",
-  "ratingLogIn": "登录后可测评"
+  "ratingLogIn": "登录后可测评",
+  "pageMatch": "匹配对手",
+  "matchCaption": "{game}　·　{mode}",
+  "@matchCaption": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "matchRated": "棋力测评",
+  "matchFree": "自由场",
+  "matchWide": "正在扩大匹配范围",
+  "matchWideNote": "继续为你寻找合适的棋友",
+  "matchLong": "等待时间较长",
+  "matchLongNote": "仍在寻找对手",
+  "matchBot": "改为人机对战 ›",
+  "matchCancelling": "正在取消匹配…",
+  "cancellingKey": "取消中…",
+  "matchFound": "匹配成功",
+  "matchMeRed": "我方执红 · {name}执黑",
+  "@matchMeRed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "matchMeBlack": "我方执黑 · {name}执红",
+  "@matchMeBlack": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "startsIn": "{n} 秒后开局",
+  "@startsIn": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "proverbMatch": "棋逢对手，乐在其中",
+  "sealRed": "红",
+  "sealBlack": "黑",
+  "roomWaitNote": "分享邀请或发送房间号给好友",
+  "roomWaitNoteWifi": "好友可在同一 Wi-Fi 下查找房间",
+  "shareInvite": "分享邀请",
+  "roomNumberIs": "房间号 {code}",
+  "@roomNumberIs": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "shareToFriend": "分享给好友",
+  "copyRoomCode": "复制房间号",
+  "shareRoomText": "来「小J对弈」下一盘，房间号 {code}",
+  "@shareRoomText": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "roleReady": "{role} · 已准备",
+  "@roleReady": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "roleNotReady": "{role} · 未准备",
+  "@roleNotReady": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "seatReady": "已准备",
+  "seatNotReady": "未准备"
 }

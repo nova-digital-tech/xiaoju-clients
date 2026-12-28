@@ -98,7 +98,9 @@ ui.Column().Style(s.Grow(1), s.Gap(theme.Space8)).Children(func() {
 | 字阶 | `component.TextStyle(theme.Text14)`；页面里用 `text(文字, 字阶, 颜色)` |
 | 整页可滚动的内容 | `page` 包的 `scroll(func() { … })` |
 | 竖排页面在宽窗口里居中成一栏 | `page` 包的 `column(func() { … })`，放在 `scroll` 里，最宽与首页相同 |
-| 页脚的水墨远山 | `page` 包的 `footHills()`，放在 `column` 里的第一个，画在内容后面；要让它只占剩下的高度时自己放一个 `Draw` 调 `drawHills`（`friend.go`） |
+| 页脚的水墨远山 | `page` 包的 `hills.go`。内容从上往下排的页面：把内容包进 `hillsAfter(是否淡一档)(那一栏)`，山按这一栏结束的位置算高度；内容末尾有一块占满剩余高度的（棋谚）：`rest := hillsOver(false, 下边距)`，再用 `rest(…)` 包住那一块；位置自己算的页面（首页、匹配、房间）在页面根上调 `hills(func(宽, 高) hillsLook)`。山铺满它所在的元素并贴底，所以要放在页面根上或一直伸到页底的那一栏里 |
+| 山亭、棋谚、亭下的头像 | `page` 包的 `pavilion(位置, 是否两人, 是否在动)`、`verse(文字, 位置)`、`seated(位置, 头像, 执子方)`（`pavilion.go`） |
+| 不能点的主按钮样子（倒计时） | `component.PrimaryPlate(文字)`；房间里还不能开局的「开始对局」用 `component.UnreadyButton(文字)` |
 | 好友对战的两张场景图 | `page` 包的 `landscape(sceneWifi)`、`landscape(sceneOnline)`，拉伸到元素的大小；引导页用 `.Mask` 让上下两边淡出 |
 | 没有内容或没有权限的整页状态 | `page` 包的 `state(图标, 颜色, 是否带红色叹号, 标题, 说明, 其余)`（`wifi.go`） |
 | 线条图标 | `page` 包的 `icon("路径")`（22 格、线宽 1.55）；别的格数或线宽用 `component.LineIcon(格数, 线宽, "路径")`，填实的用 `component.FilledIcon`；用 `ui.Icon(图标).Style(s.Size(…), s.TextColor(…))` 显示，颜色跟 `TextColor` |
@@ -292,11 +294,18 @@ tt.SetLocale("zh-Hans")
 - `tt.FingerDown` 等发出的事件 `ev.Pointer` 不是 `ui.PointerTouch`（真机上是），按手指区分的画法在测试里走不到。
 - 界面不整体缩放：页面按窗口的实际宽度（DIP）排，卡片和列表行随宽度拉伸，放不下的页面滚动；不用 `Context.SetZoom`。
 - 带棋盘的页面先用纯函数算出各部分的位置（`view/page/layout.go` 的 `gameLayoutOf`、`studyLayoutOf`），元素用 `at(func() ui.Rect)` 绝对定位，取位置的函数读 `pageRoom()`，窗口一变自动重排，元素不重建。新增部分时在算位置的函数里加，不在页面里临时算。
-- 不带棋盘的页面随高度变化的尺寸：`by := byHeight()`，再写 `by(func(f float32) s.Attr { return s.Height(76 + 34*f) })`，`f` 从 548 高时的 0 到 840 高时的 1（`view/page/layout.go` 的 `grownAt`），两头的数值各页自己定。内容高度随语言变的页面（好友房间）量出不随间距变的那几块（`元素.Size().Get().Height`），用纯函数把剩下的高度分给间距（`room.go` 的 `fitRoom`）；量的东西不能反过来依赖算出的间距，否则会来回跳。
+- 不带棋盘的页面随高度变化的尺寸：`by := byHeight()`，再写 `by(func(f float32) s.Attr { return s.Height(76 + 34*f) })`，`f` 从 548 高时的 0 到 840 高时的 1（`view/page/layout.go` 的 `grownAt`），两头的数值各页自己定。位置全由窗口大小决定的页面（好友房间、匹配）不量内容，用纯函数直接算（`room.go` 的 `roomLayoutOf`、`mode.go` 的 `matchLayoutOf`），元素用 `at` 定位。需要量的时候，量的东西不能反过来依赖算出的间距，否则会来回跳。
 - 登录后要接着打开的面板：在 `e.LogIn` 的回调里先 `e.goOn(面板名, 0)` 再 `e.Open(页面)`，页面建的时候 `if e.goesOn(面板名, 0) { 打开 }`。只生效一次，不要在回调里直接提交。
 - 要整块放大或缩小的面板用 `s.Scale` 加 `s.Origin`：排版按原尺寸，画出来和点击区域都跟着缩放。缩小时按钮会不足 44，要加高（`panels.high`）或用 `s.HitSlop` 补。
 - 共用的弹层和确认框（`SkinSheet`、`FixedSheet`、`ConfirmDialog`）的位置和大小由 `skin.Overlay.Spot` 给，零值是默认位置；研究与复盘的页面在 `Env.spot` 里设。
 - `s.Justify(s.End)` 的行，内容比行宽时不会向左溢出，要给行留够宽度（`study.sandboxKey`）。
+- `el.Size()` 每调一次给一个新的读取器，新的在下一次排版前是空的。要在 memo 或 effect 里读元素的大小，建好元素后取一次存起来再读（`hills.go`、`pavilion.go` 的 `verse`）。量出来的大小要到下一帧才到，依赖它的东西第一帧先按 0 画，测试里截图前多走一帧。
+- 绝对定位的子元素相对它的父元素，不是相对页面。要贴页面底边的东西放在页面根上。
+- 几层半透明的东西叠在一起，后面的会从前面透出来。要和设计稿里「整组一个透明度」一样，前面那层用预先和底色调好的不透明颜色画（`pavilion.go` 的 `washed`），或者整层用 `s.Opacity`。
+- 只有一部分在动的画：把动的那一层单独做成一个元素，用 `p.AnimationFrameRate(30)` 要帧，别的层不会跟着重画（`pavilion.go` 的雾）。
+- 要知道一段文字被省略没有，测试里拿不到。必须完整显示的文字用 `s.NoWrap(true)`、不设宽度，自己用 `ui.ShapeText(文字, 样式, 0).Width` 量宽度再决定字号或位置（`pavilion.go` 的 `wide`、`fitted`）；测试里同样量一次，和 `tt.Find` 得到的框比较。`tt.Find(按钮上的字)` 得到的是文字的框，不是按钮的。
+- 文字末尾的空格不画。拼接的几段文字之间要留空格时用不换行空格（`\u00a0`）。
+- 英文不用楷体：打包的楷体子集没有拉丁字母，会落到系统字体。`latinText()` 判断当前是否拉丁文字。
 - 元素上下淡出：`el.Mask(ui.Mask{Image: ui.LinearGradient{Angle: 180, Stops: …}})`，只看渐变各点的透明度（引导页的场景图）。
 - `tt.Focus`、`tt.Click` 不认输入框的占位文字。输入框上面有同名的标题时，给输入框另一个 `Label`（加入 Wi-Fi 房间页的地址输入框用占位文字作名字）。
 - `Row` 的子元素默认不拉满高度，要整高的栏加 `s.Align(s.Stretch)`。`Column` 里的元素不要写 `s.Basis(0)`：那是高度，会把固定高度压成 0。

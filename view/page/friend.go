@@ -141,6 +141,7 @@ func Friend(e Env) {
 			})
 		})
 	}
+	rest := hillsOver(false, theme.Space16)
 	component.Header(locales.PageFriend, e.Router.Back, nil)
 	scroll(func() {
 		column(func() {
@@ -162,14 +163,9 @@ func Friend(e Env) {
 					text(either(locales.FriendHintOnline, locales.FriendHintWifi), theme.Text12, theme.InkMuted).Style(s.TextAlign(s.Center))
 				})
 				// The hills take what is left under the ways, to the foot of the page.
-				ui.Column().Style(s.Grow(1)).Children(func() {
-					ui.Box().AccessHidden(true).Style(s.Position(s.Absolute), s.Top(0), s.Left(-theme.Space20), s.Right(-theme.Space20), s.Bottom(-theme.Space16)).Draw(func(p *ui.Painter, r ui.Rect) {
-						if h := min(r.H, theme.FootHills); h >= theme.FootHillsLeast {
-							drawHills(p, ui.Rect{X: r.X, Y: r.Y + r.H - h, W: r.W, H: h})
-						}
-					})
+				rest(ui.Column().Style(s.Grow(1)).Children(func() {
 					proverb(locales.ProverbFriend)
-				})
+				}))
 			})
 		})
 	})

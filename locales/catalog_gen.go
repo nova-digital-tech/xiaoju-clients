@@ -3913,18 +3913,6 @@ func (msgs Messages) CancelMatch() string {
 	return Catalog.Format(msgs.locale, "cancelMatch", nil)
 }
 
-// Cancelling says "正在取消…"
-// in the language the app shows.
-func Cancelling() string {
-	return Catalog.Say("cancelling", nil)
-}
-
-// Cancelling says "正在取消…"
-// in the language of msgs.
-func (msgs Messages) Cancelling() string {
-	return Catalog.Format(msgs.locale, "cancelling", nil)
-}
-
 // Rules says "玩法"
 // in the language the app shows.
 func Rules() string {
@@ -5017,40 +5005,16 @@ func (msgs Messages) RoomHost() string {
 	return Catalog.Format(msgs.locale, "roomHost", nil)
 }
 
-// RoomGuest says "受邀棋手"
+// RoomGuest says "棋友"
 // in the language the app shows.
 func RoomGuest() string {
 	return Catalog.Say("roomGuest", nil)
 }
 
-// RoomGuest says "受邀棋手"
+// RoomGuest says "棋友"
 // in the language of msgs.
 func (msgs Messages) RoomGuest() string {
 	return Catalog.Format(msgs.locale, "roomGuest", nil)
-}
-
-// SeatRed says "{role} · 执红"
-// in the language the app shows.
-func SeatRed(role string) string {
-	return Catalog.Say("seatRed", map[string]any{"role": role})
-}
-
-// SeatRed says "{role} · 执红"
-// in the language of msgs.
-func (msgs Messages) SeatRed(role string) string {
-	return Catalog.Format(msgs.locale, "seatRed", map[string]any{"role": role})
-}
-
-// SeatBlack says "{role} · 执黑"
-// in the language the app shows.
-func SeatBlack(role string) string {
-	return Catalog.Say("seatBlack", map[string]any{"role": role})
-}
-
-// SeatBlack says "{role} · 执黑"
-// in the language of msgs.
-func (msgs Messages) SeatBlack(role string) string {
-	return Catalog.Format(msgs.locale, "seatBlack", map[string]any{"role": role})
 }
 
 // Ready says "准备"
@@ -5075,30 +5039,6 @@ func CancelReady() string {
 // in the language of msgs.
 func (msgs Messages) CancelReady() string {
 	return Catalog.Format(msgs.locale, "cancelReady", nil)
-}
-
-// ReadyMark says "已准备"
-// in the language the app shows.
-func ReadyMark() string {
-	return Catalog.Say("readyMark", nil)
-}
-
-// ReadyMark says "已准备"
-// in the language of msgs.
-func (msgs Messages) ReadyMark() string {
-	return Catalog.Format(msgs.locale, "readyMark", nil)
-}
-
-// NotReady says "未准备"
-// in the language the app shows.
-func NotReady() string {
-	return Catalog.Say("notReady", nil)
-}
-
-// NotReady says "未准备"
-// in the language of msgs.
-func (msgs Messages) NotReady() string {
-	return Catalog.Format(msgs.locale, "notReady", nil)
 }
 
 // WaitHost says "等待房主开始"
@@ -9253,18 +9193,6 @@ func (msgs Messages) JoinRoomOf(name string) string {
 	return Catalog.Format(msgs.locale, "joinRoomOf", map[string]any{"name": name})
 }
 
-// WifiRoomSeenNote says "好友在「加入房间」里就能看到你"
-// in the language the app shows.
-func WifiRoomSeenNote() string {
-	return Catalog.Say("wifiRoomSeenNote", nil)
-}
-
-// WifiRoomSeenNote says "好友在「加入房间」里就能看到你"
-// in the language of msgs.
-func (msgs Messages) WifiRoomSeenNote() string {
-	return Catalog.Format(msgs.locale, "wifiRoomSeenNote", nil)
-}
-
 // WifiPassword says "密码"
 // in the language the app shows.
 func WifiPassword() string {
@@ -9649,88 +9577,16 @@ func (msgs Messages) PageWifiRoom() string {
 	return Catalog.Format(msgs.locale, "pageWifiRoom", nil)
 }
 
-// WifiRoomOpen says "房间已开，静候好友"
-// in the language the app shows.
-func WifiRoomOpen() string {
-	return Catalog.Say("wifiRoomOpen", nil)
-}
-
-// WifiRoomOpen says "房间已开，静候好友"
-// in the language of msgs.
-func (msgs Messages) WifiRoomOpen() string {
-	return Catalog.Format(msgs.locale, "wifiRoomOpen", nil)
-}
-
-// WifiRoomOpenNote says "点「邀请」，请好友扫码或输入地址"
+// WifiRoomOpenNote says "点「邀请好友」，请好友扫码或输入地址"
 // in the language the app shows.
 func WifiRoomOpenNote() string {
 	return Catalog.Say("wifiRoomOpenNote", nil)
 }
 
-// WifiRoomOpenNote says "点「邀请」，请好友扫码或输入地址"
+// WifiRoomOpenNote says "点「邀请好友」，请好友扫码或输入地址"
 // in the language of msgs.
 func (msgs Messages) WifiRoomOpenNote() string {
 	return Catalog.Format(msgs.locale, "wifiRoomOpenNote", nil)
-}
-
-// WifiFriendIn says "好友已入座"
-// in the language the app shows.
-func WifiFriendIn() string {
-	return Catalog.Say("wifiFriendIn", nil)
-}
-
-// WifiFriendIn says "好友已入座"
-// in the language of msgs.
-func (msgs Messages) WifiFriendIn() string {
-	return Catalog.Format(msgs.locale, "wifiFriendIn", nil)
-}
-
-// WifiFriendInNote says "好友准备好，即可开局"
-// in the language the app shows.
-func WifiFriendInNote() string {
-	return Catalog.Say("wifiFriendInNote", nil)
-}
-
-// WifiFriendInNote says "好友准备好，即可开局"
-// in the language of msgs.
-func (msgs Messages) WifiFriendInNote() string {
-	return Catalog.Format(msgs.locale, "wifiFriendInNote", nil)
-}
-
-// WifiYouIn says "你已入座"
-// in the language the app shows.
-func WifiYouIn() string {
-	return Catalog.Say("wifiYouIn", nil)
-}
-
-// WifiYouIn says "你已入座"
-// in the language of msgs.
-func (msgs Messages) WifiYouIn() string {
-	return Catalog.Format(msgs.locale, "wifiYouIn", nil)
-}
-
-// WifiYouInNote says "双方准备好，由房主开局"
-// in the language the app shows.
-func WifiYouInNote() string {
-	return Catalog.Say("wifiYouInNote", nil)
-}
-
-// WifiYouInNote says "双方准备好，由房主开局"
-// in the language of msgs.
-func (msgs Messages) WifiYouInNote() string {
-	return Catalog.Format(msgs.locale, "wifiYouInNote", nil)
-}
-
-// Invite says "邀请"
-// in the language the app shows.
-func Invite() string {
-	return Catalog.Say("invite", nil)
-}
-
-// Invite says "邀请"
-// in the language of msgs.
-func (msgs Messages) Invite() string {
-	return Catalog.Format(msgs.locale, "invite", nil)
 }
 
 // InviteFriend says "邀请好友"
@@ -10091,4 +9947,352 @@ func RatingLogIn() string {
 // in the language of msgs.
 func (msgs Messages) RatingLogIn() string {
 	return Catalog.Format(msgs.locale, "ratingLogIn", nil)
+}
+
+// PageMatch says "匹配对手"
+// in the language the app shows.
+func PageMatch() string {
+	return Catalog.Say("pageMatch", nil)
+}
+
+// PageMatch says "匹配对手"
+// in the language of msgs.
+func (msgs Messages) PageMatch() string {
+	return Catalog.Format(msgs.locale, "pageMatch", nil)
+}
+
+// MatchCaption says "{game}\u3000·\u3000{mode}"
+// in the language the app shows.
+func MatchCaption(game string, mode string) string {
+	return Catalog.Say("matchCaption", map[string]any{"game": game, "mode": mode})
+}
+
+// MatchCaption says "{game}\u3000·\u3000{mode}"
+// in the language of msgs.
+func (msgs Messages) MatchCaption(game string, mode string) string {
+	return Catalog.Format(msgs.locale, "matchCaption", map[string]any{"game": game, "mode": mode})
+}
+
+// MatchRated says "棋力测评"
+// in the language the app shows.
+func MatchRated() string {
+	return Catalog.Say("matchRated", nil)
+}
+
+// MatchRated says "棋力测评"
+// in the language of msgs.
+func (msgs Messages) MatchRated() string {
+	return Catalog.Format(msgs.locale, "matchRated", nil)
+}
+
+// MatchFree says "自由场"
+// in the language the app shows.
+func MatchFree() string {
+	return Catalog.Say("matchFree", nil)
+}
+
+// MatchFree says "自由场"
+// in the language of msgs.
+func (msgs Messages) MatchFree() string {
+	return Catalog.Format(msgs.locale, "matchFree", nil)
+}
+
+// MatchWide says "正在扩大匹配范围"
+// in the language the app shows.
+func MatchWide() string {
+	return Catalog.Say("matchWide", nil)
+}
+
+// MatchWide says "正在扩大匹配范围"
+// in the language of msgs.
+func (msgs Messages) MatchWide() string {
+	return Catalog.Format(msgs.locale, "matchWide", nil)
+}
+
+// MatchWideNote says "继续为你寻找合适的棋友"
+// in the language the app shows.
+func MatchWideNote() string {
+	return Catalog.Say("matchWideNote", nil)
+}
+
+// MatchWideNote says "继续为你寻找合适的棋友"
+// in the language of msgs.
+func (msgs Messages) MatchWideNote() string {
+	return Catalog.Format(msgs.locale, "matchWideNote", nil)
+}
+
+// MatchLong says "等待时间较长"
+// in the language the app shows.
+func MatchLong() string {
+	return Catalog.Say("matchLong", nil)
+}
+
+// MatchLong says "等待时间较长"
+// in the language of msgs.
+func (msgs Messages) MatchLong() string {
+	return Catalog.Format(msgs.locale, "matchLong", nil)
+}
+
+// MatchLongNote says "仍在寻找对手"
+// in the language the app shows.
+func MatchLongNote() string {
+	return Catalog.Say("matchLongNote", nil)
+}
+
+// MatchLongNote says "仍在寻找对手"
+// in the language of msgs.
+func (msgs Messages) MatchLongNote() string {
+	return Catalog.Format(msgs.locale, "matchLongNote", nil)
+}
+
+// MatchBot says "改为人机对战 ›"
+// in the language the app shows.
+func MatchBot() string {
+	return Catalog.Say("matchBot", nil)
+}
+
+// MatchBot says "改为人机对战 ›"
+// in the language of msgs.
+func (msgs Messages) MatchBot() string {
+	return Catalog.Format(msgs.locale, "matchBot", nil)
+}
+
+// MatchCancelling says "正在取消匹配…"
+// in the language the app shows.
+func MatchCancelling() string {
+	return Catalog.Say("matchCancelling", nil)
+}
+
+// MatchCancelling says "正在取消匹配…"
+// in the language of msgs.
+func (msgs Messages) MatchCancelling() string {
+	return Catalog.Format(msgs.locale, "matchCancelling", nil)
+}
+
+// CancellingKey says "取消中…"
+// in the language the app shows.
+func CancellingKey() string {
+	return Catalog.Say("cancellingKey", nil)
+}
+
+// CancellingKey says "取消中…"
+// in the language of msgs.
+func (msgs Messages) CancellingKey() string {
+	return Catalog.Format(msgs.locale, "cancellingKey", nil)
+}
+
+// MatchFound says "匹配成功"
+// in the language the app shows.
+func MatchFound() string {
+	return Catalog.Say("matchFound", nil)
+}
+
+// MatchFound says "匹配成功"
+// in the language of msgs.
+func (msgs Messages) MatchFound() string {
+	return Catalog.Format(msgs.locale, "matchFound", nil)
+}
+
+// MatchMeRed says "我方执红 · {name}执黑"
+// in the language the app shows.
+func MatchMeRed(name string) string {
+	return Catalog.Say("matchMeRed", map[string]any{"name": name})
+}
+
+// MatchMeRed says "我方执红 · {name}执黑"
+// in the language of msgs.
+func (msgs Messages) MatchMeRed(name string) string {
+	return Catalog.Format(msgs.locale, "matchMeRed", map[string]any{"name": name})
+}
+
+// MatchMeBlack says "我方执黑 · {name}执红"
+// in the language the app shows.
+func MatchMeBlack(name string) string {
+	return Catalog.Say("matchMeBlack", map[string]any{"name": name})
+}
+
+// MatchMeBlack says "我方执黑 · {name}执红"
+// in the language of msgs.
+func (msgs Messages) MatchMeBlack(name string) string {
+	return Catalog.Format(msgs.locale, "matchMeBlack", map[string]any{"name": name})
+}
+
+// StartsIn says "{n} 秒后开局"
+// in the language the app shows.
+func StartsIn(n int) string {
+	return Catalog.Say("startsIn", map[string]any{"n": n})
+}
+
+// StartsIn says "{n} 秒后开局"
+// in the language of msgs.
+func (msgs Messages) StartsIn(n int) string {
+	return Catalog.Format(msgs.locale, "startsIn", map[string]any{"n": n})
+}
+
+// ProverbMatch says "棋逢对手，乐在其中"
+// in the language the app shows.
+func ProverbMatch() string {
+	return Catalog.Say("proverbMatch", nil)
+}
+
+// ProverbMatch says "棋逢对手，乐在其中"
+// in the language of msgs.
+func (msgs Messages) ProverbMatch() string {
+	return Catalog.Format(msgs.locale, "proverbMatch", nil)
+}
+
+// SealRed says "红"
+// in the language the app shows.
+func SealRed() string {
+	return Catalog.Say("sealRed", nil)
+}
+
+// SealRed says "红"
+// in the language of msgs.
+func (msgs Messages) SealRed() string {
+	return Catalog.Format(msgs.locale, "sealRed", nil)
+}
+
+// SealBlack says "黑"
+// in the language the app shows.
+func SealBlack() string {
+	return Catalog.Say("sealBlack", nil)
+}
+
+// SealBlack says "黑"
+// in the language of msgs.
+func (msgs Messages) SealBlack() string {
+	return Catalog.Format(msgs.locale, "sealBlack", nil)
+}
+
+// RoomWaitNote says "分享邀请或发送房间号给好友"
+// in the language the app shows.
+func RoomWaitNote() string {
+	return Catalog.Say("roomWaitNote", nil)
+}
+
+// RoomWaitNote says "分享邀请或发送房间号给好友"
+// in the language of msgs.
+func (msgs Messages) RoomWaitNote() string {
+	return Catalog.Format(msgs.locale, "roomWaitNote", nil)
+}
+
+// RoomWaitNoteWifi says "好友可在同一 Wi-Fi 下查找房间"
+// in the language the app shows.
+func RoomWaitNoteWifi() string {
+	return Catalog.Say("roomWaitNoteWifi", nil)
+}
+
+// RoomWaitNoteWifi says "好友可在同一 Wi-Fi 下查找房间"
+// in the language of msgs.
+func (msgs Messages) RoomWaitNoteWifi() string {
+	return Catalog.Format(msgs.locale, "roomWaitNoteWifi", nil)
+}
+
+// ShareInvite says "分享邀请"
+// in the language the app shows.
+func ShareInvite() string {
+	return Catalog.Say("shareInvite", nil)
+}
+
+// ShareInvite says "分享邀请"
+// in the language of msgs.
+func (msgs Messages) ShareInvite() string {
+	return Catalog.Format(msgs.locale, "shareInvite", nil)
+}
+
+// RoomNumberIs says "房间号 {code}"
+// in the language the app shows.
+func RoomNumberIs(code string) string {
+	return Catalog.Say("roomNumberIs", map[string]any{"code": code})
+}
+
+// RoomNumberIs says "房间号 {code}"
+// in the language of msgs.
+func (msgs Messages) RoomNumberIs(code string) string {
+	return Catalog.Format(msgs.locale, "roomNumberIs", map[string]any{"code": code})
+}
+
+// ShareToFriend says "分享给好友"
+// in the language the app shows.
+func ShareToFriend() string {
+	return Catalog.Say("shareToFriend", nil)
+}
+
+// ShareToFriend says "分享给好友"
+// in the language of msgs.
+func (msgs Messages) ShareToFriend() string {
+	return Catalog.Format(msgs.locale, "shareToFriend", nil)
+}
+
+// CopyRoomCode says "复制房间号"
+// in the language the app shows.
+func CopyRoomCode() string {
+	return Catalog.Say("copyRoomCode", nil)
+}
+
+// CopyRoomCode says "复制房间号"
+// in the language of msgs.
+func (msgs Messages) CopyRoomCode() string {
+	return Catalog.Format(msgs.locale, "copyRoomCode", nil)
+}
+
+// ShareRoomText says "来「小J对弈」下一盘，房间号 {code}"
+// in the language the app shows.
+func ShareRoomText(code string) string {
+	return Catalog.Say("shareRoomText", map[string]any{"code": code})
+}
+
+// ShareRoomText says "来「小J对弈」下一盘，房间号 {code}"
+// in the language of msgs.
+func (msgs Messages) ShareRoomText(code string) string {
+	return Catalog.Format(msgs.locale, "shareRoomText", map[string]any{"code": code})
+}
+
+// RoleReady says "{role} · 已准备"
+// in the language the app shows.
+func RoleReady(role string) string {
+	return Catalog.Say("roleReady", map[string]any{"role": role})
+}
+
+// RoleReady says "{role} · 已准备"
+// in the language of msgs.
+func (msgs Messages) RoleReady(role string) string {
+	return Catalog.Format(msgs.locale, "roleReady", map[string]any{"role": role})
+}
+
+// RoleNotReady says "{role} · 未准备"
+// in the language the app shows.
+func RoleNotReady(role string) string {
+	return Catalog.Say("roleNotReady", map[string]any{"role": role})
+}
+
+// RoleNotReady says "{role} · 未准备"
+// in the language of msgs.
+func (msgs Messages) RoleNotReady(role string) string {
+	return Catalog.Format(msgs.locale, "roleNotReady", map[string]any{"role": role})
+}
+
+// SeatReady says "已准备"
+// in the language the app shows.
+func SeatReady() string {
+	return Catalog.Say("seatReady", nil)
+}
+
+// SeatReady says "已准备"
+// in the language of msgs.
+func (msgs Messages) SeatReady() string {
+	return Catalog.Format(msgs.locale, "seatReady", nil)
+}
+
+// SeatNotReady says "未准备"
+// in the language the app shows.
+func SeatNotReady() string {
+	return Catalog.Say("seatNotReady", nil)
+}
+
+// SeatNotReady says "未准备"
+// in the language of msgs.
+func (msgs Messages) SeatNotReady() string {
+	return Catalog.Format(msgs.locale, "seatNotReady", nil)
 }

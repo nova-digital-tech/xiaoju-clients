@@ -57,6 +57,7 @@ func hub(e Env, g hubGame) {
 	if g.computer {
 		computerSheet(e, setup)
 	}
+	rest := hillsOver(false, theme.Space16)
 	component.Header(g.title, e.Router.Back, nil)
 	scroll(func() {
 		ui.Column().Style(s.Grow(1), s.Padding(theme.Space24, theme.Space20, theme.Space16)).Children(func() {
@@ -67,7 +68,7 @@ func hub(e Env, g hubGame) {
 			if g.computer {
 				row(gridIcon, locales.ComputerGame, locales.ComputerNote, func() { setup.Set(true) })
 			}
-			proverb(g.saying)
+			rest(ui.Column().Style(s.Grow(1)).Children(func() { proverb(g.saying) }))
 		})
 	})
 }

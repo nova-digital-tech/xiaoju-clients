@@ -167,9 +167,9 @@ func TestMatching(t *testing.T) {
 	wantCalls(t, f, "cancel match", "cancel match")
 
 	sendMatch(f, tt, match.Snapshot{State: match.Cancelling, Game: "jieqi", Mode: "free", Since: a.window.Now()})
-	wantText(t, tt, "正在取消…")
+	wantText(t, tt, "正在取消匹配…")
 	f.calls = nil
-	click(t, tt, "取消匹配")
+	click(t, tt, "取消中…")
 	wantCalls(t, f)
 
 	sendMatch(f, tt, match.Snapshot{})
@@ -224,7 +224,7 @@ func TestStartWhileQueuedElsewhere(t *testing.T) {
 }
 
 // Times that are not whole minutes show as the server gives them, in 玩法
-// folded and open and while waiting.
+// folded and open. Matching shows no times.
 func TestModeTimesExact(t *testing.T) {
 	f, a, tt := start(t)
 	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: newMe})
@@ -234,8 +234,9 @@ func TestModeTimesExact(t *testing.T) {
 	wantText(t, tt, "局时 1 分 30 秒 · 步时 45.5 秒")
 	click(t, tt, "玩法")
 	wantText(t, tt, "局时 1 分 30 秒，步时 45.5 秒。")
-	sendMatch(f, tt, match.Snapshot{State: match.Queued, Game: "xiangqi", Mode: "free", Since: a.window.Now()})
-	wantText(t, tt, "局时 1 分 30 秒 · 步时 45.5 秒")
+	click(t, tt, "收起")
 	tt.SetLocale("en")
 	wantText(t, tt, "1 min 30 s a game · 45.5 s a move")
+	sendMatch(f, tt, match.Snapshot{State: match.Queued, Game: "xiangqi", Mode: "free", Since: a.window.Now()})
+	wantNoText(t, tt, "1 min 30 s a game · 45.5 s a move")
 }

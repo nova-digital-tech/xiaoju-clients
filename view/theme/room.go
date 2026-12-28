@@ -1,45 +1,70 @@
 package theme
 
-// The sizes of the friend room (P16), from the visual draft at a window 360
-// wide. The Design System has no tokens for them.
-const (
-	RoomTagHeight  = 26  // the line of the room's rules, when it is one line
-	RoomSeatWidth  = 150 // a seat card, at most: two share the width with RoomVs
-	RoomSeatHeight = 178
-	RoomVs         = 48 // the room of VS between the seats
-	RoomEmptySeat  = 42 // the ring of the seat nobody has taken
-	RoomKey        = 44 // a key at the foot of the page
-	RoomBar        = 44 // the header over the page: the draft's heights are the whole window's
-	RoomStampW     = 52 // the 已准备 stamp
-	RoomStampH     = 24
-	RoomStampTilt  = -6 // degrees
-	// Letter spacing: of 房间号 above the number, of the number, of 已准备.
-	RoomLabelTracking = 4
-	RoomCodeTracking  = 5
-	RoomStampTracking = 2
-)
+import "github.com/egoist/mygo/style"
 
-// The spaces of the room page down its height, as the draft has them and the
-// least each is pressed to when a window is too low for the texts of a language.
-// The draft's own page is the first of each pair at every height it is drawn for.
-var (
-	RoomTagGap   = [2]float32{18, 6}  // under the plaque
-	RoomSeatGap  = [2]float32{20, 8}  // under the rules
-	RoomSayGap   = [2]float32{20, 6}  // over the saying, in the lowest window
-	RoomFootGap  = [2]float32{12, 4}  // over the keys
-	RoomKeyGap   = [2]float32{14, 8}  // between two keys
-	RoomEndGap   = [2]float32{16, 10} // under the keys
-	RoomSeatHead = [2]float32{24, 14} // a seat's padding at the top
-	RoomSeatFoot = [2]float32{16, 10} // and at the bottom
-)
-
+// The sizes of matching and of the room pages (一亭候友), from the visual
+// draft at a window 360 wide: heights are from the top of the page, its header
+// included. The Design System has no tokens for them.
 const (
-	RoomTopLeast = 2    // under the header, in the lowest window: the plaque is then at 46
-	RoomTopFrom  = 648  // the height at which the draft has RoomTopAt under the header
-	RoomTopAt    = 26   // (the plaque at 70)
-	RoomTopRise  = 0.38 // and how much of any more height goes there
-	RoomSayRise  = 30   // more over the saying, come in over RoomSayOver of height
-	RoomSayOver  = 100
+	RoomBar = 44 // the header over the page
+
+	// The pavilion, drawn in a box of PavilionBox around its middle.
+	PavilionBoxW    = 370
+	PavilionBoxH    = 290
+	PavilionOvalW   = 183 // the half axes of the oval it is cut to
+	PavilionOvalH   = 139
+	PavilionInk     = 0.56 // of the whole drawing: paper at 60% as a mask
+	PavilionFade    = 0.15 // of the oval's height, at its top and its bottom
+	PavilionMost    = 1.19 // the largest it is drawn
+	PavilionMist    = 0.68 // the mist's share, PavilionMistLow in the middle of its way
+	PavilionMistLow = 0.48
+	PavilionMistWay = 14 // how far it drifts
+
+	MatchCaption   = 62  // the line of the game and the mode, its middle
+	MatchPlate     = 314 // what the page holds besides the pavilion
+	MatchPavilionH = 267
+	MatchFoot      = 66  // the key at the foot, from the end of the page
+	MatchVerse     = 37  // the saying over it
+	MatchBotW      = 140 // 改为人机对战
+	MatchBotH      = 36
+	MatchAvatar    = 26 // the radius of an avatar on 匹配成功, at most
+	MatchAvatarGap = 148
+	MatchSeal      = 10 // the radius of the seal of a side
+	MatchRing      = 3  // the paper around an avatar
+
+	RoomPlateTop    = 47 // the room number
+	RoomPlateHeight = 54
+	RoomCopyW       = 56
+	RoomRuleOnline  = 118 // the line of the rules, its baseline
+	RoomRuleWifi    = 64
+	RoomVerse       = 154 // the saying, from the end of the page
+	RoomPavilionH   = 232
+	RoomInvite      = 118 // the second key, from the end of the page
+	RoomKeyTop      = 60  // the main key
+	RoomWaitHost    = 88  // 等待房主开始
+	RoomAvatar      = 23  // a seated player's avatar, its radius; RoomAvatarSmall in a low window
+	RoomAvatarSmall = 19
+	RoomLow         = 600 // a window lower than this is a low one
+
+	VerseRule     = 136 // the saying's rules, from the middle of the page
+	VerseTracking = 3
+	// A saying in Latin letters: closer set, and no wider than the page
+	// between its margins, by a smaller size where it must.
+	VerseTrackingLatin = 0.3
+	VerseLeast         = 11 // the smallest a saying is set
+	VerseRuleLeast     = 12 // a rule shorter than this is left out
+	// The room number makes room for a longer label and button: first by its
+	// spacing, then by its size, down to this.
+	RoomCodeLeast = 22
+	// The room number's letter spacing, and in a window under RoomLow high.
+	RoomCodeTracking      = 4
+	RoomCodeTrackingSmall = 2
+	// A seat's texts, the nickname over the role: they begin RoomSeatText
+	// right of the avatar; this account's, on the left, end RoomSeatEnd short
+	// of the page's middle, the other's at the page's margin.
+	RoomSeatText = 13
+	RoomSeatEnd  = 6
+	RoleLeast    = 10 // the smallest a seat's role and state are set; wider still, the state shows alone
 )
 
 // Wi-Fi play, plain until it is designed.
@@ -48,4 +73,33 @@ const (
 	QRSize       = 200 // the QR code of a room
 	QRModule     = 16  // pixels of one of its modules in the picture, which is scaled down
 	ScanHeight   = 280 // the camera's picture, at least
+)
+
+// The text styles of matching that the type scale has no step for.
+var (
+	MatchClock = TextStyle{Family: FamilySong, Size: 28, LineHeight: 36, Weight: 500} // the time waited
+	VerseSmall = TextStyle{Family: FamilyKai, Size: 14, LineHeight: 22, Weight: 400}  // the saying in a low window
+	// The saying in Latin letters, which the 楷 font does not have: the serif of the titles.
+	VerseLatin      = TextStyle{Family: FamilySong, Size: 15, LineHeight: 24, Weight: 400}
+	VerseLatinSmall = TextStyle{Family: FamilySong, Size: 13, LineHeight: 22, Weight: 400}
+)
+
+// The colours of the pavilion's drawing, which no other drawing uses.
+var (
+	PavilionSun     = style.Hex("#e6a078")
+	PavilionRidges  = [3]style.Color{style.Hex("#d8d9c6"), style.Hex("#adbdb0"), style.Hex("#81988b")}
+	PavilionWater   = style.Hex("#e4e6d7")
+	PavilionRipple  = style.Hex("#94a795")
+	PavilionBank    = style.Hex("#566e61")
+	PavilionNeedles = [2]style.Color{style.Hex("#304e43"), style.Hex("#526953")}
+	PavilionBase    = style.Hex("#473e31")
+	PavilionPillar  = style.Hex("#634636")
+	PavilionRoof    = [2]style.Color{style.Hex("#324c45"), style.Hex("#617269")}
+	PavilionTile    = style.Hex("#b2ac86")
+	PavilionEave    = style.Hex("#c0a16b")
+	PavilionString  = style.Hex("#ae3926")
+	PavilionLantern = style.Hex("#b65438")
+	PavilionTable   = style.Hex("#523d2a")
+	PavilionPlayers = [2]style.Color{style.Hex("#293f3b"), style.Hex("#9d3c29")}
+	PavilionReeds   = style.Hex("#d1d3ae")
 )

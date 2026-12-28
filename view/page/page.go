@@ -253,6 +253,13 @@ type Env struct {
 	NetworkSettings string
 	// Phone says whether the app runs on a phone, which can vibrate and scan.
 	Phone func() bool
+	// Found is a game found by matching that waits to open, shown by the mode
+	// page as 匹配成功 with its countdown. The core opens a game the moment the
+	// server starts it and gives none: nil but where the state is shown alone.
+	Found func() *MatchFound
+	// Share offers text to the system's share sheet and reports whether the
+	// sheet shows; nil where there is none.
+	Share func(text string) bool
 }
 
 // Pending names the panel a page opens once, after the log-in that panel asked
@@ -396,12 +403,6 @@ func landscape(scene *ui.SVG) ui.Element {
 // home page's at most.
 func column(body func()) ui.Element {
 	return ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MaxWidth(theme.HomeColumn+2*theme.Space20), s.AlignSelf(s.Center)).Children(body)
-}
-
-// footHills are the home page's ink hills at the foot of another page, behind
-// what the page shows.
-func footHills() {
-	ui.Box().AccessHidden(true).Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Bottom(0), s.Height(theme.FootHills)).Draw(drawHills)
 }
 
 // logo is the upright lockup of the log-in and the start page (visual spec 3.9).

@@ -29,11 +29,11 @@ func Bindings(e Env) {
 	}
 	component.Header(locales.PageBindings, e.Router.Back, nil)
 	scroll(func() {
-		ui.Column().Style(s.Padding(theme.Space24, theme.Space20)).Children(func() {
+		hillsAfter(true)(ui.Column().Style(s.Padding(theme.Space24, theme.Space20)).Children(func() {
 			ui.Show(func() bool { return e.Account.Get().WeChat }, func() { method(nil, wechatSymbol(), locales.MethodWeChat, protocol.MethodWeChat) })
 			ui.Show(func() bool { return e.Account.Get().QQ }, func() { method(nil, qqSymbol(), locales.MethodQQ, protocol.MethodQQ) })
 			method(phoneIcon, nil, locales.MethodPhone, protocol.MethodPhone)
-		})
+		}))
 	})
 }
 

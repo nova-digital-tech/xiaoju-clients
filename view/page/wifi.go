@@ -180,6 +180,13 @@ func NearbyRooms(e Env) {
 	joinWifi(e, func(try func(door), failed *ui.Signal[string]) {
 		scroll(func() {
 			column(func() {
+				// The weak hills under the state of a search that may not look.
+				hills(func(w, u float32) hillsLook {
+					if !denied() || len(rooms()) > 0 {
+						return hillsLook{}
+					}
+					return hillsUnder(w, u, max(54, (u+theme.RoomBar)*0.17)+224-theme.RoomBar, true)
+				})
 				ui.Column().Style(s.Grow(1), s.Padding(theme.Space16, theme.Space20), s.Gap(theme.Space12)).Children(func() {
 					ui.Show(func() bool { return failed.Get() != "" }, func() { text(failed.Get, theme.Text14, theme.Danger) })
 					ui.Show(func() bool { return !denied() && len(rooms()) > 0 }, func() {
@@ -235,6 +242,10 @@ func addressKey(label func() string, scans bool, onClick func()) {
 }
 
 // nearbyRow is a room of the list: its host, its game and 加入, or why not.
+// plaqueLook is the card of a room in the list.
+var plaqueLook = s.Of(s.Padding(theme.Space16), s.Align(s.Center), s.Radius(theme.RadiusMd), s.Background(theme.Paper),
+	s.BorderWidth(theme.RuleWidth), s.BorderColor(theme.LineCard), s.Shadow(theme.ShadowCard))
+
 func nearbyRow(r lan.Card, join func()) {
 	taken := func() string { return "" }
 	switch {
@@ -309,7 +320,15 @@ func JoinWifi(e Env) {
 		}
 		scroll(func() {
 			column(func() {
-				footHills()
+				// The weak hills, under where the draft has the camera or the form end.
+				hills(func(w, u float32) hillsLook {
+					page := u + theme.RoomBar
+					after := 288 + max(0, clamp((page-648)*0.18, -16, 34)*0.6)
+					if scanning.Get() {
+						after = max(124, page*0.17) + 224
+					}
+					return hillsUnder(w, u, after-theme.RoomBar, true)
+				})
 				ui.Column().Style(s.Grow(1), s.Padding(theme.Space8, theme.Space20, theme.Space16), s.Gap(theme.Space16)).Children(func() {
 					if e.Phone() {
 						component.Segmented(locales.JoinBy, scanning, []bool{true, false}, func(scan bool) string {
@@ -359,37 +378,6 @@ func camera(e Env, onCode func(text string)) {
 	}
 	// The system does not tell of a refusal, so this shows all the time.
 	text(locales.ScanNoPicture, theme.Text12, theme.InkMuted).Style(s.TextAlign(s.Center))
-}
-
-// wifiPlaque says how a Wi-Fi room stands, in the place of the room number; while
-// the way to invite is on the empty seat and at the foot of the page.
-func wifiPlaque(e Env, host, joined func() bool) ui.Element {
-	of := func(open, full, guest func() string) func() string {
-		return func() string {
-			switch {
-			case !host():
-				return guest()
-			case joined():
-				return full()
-			}
-			return open()
-		}
-	}
-	return ui.Row().Style(plaqueLook, s.NoShrink(true), s.Gap(theme.Space12)).Children(func() {
-		ui.Row().AccessHidden(true).Style(s.Size(s.Px(theme.WifiMark), s.Px(theme.WifiMark)), s.NoShrink(true), s.Radius(theme.RadiusFull), s.Background(theme.Ink),
-			s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-			ui.Icon(wifiIcon).Style(s.Size(s.Px(theme.WifiMarkIcon), s.Px(theme.WifiMarkIcon)), s.TextColor(theme.Paper))
-		})
-		ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(theme.Space4)).Children(func() {
-			text(of(locales.WifiRoomOpen, locales.WifiFriendIn, locales.WifiYouIn), theme.Title18, theme.Ink)
-			text(of(func() string {
-				if e.Nearby.Get().Can {
-					return locales.WifiRoomSeenNote()
-				}
-				return locales.WifiRoomOpenNote()
-			}, locales.WifiFriendInNote, locales.WifiYouInNote), theme.Text12, theme.InkMuted)
-		})
-	})
 }
 
 // inviteSheet shows the host's address, as a QR code and to be typed. Without one

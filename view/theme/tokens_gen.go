@@ -72,18 +72,20 @@ var (
 	ListSelected = style.Hex("#e1e9d9")
 	// 列表里没选中的勾选圈的边。装饰用，旁边有名称，整格可点。
 	ListCheckBorder = style.Hex("#b6b7a5")
+	// 对局记录、我的棋谱：翻页栏里不能点的「上一页」「下一页」。
+	ListPagerDisabled = style.Hex("#949e95")
+	// 我的棋谱：「⋯」菜单里不能用的项（没有棋谱时的导出、多选），文字和图标同色。
+	ListMenuDisabled = style.Hex("#9eaa9e")
+	// 我的棋谱：搜索输入框的底，描边 `line`，圆角 5。
+	ListSearch = style.Hex("#fffaf0")
+	// 导入棋谱：名称输入框的底，描边 `line`，圆角 8。
+	ListField = style.Hex("#fffdf6")
 	// 首页「模拟棋局」卡的底：左侧到 32% 保持这个颜色，再向右渐变到 home-study-end。
 	HomeStudy = style.Hex("#f6f6eb")
 	// 首页「模拟棋局」卡：1px 描边，圆角 9。
 	HomeStudyBorder = style.Hex("#a6bfb4")
 	// 首页「模拟棋局」卡：下方 3px 底边。
 	HomeStudyEdge = style.Hex("#e3dcc9")
-	// 已停用：2026-12-27 起首页「模拟棋局」卡换成青瓷棋枰，不再有青灰圆环。留着给还没有升级的客户端。
-	HomeStudyRing = style.Hex("#dce7e2")
-	// 已停用：2026-12-27 起首页「模拟棋局」卡换成青瓷棋枰，不再有虚线圈。留着给还没有升级的客户端。
-	HomeStudyDash = style.Hex("#6a928e")
-	// 已停用：2026-12-27 起首页「模拟棋局」卡换成青瓷棋枰，不再有十字线。留着给还没有升级的客户端。
-	HomeStudyCross = style.Hex("#93afaa")
 	// 首页「模拟棋局」卡的图案：車的推演箭头，虚线 5 3，线宽 2。
 	HomeStudyArrow = style.Hex("#285f55")
 	// 首页「模拟棋局」卡的图案：箭头落点的圆圈，半径 10。
@@ -98,8 +100,12 @@ var (
 	HomeStudyGrid = style.Hex("#709d8d")
 	// 首页「模拟棋局」卡的图案：中心的炮位标记。
 	HomeStudyMark = style.Hex("#477969")
-	// 首页底部的淡墨远山和飞鸟，整体不透明度 73%，向下淡出。
+	// 竖屏页面底部的淡墨远山和飞鸟，见 `PortraitHills`。标准用法整体不透明度 73%，弱化用法再乘 0.65；山体由上到下从 75% 淡到 42%，三层山各 16%、18%、22%。
 	HomeHills = style.Hex("#48665e")
+	// 匹配页和好友房间：棋手头像外的 1px 细环，环内垫 `surface`。
+	MatchAvatarRing = style.Hex("#ba9c66")
+	// 匹配页和好友房间：棋谚两侧的短线。
+	MatchVerseLine = style.Hex("#c6ae80")
 	// 好友对战页：山水场景的 1px 描边，圆角 13。
 	FriendsSceneBorder = style.Hex("#c9bfa4")
 	// 好友对战页：对战方式分段的底，浮在山水场景下沿，圆角 11。
@@ -454,12 +460,6 @@ var (
 	ChunxiaoSheetBorder = style.Hex("#80b4ae")
 	// 海棠春晓：底部弹层标题下的细线。
 	ChunxiaoSheetLine = style.Hex("#bed9cf")
-	// 已停用：2026-12-24 起弹层的遮罩统一用 scrim。留着给还没有升级的客户端。
-	ReplayScrim = style.Hex("#091b1a80")
-	// 已停用：2026-12-24 起弹层的遮罩统一用 scrim。留着给还没有升级的客户端。
-	ReplayListScrim = style.Hex("#091b1a70")
-	// 已停用：2026-12-24 起弹层的遮罩统一用 scrim。留着给还没有升级的客户端。
-	ReplayManageScrim = style.Hex("#081b1b88")
 	// 海棠春晓：棋手名片头像两侧花枝的枝。
 	PlayerCardChunxiaoBranch = style.Hex("#bc9676")
 	// 海棠春晓：棋手名片花枝的叶。
@@ -622,8 +622,6 @@ type SkinColors struct {
 	GameToolInk style.Color
 	// 自由摆棋、模拟棋局、对局回放、棋谱详情的弹层面板的底。
 	ReplayPanel style.Color
-	// 已停用：2026-12-24 起竖版着法记录的底改用 research-panel。留着给还没有升级的客户端。
-	ReplayList style.Color
 	// 研究与复盘的弹层：面板和按钮的边，面板里的分隔线。
 	ReplayEdge style.Color
 	// 研究与复盘的弹层：次要按钮和「当前着法」一块的底，着法记录的行线。
@@ -634,16 +632,12 @@ type SkinColors struct {
 	ReplaySub style.Color
 	// 研究与复盘的弹层：强调：当前着法、进度、倍速、「着法」。
 	ReplayAccent style.Color
-	// 已停用：2026-12-24 起着法记录的当前步改用 research-primary。留着给还没有升级的客户端。
-	ReplayPick style.Color
 	// 研究与复盘的弹层：主按钮的底。
 	ReplayPrimary style.Color
 	// 研究与复盘的弹层：主按钮的字。
 	ReplayOnPrimary style.Color
 	// 研究与复盘的弹层：红方的着法、「删除棋谱」。
 	ReplayRed style.Color
-	// 已停用：2026-12-24 起自由摆棋、模拟棋局不再盖这一层。留着给还没有升级的客户端。
-	ReplayVeil style.Color
 	// 自由摆棋、模拟棋局、对局回放、棋谱详情：面板的底，叠在场景图上。
 	ResearchPanel style.Color
 	// 自由摆棋、模拟棋局、对局回放、棋谱详情：面板、按钮的边和面板里的分隔线。
@@ -670,12 +664,6 @@ type SkinColors struct {
 	ResearchRedIdle style.Color
 	// 自由摆棋、模拟棋局、对局回放、棋谱详情：竖版棋盘下面错开 4 的一层影子。
 	ResearchBoardShadow style.Color
-	// 已停用：2026-12-24 起棋子直接排在底栏或右栏里，不再有独立的底板。留着给还没有升级的客户端。
-	StudyTray style.Color
-	// 已停用：2026-12-24 起棋子直接排在底栏或右栏里，不再有独立的底板。留着给还没有升级的客户端。
-	StudyTrayEdge style.Color
-	// 已停用：2026-12-24 起棋子直接排在底栏或右栏里，不再有独立的底板。留着给还没有升级的客户端。
-	StudyTrayLine style.Color
 	// 棋手名片：竖版和中档窗口里名片后面的遮罩；横屏三栏没有遮罩。
 	PlayerCardScrim style.Color
 	// 棋手名片：牌面渐变的上端。
@@ -785,17 +773,14 @@ var Skins = map[string]SkinColors{
 		GameToolBorder:          style.Hex("#b89a5c"),
 		GameToolInk:             style.Hex("#233e3a"),
 		ReplayPanel:             style.Hex("#142927f5"),
-		ReplayList:              style.Hex("#203733fa"),
 		ReplayEdge:              style.Hex("#c8ac6b96"),
 		ReplayWash:              style.Hex("#e8d0a519"),
 		ReplayText:              style.Hex("#feeecd"),
 		ReplaySub:               style.Hex("#bbc9bd"),
 		ReplayAccent:            style.Hex("#efcc85"),
-		ReplayPick:              style.Hex("#664b2c"),
 		ReplayPrimary:           style.Hex("#edd092"),
 		ReplayOnPrimary:         style.Hex("#28352d"),
 		ReplayRed:               style.Hex("#ffa891"),
-		ReplayVeil:              style.Hex("#071f2147"),
 		ResearchPanel:           style.Hex("#132927f7"),
 		ResearchEdge:            style.Hex("#92784d"),
 		ResearchInner:           style.Hex("#c6a36130"),
@@ -809,9 +794,6 @@ var Skins = map[string]SkinColors{
 		ResearchRedText:         style.Hex("#ff9587"),
 		ResearchRedIdle:         style.Hex("#ff9890"),
 		ResearchBoardShadow:     style.Hex("#160e09a0"),
-		StudyTray:               style.Hex("#412e21fa"),
-		StudyTrayEdge:           style.Hex("#b59051"),
-		StudyTrayLine:           style.Hex("#947445"),
 		PlayerCardScrim:         style.Hex("#05121188"),
 		PlayerCardTop:           style.Hex("#23413e"),
 		PlayerCardBottom:        style.Hex("#102423"),
@@ -899,17 +881,14 @@ var Skins = map[string]SkinColors{
 		GameToolBorder:          style.Hex("#c48171"),
 		GameToolInk:             style.Hex("#a32547"),
 		ReplayPanel:             style.Hex("#fffdf5f2"),
-		ReplayList:              style.Hex("#fffdf5fa"),
 		ReplayEdge:              style.Hex("#80b4aeaa"),
 		ReplayWash:              style.Hex("#8ccabc30"),
 		ReplayText:              style.Hex("#254c4d"),
 		ReplaySub:               style.Hex("#507270"),
 		ReplayAccent:            style.Hex("#a33852"),
-		ReplayPick:              style.Hex("#ffded9"),
 		ReplayPrimary:           style.Hex("#23645f"),
 		ReplayOnPrimary:         style.Hex("#fffdf5"),
 		ReplayRed:               style.Hex("#ac324e"),
-		ReplayVeil:              style.Hex("#071f2100"),
 		ResearchPanel:           style.Hex("#fffdf5f7"),
 		ResearchEdge:            style.Hex("#9ebfb8"),
 		ResearchInner:           style.Hex("#91b8ae36"),
@@ -923,9 +902,6 @@ var Skins = map[string]SkinColors{
 		ResearchRedText:         style.Hex("#ae2643"),
 		ResearchRedIdle:         style.Hex("#ae2643"),
 		ResearchBoardShadow:     style.Hex("#99444c50"),
-		StudyTray:               style.Hex("#fff9f1f7"),
-		StudyTrayEdge:           style.Hex("#c88a89"),
-		StudyTrayLine:           style.Hex("#eac7bb"),
 		PlayerCardScrim:         style.Hex("#183c3d63"),
 		PlayerCardTop:           style.Hex("#fffdf6"),
 		PlayerCardBottom:        style.Hex("#fcf9ec"),
@@ -1000,9 +976,9 @@ var (
 
 // VS
 var (
-	// 好友房间的 VS：Georgia 斜体，V 用 seal-red，S 用 ink。
+	// 旧版 VS 兼容样式，现行好友房间停用。
 	Vs22 = TextStyle{Family: "vs", Size: 22, LineHeight: 30, Weight: 400, Italic: true}
-	// 匹配成功后的 VS。
+	// 旧版 VS 兼容样式，现行匹配页停用。
 	Vs28 = TextStyle{Family: "vs", Size: 28, LineHeight: 36, Weight: 400, Italic: true}
 )
 

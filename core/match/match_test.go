@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 type env struct {
 	m      *Match
 	states []State
+	lefts  []int // Snapshot.Left of each snapshot published
 	toasts []string
 	sent   []string
 	done   []conn.Done
@@ -34,7 +36,7 @@ func newEnv() *env {
 			e.done = append(e.done, done)
 		},
 		Local:   time.UnixMilli,
-		Publish: func(s Snapshot) { e.states = append(e.states, s.State) },
+		Publish: func(s Snapshot) { e.states, e.lefts = append(e.states, s.State), append(e.lefts, s.Left) },
 		Toast:   func(code string) { e.toasts = append(e.toasts, code) },
 	})
 	return e
@@ -52,7 +54,7 @@ func queued(t *testing.T) *env {
 	e.m.Start("jieqi", "free")
 	e.m.Start("xiangqi", "rated") // ignored: already starting
 	e.done[0]([]byte(`{"type":"queued","re":"c1","game":"jieqi","mode":"free","since":5000}`), nil)
-	if e.m.s != (Snapshot{Queued, "jieqi", "free", time.UnixMilli(5000)}) || fmt.Sprint(e.sent) != "[match jieqi free]" {
+	if e.m.s != (Snapshot{State: Queued, Game: "jieqi", Mode: "free", Since: time.UnixMilli(5000)}) || fmt.Sprint(e.sent) != "[match jieqi free]" {
 		t.Fatalf("snapshot %+v sent %v", e.m.s, e.sent)
 	}
 	return e
@@ -172,4 +174,106 @@ func TestCancelWhileStarting(t *testing.T) {
 	e.m.Start("xiangqi", "free")
 	e.done[1]([]byte(`{"type":"queued","game":"xiangqi","mode":"free","since":1}`), nil)
 	e.check(t, []State{Starting, Idle, Starting, Queued}, "registered-only")
+}
+
+// left fails unless the snapshots published carried these counts of Left.
+func (e *env) left(t *testing.T, what string, want ...int) {
+	t.Helper()
+	if !reflect.DeepEqual(e.lefts, want) {
+		t.Errorf("%s: Left %v in states %v, want %v", what, e.lefts, e.states, want)
+	}
+}
+
+// Left goes up only with the server's word that the user's cancel took the
+// account out of the queue, in the snapshot that shows the wait over. No
+// other end of a wait counts, whatever order the messages come in.
+func TestLeftCountsOnlyAConfirmedCancel(t *testing.T) {
+	ok := []byte(`{"type":"match-cancelled"}`)
+	lost := errors.New("connection lost")
+
+	e := queued(t)
+	e.m.Cancel()
+	e.left(t, "cancelling", 0, 0, 0)
+	e.done[1](ok, nil)
+	e.check(t, []State{Starting, Queued, Cancelling, Idle})
+	e.left(t, "a cancel confirmed", 0, 0, 0, 1)
+
+	// The count stays through the next wait and goes up with its cancel.
+	e.m.Start("xiangqi", "free")
+	e.done[2]([]byte(`{"type":"queued","game":"xiangqi","mode":"free","since":1}`), nil)
+	e.m.Cancel()
+	e.done[3](ok, nil)
+	e.left(t, "a second cancel", 0, 0, 0, 1, 1, 1, 1, 2)
+
+	e = queued(t)
+	e.m.Cancel()
+	e.m.Matched() // game-start before the cancel's answer
+	e.done[1](nil, inGame)
+	e.done[1](ok, nil) // whatever the answer, it is of a wait that is over
+	e.check(t, []State{Starting, Queued, Cancelling, Idle})
+	e.left(t, "game-start first", 0, 0, 0, 0)
+
+	e = queued(t)
+	e.m.Cancel()
+	e.done[1](nil, inGame) // already-in-game, then game-start
+	e.m.Matched()
+	e.left(t, "already-in-game first", 0, 0, 0, 0, 0)
+
+	e = queued(t)
+	e.m.Cancel()
+	e.done[1](nil, lost)
+	e.left(t, "the connection lost", 0, 0, 0, 0)
+	// The cancel owed is sent after the next handshake; its answer is not the
+	// answer the user waited for.
+	if e.m.Resumed(protocol.Queued{Game: "jieqi", Mode: "free", Since: 5000}) || e.sent[2] != "cancel-match" {
+		t.Fatalf("sent %v", e.sent)
+	}
+	e.done[2](ok, nil)
+	e.check(t, []State{Starting, Queued, Cancelling, Idle})
+	e.left(t, "the cancel owed, answered", 0, 0, 0, 0)
+
+	for _, code := range []string{"not-queued", "internal", "unavailable"} {
+		e = queued(t)
+		e.m.Cancel()
+		e.done[1](nil, &protocol.Error{Code: code})
+		if slices.Contains(e.lefts, 1) {
+			t.Errorf("%s: Left %v", code, e.lefts)
+		}
+	}
+
+	e = queued(t)
+	e.m.Cancel()
+	e.m.Reset() // the session ended
+	e.done[1](ok, nil)
+	e.left(t, "the session over", 0, 0, 0, 0)
+
+	// The answer of a cancel from a wait before does not end the next wait,
+	// nor count.
+	e = queued(t)
+	e.m.Cancel()
+	e.m.Reset()
+	e.m.Start("xiangqi", "free")
+	e.done[2]([]byte(`{"type":"queued","game":"xiangqi","mode":"free","since":1}`), nil)
+	e.done[1](ok, nil)
+	e.check(t, []State{Starting, Queued, Cancelling, Idle, Starting, Queued})
+	e.left(t, "a late answer", 0, 0, 0, 0, 0, 0)
+
+	// Cancelled before the server said queued: confirmed all the same.
+	e = newEnv()
+	e.m.Start("xiangqi", "free")
+	e.m.Cancel()
+	e.done[0]([]byte(`{"type":"queued","game":"xiangqi","mode":"free","since":1}`), nil)
+	e.done[1](ok, nil)
+	e.left(t, "cancelled while starting", 0, 0, 0, 1)
+
+	// Cancel twice: one request, one count.
+	e = queued(t)
+	e.m.Cancel()
+	e.m.Cancel()
+	e.done[1](ok, nil)
+	e.m.Cancel()
+	if len(e.done) != 2 {
+		t.Errorf("sent %v", e.sent)
+	}
+	e.left(t, "cancel twice", 0, 0, 0, 1)
 }

@@ -81,8 +81,8 @@ func localFields(f *profileForm, title, save func() string) {
 	}
 	scroll(func() {
 		column(func() {
-			footHills()
-			ui.Column().Style(s.Padding(0, theme.Space20, theme.Space24), s.Align(s.Center), s.Dynamic(func() s.Attr {
+			under := hillsAfter(true)
+			under(ui.Column().Style(s.Padding(0, theme.Space20, theme.Space24), s.Align(s.Center), s.Dynamic(func() s.Attr {
 				return s.PaddingTop(max(min(224, size().Height*0.29)-74, theme.Space16)) // the draft's title, less the header and its own ascent
 			})).Children(func() {
 				if title != nil {
@@ -111,7 +111,7 @@ func localFields(f *profileForm, title, save func() string) {
 				text(locales.LocalNameNote, theme.Text12, theme.InkMuted).Style(s.FontSize(13), s.MarginTop(theme.Space12), s.TextAlign(s.Center))
 				component.PrimaryButton(component.Normal, save, f.save).KeepFocus().Style(s.Width(s.Fill), s.MarginTop(theme.Space12)).
 					Disabled(func() bool { return !f.valid() })
-			})
+			}))
 		})
 	})
 }

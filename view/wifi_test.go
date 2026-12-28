@@ -234,8 +234,8 @@ func TestWifiRoom(t *testing.T) {
 	if awake != 1 {
 		t.Fatalf("kept awake %d times", awake)
 	}
-	wantOrder(t, tt, "Wi-Fi 房间", "房间已开，静候好友", "点「邀请」，请好友扫码或输入地址")
-	click(t, tt, "邀请")
+	wantOrder(t, tt, "Wi-Fi 房间", "等待好友加入", "点「邀请好友」，请好友扫码或输入地址")
+	click(t, tt, "邀请好友")
 	wantText(t, tt, "尚未连接 Wi-Fi")
 	send(f, tt, core.Wifi{Active: true, Addrs: []string{wifiAddr, "10.0.0.5:17890"}})
 	tt.Advance(time.Second)
@@ -260,8 +260,8 @@ func TestWifiRoom(t *testing.T) {
 	}
 	send(f, tt, wifiRoom(&roomGuest, true))
 	tt.Advance(time.Second)
-	wantNoText(t, tt, "邀请好友")
-	wantText(t, tt, "好友已入座")
+	wantNoText(t, tt, "邀请好友", "等待好友加入")
+	wantOrder(t, tt, "棋友123456", "房主", "松风", "棋友 · 未准备")
 	f.calls = nil
 	tt.Key(0, ui.KeyBack)
 	tt.Advance(time.Second)
@@ -456,8 +456,8 @@ func (p *wifiPlay) begin(scanned bool) {
 	p.t.Helper()
 	p.click(0, "创建房间")
 	p.click(0, "创建房间")
-	p.want(0, "/room/wifi", "房间已开，静候好友")
-	p.click(0, "邀请")
+	p.want(0, "/room/wifi", "等待好友加入")
+	p.click(0, "邀请好友")
 	img, err := qr.Decode(p.sides[0].tt.Image())
 	if err != nil {
 		p.t.Fatal(err)
@@ -471,8 +471,8 @@ func (p *wifiPlay) begin(scanned bool) {
 		p.click(1, "加入松风的房间")
 	}
 	p.wait(time.Second)
-	p.want(1, "/room/wifi", "你已入座", "松风")
-	p.want(0, "/room/wifi", "好友已入座", "竹影")
+	p.want(1, "/room/wifi", "棋友 · 未准备", "松风")
+	p.want(0, "/room/wifi", "棋友 · 未准备", "竹影")
 	p.click(1, "准备")
 	p.click(0, "开始对局")
 	for i := range p.sides {
@@ -594,7 +594,7 @@ func TestWifiLayout(t *testing.T) {
 				notify(f, tt, core.Navigate{To: core.PageRoom, Arg: lan.RoomCode})
 				send(f, tt, core.Wifi{Active: true, Addrs: []string{wifiAddr}, Password: "0123"})
 				check("room")
-				click(t, tt, map[string]string{"zh-Hans": "邀请", "zh-Hant": "邀請", "en": "Invite"}[lang])
+				click(t, tt, map[string]string{"zh-Hans": "邀请好友", "zh-Hant": "邀請好友", "en": "Invite a friend"}[lang])
 				check("invite")
 				send(f, tt, wifiRoom(&roomGuest, true))
 				check("seated")

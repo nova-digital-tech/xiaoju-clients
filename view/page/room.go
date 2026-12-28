@@ -1,7 +1,6 @@
 package page
 
 import (
-	"math"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -66,188 +65,326 @@ func Room(e Env, code string) {
 	if wifi {
 		title = locales.PageWifiRoom
 		inviteSheet(e, invite)
-		ui.Watch(func() bool { return guest() != nil }, func(sits, _ bool) {
-			if sits {
-				invite.Set(false)
+	} else {
+		shareSheet(e, invite, func() string {
+			if r := room.Get(); r != nil {
+				return r.Code
 			}
+			return ""
 		})
 	}
+	ui.Watch(func() bool { return guest() != nil }, func(sits, _ bool) {
+		if sits {
+			invite.Set(false)
+		}
+	})
+	hills(func(w, u float32) hillsLook { return matchHills(w, u, true) })
 	component.Header(title, back, func() {
 		ui.Show(host, func() {
 			component.HeaderAction(locales.RoomManage, func() { manage.Set(true) }).Disabled(busy)
 		})
 	})
 	ui.Show(func() bool { return room.Get() != nil }, func() {
+		// The room and its guest, empty while a Show takes away what showed them.
 		r := func() protocol.Room {
 			if p := room.Get(); p != nil {
 				return *p
 			}
-			return protocol.Room{} // the room just went; the Show takes this away
+			return protocol.Room{}
 		}
-		// The spaces follow the height left under the header (roomFit).
-		area := ui.Column()
-		var plate, tag, seats, say, wait ui.Element
-		high := func(el ui.Element) float32 { return el.Size().Get().Height }
-		keys := func() float32 { // what the foot of the page holds, without its spaces
-			g := guest()
-			switch {
-			case wifi && host() && g == nil:
-				return 2 * theme.RoomKey
-			case !host() && g != nil && g.Ready:
-				return theme.RoomKey + high(wait)
+		sat := func() protocol.RoomGuest {
+			if g := guest(); g != nil {
+				return *g
 			}
-			return theme.RoomKey
+			return protocol.RoomGuest{}
 		}
-		gave := float32(0) // the padding the seats gave up in the layout measured
-		fit := ui.NewMemo(func() roomFit {
-			two := float32(0) // a second thing at the foot, and the space before it
-			if keys() > theme.RoomKey {
-				two = 1
-			}
-			// The seats are as high as the draft's, or as their texts need in this
-			// language: their height with all their padding, whatever of it they gave
-			// up for the layout measured.
-			seat := max(theme.RoomSeatHeight, high(seats)+gave)
-			f := fitRoom(high(area), high(plate)+high(tag)+high(say)+keys(), seat, two)
-			gave = f.seat
-			return f
-		}).Get
-		gap := func(of func(roomFit) float32) ui.Element {
-			return ui.Box().Style(s.NoShrink(true), s.Dynamic(func() s.Attr { return s.Height(of(fit())) }))
+		joined := func() bool { return guest() != nil }
+		ready := func() bool { g := guest(); return g != nil && g.Ready }
+		size, seen := pageRoom(), e.seen()
+		l := ui.NewMemo(func() roomLayout { z := size(); return roomLayoutOf(z.Width, z.Height, wifi) }).Get
+		y := func(of func(l roomLayout) float32) func() float32 {
+			return func() float32 { return of(l()) - theme.RoomBar }
 		}
-		area.Style(s.Grow(1), s.MinHeight(0)).Children(func() {
-			scroll(func() {
-				// As wide as the home page's column at most, in the middle of a wide window.
-				ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.MaxWidth(theme.HomeColumn+2*theme.Space20), s.AlignSelf(s.Center), s.PaddingX(theme.Space20)).Children(func() {
-					gap(func(f roomFit) float32 { return f.top })
-					if wifi {
-						plate = wifiPlaque(e, host, func() bool { return guest() != nil })
-					} else {
-						plate = plaque(func() string { return r().Code }, func() {
-							c.WriteClipboard(ui.Untrack(r).Code)
-							component.ShowToast(c, locales.RoomCodeCopied())
-						})
+		ui.Box().Style(s.Grow(1), s.MinHeight(0)).Children(func() {
+			if !wifi {
+				// The room number with its copy button.
+				ui.Box().AccessHidden(true).Style(s.Radius(theme.RadiusMd), s.Background(theme.Paper), s.BorderWidth(theme.RuleWidth), s.BorderColor(theme.LineCard), at(func() ui.Rect {
+					l := l()
+					return ui.Rect{X: l.side, Y: theme.RoomPlateTop - theme.RoomBar, W: l.w - 2*l.side, H: theme.RoomPlateHeight}
+				}))
+				// Three parts: the label, the number, the button. The label and the
+				// button are as wide as their words; the number has the room between
+				// them, its middle 6 left of the page's where that fits (the draft's
+				// place, for 房间号 and 复制), and closer set or smaller where it does not.
+				label := text(locales.RoomCode, theme.Text12, theme.InkMuted).Style(s.NoWrap(true), s.Position(s.Absolute), s.Top(78-theme.RoomBar-baseline(theme.Text12)),
+					s.Dynamic(func() s.Attr { return s.Left(l().side + theme.Space12) })).Size()
+				copyW := ui.NewSignal(float32(theme.RoomCopyW)) // the button's width, once it is laid out
+				type numberLook struct{ x, size, tracking float32 }
+				number := ui.NewMemo(func() numberLook {
+					l, code := l(), r().Code
+					from := l.side + theme.Space12 + label.Get().Width + theme.Space8
+					to := l.w - l.side - (theme.Space12 - 2) - copyW.Get() - theme.Space8
+					v := numberLook{size: theme.Numeral30.Size, tracking: theme.RoomCodeTracking}
+					if l.small {
+						v.tracking = theme.RoomCodeTrackingSmall
 					}
-					gap(func(f roomFit) float32 { return f.of(theme.RoomTagGap) })
-					// Every rule shows: a line too long for the window goes on a second.
-					tag = ui.Row().Style(s.AlignSelf(s.Center), s.NoShrink(true), s.MinHeight(theme.RoomTagHeight), s.Padding(theme.Space4, theme.Space12), s.Align(s.Center),
-						s.Radius(theme.RoomTagHeight/2), s.Background(theme.Paper), s.BorderWidth(theme.RuleWidth), s.BorderColor(theme.LineCard)).Children(func() {
-						text(func() string { return roomRules(r().Settings) }, theme.Text12, theme.InkMuted).Style(s.TextAlign(s.Center), s.MaxLines(2))
-					})
-					gap(func(f roomFit) float32 { return f.of(theme.RoomSeatGap) })
-					// This account's seat on the left, as on matching.
-					seats = ui.Row().Style(s.NoShrink(true), s.Align(s.Stretch), s.Justify(s.Center)).Children(func() {
-						ui.Show(host, func() { hostSeat(r, fit) })
-						ui.Show(func() bool { return !host() }, func() { guestSeat(r, fit) })
-						ui.Row().Style(s.Width(theme.RoomVs), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-							ui.Text("VS").AccessHidden(true).Style(component.TextStyle(theme.Vs22), s.TextColor(theme.SealRed))
-						})
-						ui.Show(func() bool { return host() && guest() != nil }, func() { guestSeat(r, fit) })
-						ui.Show(func() bool { return host() && guest() == nil }, func() {
-							if wifi {
-								emptySeat(fit, func() { invite.Set(true) })
-							} else {
-								emptySeat(fit, nil)
-							}
-						})
-						ui.Show(func() bool { return !host() }, func() { hostSeat(r, fit) })
-					})
-					gap(func(f roomFit) float32 { return f.say })
-					say = ui.Column().Style(s.NoShrink(true)).Children(func() { proverbLine(locales.ProverbFriend) })
+					measure := func() float32 {
+						return wide(code, component.TextStyle(theme.Numeral30), s.FontSize(v.size), s.LetterSpacing(v.tracking))
+					}
+					w := measure()
+					for w > to-from && (v.tracking > 0 || v.size > theme.RoomCodeLeast) {
+						if v.tracking > 0 {
+							v.tracking--
+						} else {
+							v.size--
+						}
+						w = measure()
+					}
+					v.x = max(from, min(l.cx-6-w/2, to-w))
+					return v
+				}).Get
+				text(func() string { return r().Code }, theme.Numeral30, theme.Ink).Style(s.NoWrap(true), s.Position(s.Absolute), s.Dynamic(func() s.Attr {
+					v := number()
+					return s.Of(s.Left(v.x), s.FontSize(v.size), s.LetterSpacing(v.tracking),
+						s.Top(84-theme.RoomBar-baseline(theme.Numeral30, s.FontSize(v.size))))
+				}))
+				copied := component.SecondaryButton(component.Small, locales.Copy, func() {
+					c.WriteClipboard(ui.Untrack(r).Code)
+					component.ShowToast(c, locales.RoomCodeCopied())
+				}).Style(s.Position(s.Absolute), s.Top(56-theme.RoomBar), s.MinWidth(theme.RoomCopyW), s.Dynamic(func() s.Attr { return s.Right(l().side + theme.Space12 - 2) })).Size()
+				ui.Watch(func() float32 { return copied.Get().Width }, func(w, _ float32) { copyW.Set(max(theme.RoomCopyW, w)) })
+			}
+			// Every rule shows: a line too long for the window goes on a second.
+			ui.Row().Style(s.Position(s.Absolute), s.Justify(s.Center), s.Dynamic(func() s.Attr {
+				l := l()
+				return s.Of(s.Left(l.side), s.Right(l.side), s.Top(l.ruleY-theme.RoomBar-baseline(theme.Text12)))
+			})).Children(func() {
+				text(func() string { return roomRules(r().Settings) }, theme.Text12, theme.InkMuted).Style(s.TextAlign(s.Center), s.MaxLines(2), s.MinWidth(0))
+			})
+			pavilion(func() (float32, float32, float32) { l := l(); return l.cx, l.pavilionY - theme.RoomBar, l.k }, joined, seen)
+			ui.Show(joined, func() {
+				ui.Box().Style(s.Position(s.Absolute), s.Insets(0), arrive).Children(func() {
+					// This account on the left, the other on the right.
+					roomPlayer(l, true, func() roomSeat { return seatOf(r(), sat(), host(), wifi) })
+					roomPlayer(l, false, func() roomSeat { return seatOf(r(), sat(), !host(), wifi) })
+				})
+			}, func() {
+				lineAt(locales.WaitFriend, theme.Text16, theme.Ink, y(func(l roomLayout) float32 { return l.infoY - 8 }), s.FontWeight(s.Medium))
+				lineAt(func() string {
+					switch {
+					case !wifi:
+						return locales.RoomWaitNote()
+					case e.Nearby.Get().Can:
+						return locales.RoomWaitNoteWifi()
+					}
+					return locales.WifiRoomOpenNote() // rooms cannot be looked for here: only the address gets a friend in
+				}, theme.Text14, theme.InkMuted, y(func(l roomLayout) float32 { return l.infoY + 18 }))
+			})
+			bar := footBar()
+			verse(locales.ProverbFriend, func() (float32, float32, bool) { l := l(); return l.cx, l.verseY - theme.RoomBar, l.small }, func() ui.Rect {
+				l := l()
+				b := birdsOf(l.w, matchHills(l.w, l.u, true), l.u, bar())
+				b.Y -= theme.RoomBar
+				return b
+			})
+			key := func(from float32) s.Attr {
+				return s.Of(s.Align(s.Stretch), at(func() ui.Rect {
+					l := l()
+					return ui.Rect{X: l.side, Y: l.u - from - theme.RoomBar, W: l.w - 2*l.side, H: 44}
+				}))
+			}
+			ui.Show(func() bool { return host() && !joined() }, func() {
+				label := locales.ShareInvite
+				if wifi {
+					label = locales.InviteFriend
+				}
+				ui.Column().Style(key(theme.RoomInvite)).Children(func() {
+					component.SecondaryButton(component.Normal, label, func() { invite.Set(true) })
 				})
 			})
-			ui.Column().Style(s.NoShrink(true), s.Width(s.Fill), s.MaxWidth(theme.HomeColumn+2*theme.Space20), s.AlignSelf(s.Center), s.PaddingX(theme.Space20), s.Align(s.Center), s.Dynamic(func() s.Attr {
-				f := fit()
-				return s.Of(s.PaddingTop(f.of(theme.RoomFootGap)), s.PaddingBottom(f.of(theme.RoomEndGap)), s.Gap(f.of(theme.RoomKeyGap)))
-			})).Children(func() {
-				if wifi {
-					ui.Show(func() bool { return host() && guest() == nil }, func() {
-						component.SecondaryButton(component.Normal, locales.InviteFriend, func() { invite.Set(true) }).Style(s.Width(s.Fill))
-					})
-				}
-				ui.Show(host, func() {
-					component.PrimaryButton(component.Normal, locales.StartGame, e.Core.StartRoom).Style(s.Width(s.Fill)).
-						Disabled(func() bool { g := guest(); return busy() || g == nil || !g.Ready })
+			ui.Show(func() bool { return !host() && ready() }, func() {
+				lineAt(locales.WaitHost, theme.Text14, theme.InkMuted, y(func(l roomLayout) float32 { return l.u - theme.RoomWaitHost }))
+			})
+			ui.Column().Style(key(theme.RoomKeyTop)).Children(func() {
+				// The server starts a room once its guest is ready (start-room); the host has no ready of its own.
+				ui.Show(func() bool { return host() && ready() }, func() {
+					component.PrimaryButton(component.Normal, locales.StartGame, e.Core.StartRoom).Disabled(busy)
 				})
-				// Kept while hidden, for its height.
-				wait = text(locales.WaitHost, theme.Text12, theme.InkMuted).Style(s.TextAlign(s.Center)).
-					Hidden(func() bool { g := guest(); return host() || g == nil || !g.Ready })
-				ui.Show(func() bool { g := guest(); return !host() && g != nil && g.Ready }, func() {
-					component.SecondaryButton(component.Normal, locales.CancelReady, func() { e.Core.SetReady(false) }).Style(s.Width(s.Fill)).Disabled(busy)
+				ui.Show(func() bool { return host() && !ready() }, func() { component.UnreadyButton(locales.StartGame) })
+				ui.Show(func() bool { return !host() && ready() }, func() {
+					component.SecondaryButton(component.Normal, locales.CancelReady, func() { e.Core.SetReady(false) }).Disabled(busy)
 				})
-				ui.Show(func() bool { g := guest(); return !host() && (g == nil || !g.Ready) }, func() {
-					component.PrimaryButton(component.Normal, locales.Ready, func() { e.Core.SetReady(true) }).Style(s.Width(s.Fill)).Disabled(busy)
+				ui.Show(func() bool { return !host() && !ready() }, func() {
+					component.PrimaryButton(component.Normal, locales.Ready, func() { e.Core.SetReady(true) }).Disabled(busy)
 				})
 			})
 		})
 	})
 }
 
-// roomFit is how the room page shares out the height under its header: k is 1
-// where the draft's spaces fit and falls to 0 as they are pressed to their least,
-// and only then do the seats give up padding, up to their own least.
-type roomFit struct {
-	k, top, say, seat float32 // seat: what a seat gives up, of its head and foot together
+// roomLayout is where a room page has its parts in a page w wide and u high,
+// its header included (visual draft, room). The pavilion, the saying and the
+// keys stay where they are whoever sits down or gets ready; the lines of an
+// empty seat and of the two seated share the middle between the pavilion's
+// water and the saying, infoY.
+type roomLayout struct {
+	w, u, cx, side float32
+	ruleY          float32 // the rules' baseline
+	k, pavilionY   float32
+	infoY, verseY  float32
+	small          bool
 }
 
-// of is the space between its draft's and its least. Pressed, it is rounded down
-// to an eighth of a pixel: the spaces together must never come to a hair more than the
-// height they share, which would let the page scroll by that hair.
-func (f roomFit) of(pair [2]float32) float32 {
-	if f.k >= 1 {
-		return pair[0] // the draft's own, with height to spare
+func roomLayoutOf(w, u float32, wifi bool) roomLayout {
+	l := roomLayout{w: w, u: u, cx: w / 2, side: pageSide(w), ruleY: theme.RoomRuleOnline, verseY: u - theme.RoomVerse, small: u < theme.RoomLow}
+	if wifi {
+		l.ruleY = theme.RoomRuleWifi
 	}
-	return float32(math.Floor(float64(pair[1]+f.k*(pair[0]-pair[1]))*roomGrain)) / roomGrain
+	base := l.ruleY + 12
+	space := l.verseY - 113 - base
+	l.k = max(0.1, min(w/360, space/theme.RoomPavilionH, theme.PavilionMost))
+	l.pavilionY = base + space/2
+	sceneBottom, verseTop := l.pavilionY+105*l.k, l.verseY-8
+	if l.small {
+		verseTop = l.verseY - 7
+	}
+	l.infoY = (sceneBottom + verseTop) / 2
+	return l
 }
 
-// roomGrain is the part of a pixel the room page's spaces are rounded to.
-const roomGrain = 8
-
-// seatGive is how much padding a seat can give up, head and foot together.
-func seatGive() float32 {
-	return theme.RoomSeatHead[0] - theme.RoomSeatHead[1] + theme.RoomSeatFoot[0] - theme.RoomSeatFoot[1]
+// roomSeat is one of the two seated in a room.
+type roomSeat struct {
+	player protocol.Player
+	host   bool
+	side   string // red or black once the sides are settled, else ""
+	ready  bool
+	status bool // the seat shows whether it is ready
 }
 
-// seatPad is a seat's padding: what it gives up is taken from both in step.
-func (f roomFit) seatPad(pair [2]float32) float32 {
-	all := seatGive()
-	if all <= 0 {
-		return pair[0]
+// seatOf is the host's seat or the guest's. A side is settled in xiangqi with
+// the host on Red or on Black. Only a guest gets ready (ws.md, set-ready): the
+// host's seat shows its role alone.
+func seatOf(r protocol.Room, g protocol.RoomGuest, isHost, wifi bool) roomSeat {
+	v := roomSeat{player: r.Host.Player, host: true}
+	if !isHost {
+		v = roomSeat{player: g.Player, ready: g.Ready, status: true}
 	}
-	return pair[0] - f.seat*(pair[0]-pair[1])/all
+	if side := r.Settings.HostSide; r.Settings.Game == "xiangqi" && (side == "red" || side == "black") {
+		if v.side = "black"; (side == "red") == isHost {
+			v.side = "red"
+		}
+	}
+	return v
 }
 
-// fitRoom shares out the height h, of which blocks is taken by what has its own
-// height (the plaque, the rules, the saying, the keys); two is 1 when the foot
-// holds two things, with a space between them. seat is the seats' height with all
-// their padding.
-func fitRoom(h, blocks, seat, two float32) roomFit {
-	// The draft places the plaque by the height of the whole page.
-	top := float32(theme.RoomTopAt) + max(theme.RoomTopLeast-theme.RoomTopAt, (h+theme.RoomBar-theme.RoomTopFrom)*theme.RoomTopRise)
-	say := theme.RoomSayGap[0] + theme.RoomSayRise*clamp((h+theme.RoomBar-homeLeast)/theme.RoomSayOver, 0, 1)
-	pairs := [][2]float32{{top, theme.RoomTopLeast}, theme.RoomTagGap, theme.RoomSeatGap, {say, theme.RoomSayGap[1]}, theme.RoomFootGap, theme.RoomEndGap,
-		{two * theme.RoomKeyGap[0], two * theme.RoomKeyGap[1]}}
-	var most, least float32
-	for _, p := range pairs {
-		most += p[0]
-		least += p[1]
+// roomPlayer is one of the two seated: the avatar with the side's seal, the
+// nickname cut to the room it has, and the role with the seat's state.
+func roomPlayer(l func() roomLayout, me bool, of func() roomSeat) {
+	v := of
+	where := func() (x, y, r float32) {
+		l := l()
+		x, r = l.cx+10, theme.RoomAvatar
+		if me {
+			x = l.side
+		}
+		if l.small {
+			r = theme.RoomAvatarSmall
+		}
+		return x + r + 3, l.infoY - theme.RoomBar, r
 	}
-	left := h - blocks - seat // for the spaces
-	f := roomFit{k: 1}
-	if h > 0 && most > least { // before the first layout nothing is known
-		f.k = clamp((left-least)/(most-least), 0, 1)
+	seated(where, func() *string { return v().player.Avatar }, func() string { return v().side })
+	// span is where the seat's two lines of text begin, the width they have,
+	// never less than none, and the avatar's middle they are set about.
+	span := func() (from, width, at float32) {
+		l := l()
+		x, at, r := where()
+		from = x + r + theme.RoomSeatText
+		to := l.w - l.side
+		if me {
+			to = l.cx - theme.RoomSeatEnd
+		}
+		return from, max(0, to-from), at
 	}
-	f.top = f.of([2]float32{top, theme.RoomTopLeast})
-	f.say = f.of([2]float32{say, theme.RoomSayGap[1]})
-	if h > 0 {
-		// Rounded up, as the spaces are rounded down.
-		f.seat = clamp(float32(math.Ceil(float64(least-left)*roomGrain))/roomGrain, 0, seatGive())
+	lines := func(y float32) s.Attr {
+		return s.Of(s.Position(s.Absolute), s.SingleLine(true), s.Dynamic(func() s.Attr {
+			from, width, at := span()
+			return s.Of(s.Left(from), s.Width(width), s.Top(at+y))
+		}))
 	}
-	return f
+	text(func() string { return v().player.Name }, theme.Text16, theme.Ink).Style(lines(-4 - baseline(theme.Text16)))
+	// The role and the state of the seat, and the state alone.
+	role := func() (whole, state string) {
+		v, role := v(), locales.RoomGuest()
+		if v.host {
+			role = locales.RoomHost()
+		}
+		switch {
+		case !v.status:
+			return role, role
+		case v.ready:
+			return locales.RoleReady(role), locales.SeatReady()
+		}
+		return locales.RoleNotReady(role), locales.SeatNotReady()
+	}
+	// They always show whole, the nickname above being the one text that is
+	// cut. Where a language's words are wider than the seat they are set a
+	// little smaller; wider still, the state shows without the role, which
+	// the other seat's 房主 leaves no doubt about.
+	type line struct {
+		words        string
+		size, x, top float32
+		ready        bool
+	}
+	set := ui.NewMemo(func() line {
+		v := v()
+		tx, width, at := span()
+		look := component.TextStyle(theme.Text12)
+		if v.status && v.ready {
+			look = s.Of(look, s.FontWeight(s.Semibold))
+		}
+		whole, state := role()
+		out := line{words: whole, x: tx, ready: v.status && v.ready}
+		if out.size = fitted(whole, width, theme.Text12.Size, theme.RoleLeast, look); wide(whole, look, s.FontSize(out.size)) > width {
+			out.words, out.size = state, fitted(state, width, theme.Text12.Size, theme.RoleLeast, look)
+		}
+		out.top = at + 17 - baseline(theme.Text12, s.FontSize(out.size))
+		return out
+	}).Get
+	text(func() string { return set().words }, theme.Text12, theme.InkMuted).Style(s.Position(s.Absolute), s.NoWrap(true), s.Dynamic(func() s.Attr {
+		v := set()
+		look := s.Of(s.FontSize(v.size), s.Left(v.x), s.Top(v.top))
+		if v.ready {
+			look = s.Of(look, s.TextColor(theme.Ink), s.FontWeight(s.Semibold))
+		}
+		return look
+	}))
 }
 
-var plaqueLook = s.Of(s.Padding(theme.Space16), s.Align(s.Center), s.Radius(theme.RadiusMd), s.Background(theme.Paper),
-	s.BorderWidth(theme.RuleWidth), s.BorderColor(theme.LineCard), s.Shadow(theme.ShadowCard))
+// shareSheet is 分享邀请 of an online room: the number, to hand to the system's
+// share sheet or to copy.
+func shareSheet(e Env, open *ui.Signal[bool], code func() string) {
+	c := ui.Current()
+	copyCode := func() {
+		c.WriteClipboard(ui.Untrack(code))
+		component.ShowToast(c, locales.RoomCodeCopied())
+		open.Set(false)
+	}
+	component.Sheet(open, locales.InviteFriend, func() {
+		text(func() string { return locales.RoomNumberIs(code()) }, theme.Title18, theme.Ink).Style(s.PaddingTop(theme.Space24), s.PaddingBottom(theme.Space8), s.TextAlign(s.Center))
+	}, func() {
+		ui.Column().Style(s.MarginTop(theme.Space16), s.Gap(theme.Space12)).Children(func() {
+			component.PrimaryButton(component.Normal, locales.ShareToFriend, func() {
+				// Where the system has no sheet to share with, the number is copied.
+				if e.Share == nil || !e.Share(locales.ShareRoomText(ui.Untrack(code))) {
+					copyCode()
+					return
+				}
+				open.Set(false)
+			})
+			component.SecondaryButton(component.Normal, locales.CopyRoomCode, copyCode)
+		})
+	})
+}
 
 // dissolveText is what dissolving the room does to the one invited.
 func dissolveText(wifi bool) func() string {
@@ -255,17 +392,6 @@ func dissolveText(wifi bool) func() string {
 		return locales.WifiDissolveText
 	}
 	return locales.DissolveText
-}
-
-// plaque is the room number with its copy button.
-func plaque(code func() string, onCopy func()) ui.Element {
-	return ui.Row().Style(plaqueLook, s.NoShrink(true)).Children(func() {
-		ui.Column().Style(s.Grow(1), s.Gap(theme.Space4)).Children(func() {
-			text(locales.RoomCode, theme.Text12, theme.InkMuted).Style(s.LetterSpacing(theme.RoomLabelTracking))
-			text(code, theme.Numeral30, theme.Ink).Style(s.LetterSpacing(theme.RoomCodeTracking))
-		})
-		component.SecondaryButton(component.Small, locales.Copy, onCopy)
-	})
 }
 
 // roomRules is the line of a room's rules: the game, the host's side, the
@@ -287,81 +413,4 @@ func roomRules(rs protocol.RoomSettings) string {
 		}
 	}
 	return strings.Join(parts, " · ")
-}
-
-// seatRole is a seat's role with its side, none while it is left to chance.
-func seatRole(role func() string, hostSide string, isHost bool) string {
-	switch {
-	case hostSide == "random":
-		return role()
-	case (hostSide == "red") == isHost:
-		return locales.SeatRed(role())
-	}
-	return locales.SeatBlack(role())
-}
-
-func hostSeat(r func() protocol.Room, fit func() roomFit) {
-	seat(fit, func() protocol.Player { return r().Host.Player }, func() string { return seatRole(locales.RoomHost, r().Settings.HostSide, true) }, nil)
-}
-
-func guestSeat(r func() protocol.Room, fit func() roomFit) {
-	// The memo keeps the seat while the guest leaves, until the Show takes it away.
-	g := ui.NewMemo(func() protocol.RoomGuest {
-		if p := r().Guest; p != nil {
-			return *p
-		}
-		return protocol.RoomGuest{}
-	})
-	seat(fit, func() protocol.Player { return g.Get().Player }, func() string { return seatRole(locales.RoomGuest, r().Settings.HostSide, false) },
-		func() bool { return g.Get().Ready })
-}
-
-// seatCard is the frame of a seat (对阵卡): the two share the width, and are as
-// high as the higher needs, the draft's height at least.
-func seatCard(fit func() roomFit, body func()) {
-	ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.MaxWidth(theme.RoomSeatWidth), s.PaddingX(theme.Space8),
-		s.Align(s.Center), s.Gap(theme.Space4), s.Radius(theme.RadiusMd), s.Background(theme.Paper),
-		s.BorderWidth(theme.RuleWidth), s.BorderColor(theme.LineCard), s.Shadow(theme.ShadowCard), s.Dynamic(func() s.Attr {
-			f := fit()
-			return s.Of(s.MinHeight(theme.RoomSeatHeight-f.seat), s.PaddingTop(f.seatPad(theme.RoomSeatHead)), s.PaddingBottom(f.seatPad(theme.RoomSeatFoot)))
-		})).Children(body)
-}
-
-// seat is a player's seat: avatar, name, role and side, and for the guest
-// the 已准备 stamp or 未准备; ready is nil for the host, who has no such mark.
-// A long nickname is cut short inside the card.
-func seat(fit func() roomFit, player func() protocol.Player, role func() string, ready func() bool) {
-	seatCard(fit, func() {
-		framedAvatar(theme.ModeAvatar, theme.ModeFrame, func() *string { return player().Avatar })
-		text(func() string { return player().Name }, theme.Text16, theme.Ink).Style(s.AlignSelf(s.Stretch), s.TextAlign(s.Center), s.SingleLine(true))
-		text(role, theme.Text12, theme.InkMuted).Style(s.AlignSelf(s.Stretch), s.TextAlign(s.Center), s.SingleLine(true))
-		if ready == nil {
-			return
-		}
-		ui.Column().Style(s.Grow(1), s.Justify(s.End), s.Align(s.Center)).Children(func() {
-			ui.Show(ready, func() {
-				ui.Row().Style(s.Size(s.Px(theme.RoomStampW), s.Px(theme.RoomStampH)), s.Align(s.Center), s.Justify(s.Center), s.Rotate(theme.RoomStampTilt),
-					s.Radius(theme.RadiusSm), s.BorderWidth(theme.RuleWidth), s.BorderColor(theme.Gold)).Children(func() {
-					text(locales.ReadyMark, theme.Kai12, theme.GoldText).Style(s.FontWeight(s.Bold), s.LetterSpacing(theme.RoomStampTracking), s.NoWrap(true))
-				})
-			})
-			ui.Show(func() bool { return !ready() }, func() { text(locales.NotReady, theme.Text14, theme.InkMuted) })
-		})
-	})
-}
-
-// emptySeat is the seat nobody has taken yet, with 邀请 where the host can invite from here.
-func emptySeat(fit func() roomFit, onInvite func()) {
-	seatCard(fit, func() {
-		ui.Row().Style(s.Size(s.Px(theme.RoomEmptySeat), s.Px(theme.RoomEmptySeat)), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
-			s.Radius(theme.RadiusFull), s.BorderWidth(theme.RuleWidth), s.BorderColor(theme.InkMuted)).Children(func() {
-			text("?", theme.Text16, theme.InkMuted).AccessHidden(true)
-		})
-		text(locales.WaitFriend, theme.Text14, theme.InkMuted).Style(s.AlignSelf(s.Stretch), s.MarginTop(theme.Space8), s.TextAlign(s.Center))
-		if onInvite != nil {
-			ui.Column().Style(s.Grow(1), s.Justify(s.End), s.Align(s.Center)).Children(func() {
-				component.SecondaryButton(component.Small, locales.Invite, onInvite)
-			})
-		}
-	})
 }

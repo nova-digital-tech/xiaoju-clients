@@ -30,6 +30,12 @@ type Snapshot struct {
 	Game, Mode string
 	// Since is when the wait began, on this device's clock; zero until Queued.
 	Since time.Time
+	// Left counts the waits the user's cancel ended with the server's word
+	// for it: the account is out of the queue and no game was made of that
+	// wait. Nothing else that ends a wait counts: a game found, a cancel left
+	// unanswered or refused, the end of the session. It goes up in the
+	// snapshot that shows the wait over.
+	Left int
 }
 
 func (s Snapshot) Clone() Snapshot { return s }
@@ -57,6 +63,8 @@ type Match struct {
 	// owed: the user cancelled and no answer came. The module is Idle; the cancel is sent
 	// again if the next handshake finds the account still in the queue.
 	owed bool
+	// left is Snapshot.Left.
+	left int
 }
 
 func New(cfg Config) *Match { return &Match{cfg: cfg} }
@@ -119,6 +127,7 @@ func (m *Match) Cancel() {
 		}
 		switch code := protocol.CodeOf(err); {
 		case err == nil:
+			m.left++
 			m.set(Snapshot{})
 		case !protocol.Answered(err):
 			m.owed = true
@@ -167,7 +176,7 @@ func (m *Match) Matched() { m.Reset() }
 func (m *Match) Reset() {
 	m.gen++
 	m.cancel, m.owed = false, false
-	if m.s != (Snapshot{}) {
+	if m.s != (Snapshot{Left: m.left}) {
 		m.set(Snapshot{})
 	}
 }
@@ -178,6 +187,7 @@ func (m *Match) queued(q protocol.Queued) {
 }
 
 func (m *Match) set(s Snapshot) {
+	s.Left = m.left
 	m.s = s
 	m.cfg.Publish(s)
 }

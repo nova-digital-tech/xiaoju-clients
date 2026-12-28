@@ -8,5 +8,4 @@ const (
 	ModeFrame     = 3   // the wooden ring around it
 	ModeNoteHead  = 44  // the line of 「玩法」, folded or open
 	ModeNoteArrow = 14  // its arrow
-	ModeWaitTop   = 96  // from the header to the time waited
 )

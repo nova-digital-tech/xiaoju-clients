@@ -4,11 +4,9 @@ package theme
 // playing with a friend (P01, P02, P13, P15) that do not follow the window, from
 // the visual draft. Those that do are in view/page.
 const (
-	SceneWidth     = 360 // the box the two scenes are drawn in
-	SceneHeight    = 204
-	GuideScene     = 96 // the least height of the guide's
-	FootHills      = 165
-	FootHillsLeast = 30 // with less room there are none
+	SceneWidth  = 360 // the box the two scenes are drawn in
+	SceneHeight = 204
+	GuideScene  = 96 // the least height of the guide's
 
 	PickRing  = 5   // from an avatar to choose to the outside of its ring
 	PickGap   = 108 // between the middles of two, at most

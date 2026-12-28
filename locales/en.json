@@ -359,7 +359,6 @@
   "startMatch": "Find an opponent",
   "matching": "Looking for an opponent",
   "cancelMatch": "Cancel",
-  "cancelling": "Cancelling…",
   "rules": "Rules",
   "rulesHide": "Hide",
   "ruleSummary": "{base} a game · {step} a move",
@@ -545,7 +544,7 @@
   "joinRoomNote": "Enter the 7-digit number your friend sent",
   "roomGameKind": "Game",
   "roomGameKinds": "Xiangqi · Jieqi",
-  "roomCode": "Room number",
+  "roomCode": "Room no.",
   "roomCodePlaceholder": "7-digit room number",
   "roomCodeShort": "Enter all 7 digits of the room number",
   "join": "Join",
@@ -561,27 +560,9 @@
   "dissolveTitle": "Close this room?",
   "dissolveText": "The player in it will be removed and the room number will stop working.",
   "roomHost": "Host",
-  "roomGuest": "Guest",
-  "seatRed": "{role} · Red",
-  "@seatRed": {
-    "placeholders": {
-      "role": {
-        "type": "String"
-      }
-    }
-  },
-  "seatBlack": "{role} · Black",
-  "@seatBlack": {
-    "placeholders": {
-      "role": {
-        "type": "String"
-      }
-    }
-  },
+  "roomGuest": "Friend",
   "ready": "Ready",
   "cancelReady": "Not ready",
-  "readyMark": "Ready",
-  "notReady": "Not ready",
   "waitHost": "Waiting for the host to start",
   "waitFriend": "Waiting for a friend",
   "hostRed": "Host plays Red",
@@ -970,7 +951,6 @@
       }
     }
   },
-  "wifiRoomSeenNote": "Your friend sees you under Join a room",
   "wifiPassword": "Password",
   "wifiPasswordOptional": "Optional, 4 digits",
   "wifiPasswordShort": "The password has 4 digits",
@@ -1010,13 +990,7 @@
   "wifiHostFailed": "Could not create the room. Try again later",
   "wifiLost": "The connection to the host was lost",
   "pageWifiRoom": "Wi-Fi room",
-  "wifiRoomOpen": "The room is open",
-  "wifiRoomOpenNote": "Tap Invite to let your friend scan a code or enter an address",
-  "wifiFriendIn": "Your friend is seated",
-  "wifiFriendInNote": "Start once your friend is ready",
-  "wifiYouIn": "You are seated",
-  "wifiYouInNote": "The host starts once you are ready",
-  "invite": "Invite",
+  "wifiRoomOpenNote": "Tap Invite a friend: they scan a code or enter an address",
   "inviteFriend": "Invite a friend",
   "inviteHint": "Your friend opens “Join a room” and scans the code or enters the address",
   "inviteCode": "QR code of the room",
@@ -1060,5 +1034,93 @@
   "joinNearbyTypeNote": "Find a room nearby, or type its address",
   "friendHintOnline": "Friend far away? Meet by room number",
   "friendHintWifi": "Join the same Wi-Fi, or use one phone's hotspot",
-  "ratingLogIn": "Log in to play rated games"
+  "ratingLogIn": "Log in to play rated games",
+  "pageMatch": "Matchmaking",
+  "matchCaption": "{game} · {mode}",
+  "@matchCaption": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "matchRated": "Rated",
+  "matchFree": "Free play",
+  "matchWide": "Widening the search",
+  "matchWideNote": "Still looking for a good match",
+  "matchLong": "This is taking a while",
+  "matchLongNote": "Still looking for an opponent",
+  "matchBot": "Play the computer ›",
+  "matchCancelling": "Cancelling the search…",
+  "cancellingKey": "Cancelling…",
+  "matchFound": "Match found",
+  "matchMeRed": "You play Red · {name} plays Black",
+  "@matchMeRed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "matchMeBlack": "You play Black · {name} plays Red",
+  "@matchMeBlack": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "startsIn": "Starts in {n} s",
+  "@startsIn": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "proverbMatch": "A good match is its own reward",
+  "sealRed": "R",
+  "sealBlack": "B",
+  "roomWaitNote": "Share the invite or send the room number",
+  "roomWaitNoteWifi": "Friends on the same Wi-Fi can find the room",
+  "shareInvite": "Share the invite",
+  "roomNumberIs": "Room {code}",
+  "@roomNumberIs": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "shareToFriend": "Share with a friend",
+  "copyRoomCode": "Copy the room number",
+  "shareRoomText": "Join my game, room number {code}",
+  "@shareRoomText": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "roleReady": "{role} · Ready",
+  "@roleReady": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "roleNotReady": "{role} · Not ready",
+  "@roleNotReady": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "seatReady": "Ready",
+  "seatNotReady": "Not ready"
 }

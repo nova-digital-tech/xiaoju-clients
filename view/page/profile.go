@@ -70,11 +70,11 @@ func profileBody(e Env, off bool, top func()) {
 	c := ui.Current()
 	closed := func() { component.ShowToast(c, locales.NotOpen()) }
 	scroll(func() {
-		ui.Column().Style(s.Padding(theme.Space24, theme.Space20)).Children(func() {
+		hillsAfter(true)(ui.Column().Style(s.Padding(theme.Space24, theme.Space20)).Children(func() {
 			ui.Column().Style(s.Align(s.Center), s.MarginBottom(theme.Space12)).Children(top)
 			strength(locales.StrengthXiangqi, "xiangqi", func() protocol.Strength { return e.me().Ratings.Xiangqi }, off, closed)
 			strength(locales.StrengthJieqi, "jieqi", func() protocol.Strength { return e.me().Ratings.Jieqi }, off, closed)
-		})
+		}))
 	})
 }
 

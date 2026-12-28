@@ -137,6 +137,29 @@ func button[T ui.StringValue](look buttonLook, size ButtonSize, label T, onClick
 	})
 }
 
+// PrimaryPlate has the look of a PrimaryButton and takes no press: it says what
+// is about to happen by itself, as a countdown.
+func PrimaryPlate[T ui.StringValue](label T) ui.Element {
+	return ui.Row().Style(primaryLook.face, s.Height(44), s.PaddingX(theme.Space12), s.Align(s.Center), s.Justify(s.Center), s.Radius(theme.RadiusSm)).
+		Draw(func(p *ui.Painter, r ui.Rect) {
+			const in = 3.5
+			p.Border(ui.Rect{X: r.X + in, Y: r.Y + in, W: r.W - 2*in, H: r.H - 2*in}, theme.BtnInnerLine, 1, theme.RadiusSm/2)
+		}).Children(func() {
+		ui.Text(label).Style(TextStyle(theme.Text16), s.FontWeight(s.Semibold), s.LetterSpacing(2), s.SingleLine(true))
+	})
+}
+
+// UnreadyButton is a room's main button while the room cannot start: off, and
+// lighter than a button that is only disabled (btn-unready).
+func UnreadyButton[T ui.StringValue](label T) ui.Element {
+	return Pressable(func() {}).Disabled(true).Style(s.Height(44)).Children(func() {
+		ui.Row().Style(s.Grow(1), s.Height(s.Fill), s.PaddingX(theme.Space12), s.Align(s.Center), s.Justify(s.Center), s.Radius(theme.RadiusSm),
+			s.Background(theme.BtnUnready), s.BorderWidth(1), s.BorderColor(theme.BtnSecondaryDisabledBorder)).Children(func() {
+			ui.Text(label).Style(TextStyle(theme.Text16), s.FontWeight(s.Semibold), s.LetterSpacing(2), s.SingleLine(true), s.TextColor(theme.BtnUnreadyText))
+		})
+	})
+}
+
 // Pressable is a button without a look. It stays in place while what is inside
 // it sinks, so that a press at its very edge still ends on it.
 func Pressable(onClick func()) ui.Element {

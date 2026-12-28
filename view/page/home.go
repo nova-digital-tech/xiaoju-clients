@@ -30,7 +30,8 @@ type homeLayout struct {
 	avatar, piece, icon    float32 // diameters, and the side of a row's icon
 	name, title, heading   float32 // sizes of the letters
 	weight                 int     // of the name and the rows
-	hills                  ui.Rect
+	end                    float32 // where the rows end and the rest begins
+	hills                  hillsLook
 	artWidth, textX, cardX float32 // of the study's drawing, its text, a ticket's title
 }
 
@@ -66,8 +67,9 @@ func homeLayoutOf(w, h float32) homeLayout {
 	l.artWidth = min(l.width-theme.HomeStudyText, (l.study-2)*theme.HomeStudyArtWidth/theme.HomeStudyArtHeight)
 	l.textX = l.width * 0.055
 	end := l.top + l.account + l.eyebrow + homeEyebrow + 2*l.gap + 2*(l.card+l.under) + l.study + 3*l.row
-	hw := min(w, theme.HomeHillsWidth)
-	l.hills = ui.Rect{X: (w - hw) / 2, Y: end, W: hw, H: min(theme.HomeHillsHeight, h-end-theme.HomeHillsGap)}
+	l.end = end
+	hh := min(theme.HomeHillsHeight, h-end-theme.HomeHillsGap)
+	l.hills = hillsLook{w: min(w, theme.HillsWidth), h: hh, ink: 1, birds: hh >= theme.HillsBirdsMin}
 	return l
 }
 
@@ -96,9 +98,9 @@ func Home(e Env) {
 	}
 	name := s.Of(s.SingleLine(true), s.Dynamic(func() s.Attr { return s.Of(s.FontSize(l().name), s.FontWeight(l().weight)) }))
 
+	hills(func(_, _ float32) hillsLook { return l().hills })
 	scroll(func() {
 		ui.Column().Style(high(func(l homeLayout) float32 { return l.h })).Children(func() {
-			hills(func() ui.Rect { return l().hills })
 			ui.Column().Style(s.Grow(1), s.Dynamic(func() s.Attr { return s.Of(s.PaddingTop(l().top), s.PaddingX(l().side), s.PaddingBottom(l().bottom)) })).Children(func() {
 				ui.Row().Style(high(func(l homeLayout) float32 { return l.account }), s.Align(s.Center), s.Gap(theme.HomeAvatarGap)).Children(func() {
 					avatar := component.Pressable(func() { menu.Set(true) }).Label(locales.Account).Style(s.NoShrink(true), s.MarginLeft(1)).Children(func() {
@@ -172,7 +174,7 @@ func Home(e Env) {
 				ui.Box().Style(s.Grow(1))
 				// A saying of two lines, in English on a narrow window, takes from the space over it.
 				ui.Column().Style(s.MinHeight(homeProverb), s.NoShrink(true)).Children(func() {
-					proverbLine(locales.Proverb).Style(s.FontWeight(s.Medium), s.FixedLineHeight(20), s.MarginY(2), s.Dynamic(func() s.Attr { return s.FontSize(l().name) }))
+					proverbLine(locales.Proverb).Style(s.FixedLineHeight(20), s.MarginY(2), s.Dynamic(func() s.Attr { return s.FontSize(l().name) }))
 				})
 			})
 		})
@@ -349,40 +351,6 @@ var (
 	studyWay  = drawing("M62 74H108").Dash(0, 5, 3)
 	studyHead = [][2]float32{{101, 68}, {108, 74}, {101, 80}}
 	studyGoal = (&ui.Path{}).Circle(108, 74, 10)
-)
-
-// hills are the ink hills and two birds at the foot of the home page, behind
-// the proverb. They take no room and no taps.
-func hills(place func() ui.Rect) {
-	ui.Box().AccessHidden(true).Style(at(place)).Draw(drawHills)
-}
-
-func drawHills(p *ui.Painter, r ui.Rect) {
-	p.Transform(ui.Matrix{A: r.W / theme.HomeHillsBox, D: r.H / theme.HomeHillsRise, X: r.X, Y: r.Y}, func() {
-		for i, share := range []float32{0.16, 0.18, 0.22} {
-			ink := theme.HomeHills.Alpha(theme.HomeHillsOpacity * share * theme.HomeHillsInk)
-			p.FillPathGradient(hillPaths[i], ui.LinearGradient{Angle: 180, From: ink, To: ink.Alpha(0)})
-		}
-		p.StrokePath(birdPath, 1, theme.HomeHills.Alpha(theme.HomeHillsOpacity*theme.HomeBirds))
-	})
-}
-
-// drawing parses the path of a drawing that is part of the program.
-func drawing(d string) *ui.Path {
-	p, err := ui.ParsePath(d)
-	if err != nil {
-		panic(err)
-	}
-	return p
-}
-
-var (
-	hillPaths = [...]*ui.Path{
-		drawing("M0 40Q28 29 45 32T91 23Q125 1 147 19T183 31Q205 41 234 24T278 20Q318 36 360 12V102H0Z"),
-		drawing("M0 28Q15 19 39 32T83 42Q116 48 142 33T189 30Q213 46 231 36Q261 24 288 40Q319 53 360 26V102H0Z"),
-		drawing("M0 37Q34 48 56 48T99 54Q151 71 185 52T257 43Q302 55 321 44T360 39V102H0Z"),
-	}
-	birdPath = drawing("M202 20q4-4 8 0q3-5 8-5M225 12q3-4 6-1q2-4 6-4")
 )
 
 // proverb is the saying at the foot of a page, pushed to the bottom.
