@@ -66,9 +66,9 @@ type fixture struct {
 }
 
 func newFixture(secure *mock.SecureStorage) *fixture {
-	f := &fixture{srv: &server{replies: map[string]any{}}, secure: secure, login: mock.NewLogin(), clock: mock.NewClock(time.Unix(1000, 0))}
+	f := &fixture{srv: &server{replies: map[string]any{}}, secure: secure, storage: mock.NewStorage(), login: mock.NewLogin(), clock: mock.NewClock(time.Unix(1000, 0))}
 	f.a = New(Config{
-		Secure: secure, Storage: mock.NewStorage(), Login: f.login, Clock: f.clock, Do: f.srv.do,
+		Secure: secure, Storage: f.storage, Login: f.login, Clock: f.clock, Do: f.srv.do,
 		Publish: func(s Snapshot) { f.last = s },
 		Events: Events{
 			SignedIn: func(id string, isNew, restored bool) {
@@ -448,5 +448,127 @@ func (fullStorage) Save(string, []byte) error { return errors.New("disk full") }
 func TestDefaultName(t *testing.T) {
 	if n := DefaultName(); !regexp.MustCompile(`^棋友\d{4}$`).MatchString(n) {
 		t.Fatalf("%q", n)
+	}
+}
+
+// withPhone is meJSON as a server that masks the bound phone sends it.
+func withPhone(masked string) string {
+	return strings.Replace(meJSON, `"bindings":["phone"],`, `"bindings":["phone"],"maskedPhone":"`+masked+`",`, 1)
+}
+
+// The masked phone is the last answer's: it comes with a log-in, a restored
+// session, an edit and a binding, and goes with the reply that has none, the
+// log-out and another account. Nothing of it is kept in plain storage.
+func TestMaskedPhoneFollowsTheAccount(t *testing.T) {
+	f := newFixture(mock.NewSecureStorage())
+	masked := func(when, want string) {
+		t.Helper()
+		got := ""
+		if f.last.Me != nil {
+			got = f.last.Me.MaskedPhone
+		}
+		if got != want {
+			t.Errorf("%s: masked phone %q, want %q", when, got, want)
+		}
+	}
+	login := func(reply string) {
+		f.srv.replies["POST /v1/auth/sms/login"] = fmt.Sprintf(`{"token":"tok","expiresAt":1799000000000,"account":%s,"isNew":false}`, reply)
+		f.a.LoginSms("1", "2")
+	}
+	f.srv.replies["POST /v1/auth/logout"] = ""
+	f.a.Start()
+	login(withPhone("138****5678"))
+	masked("log-in", "138****5678")
+
+	// An edit and a refresh answer with the account again.
+	f.srv.replies["PATCH /v1/me"] = withPhone("138****5678")
+	f.a.SetProfile("小J", "")
+	masked("after an edit", "138****5678")
+
+	// Unbound: the reply has neither the method nor the number.
+	wechat := strings.Replace(meJSON, `["phone"]`, `["wechat"]`, 1)
+	f.srv.replies["DELETE /v1/me/bindings/phone"] = wechat
+	f.a.Unbind(protocol.MethodPhone)
+	masked("after unbinding", "")
+	// Bound again, with a phone of Singapore.
+	f.srv.replies["POST /v1/me/bindings/phone"] = strings.Replace(withPhone("+65 ****4567"), `["phone"]`, `["phone","wechat"]`, 1)
+	f.a.BindPhone("1", "2")
+	masked("after binding", "+65 ****4567")
+
+	// An older server answers without the field: the number of before is not kept.
+	f.srv.replies["GET /v1/me"] = meJSON
+	f.a.Refresh()
+	masked("an answer without it", "")
+
+	// Logged out, then another account without a phone: nothing of the first one.
+	login2 := func() {
+		f.a.Logout()
+		masked("logged out", "")
+		login(strings.Replace(strings.Replace(meJSON, "u_1", "u_2", 1), `["phone"]`, `["qq"]`, 1))
+	}
+	f.srv.replies["GET /v1/me"] = withPhone("138****5678")
+	f.a.Refresh()
+	masked("refreshed", "138****5678")
+	login2()
+	masked("another account", "")
+	if f.last.Me.ID != "u_2" {
+		t.Fatalf("account %s", f.last.Me.ID)
+	}
+
+	// The plain storage of the device holds no part of any number.
+	f.a.SetLocalProfile("棋友", "m")
+	for _, key := range []string{KeyLocal} {
+		if data, _ := f.storage.Load(key); strings.Contains(string(data), "****") || strings.Contains(string(data), "5678") {
+			t.Errorf("plain storage %s holds the number: %s", key, data)
+		}
+	}
+}
+
+// A session restored shows the number it was saved with until the account is
+// read again, and then what that answer says.
+func TestMaskedPhoneRestored(t *testing.T) {
+	for reply, want := range map[string]string{withPhone("+65 ****4567"): "+65 ****4567", meJSON: ""} {
+		secure := mock.NewSecureStorage()
+		f := newFixture(secure)
+		f.srv.replies["POST /v1/auth/sms/login"] = fmt.Sprintf(`{"token":"tok","expiresAt":1799000000000,"account":%s,"isNew":false}`, withPhone("138****5678"))
+		f.a.Start()
+		f.a.LoginSms("1", "2")
+
+		g := newFixture(secure)
+		var pending func(error)
+		var out any
+		g.a.cfg.Do = func(_, _ string, _ url.Values, _, o any, done func(error)) { out, pending = o, done }
+		g.a.Start()
+		if g.last.Me == nil || g.last.Me.MaskedPhone != "138****5678" {
+			t.Fatalf("restored: %+v", g.last.Me)
+		}
+		json.Unmarshal([]byte(reply), out)
+		pending(nil)
+		if g.last.Me.MaskedPhone != want {
+			t.Errorf("after the refresh: %q, want %q", g.last.Me.MaskedPhone, want)
+		}
+	}
+}
+
+// A reply that comes after the log-out does not give the next session the
+// number of the last one.
+func TestMaskedPhoneLateReply(t *testing.T) {
+	f := signedIn(t)
+	f.srv.replies["POST /v1/auth/logout"] = ""
+	var pending func(error)
+	var out any
+	f.a.cfg.Do = func(_, _ string, _ url.Values, _, o any, done func(error)) { out, pending = o, done }
+	f.a.Refresh()
+	f.a.cfg.Do = f.srv.do
+	f.a.Logout()
+	f.srv.replies["POST /v1/auth/sms/login"] = session("tok2", false) // the same account, from a server without the field
+	f.a.LoginSms("1", "2")
+	json.Unmarshal([]byte(withPhone("138****5678")), out)
+	pending(nil)
+	if f.last.Me == nil || f.last.Me.MaskedPhone != "" || f.a.Token() != "tok2" {
+		t.Fatalf("late reply applied: %+v", f.last.Me)
+	}
+	if data, _ := f.secure.Load(KeySession); strings.Contains(string(data), "5678") {
+		t.Errorf("stored session holds the late number: %s", data)
 	}
 }

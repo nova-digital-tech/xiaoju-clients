@@ -107,3 +107,27 @@ func TestHTTPExamplesParse(t *testing.T) {
 		}
 	}
 }
+
+// The masked phone is optional both ways: an answer without it reads as empty,
+// and an account without it writes no field.
+func TestMeMaskedPhone(t *testing.T) {
+	const rest = `"id":"u_1","number":"K7M3PQ9","name":"n","avatar":null,"bindings":["phone"],"ratings":{}`
+	for body, want := range map[string]string{
+		`{` + rest + `}`:                                "",
+		`{` + rest + `,"maskedPhone":""}`:               "",
+		`{` + rest + `,"maskedPhone":"138****5678"}`:    "138****5678",
+		`{` + rest + `,"maskedPhone":"+65 ****5678"}`:   "+65 ****5678",
+		`{` + rest + `,"maskedPhone":"+8613812345678"}`: "+8613812345678", // kept as sent; the page refuses to show it
+	} {
+		var me Me
+		if err := json.Unmarshal([]byte(body), &me); err != nil || me.MaskedPhone != want {
+			t.Errorf("%s: %q %v, want %q", body, me.MaskedPhone, err, want)
+		}
+		if out, _ := json.Marshal(me); (want == "") == bytes.Contains(out, []byte("maskedPhone")) {
+			t.Errorf("written back: %s", out)
+		}
+		if c := me.Clone(); c.MaskedPhone != want {
+			t.Errorf("clone: %q", c.MaskedPhone)
+		}
+	}
+}

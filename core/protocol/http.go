@@ -102,7 +102,12 @@ type Me struct {
 	// QQ avatar.
 	Avatar   *string  `json:"avatar"`
 	Bindings []string `json:"bindings"`
-	Ratings  Ratings  `json:"ratings"`
+	// MaskedPhone is the bound phone as the server hides it (138****5678 or
+	// +65 ****5678); empty without a phone and from a server that sends none.
+	// It is shown only after a check of its form, and the phone itself never
+	// reaches the client.
+	MaskedPhone string  `json:"maskedPhone,omitempty"`
+	Ratings     Ratings `json:"ratings"`
 }
 
 // Clone returns a copy that shares nothing mutable.

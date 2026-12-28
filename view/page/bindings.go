@@ -1,9 +1,9 @@
 package page
 
 import (
-	"sync"
-
+	"regexp"
 	"slices"
+	"sync"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -16,8 +16,8 @@ import (
 )
 
 // Bindings is the page of the account's log-in methods (P06). It only shows
-// them: the server gives the methods, never the phone number, and binding and
-// unbinding are not decided.
+// them: binding and unbinding are not decided. A bound phone shows as the
+// server masked it; the number itself never reaches the client.
 func Bindings(e Env) {
 	method := func(icon *ui.SVG, picture ui.ImageSource, label func() string, code string) {
 		component.ListRow(component.Row{Icon: icon, Picture: picture, Round: true, Label: label, Value: func() string {
@@ -32,9 +32,27 @@ func Bindings(e Env) {
 		hillsAfter(true)(ui.Column().Style(s.Padding(theme.Space24, theme.Space20)).Children(func() {
 			ui.Show(func() bool { return e.Account.Get().WeChat }, func() { method(nil, wechatSymbol(), locales.MethodWeChat, protocol.MethodWeChat) })
 			ui.Show(func() bool { return e.Account.Get().QQ }, func() { method(nil, qqSymbol(), locales.MethodQQ, protocol.MethodQQ) })
-			method(phoneIcon, nil, locales.MethodPhone, protocol.MethodPhone)
+			component.ListRow(component.Row{Icon: phoneIcon, Round: true, Label: locales.MethodPhone, Value: func() string { return phoneValue(e.me()) }}, nil)
 		}))
 	})
+}
+
+// maskedPhone is a phone as the server masks it: 138****5678 of mainland
+// China, +65 ****5678 of Singapore.
+var maskedPhone = regexp.MustCompile(`^(1[0-9]{2}|\+65 )\*{4}[0-9]{4}$`)
+
+// phoneValue is what the phone's row shows of an account: that none is bound,
+// whatever number an older reply left; the masked number of a bound one; or
+// only that it is bound, where the server sent none or anything else, a whole
+// number above all, which must not show.
+func phoneValue(me protocol.Me) string {
+	switch {
+	case !slices.Contains(me.Bindings, protocol.MethodPhone):
+		return locales.NotBound()
+	case maskedPhone.MatchString(me.MaskedPhone):
+		return me.MaskedPhone
+	}
+	return locales.Bound()
 }
 
 var (

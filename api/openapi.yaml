@@ -1060,6 +1060,14 @@ components:
           description: 已绑定的登录方式
           items:
             $ref: '#/components/schemas/LoginMethod'
+        maskedPhone:
+          type: string
+          pattern: '^(1[0-9]{2}|\+65 )\*{4}[0-9]{4}$'
+          description: |
+            已绑定手机号的脱敏写法，只给账号本人：中国大陆号码是前三位、四个星号、末四位
+            （`138****5678`），新加坡号码是 `+65`、一个空格、四个星号、末四位（`+65 ****5678`）。
+            没有绑定手机号，或者生成不出合规的写法时不带这个字段。完整号码不返回。
+            旧版服务端没有这个字段，客户端这时只显示「已绑定」。
         ratings:
           type: object
           description: 象棋和揭棋各自的棋力信息
