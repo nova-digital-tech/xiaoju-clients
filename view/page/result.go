@@ -39,8 +39,9 @@ var resultEase = ui.CubicBezier(0.2, 0.75, 0.24, 1)
 // the board draws in, with the seal at its lower right edge, and the result
 // with what to do next takes the place of the game's tools. A press on the
 // board enlarges it again to look at the final position (看棋盘) until another
-// press, 回到结算 or Back. The state is the page's, so that a window changing
-// its layout keeps it.
+// press or Back; the keys stay as they are, and in the upright layouts the
+// text gives its room to the board. The state is the page's, so that a window
+// changing its layout keeps it.
 type ending struct {
 	showing, peeking *ui.Signal[bool]
 	c                *ui.Context
@@ -138,7 +139,6 @@ type resultParts struct {
 	detail  func() // below the result; nil for none
 	first   resultKey
 	rest    []resultKey
-	review  *resultKey // beside 回到结算; nil for none
 }
 
 // boardArea is the board, which content makes, in its place: during the game,
@@ -196,6 +196,7 @@ func (r *ending) seal(e Env, layout func() gameLayout, p resultParts) {
 		sealLook
 		skin        *skin.Skin
 		size, right float32 // its middle goes no further than right
+		floor       float32 // nor lower than floor; 0 for no such bound
 		low         bool
 	}
 	el := ui.Box().Label(func() string { return sealText[p.outcome()]() }).Style(s.Position(s.Absolute), s.Insets(0))
@@ -203,7 +204,11 @@ func (r *ending) seal(e Env, layout func() gameLayout, p resultParts) {
 		k, o, b := e.Skin.Get(), p.outcome(), p.board()
 		corner := board.FromView(8, 9, b.Flipped)
 		v := layout().result()
-		return look{sealLook{k.Seals[o], k.Seal, o}, k, theme.ResultSeals[layout().band] * v.z, safe.Get().Left + v.x + (v.w-theme.ResultSealEdge)*v.z,
+		size, floor := theme.ResultSeals[layout().band]*v.z, float32(0)
+		if r.peeking.Get() && layout().band != bandWide { // the enlarged board reaches down to the keys
+			floor = safe.Get().Top + v.y + v.keys*v.z - theme.ResultSealOverKeys*size
+		}
+		return look{sealLook{k.Seals[o], k.Seal, o}, k, size, safe.Get().Left + v.x + (v.w-theme.ResultSealEdge)*v.z, floor,
 			!b.Squares[corner].Empty() || b.HasLast && b.LastMove.From == corner}
 	}, func(p *ui.Painter, box ui.Rect, l look) {
 		scale, turn, alpha := float32(1), float32(0), float32(1)
@@ -227,6 +232,9 @@ func (r *ending) seal(e Env, layout func() gameLayout, p resultParts) {
 			row = theme.ResultSealRowLow
 		}
 		x, y := min(g.X+theme.ResultSealCol*pitch, l.right), g.Y+row*pitch
+		if l.floor > 0 && !l.low { // a piece on the corner is not covered: there the seal lies on the key's edge
+			y = min(y, l.floor)
+		}
 		l.face, l.paper = l.face.Alpha(alpha), l.paper.Alpha(alpha)
 		p.Transform(ui.Rotation(theme.ResultSealTilt+turn).Then(ui.Scaling(scale, scale)).Around(x, y), func() {
 			drawSeal(p, ui.Rect{X: x - l.size/2, Y: y - l.size/2, W: l.size, H: l.size}, l.sealLook)
@@ -288,35 +296,31 @@ func (r *ending) panel(e Env, layout func() gameLayout, p resultParts) {
 			return ui.Rect{X: v.x + (v.mid-v.across/2)*v.z, Y: v.y + of(v)*v.z, W: v.across}, v.z
 		}), s.Dynamic(func() s.Attr { return s.Height(s.Auto) }), r.fadeIn())
 	}
-	ui.Show(r.peeking.Get, func() {
-		part(func(v resultLayout) float32 { return v.back }).Children(func() {
-			ui.Row().Style(s.Justify(s.Center), s.Gap(theme.Space8)).Children(func() {
-				r.key(look, resultKey{label: locales.BackToResult, do: r.back}, true).Style(s.Width(theme.ResultBackWidth))
-				if p.review != nil {
-					ui.Show(p.review.show, func() { r.key(look, *p.review, false).Style(s.Width(theme.ResultReviewWidth)) })
-				}
-			})
-		})
-	}, func() {
+	// The enlarged board changes no key. A wide window has the result beside
+	// it; in the upright ones it takes the room of the text, which goes.
+	told := func() bool { return !r.peeking.Get() || !upright() }
+	{
 		part(func(v resultLayout) float32 { return v.text }).Children(func() {
 			// The keys have their place, lower only when the text needs the room.
 			ui.Column().Style(s.PaddingBottom(theme.Space4), s.Dynamic(func() s.Attr {
 				v := layout().result()
 				return s.Of(s.MinHeight(v.keys-v.text), s.Gap(v.detail-v.text-theme.Title22.LineHeight))
 			})).Children(func() {
-				ui.Row().Role(ui.RoleStatus).Style(s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space12)).Children(func() {
-					ui.Show(upright, func() { ornament(look, false) })
-					ui.Text(p.result).Style(s.TextAlign(s.Center), s.MinWidth(0), s.Dynamic(func() s.Attr {
-						if layout().band == bandNarrow {
-							return component.TextStyle(theme.Title18)
-						}
-						return component.TextStyle(theme.Title22)
-					}), s.Dynamic(func() s.Attr { return s.TextColor(look().Text) }))
-					ui.Show(upright, func() { ornament(look, true) })
+				ui.Show(told, func() {
+					ui.Row().Role(ui.RoleStatus).Style(s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space12)).Children(func() {
+						ui.Show(upright, func() { ornament(look, false) })
+						ui.Text(p.result).Style(s.TextAlign(s.Center), s.MinWidth(0), s.Dynamic(func() s.Attr {
+							if layout().band == bandNarrow {
+								return component.TextStyle(theme.Title18)
+							}
+							return component.TextStyle(theme.Title22)
+						}), s.Dynamic(func() s.Attr { return s.TextColor(look().Text) }))
+						ui.Show(upright, func() { ornament(look, true) })
+					})
+					if p.detail != nil {
+						p.detail()
+					}
 				})
-				if p.detail != nil {
-					p.detail()
-				}
 			})
 			ui.Column().Style(s.Gap(theme.Space8)).Children(func() {
 				r.key(look, p.first, true)
@@ -332,7 +336,7 @@ func (r *ending) panel(e Env, layout func() gameLayout, p resultParts) {
 				})
 			})
 		})
-	})
+	}
 }
 
 // invite tells a user without an account, once, what one is for (product doc

@@ -62,21 +62,20 @@ const (
 	// much it leans, in degrees; and where its middle is, in columns and rows
 	// of the view: at the board's lower right edge, lower when something
 	// stands on the corner there.
-	ResultSealText    = 0.52
-	ResultSealTilt    = -4
-	ResultSealCol     = 9.03
-	ResultSealRow     = 8.87
-	ResultSealRowLow  = 10.19
-	ResultSealEdge    = 30 // from its middle to the edge of the page at least
-	ResultKeyHeight   = 46 // the main key; the others are Normal buttons' 44
-	ResultKey2Height  = 44
-	ResultBackWidth   = 134 // 回到结算 and 复盘 under the enlarged board
-	ResultReviewWidth = 92
-	ResultProgress    = 5    // the height of the bar of the score in its rank
-	ResultOrnament    = 88   // the line beside the result, at most
-	ResultWash        = 0.56 // from where down the window the ground is calmed
-	ResultWashFull    = 0.44 // and how far down that it is densest
-	ResultKeyOff      = 0.55 // the opacity of a key that cannot be used
+	ResultSealText     = 0.52
+	ResultSealTilt     = -4
+	ResultSealCol      = 9.03
+	ResultSealRow      = 8.87
+	ResultSealRowLow   = 10.19
+	ResultSealEdge     = 30 // from its middle to the edge of the page at least
+	ResultKeyHeight    = 46 // the main key; the others are Normal buttons' 44
+	ResultKey2Height   = 44
+	ResultSealOverKeys = 0.62 // of its size, from its middle up from the keys under the enlarged board
+	ResultProgress     = 5    // the height of the bar of the score in its rank
+	ResultOrnament     = 88   // the line beside the result, at most
+	ResultWash         = 0.56 // from where down the window the ground is calmed
+	ResultWashFull     = 0.44 // and how far down that it is densest
+	ResultKeyOff       = 0.55 // the opacity of a key that cannot be used
 
 	// The tool keys of the game menu (visual spec 3, 工具键菜单): a key's
 	// height and least width, its icon, the gap between keys and between the

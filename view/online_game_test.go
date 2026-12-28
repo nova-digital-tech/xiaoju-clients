@@ -621,91 +621,100 @@ func TestOnlineGameReview(t *testing.T) {
 	wantText(t, tt, "发牌校验未通过，本局结果存疑")
 }
 
-// A press on the board enlarges it to look at the final position; another,
-// 回到结算 and the system's Back bring the result back. Meanwhile a xiangqi game
-// has 复盘 beside 回到结算; the replay opens over the game, which is not left.
+// A press on the board enlarges it to look at the final position; another
+// press and the system's Back bring it back. No key changes meanwhile: an
+// upright window only puts the text away, whose room the board takes, and a
+// wide one keeps all of its result beside the board.
 func TestResultPutAway(t *testing.T) {
 	g := onlineGame()
-	f, a, tt := openOnline(t, g)
 	g.Over, g.Final = true, true
 	g.Result = online.Result{Drawn: true, Reason: "draw-agreed"}
-	publishOnline(f, tt, g)
-	publishRecords(f, tt, record.Snapshot{Pages: 1, Total: 1, Online: map[string]int{"g1": 7}})
-	if hasLabel(tt, "回到结算") {
-		t.Fatal("回到结算 is there with the result shown")
-	}
-	click(t, tt, "看棋盘")
-	tt.Advance(time.Second)
-	if hasLabel(tt, "再来一局") || !hasLabel(tt, "回到结算") {
-		t.Fatalf("after 看棋盘: %q", tt.Texts())
-	}
-	board, _ := tt.Find("棋盘")
-	review, ok := tt.Find("复盘")
-	if !ok || review.Y < board.Y+board.H || hasLabel(tt, "沙盘") || hasLabel(tt, "棋局菜单") {
-		t.Errorf("board %v, 复盘 %v; the window shows %q", board, review, tt.Texts())
-	}
-	tt.ClickAt(ui.Point{X: board.X + board.W/2, Y: board.Y + board.H/2})
-	tt.Advance(time.Second)
-	if !hasLabel(tt, "再来一局") || slices.ContainsFunc(f.calls, func(c string) bool { return strings.HasPrefix(c, "online tap") }) {
-		t.Fatalf("after a press on the board: %q, calls %q", tt.Texts(), f.calls)
-	}
-	click(t, tt, "看棋盘")
-	tt.Advance(time.Second)
-	tt.Key(0, ui.KeyBack) // brings the result back, and leaves nothing
-	tt.Advance(time.Second)
-	if !hasLabel(tt, "再来一局") || hasLabel(tt, "回到结算") || slices.Contains(f.calls, "online leave") {
-		t.Fatalf("after Back: %q, calls %q", tt.Texts(), f.calls)
-	}
-	click(t, tt, "看棋盘")
-	tt.Advance(time.Second)
-	click(t, tt, "回到结算")
-	tt.Advance(time.Second)
-	wantText(t, tt, "再来一局")
+	const told = "和棋 · 双方同意和棋"
+	keys := []string{"再来一局", "录入棋谱", "复盘", "退出"}
+	for _, id := range []string{settings.SkinPavilion, settings.SkinChunxiao} {
+		for _, z := range [][2]float32{{320, 548}, {360, 700}, {390, 844}, {640, 820}, {820, 1180}, {1280, 800}} {
+			f, a, tt := openOnline(t, g)
+			publishSettings(f, tt, settings.Snapshot{Skin: id, Coordinates: true})
+			publishOnline(f, tt, g)
+			publishRecords(f, tt, record.Snapshot{Pages: 1, Total: 1, Online: map[string]int{"g1": 7}})
+			tt.Resize(z[0], z[1])
+			tt.Advance(time.Second)
+			at := func() (r []ui.Rect) {
+				for _, k := range keys {
+					box, ok := tt.Find(k)
+					if !ok {
+						t.Fatalf("%s %v: no %q among %q", id, z, k, tt.Texts())
+					}
+					r = append(r, box)
+				}
+				return r
+			}
+			before, small := at(), boxOf(t, tt, fmt.Sprint(id, z), "看棋盘")
+			wantText(t, tt, told)
 
-	// The replay opens over the game: Back there returns to its result.
-	click(t, tt, "看棋盘")
-	tt.Advance(time.Second)
-	click(t, tt, "复盘")
-	wantPath(t, a, "/records/7")
-	if slices.Contains(f.calls, "online leave") {
-		t.Fatalf("复盘 left the game: %q", f.calls)
-	}
-	if !a.MayClose() { // the window's close button quits the app
-		t.Fatal("the window asks on the replay")
-	}
-	wantPath(t, a, "/records/7")
-	tt.Key(0, ui.KeyBack)
-	tt.Advance(time.Second)
-	wantPath(t, a, "/game/g1")
-	if !hasLabel(tt, "再来一局") && !hasLabel(tt, "回到结算") {
-		t.Errorf("back from the replay: %q", tt.Texts())
-	}
-	// So does it on the finished game, which it does not leave.
-	if !a.MayClose() || slices.Contains(f.calls, "online leave") {
-		t.Fatalf("closing on the finished game: calls %q", f.calls)
+			click(t, tt, "看棋盘")
+			tt.Advance(time.Second)
+			large := boxOf(t, tt, fmt.Sprint(id, z), "回到结算") // what the enlarged board is called
+			if large.W <= small.W {
+				t.Errorf("%s %v: the board is %v enlarged, %v before", id, z, large, small)
+			}
+			if after := at(); !slices.Equal(after, before) {
+				t.Errorf("%s %v: the keys move, %v to %v", id, z, before, after)
+			}
+			if n := len(slices.DeleteFunc(tt.Texts(), func(s string) bool { return s != "回到结算" })); n != 1 {
+				t.Errorf("%s %v: 回到结算 %d times in %q", id, z, n, tt.Texts())
+			}
+			if wide := z[0] > z[1]; wide != tt.HasText(told) {
+				t.Errorf("%s %v: the result's text shows %v enlarged", id, z, !wide)
+			} else if !wide && large.Y+large.H > before[0].Y {
+				t.Errorf("%s %v: the board %v lies on 再来一局 %v", id, z, large, before[0])
+			}
+			if hasLabel(tt, "沙盘") || hasLabel(tt, "棋局菜单") || hasLabel(tt, "认输") {
+				t.Errorf("%s %v: the game's tools show: %q", id, z, tt.Texts())
+			}
+
+			tt.ClickAt(ui.Point{X: large.X + large.W/2, Y: large.Y + large.H/2})
+			tt.Advance(time.Second)
+			if again := boxOf(t, tt, fmt.Sprint(id, z), "看棋盘"); again != small || !tt.HasText(told) ||
+				slices.ContainsFunc(f.calls, func(c string) bool { return strings.HasPrefix(c, "online tap") }) {
+				t.Fatalf("%s %v: after a press on the board: %v, was %v; calls %q", id, z, again, small, f.calls)
+			}
+			click(t, tt, "看棋盘")
+			tt.Advance(time.Second)
+			tt.Key(0, ui.KeyBack) // brings the board back, and leaves nothing
+			tt.Advance(time.Second)
+			if !hasLabel(tt, "看棋盘") || slices.Contains(f.calls, "online leave") {
+				t.Fatalf("%s %v: after Back: %q, calls %q", id, z, tt.Texts(), f.calls)
+			}
+
+			// 复盘 works beside the enlarged board too. The replay opens over
+			// the game: Back there returns to it, and it is not left.
+			click(t, tt, "看棋盘")
+			tt.Advance(time.Second)
+			click(t, tt, "复盘")
+			wantPath(t, a, "/records/7")
+			if !a.MayClose() { // the window's close button quits the app
+				t.Fatal("the window asks on the replay")
+			}
+			tt.Key(0, ui.KeyBack)
+			tt.Advance(time.Second)
+			wantPath(t, a, "/game/g1")
+			if !hasLabel(tt, "再来一局") || !a.MayClose() || slices.Contains(f.calls, "online leave") {
+				t.Fatalf("%s %v: back from the replay: %q, calls %q", id, z, tt.Texts(), f.calls)
+			}
+		}
 	}
 
-	// A wide window has 回到结算 in place of its action keys.
-	f, _, tt = openOnline(t, g)
-	publishOnline(f, tt, g)
-	tt.Resize(1280, 800)
-	tt.Frame()
-	click(t, tt, "看棋盘")
-	tt.Advance(time.Second)
-	if !hasLabel(tt, "回到结算") || hasLabel(tt, "认输") {
-		t.Errorf("wide, after 看棋盘: %q", tt.Texts())
-	}
-
-	// A jieqi game has no replay.
+	// A jieqi game has no replay, enlarged or not.
 	j := onlineGame()
 	j.GameID, j.Game = "g2", online.GameJieqi
-	f, _, tt = openOnline(t, j)
+	f, _, tt := openOnline(t, j)
 	j.Over, j.Final = true, true
 	j.Result = online.Result{Drawn: true, Reason: "draw-agreed"}
 	publishOnline(f, tt, j)
 	click(t, tt, "看棋盘")
 	tt.Advance(time.Second)
-	if hasLabel(tt, "复盘") || !hasLabel(tt, "回到结算") {
+	if hasLabel(tt, "复盘") || !hasLabel(tt, "再来一局") {
 		t.Errorf("jieqi, after 看棋盘: %q", tt.Texts())
 	}
 }

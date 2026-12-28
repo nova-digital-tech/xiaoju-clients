@@ -365,7 +365,7 @@ func OnlineGame(e Env) {
 		{label: save.label, do: save.press, off: func() bool { return save.done.Get() || !game.Get().Final }, show: xiangqi},
 		{label: locales.Review, do: replayIt, off: func() bool { return !canReview() }, show: xiangqi},
 		{label: locales.Leave, do: leave, danger: true},
-	}, review: &resultKey{label: locales.Review, do: replayIt, show: canReview}}
+	}}
 	gamePage(e, layout, res, parts, gameFrame{title: title, leave: leave, setting: func() { setting.Set(true) },
 		them: them, you: you, plate: plateOf,
 		status: func() string { g := game.Get(); return whoseTurn(g.Board.Turn == g.You) },

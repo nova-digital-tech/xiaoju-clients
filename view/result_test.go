@@ -273,7 +273,7 @@ func TestResultAcrossLayouts(t *testing.T) {
 	click(t, tt, "看棋盘")
 	tt.Resize(640, 820)
 	tt.Frame()
-	if !hasLabel(tt, "回到结算") || hasLabel(tt, "再来一局") {
+	if !hasLabel(tt, "回到结算") || !hasLabel(tt, "再来一局") {
 		t.Errorf("the enlarged board does not last: %q", tt.Texts())
 	}
 	if slices.ContainsFunc(f.calls, func(c string) bool { return c != "records 0" }) {

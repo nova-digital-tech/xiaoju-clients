@@ -193,16 +193,16 @@ type resultPage struct {
 	plate          float32 // the plates' scale
 	mid, across    float32 // the middle and the width of the text and the keys
 	text, detail   float32 // their tops
-	keys, back     float32
+	keys           float32
 }
 
 var resultPages = [...]resultPage{
-	bandNarrow: {w: 360, h: 700, k: 0.8, boardY: 287, peekK: 1, peekY: 360, titleX: 180, titleY: 37,
-		theirs: ui.Point{X: 8, Y: 54}, mine: ui.Point{X: 186, Y: 54}, plate: 1, mid: 180, across: 316, text: 470, detail: 508, keys: 567, back: 632},
-	bandMedium: {w: 640, h: 820, k: 1.07, boardY: 355, peekK: 1.34, peekY: 448, titleX: 320, titleY: 29,
-		theirs: ui.Point{X: 51, Y: 48}, mine: ui.Point{X: 368, Y: 48}, plate: 1.33, mid: 320, across: 424, text: 589, detail: 633, keys: 693, back: 752},
+	bandNarrow: {w: 360, h: 700, k: 0.8, boardY: 287, peekK: 1, peekY: 337, titleX: 180, titleY: 37,
+		theirs: ui.Point{X: 8, Y: 54}, mine: ui.Point{X: 186, Y: 54}, plate: 1, mid: 180, across: 316, text: 470, detail: 508, keys: 567},
+	bandMedium: {w: 640, h: 820, k: 1.07, boardY: 355, peekK: 1.34, peekY: 406, titleX: 320, titleY: 29,
+		theirs: ui.Point{X: 51, Y: 48}, mine: ui.Point{X: 368, Y: 48}, plate: 1.33, mid: 320, across: 424, text: 589, detail: 633, keys: 693},
 	bandWide: {w: 1280, h: 800, k: 1.5, boardY: 395, peekK: 1.57, peekY: 399, titleX: 181, titleY: 57,
-		theirs: ui.Point{X: 46, Y: 111}, mine: ui.Point{X: 46, Y: 642}, plate: 1.63, mid: 181, across: 264, text: 292, detail: 354, keys: 448, back: 390},
+		theirs: ui.Point{X: 46, Y: 111}, mine: ui.Point{X: 46, Y: 642}, plate: 1.63, mid: 181, across: 264, text: 292, detail: 354, keys: 448},
 }
 
 func (l gameLayout) result() resultLayout {

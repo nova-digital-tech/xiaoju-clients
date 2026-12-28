@@ -167,7 +167,6 @@ func ComputerGame(e Env) {
 			{label: locales.Review, do: replayIt, off: func() bool { return !kept() }},
 			{label: locales.Leave, do: leave, danger: true},
 		},
-		review: &resultKey{label: locales.Review, do: replayIt, show: kept},
 	}
 
 	layout := gameRoom(e)

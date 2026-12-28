@@ -116,7 +116,7 @@ func TestGameMenu(t *testing.T) {
 	tt.Frame()
 	tt.Advance(time.Second)
 	// 复盘 waits for the game's local record, and opens its replay over the
-	// game, from the card and from the board's tools once the card is away.
+	// game, with the board enlarged as well.
 	_ = tt.Click("复盘")
 	if slices.ContainsFunc(f.calls, func(c string) bool { return strings.HasPrefix(c, "replay") }) {
 		t.Fatalf("复盘 without a record: %q", f.calls)
@@ -131,10 +131,6 @@ func TestGameMenu(t *testing.T) {
 	wantPath(t, a, "/records/5")
 	a.Router.Back()
 	tt.Advance(time.Second)
-	if hasLabel(tt, "回到结算") {
-		click(t, tt, "回到结算")
-		tt.Advance(time.Second)
-	}
 	click(t, tt, "退出")
 	if !slices.Contains(f.calls, "close") {
 		t.Errorf("退出 did not close the game: %q", f.calls)
