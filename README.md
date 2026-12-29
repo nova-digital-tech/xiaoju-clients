@@ -44,7 +44,7 @@ make up     # 启动 PostgreSQL 和 Redis
 make run    # 启动服务端，占用这个终端；Ctrl-C 停止
 ```
 
-日志出现 `serving addr=[::]:8080` 即已就绪，`curl -i http://localhost:8080/healthz` 返回 200。本机的短信是替身，验证码固定为 `123456`。
+日志出现 `serving addr=[::]:8080` 即已就绪，`curl -i http://localhost:8080/healthz` 返回 200。本机的短信是替身，不发短信，验证码是手机号的后 6 位。
 
 ### 3. 启动客户端
 

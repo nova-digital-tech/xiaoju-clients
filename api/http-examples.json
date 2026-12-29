@@ -105,7 +105,7 @@
       "status": 200,
       "request": {
         "phone": "+8613900000001",
-        "code": "123456"
+        "code": "000001"
       },
       "response": {
         "token": "5f2c9a…",
@@ -437,7 +437,7 @@
       "status": 200,
       "request": {
         "phone": "+8613900000001",
-        "code": "123456"
+        "code": "000001"
       },
       "response": {
         "id": "a_83f2",
