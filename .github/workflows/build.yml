@@ -38,16 +38,24 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - name: Let Go fetch xiaoju-core
+          # Off: the cache would hold the source of the private xiaoju-core, and in a
+          # public repository a pull request from a fork can read the caches.
+          cache: false
+      # Go fetches xiaoju-core with git. The token is handed to git through the
+      # environment of this one command: nothing is written to the runner's disk,
+      # and no later step has it. They need none, the modules are downloaded here.
+      - name: Download the modules
         env:
           NOVA_TOKEN: ${{ secrets.NOVA_TOKEN }}
         run: |
           if [ -z "$NOVA_TOKEN" ]; then
-            echo "::error::Missing secret NOVA_TOKEN (read access to xiaoju-core)."
+            echo "::error::Missing secret NOVA_TOKEN (read access to xiaoju-core). A pull request from a fork does not get it."
             exit 1
           fi
-          git config --global url."https://x-access-token:${NOVA_TOKEN}@github.com/nova-digital-tech/".insteadOf "https://github.com/nova-digital-tech/"
-      - run: go mod download
+          GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0="url.https://x-access-token:${NOVA_TOKEN}@github.com/nova-digital-tech/.insteadOf" \
+            GIT_CONFIG_VALUE_0="https://github.com/nova-digital-tech/" \
+            go mod download
 
       # What this runner can build, in the log for when a platform below fails.
       - run: make doctor
