@@ -21,7 +21,9 @@ env:
 
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    # macOS, as the UI tests measure text: on Linux the packaged fonts are not
+    # used in the tests and seven of them fail.
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
         with:
