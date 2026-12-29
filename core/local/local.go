@@ -106,7 +106,10 @@ type Game struct {
 
 	cancel context.CancelFunc // the engine's search; nil when not thinking
 	gen    int                // bumped to discard a search's result
-	closed bool
+	// searches counts the searches whose goroutines have not handed in their
+	// result yet, a discarded one too.
+	searches int
+	closed   bool
 }
 
 // New checks cfg and returns a game that starts with Start.
@@ -351,6 +354,7 @@ func (x *Game) think() {
 	req := engine.Request{Start: x.start, Moves: x.g.Moves(), Depth: x.cfg.Level.depth(), Seed: x.cfg.Seed + uint64(x.g.Plies())}
 	search := x.d.Engine
 	began := x.now()
+	x.searches++
 	go func() {
 		m, err := search(ctx, req)
 		answer := func() {
@@ -368,6 +372,7 @@ func (x *Game) think() {
 			x.play(m, now)
 		}
 		x.d.Post(func() {
+			x.searches--
 			// At most replyTime, also when the device's clock was set back meanwhile.
 			if wait := min(replyTime, replyTime-time.Duration(x.now()-began)*time.Millisecond); wait > 0 && gen == x.gen && !x.closed {
 				x.d.Clock.AfterFunc(wait, answer)
@@ -377,6 +382,10 @@ func (x *Game) think() {
 		})
 	}()
 }
+
+// Searching reports whether a search has not handed in its result yet. The
+// move itself may still wait for replyTime on the clock.
+func (x *Game) Searching() bool { return x.searches > 0 }
 
 // stopThinking stops a search under way and discards its result.
 func (x *Game) stopThinking() {

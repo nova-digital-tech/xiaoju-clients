@@ -78,6 +78,20 @@ func (g *sceneGate) release() {
 	}
 }
 
+// begins waits until a decoding of the scene has begun since from. The page
+// asks for it and it starts on a goroutine of its own, which on a machine with
+// few processors has not run yet when the frame is drawn. How many began is
+// still for the caller to check.
+func (g *sceneGate) begins(t *testing.T, name string, from int) {
+	t.Helper()
+	for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(time.Millisecond) {
+		if begun, _ := g.count(name); begun > from {
+			return
+		}
+	}
+	t.Fatalf("no decoding of %s began", name)
+}
+
 func (g *sceneGate) count(name string) (begun, most int) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
@@ -165,6 +179,7 @@ func TestBoardPagesNeverWaitForTheScene(t *testing.T) {
 				if got := decoded(); !slices.Equal(got, []string{id + " rough"}) {
 					t.Fatalf("with the scene held: decoded %q, want its rough alone", got)
 				}
+				gate.begins(t, id, from)
 				if begun, _ := gate.count(id); begun-from != 1 || !page.ScenesPreparing() {
 					t.Fatalf("%d decodings of the scene begun, preparing %v", begun-from, page.ScenesPreparing())
 				}

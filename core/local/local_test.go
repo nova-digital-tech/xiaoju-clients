@@ -510,3 +510,32 @@ func TestUserAtTheBottom(t *testing.T) {
 		t.Errorf("%d of 20 random games have the user on Black", turned)
 	}
 }
+
+// A search counts as under way until its goroutine has handed in the result,
+// the result of a search that was stopped too; the move then waits on the clock.
+func TestSearching(t *testing.T) {
+	release, started := make(chan struct{}), make(chan context.Context, 4)
+	h := newHarness(t, Config{Engine: [2]bool{true, false}, Level: LevelBeginner}, heldEngine(release, started))
+	<-started
+	if !h.g.Searching() {
+		t.Fatal("not searching while the engine is held")
+	}
+	h.g.Restart() // stops that search and starts another
+	<-started
+	close(release)
+	h.runPost()
+	if !h.g.Searching() {
+		t.Fatal("one of the two searches has handed in; the other has not")
+	}
+	h.runPost()
+	if h.g.Searching() {
+		t.Fatal("still searching after both handed in")
+	}
+	if h.g.g.Plies() != 0 {
+		t.Fatal("the move did not wait for the reply time")
+	}
+	h.clk.Advance(replyTime)
+	if h.g.g.Plies() != 1 {
+		t.Fatal("the computer did not move")
+	}
+}

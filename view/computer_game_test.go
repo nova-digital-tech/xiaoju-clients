@@ -64,12 +64,19 @@ func startComputerGameWith(t *testing.T, choose func(*computerGame)) *computerGa
 
 // sync shows what the core has done so far, a second of its clock on: the
 // computer does not answer at once.
+//
+// The engine searches on a goroutine of its own and the page and the core answer
+// each other by posting, so each step waits for the one before it: on a machine
+// with few processors nothing else makes them end in time.
 func (g *computerGame) sync() {
-	g.core.Sync()
+	g.core.SyncSearch() // the search has ended, its move waits on the clock
 	g.clk.Advance(time.Second)
-	g.core.Sync()
+	g.core.SyncSearch()
 	g.Frame()
 	g.Advance(time.Second)
+	// What the page asked of the core in that frame, as closing the game it left.
+	g.core.SyncSearch()
+	g.Frame()
 }
 
 func (g *computerGame) snap() local.Snapshot { return g.a.Local.Peek() }

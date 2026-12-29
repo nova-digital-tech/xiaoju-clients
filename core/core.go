@@ -6,6 +6,7 @@
 package core
 
 import (
+	"runtime"
 	"sync"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/account"
@@ -193,6 +194,29 @@ func (c *Core) Sync() {
 	select {
 	case <-ch:
 	case <-c.done:
+	}
+}
+
+// SyncSearch is Sync that also waits for the search of the local game to hand
+// in its result. Sync alone does not: the search runs on a goroutine of its
+// own, so on a machine with few processors it may not have ended. For tests on
+// the real engine; never with an engine that does not answer.
+func (c *Core) SyncSearch() {
+	for {
+		c.Sync()
+		searching := make(chan bool, 1)
+		if !c.post(func() { searching <- c.local != nil && c.local.Searching() }) {
+			return
+		}
+		select {
+		case busy := <-searching:
+			if !busy {
+				return
+			}
+		case <-c.done:
+			return
+		}
+		runtime.Gosched()
 	}
 }
 
