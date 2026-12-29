@@ -1,0 +1,89 @@
+# Builds the macOS, Windows, Linux and Android packages without any signing
+# secret, to see that they still build and to have packages to try: macOS is
+# ad-hoc signed, Android has the debug key, Windows has no installer. iOS and
+# release signing are not built here yet.
+#
+# Run by hand from the Actions tab. The packages are the run's artifact.
+#
+# Secret: GH_TOKEN, a token that can read the private xiaoju-core repository
+# (fine-grained, that repository only, Contents: read-only).
+name: Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      server:
+        description: The server address written into the packages.
+        default: wss://api.xiaoj.space/ws
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GOPRIVATE: github.com/nova-digital-tech/*
+  SERVER: ${{ inputs.server }}
+
+jobs:
+  build:
+    name: Packages (unsigned)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Let Go fetch xiaoju-core
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Missing secret GH_TOKEN (read access to xiaoju-core)."
+            exit 1
+          fi
+          git config --global url."https://x-access-token:${GH_TOKEN}@github.com/nova-digital-tech/".insteadOf "https://github.com/nova-digital-tech/"
+      - run: go mod download
+
+      # What this runner can build, in the log for when a platform below fails.
+      - run: make doctor
+
+      # One step a platform, each run whatever the others did, so one run shows
+      # every platform that fails. The address reaches make through the
+      # environment (SERVER above), not through the command line.
+      - name: macOS
+        if: ${{ !cancelled() }}
+        run: make build-macos
+      - name: Windows
+        if: ${{ !cancelled() }}
+        run: make build-windows
+      - name: Linux
+        if: ${{ !cancelled() }}
+        run: make build-linux
+      - name: Android
+        if: ${{ !cancelled() }}
+        run: make build-android
+
+      - name: List the packages
+        if: ${{ !cancelled() }}
+        run: find build -maxdepth 2 -type f -exec ls -lh {} +
+
+      # The .app is a directory and is inside the .dmg, so it is left out.
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: xiaoju-packages
+          path: |
+            build/**/*.dmg
+            build/**/*.exe
+            build/**/*.deb
+            build/**/*.rpm
+            build/**/*.tar.gz
+            build/**/*.apk
+            build/**/*.aab
+          if-no-files-found: error
+          retention-days: 14
