@@ -1,6 +1,6 @@
 // Package lan is the host's side of Wi-Fi play (product doc §4.5): one room for
 // two players on the host's own device, which judges, times and deals its games
-// in place of the server. It speaks the server's protocol (api/ws.md §2, §4–§6,
+// in place of the server. It speaks the server's protocol (spec/ws.md §2, §4–§6,
 // §8), so both players' connection, friend room and online game modules work as
 // they do with the server. The host's connect to it in memory, through Open; the
 // invited player's over Wi-Fi, through Accept.

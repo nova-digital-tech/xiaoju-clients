@@ -385,7 +385,7 @@ func TestLanguage(t *testing.T) {
 // the status codes of codes.md §1 and the close codes that end the
 // connection, except 4003, which leads to log-in.
 func TestCodes(t *testing.T) {
-	doc, err := os.ReadFile("../api/codes.md")
+	doc, err := os.ReadFile("../spec/codes.md")
 	if err != nil {
 		t.Fatal(err)
 	}

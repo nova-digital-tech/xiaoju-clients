@@ -1,5 +1,5 @@
 // Package protocol holds hand-written Go types for the messages of the online
-// protocol (api/ws.md). Nullable fields are pointers; a field the protocol
+// protocol (spec/ws.md). Nullable fields are pointers; a field the protocol
 // always sends, null included, has no omitempty, so a decoded message
 // encodes back to the same JSON.
 package protocol

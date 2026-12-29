@@ -22,7 +22,7 @@ import (
 const MaxImport = 1 << 20
 
 // ReasonDraw is the reason of a draw whose cause is not known: a saved game
-// without a reason has no known result. It is not one of api/codes.md.
+// without a reason has no known result. It is not one of spec/codes.md.
 const ReasonDraw = "draw"
 
 // ImportCode says why a file is not imported. The UI turns it into text.

@@ -13,7 +13,7 @@ The client of 「小J对弈」 (Xiao J Chess): Chinese chess (xiangqi) and jieqi
 | `docs/architecture.md` | Client architecture: the stack, the split between core and UI, constraints, log-in per platform |
 | `docs/mygo-usage.md` | How this repository writes MyGo UI: layout, signals, styles, shared components, adding a page, tests, pitfalls |
 
-The agreement with the server is in `api/` (the online protocol, the HTTP API, status codes). The `xiaoju` repository owns it; the files here are a copy. The overview of the whole system is in the `xiaoju` repository's `docs` (not public).
+The agreement with the server is in `spec/` (the online protocol, the HTTP API, status codes). The `xiaoju` repository owns it; the files here are a copy. The overview of the whole system is in the `xiaoju` repository's `docs` (not public).
 
 ## Related repositories
 
@@ -206,11 +206,11 @@ go test ./core/ -run TestOnline          # only the online game's tests
 go generate ./view/theme                 # regenerate tokens_gen.go after tokens.json changes
 go tool mygo generate                    # regenerate catalog_gen.go after locales/*.json changes
 go tool mygo i18n check                  # check the three languages' copy against each other
-go run scripts/sync_api.go -ref <commit> # copy api/ from xiaoju and update scripts/api.sum
+go run scripts/sync_api.go -ref <commit> # copy spec/ from xiaoju and update scripts/api.sum
 go run scripts/font_subset.go            # rebuild the font subsets in assets/fonts after the copy changes
 ```
 
-`api/` is written by `sync_api.go` and never edited by hand; `go test ./scripts/` fails when it differs from `scripts/api.sum`.
+`spec/` is written by `sync_api.go` and never edited by hand; `go test ./scripts/` fails when it differs from `scripts/api.sum`.
 
 ## Status
 

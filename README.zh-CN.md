@@ -13,7 +13,7 @@
 | `docs/architecture.md` | 客户端架构：技术栈、核心与界面的分工、约束、登录方式 |
 | `docs/mygo-usage.md` | 本仓库怎样写 MyGo 界面：布局、信号、样式、公用组件、加页面、测试、踩过的坑 |
 
-文档为英文。与服务端的接口约定在 `api/`（联机协议、接口定义、状态码），由 `xiaoju` 仓库维护，这里是复制件。系统全貌在 `xiaoju` 仓库的 `docs`（未公开）。
+文档为英文。与服务端的接口约定在 `spec/`（联机协议、接口定义、状态码），由 `xiaoju` 仓库维护，这里是复制件。系统全貌在 `xiaoju` 仓库的 `docs`（未公开）。
 
 ## 相关仓库
 
@@ -194,11 +194,11 @@ go test ./core/ -run TestOnline          # 只跑联机对局的用例
 go generate ./view/theme                 # tokens.json 改动后重新生成 tokens_gen.go
 go tool mygo generate                    # locales/*.json 改动后重新生成 catalog_gen.go
 go tool mygo i18n check                  # 检查三种语言的文案是否对应
-go run scripts/sync_api.go -ref <提交>   # 从 xiaoju 复制 api/ 并更新 scripts/api.sum
+go run scripts/sync_api.go -ref <提交>   # 从 xiaoju 复制 spec/ 并更新 scripts/api.sum
 go run scripts/font_subset.go            # 文案改动后重新生成 assets/fonts 里的字体子集
 ```
 
-`api/` 由 `sync_api.go` 写入，不手工修改；它与 `scripts/api.sum` 不一致时 `go test ./scripts/` 会失败。
+`spec/` 由 `sync_api.go` 写入，不手工修改；它与 `scripts/api.sum` 不一致时 `go test ./scripts/` 会失败。
 
 ## 状态
 

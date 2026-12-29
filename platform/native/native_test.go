@@ -275,11 +275,11 @@ func TestDevice(t *testing.T) {
 		if got := platformName(goos); got != want {
 			t.Errorf("platform of %s: %q, want %q", goos, got, want)
 		}
-		if api, _ := os.ReadFile("../../api/ws.md"); !bytes.Contains(api, []byte("`"+want+"`")) {
+		if api, _ := os.ReadFile("../../spec/ws.md"); !bytes.Contains(api, []byte("`"+want+"`")) {
 			t.Errorf("platform %q is not one of the protocol's", want)
 		}
 	}
-	api, err := os.ReadFile("../../api/ws.md")
+	api, err := os.ReadFile("../../spec/ws.md")
 	if err != nil || !bytes.Contains(api, []byte("`"+App{}.Platform()+"`")) {
 		t.Errorf("platform %q is not one of the protocol's (%v)", App{}.Platform(), err)
 	}

@@ -1,7 +1,7 @@
 //go:build ignore
 
-// sync_api copies the api directory of the xiaoju repository at a given
-// version (tag or commit) into this repository's api/ and records the
+// sync_api copies the spec directory of the xiaoju repository at a given
+// version (tag or commit) into this repository's spec/ and records the
 // checksums in scripts/api.sum, which api_test.go checks.
 //
 // Run from the repository root:
@@ -41,23 +41,23 @@ func main() {
 	git("", "clone", "--quiet", "--bare", "--filter=blob:none", *repo, bare)
 	commit := strings.TrimSpace(git(bare, "rev-parse", "--verify", *ref+"^{commit}"))
 
-	names := strings.Fields(git(bare, "ls-tree", "-r", "--name-only", commit, "api"))
+	names := strings.Fields(git(bare, "ls-tree", "-r", "--name-only", commit, "spec"))
 	if len(names) == 0 {
-		log.Fatalf("no api directory at %s", commit)
+		log.Fatalf("no spec directory at %s", commit)
 	}
-	// Read everything before touching api/, so a failure leaves it as it was.
+	// Read everything before touching spec/, so a failure leaves it as it was.
 	files := map[string]string{}
 	for _, n := range names {
-		files[strings.TrimPrefix(n, "api/")] = git(bare, "show", commit+":"+n)
+		files[strings.TrimPrefix(n, "spec/")] = git(bare, "show", commit+":"+n)
 	}
 
-	if err := os.RemoveAll("api"); err != nil {
+	if err := os.RemoveAll("spec"); err != nil {
 		log.Fatal(err)
 	}
 	sum := fmt.Sprintf("# xiaoju %s %s\n", *ref, commit)
 	for _, n := range names {
-		rel := strings.TrimPrefix(n, "api/")
-		dst := filepath.Join("api", filepath.FromSlash(rel))
+		rel := strings.TrimPrefix(n, "spec/")
+		dst := filepath.Join("spec", filepath.FromSlash(rel))
 		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 			log.Fatal(err)
 		}

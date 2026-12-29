@@ -108,7 +108,7 @@ func (c *Core) newRecords() *record.Records {
 }
 
 // replayRecord runs on the queue. It reports whether the record can be replayed.
-// shortcut: a local record that cannot be replayed (its file was edited) opens nothing and is not reported, since api/codes.md has no code for it; add a Toast once one exists.
+// shortcut: a local record that cannot be replayed (its file was edited) opens nothing and is not reported, since spec/codes.md has no code for it; add a Toast once one exists.
 func (c *Core) replayRecord(start string, moves []string, flipped bool) bool {
 	ms, err := record.ParseMoves(moves)
 	if err != nil {

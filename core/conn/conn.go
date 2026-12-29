@@ -1,6 +1,6 @@
 // Package conn is the connection module: it opens the long connection, says
 // hello, keeps it alive with heartbeats, reconnects with back-off, keeps the
-// server's time, and pairs requests with their replies (api/ws.md §1, §2).
+// server's time, and pairs requests with their replies (spec/ws.md §1, §2).
 // It also makes HTTP requests to the same host.
 //
 // All methods and callbacks run on the core's queue: Config.Clock and

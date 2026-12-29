@@ -10,10 +10,10 @@ import (
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 )
 
-// codesSection returns section n of api/codes.md, the server's lists of codes.
+// codesSection returns section n of spec/codes.md, the server's lists of codes.
 func codesSection(t *testing.T, n int) string {
 	t.Helper()
-	doc, err := os.ReadFile("../../api/codes.md")
+	doc, err := os.ReadFile("../../spec/codes.md")
 	if err != nil {
 		t.Fatal(err)
 	}

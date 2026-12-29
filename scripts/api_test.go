@@ -1,4 +1,4 @@
-// Package scripts holds development scripts; this test checks that api/
+// Package scripts holds development scripts; this test checks that spec/
 // still matches the checksums sync_api.go recorded in api.sum.
 //
 // Run: go test ./scripts
@@ -43,7 +43,7 @@ func TestAPIChecksums(t *testing.T) {
 		t.Fatal("api.sum lists no files")
 	}
 
-	root := filepath.Join("..", "api")
+	root := filepath.Join("..", "spec")
 	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
@@ -57,9 +57,9 @@ func TestAPIChecksums(t *testing.T) {
 		sum, ok := want[rel]
 		switch {
 		case !ok:
-			t.Errorf("api/%s is not in api.sum; %s", rel, fix)
+			t.Errorf("spec/%s is not in api.sum; %s", rel, fix)
 		case sum != fmt.Sprintf("%x", sha256.Sum256(data)):
-			t.Errorf("api/%s differs from the copied version; %s", rel, fix)
+			t.Errorf("spec/%s differs from the copied version; %s", rel, fix)
 		}
 		delete(want, rel)
 		return nil
@@ -68,6 +68,6 @@ func TestAPIChecksums(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name := range want {
-		t.Errorf("api/%s is missing; %s", name, fix)
+		t.Errorf("spec/%s is missing; %s", name, fix)
 	}
 }

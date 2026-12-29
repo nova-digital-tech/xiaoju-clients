@@ -8,9 +8,9 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 )
 
-// The check values of api/ws-examples.json are those of ws.md 5.4.
+// The check values of spec/ws-examples.json are those of ws.md 5.4.
 func TestDigestMatchesExamples(t *testing.T) {
-	data, err := os.ReadFile("../../api/ws-examples.json")
+	data, err := os.ReadFile("../../spec/ws-examples.json")
 	if err != nil {
 		t.Fatal(err)
 	}

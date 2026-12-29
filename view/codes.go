@@ -9,7 +9,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
 )
 
-// codeKey is the message of a status code or close code (api/codes.md §1,
+// codeKey is the message of a status code or close code (spec/codes.md §1,
 // §4): "room-full" is code_room_full in the catalogs.
 func codeKey(code string) string { return "code_" + strings.ReplaceAll(code, "-", "_") }
 

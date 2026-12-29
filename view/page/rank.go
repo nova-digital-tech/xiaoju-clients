@@ -16,7 +16,7 @@ func rankName(game string, level int) string {
 }
 
 // rankFloors are the scores at which the ranks begin, from the lowest, the
-// same for both games (product doc §10.2; api/codes.md §8, which a test
+// same for both games (product doc §10.2; spec/codes.md §8, which a test
 // compares; the server decides the rank). They only place a score in its rank's bar.
 var rankFloors = [...]int{0, 34, 67, 100, 167, 234, 300, 400, 500, 600, 734, 867, 1000, 1334, 1667, 2000, 2600, 3200}
 

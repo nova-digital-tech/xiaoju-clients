@@ -1,5 +1,5 @@
 // Package room is the friend room module: create, join, seats, ready, change
-// settings, start, leave and dissolve (api/ws.md §4). The server answers
+// settings, start, leave and dissolve (spec/ws.md §4). The server answers
 // every change with the whole room, which the snapshot carries as it is.
 //
 // All methods and callbacks run on the core's queue.

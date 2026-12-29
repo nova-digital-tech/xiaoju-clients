@@ -11,7 +11,7 @@ type Navigate struct {
 	Arg string // the page's argument, such as a game or room id; empty if none
 }
 
-// Toast asks the UI to show the text of a status code (api/codes.md).
+// Toast asks the UI to show the text of a status code (spec/codes.md).
 type Toast struct{ Code string }
 
 func (Navigate) notification() {}

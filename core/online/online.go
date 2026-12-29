@@ -1,5 +1,5 @@
 // Package online plays online xiangqi and jieqi games (client doc §6,
-// 联机对局; api/ws.md §5, §6, §8). The server decides: the module shows the
+// 联机对局; spec/ws.md §5, §6, §8). The server decides: the module shows the
 // user's move at once, judged by the rule package, while it is sent, and
 // takes the server's position back whenever the two disagree (ws.md 5.4).
 //
@@ -40,7 +40,7 @@ const (
 	CheckFailed
 )
 
-// ReasonQuit is the end of a game one side quit (api/codes.md §2).
+// ReasonQuit is the end of a game one side quit (spec/codes.md §2).
 const ReasonQuit = "quit"
 
 // Kinds of game request (ws.md 6.1), for Ask.
@@ -57,7 +57,7 @@ type Deps struct {
 	// milliseconds since the epoch.
 	Local   func(serverMs int64) int64
 	Publish func(Snapshot)
-	Toast   func(code string) // a status code to show (api/codes.md)
+	Toast   func(code string) // a status code to show (spec/codes.md)
 	// Opened is called for a game the UI is not showing yet: a game that
 	// started, or an unfinished one found after connecting.
 	Opened func(gameID string)
@@ -108,7 +108,7 @@ type Rating struct {
 type Result struct {
 	Drawn  bool
 	Winner rules.Color // valid unless Drawn
-	Reason string      // api/codes.md §2
+	Reason string      // spec/codes.md §2
 	Rated  bool        // Rating is set: a rated game's game-end arrived
 	Rating Rating
 }
@@ -694,7 +694,7 @@ func (x *Online) request(m conn.Request, failed func(error)) {
 }
 
 // toast shows the status code of a refusal.
-// shortcut: a request lost to the network shows nothing, since api/codes.md has no code for it; add a Toast once one exists.
+// shortcut: a request lost to the network shows nothing, since spec/codes.md has no code for it; add a Toast once one exists.
 func (x *Online) toast(err error) {
 	var pe *protocol.Error
 	if errors.As(err, &pe) {

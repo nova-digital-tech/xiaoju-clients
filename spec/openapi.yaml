@@ -1,7 +1,7 @@
 # 「小J对弈」 (Xiao J Chess) · HTTP API definition
 #
 # The list of endpoints and the conventions are in docs/api.md section 3; for the fields of each endpoint this file is authoritative.
-# The status codes are collected in api/codes.md. The client repository copies this directory and does not edit it by hand.
+# The status codes are collected in spec/codes.md. The client repository copies this directory and does not edit it by hand.
 #
 # Not decided yet and not defined in this file (to be added once decided):
 #
@@ -35,7 +35,7 @@ info:
       Each endpoint lists its own status codes in addition.
     - The server refuses a request with unknown fields (`bad-request`); the client ignores fields it does not know in a response.
     - A point in time is a millisecond timestamp (UTC), in a field whose name ends with `At`; a duration is in milliseconds, in a field whose name ends with `Ms`
-      (same as api/ws.md 1.4).
+      (same as spec/ws.md 1.4).
 
 servers:
   - url: /
@@ -748,7 +748,7 @@ paths:
                 reason:
                   type: string
                   enum: [cheating, abuse, stalling]
-                  description: Reason code, see api/codes.md section 7.3
+                  description: Reason code, see spec/codes.md section 7.3
                 note:
                   type: [string, 'null']
                   maxLength: 200
@@ -920,7 +920,7 @@ components:
   schemas:
     Error:
       type: object
-      description: Same meaning as `error` in the online protocol (api/ws.md 1.3)
+      description: Same meaning as `error` in the online protocol (spec/ws.md 1.3)
       required: [code, params, message]
       properties:
         code:
@@ -980,7 +980,7 @@ components:
     PresetAvatar:
       type: string
       enum: [m, f, k]
-      description: The code of a preset avatar (api/codes.md section 6)
+      description: The code of a preset avatar (spec/codes.md section 6)
 
     Phone:
       type: string
@@ -1256,7 +1256,7 @@ components:
         reason:
           type: [string, 'null']
           maxLength: 32
-          description: The code of the game end reason (api/codes.md section 2); `null` when there is none
+          description: The code of the game end reason (spec/codes.md section 2); `null` when there is none
 
     RecordPlayers:
       type: object

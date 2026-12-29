@@ -1,5 +1,5 @@
 // Package match is the matching module: start, cancel and the waiting state
-// (api/ws.md §3). A match found arrives as game-start, which the core hands
+// (spec/ws.md §3). A match found arrives as game-start, which the core hands
 // to Matched.
 //
 // All methods and callbacks run on the core's queue.

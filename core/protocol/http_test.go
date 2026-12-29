@@ -38,10 +38,10 @@ var endpoints = map[string]struct{ request, reply func() any }{
 
 func of[T any]() any { return new(T) }
 
-// TestHTTPExamplesParse is TestExamplesParse for api/http-examples.json, which the server
+// TestHTTPExamplesParse is TestExamplesParse for spec/http-examples.json, which the server
 // checks its endpoints against.
 func TestHTTPExamplesParse(t *testing.T) {
-	data, err := os.ReadFile("../../api/http-examples.json")
+	data, err := os.ReadFile("../../spec/http-examples.json")
 	if err != nil {
 		t.Fatal(err)
 	}

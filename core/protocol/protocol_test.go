@@ -57,11 +57,11 @@ var received = map[string]func() any{
 	TypeGameEnd:        func() any { return &GameEnd{} },
 }
 
-// TestExamplesParse decodes every example of api/ws-examples.json into its Go
+// TestExamplesParse decodes every example of spec/ws-examples.json into its Go
 // type, rejecting unknown fields, and checks that encoding it again gives the
 // same JSON: no field is lost, renamed or changed in kind.
 func TestExamplesParse(t *testing.T) {
-	data, err := os.ReadFile("../../api/ws-examples.json")
+	data, err := os.ReadFile("../../spec/ws-examples.json")
 	if err != nil {
 		t.Fatal(err)
 	}

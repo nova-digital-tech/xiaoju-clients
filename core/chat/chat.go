@@ -1,4 +1,4 @@
-// Package chat is the chat of an online game (client doc §6, 聊天; api/ws.md
+// Package chat is the chat of an online game (client doc §6, 聊天; spec/ws.md
 // §7): send, receive, the unread mark, blocking the opponent, and reporting
 // the opponent over HTTP (API doc §3.6), and the player card, with a player's
 // public profile (product doc §11.1). A friend game allows text, emoji and

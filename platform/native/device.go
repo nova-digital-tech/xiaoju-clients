@@ -38,7 +38,7 @@ type App struct{}
 // build; it is empty under plain go run.
 func (App) Version() string { return mygo.App.Version() }
 
-// Platform is the build target, by the protocol's name for it (api/ws.md 2.1).
+// Platform is the build target, by the protocol's name for it (spec/ws.md 2.1).
 func (App) Platform() string { return platformName(runtime.GOOS) }
 
 func platformName(goos string) string {

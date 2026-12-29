@@ -26,7 +26,7 @@ var reasons = map[rules.Reason]func() string{
 	rules.ReasonStepLimit:            locales.ReasonStepLimit,
 	rules.ReasonResign:               locales.ReasonResign,
 	rules.ReasonTimeout:              locales.ReasonTimeout,
-	// Ends only the server decides (api/codes.md §2).
+	// Ends only the server decides (spec/codes.md §2).
 	"quit":        locales.ReasonQuit,
 	"abandoned":   locales.ReasonAbandoned,
 	"draw-agreed": locales.ReasonDrawAgreed,

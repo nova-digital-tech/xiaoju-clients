@@ -26,7 +26,7 @@ var chatIcon = icon("M4 5h14v11H9l-4.5 4v-4H4z")
 // bubbleTime is how long a message shows at its sender's plate.
 const bubbleTime = 3 * time.Second
 
-// The quick phrases and the report reasons, as api/codes.md §7 lists them;
+// The quick phrases and the report reasons, as spec/codes.md §7 lists them;
 // their texts are the catalogs' quick_<code> and reason_<code>.
 var (
 	quickCodes  = []string{"hello", "good-move", "wait", "rematch", "thanks", "misclick"}
