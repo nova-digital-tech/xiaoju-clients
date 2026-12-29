@@ -175,7 +175,9 @@ make release VERSION=1.0.0           # all five platforms
 make release-macos VERSION=1.0.0     # one platform; also release-windows, release-linux, release-android, release-ios
 ```
 
-`mygo.json` has no Android keystore yet (`android.keystore`), so `make release` and `make release-android` fail, to keep a package signed with the debug key from passing as a release. Build the other platforms one by one for now.
+`mygo.json` names no Android keystore (`android.keystore`), so on a developer's machine `make release` and `make release-android` fail, to keep a package signed with the debug key from passing as a release. Build the other platforms one by one there.
+
+**Releases are made by GitHub Actions** (`.github/workflows/release.yml`). Pushing a tag `vX.Y.Z` builds that version of the Windows installer, the Linux packages and the Android packages, and uploads them to a draft release of the same name, which a person then checks and publishes. The version is the tag's; `mygo.json` is not changed for a release. The Android packages are signed with the release key, which is kept in the repository's `release` environment and added to the build there only. macOS and iOS are not built by it yet. The top of the workflow file lists the secrets and variables it needs.
 
 **Packages for another server** are built with `make build-*`. `SERVER` is required and has no default; `VERSION` is optional and falls back to the version in `mygo.json`:
 

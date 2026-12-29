@@ -2,3 +2,6 @@
 build/
 .mygo/
 .DS_Store
+
+# The Android release key, which the release workflow writes for one build.
+release-keystore.p12

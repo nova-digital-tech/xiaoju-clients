@@ -1,0 +1,186 @@
+# A release: pushing a tag vX.Y.Z builds the packages of that version for the
+# production server and uploads them to a draft release of the same name, which
+# a person looks at and publishes. Windows and Linux need no secret of their
+# own; Android is signed with the release key. macOS and iOS are not built here
+# until there is a developer account to sign them with.
+#
+# Secrets and variables:
+#   NOVA_TOKEN (repository): read access to the private xiaoju-core.
+#   In the environment "release", which only tags v* may use:
+#     ANDROID_KEYSTORE_BASE64   secret    the keystore, base64
+#     ANDROID_KEYSTORE_PASSWORD secret    its password
+#     ANDROID_KEY_PASSWORD      secret    the key's, only when it differs
+#     ANDROID_KEY_ALIAS         variable  the key's alias in the keystore
+#     ANDROID_CERT_SHA256       variable  the SHA-256 of the signing certificate
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+# A run of a tag is never cancelled half way: its files replace the draft's.
+concurrency:
+  group: release-${{ github.ref }}
+
+permissions:
+  contents: read
+
+env:
+  GOPRIVATE: github.com/nova-digital-tech/*
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  draft:
+    name: Draft release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      # The version of the packages is the tag's, so a tag that is no version
+      # builds nothing.
+      - name: Take the version from the tag
+        id: version
+        run: |
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::The tag $TAG is not of the form v1.2.3."
+            exit 1
+          fi
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+      - name: Create the draft release, unless it is there
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --draft --verify-tag --title "$TAG" --generate-notes
+          fi
+
+  desktop:
+    name: Windows and Linux
+    needs: draft
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.draft.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          # Off: the cache would hold the source of the private xiaoju-core, and in a
+          # public repository a pull request from a fork can read the caches.
+          cache: false
+      - name: Download the modules
+        env:
+          NOVA_TOKEN: ${{ secrets.NOVA_TOKEN }}
+        run: |
+          if [ -z "$NOVA_TOKEN" ]; then
+            echo "::error::Missing secret NOVA_TOKEN (read access to xiaoju-core)."
+            exit 1
+          fi
+          GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0="url.https://x-access-token:${NOVA_TOKEN}@github.com/nova-digital-tech/.insteadOf" \
+            GIT_CONFIG_VALUE_0="https://github.com/nova-digital-tech/" \
+            go mod download
+      - name: Install NSIS, for the Windows installer
+        run: sudo apt-get update && sudo apt-get install -y nsis
+      # VERSION reaches make through the environment.
+      - run: make release-windows
+      - run: make release-linux
+      - name: Upload to the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s failglob # a package that was not built fails the step
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+            build/windows-amd64/*-setup-*.exe \
+            build/linux-*/*.deb build/linux-*/*.rpm build/linux-*/*.tar.gz
+
+  android:
+    name: Android
+    needs: draft
+    runs-on: macos-latest
+    environment: release
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.draft.outputs.version }}
+      KEYSTORE: release-keystore.p12 # in .gitignore
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false # as above
+      - name: Download the modules
+        env:
+          NOVA_TOKEN: ${{ secrets.NOVA_TOKEN }}
+        run: |
+          if [ -z "$NOVA_TOKEN" ]; then
+            echo "::error::Missing secret NOVA_TOKEN (read access to xiaoju-core)."
+            exit 1
+          fi
+          GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0="url.https://x-access-token:${NOVA_TOKEN}@github.com/nova-digital-tech/.insteadOf" \
+            GIT_CONFIG_VALUE_0="https://github.com/nova-digital-tech/" \
+            go mod download
+
+      # mygo.json in the repository names no keystore, as a build that names one
+      # needs its password and the builds for testing have none. The two fields
+      # are added to this checkout only.
+      - name: Put the release key in place
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ vars.ANDROID_KEY_ALIAS }}
+          ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+        run: |
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEY_ALIAS ANDROID_CERT_SHA256; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing $name in the environment \"release\"."
+              exit 1
+            fi
+          done
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          jq --arg keystore "$KEYSTORE" --arg alias "$ANDROID_KEY_ALIAS" \
+            '.android.keystore = $keystore | .android.keyAlias = $alias' mygo.json > mygo.json.new
+          mv mygo.json.new mygo.json
+      - name: Build
+        env:
+          MYGO_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          MYGO_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: make release-android
+      - name: Remove the key
+        if: ${{ always() }}
+        run: rm -f "$KEYSTORE"
+
+      # A package signed with the debug key, or with another keystore, must not
+      # reach the release: WeChat's log-in and every later update depend on
+      # this one certificate.
+      - name: Check who signed the package
+        env:
+          ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          hex() { tr -d ': \n' | tr 'A-F' 'a-f'; }
+          want=$(printf '%s' "$ANDROID_CERT_SHA256" | hex)
+          got=$("$apksigner" verify --print-certs build/android/*.apk \
+            | sed -n 's/^Signer.*certificate SHA-256 digest: //p' | head -1 | hex)
+          if [ -z "$got" ] || [ "$got" != "$want" ]; then
+            echo "::error::The package is signed by ${got:-nobody}, not by the release certificate."
+            exit 1
+          fi
+          echo "Signed by the release certificate."
+      - name: Upload to the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s failglob
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+            build/android/*.apk build/android/*.aab
