@@ -5,7 +5,7 @@
 #
 # Run by hand from the Actions tab. The packages are the run's artifact.
 #
-# Secret: GH_TOKEN, a token that can read the private xiaoju-core repository
+# Secret: NOVA_TOKEN, a token that can read the private xiaoju-core repository
 # (fine-grained, that repository only, Contents: read-only).
 name: Build
 
@@ -40,13 +40,13 @@ jobs:
           go-version-file: go.mod
       - name: Let Go fetch xiaoju-core
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          NOVA_TOKEN: ${{ secrets.NOVA_TOKEN }}
         run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::error::Missing secret GH_TOKEN (read access to xiaoju-core)."
+          if [ -z "$NOVA_TOKEN" ]; then
+            echo "::error::Missing secret NOVA_TOKEN (read access to xiaoju-core)."
             exit 1
           fi
-          git config --global url."https://x-access-token:${GH_TOKEN}@github.com/nova-digital-tech/".insteadOf "https://github.com/nova-digital-tech/"
+          git config --global url."https://x-access-token:${NOVA_TOKEN}@github.com/nova-digital-tech/".insteadOf "https://github.com/nova-digital-tech/"
       - run: go mod download
 
       # What this runner can build, in the log for when a platform below fails.

@@ -1,6 +1,6 @@
 # make check and make test, on every push to main and every pull request.
 #
-# Secret: GH_TOKEN, a token that can read the private xiaoju-core repository
+# Secret: NOVA_TOKEN, a token that can read the private xiaoju-core repository
 # (fine-grained, that repository only, Contents: read-only).
 name: Checks
 
@@ -33,13 +33,13 @@ jobs:
       # into no command line or log.
       - name: Let Go fetch xiaoju-core
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          NOVA_TOKEN: ${{ secrets.NOVA_TOKEN }}
         run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::error::Missing secret GH_TOKEN (read access to xiaoju-core). A pull request from a fork does not get it."
+          if [ -z "$NOVA_TOKEN" ]; then
+            echo "::error::Missing secret NOVA_TOKEN (read access to xiaoju-core). A pull request from a fork does not get it."
             exit 1
           fi
-          git config --global url."https://x-access-token:${GH_TOKEN}@github.com/nova-digital-tech/".insteadOf "https://github.com/nova-digital-tech/"
+          git config --global url."https://x-access-token:${NOVA_TOKEN}@github.com/nova-digital-tech/".insteadOf "https://github.com/nova-digital-tech/"
       - run: go mod download
       - run: make check
       - run: make test
