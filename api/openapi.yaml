@@ -1,59 +1,59 @@
-# 小J对弈 · HTTP 接口定义
+# 「小J对弈」 (Xiao J Chess) · HTTP API definition
 #
-# 接口清单和约定见 docs/api.md 第 3 节；每个接口的字段以本文件为准。
-# 状态码汇总在 api/codes.md。客户端仓库复制本目录使用，不手工修改。
+# The list of endpoints and the conventions are in docs/api.md section 3; for the fields of each endpoint this file is authoritative.
+# The status codes are collected in api/codes.md. The client repository copies this directory and does not edit it by hand.
 #
-# 尚未确定、本文件没有定义的内容（确定后补充）：
+# Not decided yet and not defined in this file (to be added once decided):
 #
-# - 扫码授权登录：未安装微信或 QQ 时的扫码授权；桌面端用微信、QQ 手机应用扫码登录
-#   和用小J对弈手机应用扫码登录。接口未列。
-# - 账号合并：绑定时该登录方式已属于另一个账号，目前只返回 binding-taken。
-# - 解绑和注销前的身份验证方式。
-# - 棋谱的存储额度（超出时返回 record-quota-full，数值未定）。
-# - 棋谱导出的文件格式：GET /v1/records/{id}/export 只列出接口，回应内容未定义。
-# - 各模式的参加条件：GET /v1/modes 的回应里暂时没有这一项。
-# - 登录服务商给出的凭证的具体形式（一键登录、微信、QQ），随服务商接入确定，
-#   目前都是一个字符串。
+# - Log-in by scanning a code: authorising by scan when WeChat or QQ is not installed; on desktop, log-in by
+#   scanning with the WeChat or QQ phone app, and by scanning with the 「小J对弈」 phone app. The endpoints are not listed.
+# - Account merging: when binding, the log-in method already belongs to another account; for now only binding-taken is returned.
+# - How identity is verified before unbinding and before deleting the account.
+# - The storage quota of saved games (record-quota-full is returned when it is exceeded; the number is not decided).
+# - The file format of saved game export: GET /v1/records/{id}/export only lists the endpoint; the response content is not defined.
+# - The entry conditions of each mode: the response of GET /v1/modes does not have this item for now.
+# - The exact form of the credentials given by the log-in providers (one-tap log-in, WeChat, QQ); it is decided when
+#   each provider is connected. For now each is one string.
 
 openapi: 3.1.0
 
 info:
-  title: 小J对弈 HTTP 接口
+  title: 「小J对弈」 (Xiao J Chess) HTTP API
   version: 1.0.0
   description: |
-    通用约定（docs/api.md 第 3.1 节）：
+    General conventions (docs/api.md section 3.1):
 
-    - 地址与联机协议同一个主机，路径以 `/v1` 开头。
-    - 请求和回应都是 JSON。
-    - 身份放在请求头 `Authorization: Bearer <令牌>`，不放在地址里。令牌是登录后得到的
-      不透明字符串，有效期 30 天，每次使用自动延期；没有刷新接口，过期后重新登录。
-    - 同一账号可以在多台设备上同时保持登录。
-    - 每个请求带请求头 `X-App: <平台>/<版本号>`。
-    - 出错时返回 HTTP 状态码和 `Error`。每个接口都可能返回 `bad-request`（400）、
-      `client-too-old`（426）、`rate-limited`（429）、`internal`（500）和
-      `unavailable`（503）；需要令牌的接口还可能返回 `unauthorized`（401）。
-      各接口另外列出自己特有的状态码。
-    - 服务端拒绝带未知字段的请求（`bad-request`）；客户端忽略回应里不认识的字段。
-    - 时间点是毫秒时间戳（UTC），字段名以 `At` 结尾；时长以毫秒计，字段名以 `Ms` 结尾
-      （同 api/ws.md 1.4）。
+    - The address is on the same host as the online protocol; paths begin with `/v1`.
+    - Requests and responses are JSON.
+    - Identity goes in the request header `Authorization: Bearer <token>`, not in the address. The token is an opaque
+      string obtained at log-in. It is valid for 30 days and each use extends it; there is no refresh endpoint, log in again after it expires.
+    - One account can stay logged in on several devices at the same time.
+    - Every request carries the request header `X-App: <platform>/<version>`.
+    - On error the response is an HTTP status code and an `Error`. Every endpoint may return `bad-request` (400),
+      `client-too-old` (426), `rate-limited` (429), `internal` (500) and
+      `unavailable` (503); endpoints that need a token may also return `unauthorized` (401).
+      Each endpoint lists its own status codes in addition.
+    - The server refuses a request with unknown fields (`bad-request`); the client ignores fields it does not know in a response.
+    - A point in time is a millisecond timestamp (UTC), in a field whose name ends with `At`; a duration is in milliseconds, in a field whose name ends with `Ms`
+      (same as api/ws.md 1.4).
 
 servers:
   - url: /
-    description: 与联机协议同一个主机；主机名随部署确定
+    description: The same host as the online protocol; the host name is set by the deployment
 
 tags:
   - name: auth
-    description: 登录（3.2）
+    description: Log-in (3.2)
   - name: account
-    description: 账户（3.3）
+    description: Account (3.3)
   - name: modes
-    description: 模式信息（3.4）
+    description: Mode information (3.4)
   - name: records
-    description: 棋谱（3.5）。只限象棋
+    description: Saved games (3.5). Xiangqi only
   - name: reports
-    description: 举报（3.6）
+    description: Reports (3.6)
   - name: app
-    description: 版本（3.7）
+    description: Version (3.7)
 
 security:
   - bearer: []
@@ -65,8 +65,8 @@ paths:
     post:
       tags: [auth]
       operationId: loginOneTap
-      summary: 本机号码一键登录
-      description: 服务端用凭证向服务商换取手机号。该手机号第一次登录时自动创建账号。
+      summary: One-tap log-in with this device's phone number
+      description: The server exchanges the credential with the provider for the phone number. The account is created automatically the first time this phone number logs in.
       security: []
       requestBody:
         required: true
@@ -79,7 +79,7 @@ paths:
           $ref: '#/components/responses/Session'
         '400':
           $ref: '#/components/responses/Error'
-          description: '`bad-request`、`login-failed`'
+          description: '`bad-request`, `login-failed`'
         '426':
           $ref: '#/components/responses/ClientTooOld'
         '429':
@@ -88,7 +88,7 @@ paths:
           $ref: '#/components/responses/Internal'
         '503':
           $ref: '#/components/responses/Error'
-          description: '`provider-unavailable`、`unavailable`'
+          description: '`provider-unavailable`, `unavailable`'
 
   /v1/auth/sms/send:
     parameters:
@@ -96,7 +96,7 @@ paths:
     post:
       tags: [auth]
       operationId: sendSmsCode
-      summary: 发送短信验证码
+      summary: Send an SMS verification code
       security: []
       requestBody:
         required: true
@@ -112,10 +112,10 @@ paths:
                 purpose:
                   type: string
                   enum: [login, bind]
-                  description: 用途：登录或绑定
+                  description: 'Purpose: log-in or binding'
       responses:
         '200':
-          description: 已发送
+          description: Sent
           content:
             application/json:
               schema:
@@ -125,19 +125,19 @@ paths:
                   retryAfterMs:
                     type: integer
                     minimum: 0
-                    description: 多久之后可以重发
+                    description: How long until it can be sent again
         '400':
           $ref: '#/components/responses/BadRequest'
         '426':
           $ref: '#/components/responses/ClientTooOld'
         '429':
           $ref: '#/components/responses/Error'
-          description: '`sms-too-fast`、`rate-limited`'
+          description: '`sms-too-fast`, `rate-limited`'
         '500':
           $ref: '#/components/responses/Internal'
         '503':
           $ref: '#/components/responses/Error'
-          description: '`provider-unavailable`、`unavailable`'
+          description: '`provider-unavailable`, `unavailable`'
 
   /v1/auth/sms/login:
     parameters:
@@ -145,8 +145,8 @@ paths:
     post:
       tags: [auth]
       operationId: loginSms
-      summary: 验证码登录
-      description: 该手机号第一次登录时自动创建账号。
+      summary: Log in with a verification code
+      description: The account is created automatically the first time this phone number logs in.
       security: []
       requestBody:
         required: true
@@ -159,7 +159,7 @@ paths:
           $ref: '#/components/responses/Session'
         '400':
           $ref: '#/components/responses/Error'
-          description: '`bad-request`、`invalid-code`'
+          description: '`bad-request`, `invalid-code`'
         '426':
           $ref: '#/components/responses/ClientTooOld'
         '429':
@@ -175,8 +175,8 @@ paths:
     post:
       tags: [auth]
       operationId: loginWechat
-      summary: 微信授权登录
-      description: 该微信身份第一次登录时自动创建账号，默认使用授权得到的头像和昵称。
+      summary: Log in with WeChat authorisation
+      description: The account is created automatically the first time this WeChat identity logs in; by default it uses the avatar and nickname obtained from the authorisation.
       security: []
       requestBody:
         required: true
@@ -189,7 +189,7 @@ paths:
           $ref: '#/components/responses/Session'
         '400':
           $ref: '#/components/responses/Error'
-          description: '`bad-request`、`login-failed`'
+          description: '`bad-request`, `login-failed`'
         '426':
           $ref: '#/components/responses/ClientTooOld'
         '429':
@@ -198,7 +198,7 @@ paths:
           $ref: '#/components/responses/Internal'
         '503':
           $ref: '#/components/responses/Error'
-          description: '`provider-unavailable`、`unavailable`'
+          description: '`provider-unavailable`, `unavailable`'
 
   /v1/auth/qq:
     parameters:
@@ -206,8 +206,8 @@ paths:
     post:
       tags: [auth]
       operationId: loginQq
-      summary: QQ 授权登录
-      description: 该 QQ 身份第一次登录时自动创建账号，默认使用授权得到的头像和昵称。
+      summary: Log in with QQ authorisation
+      description: The account is created automatically the first time this QQ identity logs in; by default it uses the avatar and nickname obtained from the authorisation.
       security: []
       requestBody:
         required: true
@@ -220,7 +220,7 @@ paths:
           $ref: '#/components/responses/Session'
         '400':
           $ref: '#/components/responses/Error'
-          description: '`bad-request`、`login-failed`'
+          description: '`bad-request`, `login-failed`'
         '426':
           $ref: '#/components/responses/ClientTooOld'
         '429':
@@ -229,7 +229,7 @@ paths:
           $ref: '#/components/responses/Internal'
         '503':
           $ref: '#/components/responses/Error'
-          description: '`provider-unavailable`、`unavailable`'
+          description: '`provider-unavailable`, `unavailable`'
 
   /v1/auth/logout:
     parameters:
@@ -237,11 +237,11 @@ paths:
     post:
       tags: [auth]
       operationId: logout
-      summary: 退出登录
-      description: 当前令牌失效。没有请求内容。
+      summary: Log out
+      description: The current token becomes invalid. There is no request body.
       responses:
         '204':
-          description: 已退出
+          description: Logged out
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -261,7 +261,7 @@ paths:
     get:
       tags: [account]
       operationId: getMe
-      summary: 读取自己的账户
+      summary: Read your own account
       responses:
         '200':
           $ref: '#/components/responses/Account'
@@ -280,8 +280,8 @@ paths:
     patch:
       tags: [account]
       operationId: updateMe
-      summary: 修改昵称、头像
-      description: 只传要改的字段。
+      summary: Change the nickname and avatar
+      description: Send only the fields to change.
       requestBody:
         required: true
         content:
@@ -293,7 +293,7 @@ paths:
               properties:
                 name:
                   type: string
-                  description: 昵称
+                  description: Nickname
                 avatar:
                   $ref: '#/components/schemas/PresetAvatar'
       responses:
@@ -301,7 +301,7 @@ paths:
           $ref: '#/components/responses/Account'
         '400':
           $ref: '#/components/responses/Error'
-          description: '`bad-request`、`name-invalid`、`name-blocked`'
+          description: '`bad-request`, `name-invalid`, `name-blocked`'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '426':
@@ -315,11 +315,11 @@ paths:
     delete:
       tags: [account]
       operationId: deleteMe
-      summary: 注销账号
-      description: 注销前的身份验证方式待定。
+      summary: Delete the account
+      description: How identity is verified before deleting is to be decided.
       responses:
         '204':
-          description: 已注销，当前令牌失效
+          description: Deleted; the current token becomes invalid
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -339,8 +339,8 @@ paths:
     post:
       tags: [account]
       operationId: bindPhone
-      summary: 绑定手机号
-      description: 用验证码（用途为绑定）或一键登录的凭证。
+      summary: Bind a phone number
+      description: With a verification code (purpose binding) or a one-tap log-in credential.
       requestBody:
         required: true
         content:
@@ -354,7 +354,7 @@ paths:
           $ref: '#/components/responses/Account'
         '400':
           $ref: '#/components/responses/Error'
-          description: '`bad-request`、`invalid-code`、`login-failed`'
+          description: '`bad-request`, `invalid-code`, `login-failed`'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '409':
@@ -367,7 +367,7 @@ paths:
           $ref: '#/components/responses/Internal'
         '503':
           $ref: '#/components/responses/Error'
-          description: '`provider-unavailable`、`unavailable`'
+          description: '`provider-unavailable`, `unavailable`'
 
   /v1/me/bindings/wechat:
     parameters:
@@ -375,7 +375,7 @@ paths:
     post:
       tags: [account]
       operationId: bindWechat
-      summary: 绑定微信
+      summary: Bind WeChat
       requestBody:
         required: true
         content:
@@ -387,7 +387,7 @@ paths:
           $ref: '#/components/responses/Account'
         '400':
           $ref: '#/components/responses/Error'
-          description: '`bad-request`、`login-failed`'
+          description: '`bad-request`, `login-failed`'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '409':
@@ -400,7 +400,7 @@ paths:
           $ref: '#/components/responses/Internal'
         '503':
           $ref: '#/components/responses/Error'
-          description: '`provider-unavailable`、`unavailable`'
+          description: '`provider-unavailable`, `unavailable`'
 
   /v1/me/bindings/qq:
     parameters:
@@ -408,7 +408,7 @@ paths:
     post:
       tags: [account]
       operationId: bindQq
-      summary: 绑定 QQ
+      summary: Bind QQ
       requestBody:
         required: true
         content:
@@ -420,7 +420,7 @@ paths:
           $ref: '#/components/responses/Account'
         '400':
           $ref: '#/components/responses/Error'
-          description: '`bad-request`、`login-failed`'
+          description: '`bad-request`, `login-failed`'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '409':
@@ -433,7 +433,7 @@ paths:
           $ref: '#/components/responses/Internal'
         '503':
           $ref: '#/components/responses/Error'
-          description: '`provider-unavailable`、`unavailable`'
+          description: '`provider-unavailable`, `unavailable`'
 
   /v1/me/bindings/{method}:
     parameters:
@@ -441,14 +441,14 @@ paths:
       - name: method
         in: path
         required: true
-        description: 要解绑的登录方式
+        description: The log-in method to unbind
         schema:
           $ref: '#/components/schemas/LoginMethod'
     delete:
       tags: [account]
       operationId: unbind
-      summary: 解绑
-      description: 只剩一种登录方式时不能解绑。解绑前的身份验证方式待定。
+      summary: Unbind
+      description: Unbinding is refused when only one log-in method is left. How identity is verified before unbinding is to be decided.
       responses:
         '200':
           $ref: '#/components/responses/Account'
@@ -458,7 +458,7 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/Error'
-          description: '`not-found`：没有绑定这种登录方式'
+          description: '`not-found`: this log-in method is not bound'
         '409':
           $ref: '#/components/responses/Error'
           description: '`last-binding`'
@@ -477,17 +477,17 @@ paths:
       - name: id
         in: path
         required: true
-        description: 账号的内部标识（不是显示给用户的用户编号）
+        description: The internal identifier of the account (not the user number shown to users)
         schema:
           type: string
     get:
       tags: [account]
       operationId: getPlayer
-      summary: 读取另一位棋手的公开资料
-      description: 用于对局里的资料卡。
+      summary: Read another player's public profile
+      description: Used for the profile card in a game.
       responses:
         '200':
-          description: 公开资料
+          description: Public profile
           content:
             application/json:
               schema:
@@ -513,11 +513,11 @@ paths:
     get:
       tags: [modes]
       operationId: getModes
-      summary: 各模式的场规
-      description: 模式页面的「玩法」说明和好友房的建房面板用这里的数值，不在客户端写死。
+      summary: The rules of each mode
+      description: The 「玩法」 (how to play) text of the mode page and the room creation panel of the friend room use the values here; they are not hard-coded in the client.
       responses:
         '200':
-          description: 场规
+          description: Mode rules
           content:
             application/json:
               schema:
@@ -541,12 +541,12 @@ paths:
     get:
       tags: [records]
       operationId: listRecords
-      summary: 我的棋谱列表
-      description: 按保存时间倒序，分页。
+      summary: List my saved games
+      description: Newest saved first, in pages.
       parameters:
         - name: limit
           in: query
-          description: 一页的条数
+          description: The number of items in a page
           schema:
             type: integer
             minimum: 1
@@ -554,12 +554,12 @@ paths:
             default: 20
         - name: cursor
           in: query
-          description: 上一页回应里的 `nextCursor`；不传时从最新的开始
+          description: The `nextCursor` of the previous page's response; when omitted, starts from the newest
           schema:
             type: string
       responses:
         '200':
-          description: 一页棋谱
+          description: One page of saved games
           content:
             application/json:
               schema:
@@ -572,7 +572,7 @@ paths:
                       $ref: '#/components/schemas/RecordSummary'
                   nextCursor:
                     type: [string, 'null']
-                    description: 取下一页用；没有更多时为 `null`
+                    description: For fetching the next page; `null` when there are no more
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -588,8 +588,8 @@ paths:
     post:
       tags: [records]
       operationId: createRecord
-      summary: 录入棋谱
-      description: 服务端用规则包从起始局面把走法走一遍，走不通的拒绝。存储额度待定。
+      summary: Save a game
+      description: The server plays the moves through from the start position with the rule package and refuses a game whose moves cannot be played. The storage quota is to be decided.
       requestBody:
         required: true
         content:
@@ -601,7 +601,7 @@ paths:
           $ref: '#/components/responses/Record'
         '400':
           $ref: '#/components/responses/Error'
-          description: '`bad-request`、`record-invalid`'
+          description: '`bad-request`, `record-invalid`'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '409':
@@ -623,8 +623,8 @@ paths:
     get:
       tags: [records]
       operationId: getRecord
-      summary: 棋谱详情
-      description: 含全部走法。
+      summary: Saved game detail
+      description: Includes all the moves.
       responses:
         '200':
           $ref: '#/components/responses/Record'
@@ -645,7 +645,7 @@ paths:
     patch:
       tags: [records]
       operationId: renameRecord
-      summary: 修改名称
+      summary: Change the name
       requestBody:
         required: true
         content:
@@ -677,10 +677,10 @@ paths:
     delete:
       tags: [records]
       operationId: deleteRecord
-      summary: 删除
+      summary: Delete
       responses:
         '204':
-          description: 已删除
+          description: Deleted
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -703,11 +703,11 @@ paths:
     get:
       tags: [records]
       operationId: exportRecord
-      summary: 导出
-      description: 返回文件。文件格式待定，回应内容确定后补充。
+      summary: Export
+      description: Returns a file. The file format is to be decided; the response content will be added once it is.
       responses:
         '200':
-          description: 棋谱文件。格式待定
+          description: The saved game file. The format is to be decided
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -729,10 +729,10 @@ paths:
     post:
       tags: [reports]
       operationId: createReport
-      summary: 举报对手
+      summary: Report the opponent
       description: |
-        被举报的是该局的对手，由服务端从对局编号得出。服务端把该局的聊天记录附在举报上。
-        只有匹配对局可以举报。
+        The reported player is the opponent in that game; the server finds them from the game id. The server attaches the chat log of the game to the report.
+        Only matching games can be reported.
       requestBody:
         required: true
         content:
@@ -744,25 +744,25 @@ paths:
               properties:
                 gameId:
                   type: string
-                  description: 对局编号
+                  description: Game id
                 reason:
                   type: string
                   enum: [cheating, abuse, stalling]
-                  description: 理由代码，见 api/codes.md 第 7.3 节
+                  description: Reason code, see api/codes.md section 7.3
                 note:
                   type: [string, 'null']
                   maxLength: 200
-                  description: 补充说明，可空，最多 200 个字符
+                  description: Additional notes, may be empty, at most 200 characters
       responses:
         '204':
-          description: 已收到
+          description: Received
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/Error'
-          description: '`not-found`：对局不存在，或自己不是这一局的棋手'
+          description: '`not-found`: the game does not exist, or the caller is not a player in it'
         '426':
           $ref: '#/components/responses/ClientTooOld'
         '429':
@@ -778,10 +778,10 @@ paths:
     get:
       tags: [app]
       operationId: getAppVersion
-      summary: 查询版本
+      summary: Query the version
       description: |
-        客户端启动时调用。低于最低可用版本时提示升级，不进入登录。
-        本接口不检查客户端版本，不返回 `client-too-old`。
+        The client calls this when it starts. When it is below the minimum usable version it tells the user to upgrade and does not go to log-in.
+        This endpoint does not check the client version and does not return `client-too-old`.
       security: []
       parameters:
         - name: platform
@@ -791,7 +791,7 @@ paths:
             $ref: '#/components/schemas/Platform'
       responses:
         '200':
-          description: 该平台的版本信息
+          description: The version information of this platform
           content:
             application/json:
               schema:
@@ -802,14 +802,14 @@ paths:
                     $ref: '#/components/schemas/Platform'
                   minVersion:
                     $ref: '#/components/schemas/Version'
-                    description: 最低可用版本
+                    description: Minimum usable version
                   latestVersion:
                     $ref: '#/components/schemas/Version'
-                    description: 最新版本
+                    description: Latest version
                   downloadUrl:
                     type: [string, 'null']
                     format: uri
-                    description: 下载地址；服务端没有配置时为 `null`
+                    description: Download address; `null` when the server has none configured
         '400':
           $ref: '#/components/responses/BadRequest'
         '429':
@@ -824,14 +824,14 @@ components:
     bearer:
       type: http
       scheme: bearer
-      description: 登录后得到的令牌
+      description: The token obtained at log-in
 
   parameters:
     XApp:
       name: X-App
       in: header
       required: true
-      description: 客户端信息，`<平台>/<版本号>`，如 `android/1.0.0`；版本号可以带后缀，如 `0.1.0-test`，服务端忽略后缀
+      description: Client information, `<platform>/<version>`, for example `android/1.0.0`; the version may carry a suffix, for example `0.1.0-test`, which the server ignores
       schema:
         type: string
         pattern: '^(android|ios|windows|macos|linux)/\d+\.\d+\.\d+(-.*)?$'
@@ -839,31 +839,31 @@ components:
       name: id
       in: path
       required: true
-      description: 棋谱编号
+      description: Saved game id
       schema:
         type: string
 
   responses:
     Session:
-      description: 登录成功
+      description: Logged in
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Session'
     Account:
-      description: 自己的账户
+      description: Your own account
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Account'
     Record:
-      description: 棋谱
+      description: Saved game
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Record'
     Error:
-      description: 出错。可能的 `code` 见各接口
+      description: Error. For the possible `code` values see each endpoint
       content:
         application/json:
           schema:
@@ -881,7 +881,7 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     NotFound:
-      description: '`not-found`：不存在或不属于自己'
+      description: '`not-found`: does not exist or does not belong to the caller'
       content:
         application/json:
           schema:
@@ -920,26 +920,26 @@ components:
   schemas:
     Error:
       type: object
-      description: 含义同联机协议的 `error`（api/ws.md 1.3）
+      description: Same meaning as `error` in the online protocol (api/ws.md 1.3)
       required: [code, params, message]
       properties:
         code:
           $ref: '#/components/schemas/ErrorCode'
         params:
           type: object
-          description: 生成提示文字所需的参数，没有时为空对象
+          description: The parameters needed to produce the message text; an empty object when there are none
         message:
           type: string
-          description: 英文说明，只用于日志，不显示给用户
+          description: English explanation, for logs only, not shown to users
 
     ErrorCode:
       type: string
       description: |
-        状态码与 HTTP 状态码的对应（docs/api.md 3.8）：
-        400 `bad-request`、`invalid-code`、`login-failed`、`name-invalid`、`name-blocked`、`record-invalid`；
-        401 `unauthorized`；404 `not-found`；
-        409 `binding-taken`、`last-binding`、`record-quota-full`；426 `client-too-old`；
-        429 `rate-limited`、`sms-too-fast`；500 `internal`；503 `provider-unavailable`、`unavailable`。
+        How status codes map to HTTP status codes (docs/api.md 3.8):
+        400 `bad-request`, `invalid-code`, `login-failed`, `name-invalid`, `name-blocked`, `record-invalid`;
+        401 `unauthorized`; 404 `not-found`;
+        409 `binding-taken`, `last-binding`, `record-quota-full`; 426 `client-too-old`;
+        429 `rate-limited`, `sms-too-fast`; 500 `internal`; 503 `provider-unavailable`, `unavailable`.
       enum:
         - bad-request
         - unauthorized
@@ -966,7 +966,7 @@ components:
     Version:
       type: string
       pattern: '^\d+\.\d+\.\d+$'
-      description: 版本号，`主.次.修订`
+      description: Version number, `major.minor.patch`
 
     Side:
       type: string
@@ -975,17 +975,17 @@ components:
     LoginMethod:
       type: string
       enum: [phone, wechat, qq]
-      description: 登录方式
+      description: Log-in method
 
     PresetAvatar:
       type: string
       enum: [m, f, k]
-      description: 预设头像的代码（api/codes.md 第 6 节）
+      description: The code of a preset avatar (api/codes.md section 6)
 
     Phone:
       type: string
       pattern: '^(\+861[0-9]{10}|\+65[89][0-9]{7})$'
-      description: 手机号，带区号、不带空格。支持中国大陆（+86）和新加坡（+65）的手机号
+      description: Phone number, with the country code and without spaces. Mainland China (+86) and Singapore (+65) numbers are supported
 
     CredentialRequest:
       type: object
@@ -995,7 +995,7 @@ components:
         credential:
           type: string
           minLength: 1
-          description: 号码认证 SDK 或 QQ SDK 给出的凭证
+          description: The credential given by the number authentication SDK or the QQ SDK
 
     WechatCodeRequest:
       type: object
@@ -1005,7 +1005,7 @@ components:
         code:
           type: string
           minLength: 1
-          description: 微信 SDK 给出的授权码
+          description: The authorisation code given by the WeChat SDK
 
     SmsCodeRequest:
       type: object
@@ -1017,7 +1017,7 @@ components:
         code:
           type: string
           minLength: 1
-          description: 短信验证码
+          description: SMS verification code
 
     Session:
       type: object
@@ -1025,16 +1025,16 @@ components:
       properties:
         token:
           type: string
-          description: 令牌，不透明字符串
+          description: Token, an opaque string
         expiresAt:
           type: integer
           format: int64
-          description: 过期时间。每次使用令牌后延期
+          description: Expiry time. Extended each time the token is used
         account:
           $ref: '#/components/schemas/Account'
         isNew:
           type: boolean
-          description: 是否新账号；为真时客户端进入确认头像和昵称的页面
+          description: Whether the account is new; when true the client goes to the page that confirms the avatar and nickname
 
     Account:
       type: object
@@ -1042,35 +1042,35 @@ components:
       properties:
         id:
           type: string
-          description: 账号的内部标识，用在接口里，不显示给用户
+          description: The internal identifier of the account, used in the API, not shown to users
         number:
           type: string
           pattern: '^[2-9BCDFGHJKMNPQRSTVWXYZ]{7}$'
           description: |
-            用户编号，显示给用户：7 位，唯一，分配后不变。
+            User number, shown to users: 7 characters, unique, never changes once assigned.
         name:
           type: string
-          description: 昵称
+          description: Nickname
         avatar:
           type: [string, 'null']
           description: |
-            预设头像的代码（`m`、`f`、`k`），或微信、QQ 授权得到的头像的地址。
+            The code of a preset avatar (`m`, `f`, `k`), or the address of the avatar obtained from WeChat or QQ authorisation.
         bindings:
           type: array
-          description: 已绑定的登录方式
+          description: The bound log-in methods
           items:
             $ref: '#/components/schemas/LoginMethod'
         maskedPhone:
           type: string
           pattern: '^(1[0-9]{2}|\+65 )\*{4}[0-9]{4}$'
           description: |
-            已绑定手机号的脱敏写法，只给账号本人：中国大陆号码是前三位、四个星号、末四位
-            （`138****5678`），新加坡号码是 `+65`、一个空格、四个星号、末四位（`+65 ****5678`）。
-            没有绑定手机号，或者生成不出合规的写法时不带这个字段。完整号码不返回。
-            旧版服务端没有这个字段，客户端这时只显示「已绑定」。
+            The masked form of the bound phone number, given to the account owner only: a mainland China number is the first three digits, four asterisks and the last four digits
+            (`138****5678`); a Singapore number is `+65`, one space, four asterisks and the last four digits (`+65 ****5678`).
+            The field is absent when no phone number is bound or when a compliant form cannot be produced. The full number is not returned.
+            Old servers do not have this field; the client then shows only 「已绑定」 (bound).
         ratings:
           type: object
-          description: 象棋和揭棋各自的棋力信息
+          description: The playing-strength information of xiangqi and of jieqi, each its own
           required: [xiangqi, jieqi]
           properties:
             xiangqi:
@@ -1080,34 +1080,34 @@ components:
 
     Rating:
       type: object
-      description: 一种棋的棋力信息
+      description: The playing-strength information of one game type
       required: [placed, placementGames, placementTotal, score, level, bestLevel, games, wins, draws, losses, free]
       properties:
         placed:
           type: boolean
-          description: 是否已定级
+          description: Whether placement is done
         placementGames:
           type: integer
           minimum: 0
-          description: 定级进度：已完成的定级场数，不超过 `placementTotal`
+          description: Placement progress, the number of placement games completed, not more than `placementTotal`
         placementTotal:
           type: integer
           minimum: 1
-          description: 定级所需的场数，由服务端配置，默认 5
+          description: The number of games placement needs, configured on the server, 5 by default
         score:
           type: [integer, 'null']
           minimum: 0
-          description: 公开测评分；未定级为 `null`
+          description: Public rating; `null` before placement
         level:
           $ref: '#/components/schemas/Level'
-          description: 等级；未定级为 `null`
+          description: Level; `null` before placement
         bestLevel:
           $ref: '#/components/schemas/Level'
-          description: 历史最高等级；未定级为 `null`
+          description: Highest level ever; `null` before placement
         games:
           type: integer
           minimum: 0
-          description: 局数
+          description: Number of games
         wins:
           type: integer
           minimum: 0
@@ -1122,13 +1122,13 @@ components:
 
     FreeRecord:
       type: object
-      description: 本人在这种棋上的自由场战绩，只给本人看
+      description: The account owner's free-mode win-loss record in this game type, shown to the owner only
       required: [games, wins, draws, losses]
       properties:
         games:
           type: integer
           minimum: 0
-          description: 局数，即胜、和、负之和
+          description: Number of games, that is the sum of wins, draws and losses
         wins:
           type: integer
           minimum: 0
@@ -1143,11 +1143,11 @@ components:
       type: [integer, 'null']
       minimum: 1
       maximum: 18
-      description: 等级，1–18
+      description: Level, 1–18
 
     PublicProfile:
       type: object
-      description: 另一位棋手的公开资料
+      description: Another player's public profile
       required: [id, name, avatar, ratings]
       properties:
         id:
@@ -1156,7 +1156,7 @@ components:
           type: string
         avatar:
           type: [string, 'null']
-          description: 同 `Account.avatar`
+          description: Same as `Account.avatar`
         ratings:
           type: object
           required: [xiangqi, jieqi]
@@ -1168,12 +1168,12 @@ components:
 
     PublicRating:
       type: object
-      description: 一种棋上公开的等级和战绩
+      description: The public level and win-loss record in one game type
       required: [level, games, wins, draws, losses]
       properties:
         level:
           $ref: '#/components/schemas/Level'
-          description: 等级；未定级为 `null`
+          description: Level; `null` before placement
         games:
           type: integer
           minimum: 0
@@ -1193,7 +1193,7 @@ components:
       properties:
         modes:
           type: array
-          description: 匹配类模式的场规，两种棋 × 测评、自由场各一项
+          description: The rules of the matching modes, one item for each of the two game types × rated, free
           items:
             type: object
             required: [game, mode, baseMs, moveLimitMs, takeback]
@@ -1207,17 +1207,17 @@ components:
               baseMs:
                 type: integer
                 minimum: 0
-                description: 局时
+                description: Game time
               moveLimitMs:
                 type: integer
                 minimum: 0
-                description: 步时，0 表示不限
+                description: Move time, 0 means no limit
               takeback:
                 type: boolean
-                description: 是否开放悔棋
+                description: Whether takeback is allowed
         friend:
           type: object
-          description: 好友房可选的局时和步时
+          description: The game times and move times that a friend room can choose
           required: [baseMs, moveLimitMs]
           properties:
             baseMs:
@@ -1227,7 +1227,7 @@ components:
                 minimum: 0
             moveLimitMs:
               type: array
-              description: 0 表示不限
+              description: 0 means no limit
               items:
                 type: integer
                 minimum: 0
@@ -1236,31 +1236,31 @@ components:
       type: string
       minLength: 1
       maxLength: 50
-      description: 棋谱名称，最多 50 个字符
+      description: Saved game name, at most 50 characters
 
     RecordSource:
       type: string
       enum: [rated, free, friend, computer, simulation]
-      description: 来源：测评、自由场、好友、人机、模拟
+      description: 'Source: rated, free, friend, computer, simulation'
 
     RecordResult:
       type: object
-      description: 结果
+      description: Result
       required: [winner, reason]
       properties:
         winner:
           oneOf:
             - $ref: '#/components/schemas/Side'
             - type: 'null'
-          description: 胜方；和棋或没有分出胜负为 `null`
+          description: The winning side; `null` for a draw or when no winner was decided
         reason:
           type: [string, 'null']
           maxLength: 32
-          description: 对局结束原因的代码（api/codes.md 第 2 节）；没有时为 `null`
+          description: The code of the game end reason (api/codes.md section 2); `null` when there is none
 
     RecordPlayers:
       type: object
-      description: 双方名称
+      description: The names of the two sides
       required: [red, black]
       properties:
         red:
@@ -1281,36 +1281,36 @@ components:
           $ref: '#/components/schemas/RecordSource'
         startFen:
           type: string
-          description: 起始局面
+          description: Start position
         moves:
           type: array
-          description: 走法，写法同联机协议的 `move`，如 `h2e2`
+          description: The moves, written as `move` in the online protocol, for example `h2e2`
           items:
             type: string
             pattern: '^[a-i][0-9][a-i][0-9]$'
         result:
-          # 请求里不接受未知字段；回应里的同一个对象保持开放
+          # Unknown fields are not accepted in a request; the same object in a response stays open
           allOf:
             - $ref: '#/components/schemas/RecordResult'
           unevaluatedProperties: false
         players:
-          # 请求里不接受未知字段；回应里的同一个对象保持开放
+          # Unknown fields are not accepted in a request; the same object in a response stays open
           allOf:
             - $ref: '#/components/schemas/RecordPlayers'
           unevaluatedProperties: false
         playedAt:
           type: integer
           format: int64
-          description: 对局时间
+          description: Time of the game
 
     RecordSummary:
       type: object
-      description: 列表里的一条棋谱，不含走法
+      description: One saved game in a list, without the moves
       required: [id, name, source, result, players, playedAt, savedAt]
       properties:
         id:
           type: string
-          description: 棋谱编号
+          description: Saved game id
         name:
           $ref: '#/components/schemas/RecordName'
         source:
@@ -1322,14 +1322,14 @@ components:
         playedAt:
           type: integer
           format: int64
-          description: 对局时间
+          description: Time of the game
         savedAt:
           type: integer
           format: int64
-          description: 保存时间
+          description: Time it was saved
 
     Record:
-      description: 棋谱详情，含全部走法
+      description: Saved game detail, with all the moves
       allOf:
         - $ref: '#/components/schemas/RecordSummary'
         - type: object
@@ -1337,7 +1337,7 @@ components:
           properties:
             startFen:
               type: string
-              description: 起始局面
+              description: Start position
             moves:
               type: array
               items:

@@ -1,165 +1,165 @@
-# 小J对弈 · 状态码
+# 「小J对弈」 (Xiao J Chess) · Status codes
 
-**状态**　2026-12-12 定稿（标「待定」的清单除外）。
+**Status** Final on 2026-12-12 (except the lists marked "to be decided").
 
-本文件汇总联机协议（`ws.md`）和 HTTP 接口（`openapi.yaml`，清单见 `docs/api.md` 第 3 节）用到的全部代码。服务端只返回代码和参数，给用户看的文字由客户端按界面语言生成。新增代码时先改本文件。
+This file collects every code used by the online protocol (`ws.md`) and the HTTP API (`openapi.yaml`; the list of endpoints is in `docs/api.md` section 3). The server returns only codes and parameters. The client produces the text shown to the user, in the UI language. When you add a code, change this file first.
 
-## 1. 错误代码
+## 1. Error codes
 
-| 代码 | 出现在 | 情形 |
+| Code | Appears in | Case |
 |---|---|---|
-| `bad-message` | 联机 | 消息不是合法的 JSON、`type` 不认识、缺必填字段或类型不对；握手之前发了别的消息 |
-| `unsupported-version` | 联机 | 协议版本不支持 |
-| `client-too-old` | 联机、HTTP | 客户端版本低于该平台的最低要求 |
-| `unauthorized` | 联机、HTTP | 没有令牌、令牌无效或已过期 |
-| `unavailable` | 联机、HTTP | 服务端维护或过载 |
-| `already-queued` | 联机 | 已在排队 |
-| `already-in-room` | 联机 | 已在好友房里 |
-| `already-in-game` | 联机 | 有进行中的对局 |
-| `not-queued` | 联机 | 没有在排队时取消匹配 |
-| `room-not-found` | 联机 | 房间号不存在或房间已解散 |
-| `room-full` | 联机 | 房间已有两人 |
-| `not-in-room` | 联机 | 不在房间里 |
-| `not-host` | 联机 | 只有房主可以做的操作 |
-| `not-guest` | 联机 | 只有受邀棋手可以做的操作 |
-| `not-ready` | 联机 | 受邀棋手未入座、未准备或不在线时开始 |
-| `room-playing` | 联机 | 对局中不能做的房间操作 |
-| `bad-settings` | 联机 | 房间设置不合法 |
-| `not-in-game` | 联机 | 没有进行中的对局 |
-| `not-your-turn` | 联机 | 没有轮到 |
-| `stale-seq` | 联机 | 走子带的步数与服务端不一致 |
-| `illegal-move` | 联机 | 着法不合法 |
-| `perpetual-check` | 联机 | 这一步构成长将，须换一步 |
-| `game-over` | 联机 | 对局已结束 |
-| `ask-pending` | 联机 | 已有等待回应的请求 |
-| `no-asks-left` | 联机 | 求和或悔棋的次数已用完 |
-| `takeback-disabled` | 联机 | 本局不开放悔棋 |
-| `nothing-to-take-back` | 联机 | 发起方还没有走过棋 |
-| `no-pending-ask` | 联机 | 没有可以撤回或回应的请求 |
-| `chat-not-allowed` | 联机 | 本局不允许这种聊天消息 |
-| `chat-blocked` | 联机 | 文字被内容过滤拦下 |
-| `chat-too-long` | 联机 | 文字超过 50 个字符 |
-| `chat-too-fast` | 联机 | 发送过快 |
-| `bad-code` | 联机 | 表情或快捷语的代码不存在 |
-| `bad-request` | HTTP | 请求格式不对、缺字段、带未知字段 |
-| `not-found` | HTTP | 资源不存在或不属于自己 |
-| `rate-limited` | 联机、HTTP | 请求过于频繁 |
-| `sms-too-fast` | HTTP | 验证码发送过于频繁 |
-| `invalid-code` | HTTP | 验证码错误或已过期 |
-| `login-failed` | HTTP | 一键登录、微信或 QQ 的凭证无效 |
-| `provider-unavailable` | HTTP | 号码认证、短信、微信或 QQ 的服务暂不可用 |
-| `name-invalid` | HTTP | 昵称长度或字符不合要求 |
-| `name-blocked` | HTTP | 昵称未通过内容过滤 |
-| `binding-taken` | HTTP | 该登录方式已属于另一个账号 |
-| `last-binding` | HTTP | 只剩一种登录方式，不能解绑 |
-| `record-invalid` | HTTP | 棋谱的走法走不通 |
-| `record-quota-full` | HTTP | 棋谱数量已到额度 |
-| `internal` | HTTP | 服务端内部错误 |
+| `bad-message` | Online | The message is not valid JSON, its `type` is unknown, a required field is missing or has the wrong type; another message was sent before the handshake |
+| `unsupported-version` | Online | The protocol version is not supported |
+| `client-too-old` | Online, HTTP | The client version is lower than the minimum for its platform |
+| `unauthorized` | Online, HTTP | No token, or the token is invalid or has expired |
+| `unavailable` | Online, HTTP | The server is under maintenance or overloaded |
+| `already-queued` | Online | Already in the queue |
+| `already-in-room` | Online | Already in a friend room |
+| `already-in-game` | Online | Has a game in progress |
+| `not-queued` | Online | Cancelled matching while not in the queue |
+| `room-not-found` | Online | The room number does not exist or the room has been closed |
+| `room-full` | Online | The room already has two players |
+| `not-in-room` | Online | Not in a room |
+| `not-host` | Online | An operation only the host may do |
+| `not-guest` | Online | An operation only the guest may do |
+| `not-ready` | Online | Started while the guest is not seated, not ready or not online |
+| `room-playing` | Online | A room operation that is not allowed during a game |
+| `bad-settings` | Online | The room settings are not valid |
+| `not-in-game` | Online | No game in progress |
+| `not-your-turn` | Online | It is not your turn |
+| `stale-seq` | Online | The move number sent with the move differs from the server's |
+| `illegal-move` | Online | The move is not legal |
+| `perpetual-check` | Online | This move makes a perpetual check; another move must be played |
+| `game-over` | Online | The game has ended |
+| `ask-pending` | Online | A request is already waiting for an answer |
+| `no-asks-left` | Online | No draw or takeback requests left |
+| `takeback-disabled` | Online | Takeback is not allowed in this game |
+| `nothing-to-take-back` | Online | The requesting side has not made a move yet |
+| `no-pending-ask` | Online | There is no request to withdraw or answer |
+| `chat-not-allowed` | Online | This kind of chat message is not allowed in this game |
+| `chat-blocked` | Online | The text was stopped by the content filter |
+| `chat-too-long` | Online | The text is longer than 50 characters |
+| `chat-too-fast` | Online | Sending too fast |
+| `bad-code` | Online | The emoji or quick phrase code does not exist |
+| `bad-request` | HTTP | The request has a wrong format, a missing field or an unknown field |
+| `not-found` | HTTP | The resource does not exist or does not belong to the caller |
+| `rate-limited` | Online, HTTP | Too many requests |
+| `sms-too-fast` | HTTP | Verification codes are sent too often |
+| `invalid-code` | HTTP | The verification code is wrong or has expired |
+| `login-failed` | HTTP | The one-tap, WeChat or QQ credential is invalid |
+| `provider-unavailable` | HTTP | The number authentication, SMS, WeChat or QQ service is unavailable for now |
+| `name-invalid` | HTTP | The length or characters of the nickname do not meet the rules |
+| `name-blocked` | HTTP | The nickname did not pass the content filter |
+| `binding-taken` | HTTP | This log-in method already belongs to another account |
+| `last-binding` | HTTP | Only one log-in method is left; it cannot be unbound |
+| `record-invalid` | HTTP | The moves of the saved game cannot be played through |
+| `record-quota-full` | HTTP | The number of saved games has reached the quota |
+| `internal` | HTTP | Internal server error |
 
-HTTP 接口里各代码对应的 HTTP 状态码见 `docs/api.md` 第 3.8 节。
+For the HTTP status code of each code in the HTTP API, see `docs/api.md` section 3.8.
 
-## 2. 对局结束原因
+## 2. Game end reasons
 
-| 代码 | 含义 | 结果 |
+| Code | Meaning | Result |
 |---|---|---|
-| `checkmate` | 将死 | 被将死的一方负 |
-| `stalemate` | 困毙 | 无子可动的一方负 |
-| `perpetual-check` | 所有着法都因长将被禁 | 走子方负 |
-| `resign` | 认输 | 认输方负 |
-| `quit` | 主动退出 | 退出方负 |
-| `timeout` | 超时 | 超时方负 |
-| `abandoned` | 断线满 60 秒 | 断线方负；双方同时到时为和（例如服务重启前双方都在线、重启后都没连回） |
-| `repetition` | 同一局面第 5 次出现 | 和 |
-| `no-capture-limit` | 连续 60 回合无吃子 | 和 |
-| `step-limit` | 全局满 400 步 | 和 |
-| `insufficient-material` | 子力不足 | 和 |
-| `draw-agreed` | 双方同意和棋 | 和 |
-| `aborted` | 服务端出错，对局中止 | 和，任何模式都不计分、不计战绩 |
+| `checkmate` | Checkmate | The checkmated side loses |
+| `stalemate` | Stalemate | The side with no move loses |
+| `perpetual-check` | Every move is forbidden by perpetual check | The side to move loses |
+| `resign` | Resign | The resigning side loses |
+| `quit` | Left the game on purpose | The side that left loses |
+| `timeout` | Timeout | The side that ran out of time loses |
+| `abandoned` | Disconnected for a full 60 seconds | The disconnected side loses; a draw when both sides reach the limit at the same time (for example, both were online before a server restart and neither came back after it) |
+| `repetition` | The same position appears for the 5th time | Draw |
+| `no-capture-limit` | 60 rounds in a row without a capture | Draw |
+| `step-limit` | The game reaches 400 moves | Draw |
+| `insufficient-material` | Insufficient material | Draw |
+| `draw-agreed` | Both sides agree to a draw | Draw |
+| `aborted` | Server error, the game is aborted | Draw; in any mode it does not count for rating or for the win-loss record |
 
-`perpetual-check` 既是错误代码（这一步被禁），也是结束原因（所有着法都被禁）。
+`perpetual-check` is both an error code (this move is forbidden) and an end reason (every move is forbidden).
 
-## 3. 对局请求的结局
+## 3. Outcomes of in-game requests
 
-| 代码 | 含义 |
+| Code | Meaning |
 |---|---|
-| `accepted` | 对方同意 |
-| `declined` | 对方拒绝 |
-| `expired` | 15 秒内未回应 |
-| `withdrawn` | 发起方撤回 |
-| `moved` | 有一方走了棋 |
-| `ended` | 对局在等待期间结束 |
+| `accepted` | The opponent agreed |
+| `declined` | The opponent refused |
+| `expired` | No answer within 15 seconds |
+| `withdrawn` | The requesting side withdrew it |
+| `moved` | One side made a move |
+| `ended` | The game ended while waiting |
 
-## 4. 联机连接的关闭码
+## 4. Close codes of the online connection
 
-| 码 | 含义 | 客户端的处理 |
+| Code | Meaning | What the client does |
 |---|---|---|
-| 4001 | 空闲超时 | 重连 |
-| 4002 | 同一账号在别处连接 | 不重连，提示已在其他设备登录 |
-| 4003 | 令牌无效或已过期 | 回到登录 |
-| 4004 | 服务端暂不可用 | 稍后重连 |
-| 4005 | 客户端版本过旧 | 不重连，提示升级 |
+| 4001 | Idle timeout | Reconnect |
+| 4002 | The same account connected elsewhere | Do not reconnect; tell the user the account is logged in on another device |
+| 4003 | The token is invalid or has expired | Go back to log-in |
+| 4004 | The server is unavailable for now | Reconnect later |
+| 4005 | The client version is too old | Do not reconnect; tell the user to upgrade |
 
-## 5. 取值固定的字段
+## 5. Fields with fixed values
 
-| 字段 | 取值 |
+| Field | Values |
 |---|---|
-| 棋类 `game` | `xiangqi`、`jieqi` |
-| 模式 `mode` | `rated`、`free`、`friend` |
-| 一方 `side` | `red`、`black` |
-| 平台 `platform` | `android`、`ios`、`windows`、`macos`、`linux` |
-| 聊天种类 `kind` | `text`、`emoji`、`quick` |
-| 请求种类 `kind` | `draw`、`takeback` |
-| 房间阶段 `phase` | `waiting`、`playing` |
-| 登录方式 | `phone`、`wechat`、`qq` |
-| 验证码用途 `purpose` | `login`、`bind` |
-| 棋谱来源 `source` | `rated`、`free`、`friend`、`computer`、`simulation` |
+| Game type `game` | `xiangqi`, `jieqi` |
+| Mode `mode` | `rated`, `free`, `friend` |
+| Side `side` | `red`, `black` |
+| Platform `platform` | `android`, `ios`, `windows`, `macos`, `linux` |
+| Chat kind `kind` | `text`, `emoji`, `quick` |
+| Request kind `kind` | `draw`, `takeback` |
+| Room phase `phase` | `waiting`, `playing` |
+| Log-in method | `phone`, `wechat`, `qq` |
+| Verification code purpose `purpose` | `login`, `bind` |
+| Saved game source `source` | `rated`, `free`, `friend`, `computer`, `simulation` |
 
-## 6. 预设头像
+## 6. Preset avatars
 
-| 代码 | 头像 |
+| Code | Avatar |
 |---|---|
-| `m` | 男 |
-| `f` | 女 |
-| `k` | 棋客 |
+| `m` | 男 (male) |
+| `f` | 女 (female) |
+| `k` | 棋客 (chess traveller) |
 
-图片随客户端内置，服务端只保存代码。
+The pictures are built into the client. The server stores only the code.
 
-## 7. 内容清单
+## 7. Content lists
 
-清单由产品文档第 19 节确定（2026-12-18）。服务端只认下列代码：聊天的代码不在清单里回 `bad-code`，举报理由不在清单里回 `bad-request`。文字由客户端按界面语言显示。
+The lists are set by section 19 of the product document (2026-12-18). The server accepts only the codes below: a chat code not in the list gets `bad-code`, a report reason not in the list gets `bad-request`. The client shows the text in the UI language.
 
-### 7.1 快捷语
+### 7.1 Quick phrases
 
-聊天 `quick` 的 `code`。
+The `code` of a `quick` chat message.
 
-| 代码 | 快捷语 |
+| Code | Quick phrase |
 |---|---|
-| `hello` | 你好，请多指教 |
-| `good-move` | 好棋！ |
-| `wait` | 请稍等 |
-| `rematch` | 再来一局？ |
-| `thanks` | 谢谢，学到了 |
-| `misclick` | 不好意思，手滑了 |
+| `hello` | 你好，请多指教 (Hello, I look forward to learning from you) |
+| `good-move` | 好棋！ (Good move!) |
+| `wait` | 请稍等 (One moment, please) |
+| `rematch` | 再来一局？ (Another game?) |
+| `thanks` | 谢谢，学到了 (Thanks, I learned something) |
+| `misclick` | 不好意思，手滑了 (Sorry, my finger slipped) |
 
-### 7.2 表情
+### 7.2 Emoji
 
-聊天 `emoji` 的 `code`。首版的 8 个表情已定，但图还没画好；画好之前清单为空，客户端不提供表情。服务端先查本局是否允许表情：匹配局（测评、自由场）发表情回 `chat-not-allowed`，好友局发任何表情代码都回 `bad-code`。
+The `code` of an `emoji` chat message. The 8 emoji of the first version are decided, but the pictures are not drawn yet; until they are, the list is empty and the client offers no emoji. The server first checks whether this game allows emoji: in a matching game (rated, free) an emoji gets `chat-not-allowed`; in a friend game any emoji code gets `bad-code`.
 
-### 7.3 举报理由
+### 7.3 Report reasons
 
-`POST /v1/reports` 的 `reason`。
+The `reason` of `POST /v1/reports`.
 
-| 代码 | 理由 |
+| Code | Reason |
 |---|---|
-| `cheating` | 作弊 |
-| `abuse` | 辱骂 |
-| `stalling` | 故意拖延 |
+| `cheating` | 作弊 (cheating) |
+| `abuse` | 辱骂 (abuse) |
+| `stalling` | 故意拖延 (stalling on purpose) |
 
-## 8. 段位分数线
+## 8. Rank score lines
 
-每一级从多少公开分开始（产品文档第 10.2 节）。等级由服务端算出并下发；客户端只用这张表画本级进度和「距下一级」。两种棋各有一列，目前相同。
+The public rating at which each level starts (product document section 10.2). The server computes the level and sends it; the client uses this table only to draw the progress within the level and "distance to the next level". Each of the two games has its own column; they are the same for now.
 
-| 等级 | 象棋 | 揭棋 |
+| Level | Xiangqi | Jieqi |
 |---|---|---|
 | 1 | 0 | 0 |
 | 2 | 34 | 34 |
