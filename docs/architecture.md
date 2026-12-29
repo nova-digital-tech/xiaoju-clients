@@ -1,355 +1,355 @@
-# 小J对弈 · 客户端架构
+# 小J对弈 (Xiao J Chess) · Client architecture
 
-**适用平台**　Android、iOS、Windows、macOS、Linux  
-**修订日期**　2026-12-19
+**Platforms**　Android, iOS, Windows, macOS, Linux  
+**Revised**　2026-12-19
 
-本文档说明客户端的技术实现。系统全貌见 `xiaoju` 仓库的 `docs/architecture.md`，与服务端的约定见该仓库的 `docs/api.md`。功能范围和交互以产品文档为准。
+This document describes how the client is built. For the whole system see `docs/architecture.md` in the `xiaoju` repository; for what is agreed with the server see `docs/api.md` in that repository and the copy of its files in `api/` here. Feature scope and interaction are defined by the product document. The `xiaoju` repository, the product document and the visual spec are not public.
 
-## 1. 技术栈
+## 1. Stack
 
-客户端全部使用 Go，界面只有一套，五个平台共用。界面使用 MyGo（`github.com/egoist/mygo`）的原生界面：用 Go 的 `ui` 包编写，由 MyGo 在 GPU 上自行绘制，不使用 HTML、JavaScript 和 WebView，也不使用系统原生控件。
+The client is written entirely in Go. There is one UI, shared by the five platforms. The UI is the native UI of MyGo (`github.com/egoist/mygo`): it is written with Go's `ui` package and MyGo draws it on the GPU itself. It uses no HTML, JavaScript or WebView, and no system native controls.
 
-| 平台 | 界面绘制 | 构建条件 |
+| Platform | UI drawing | Build requirements |
 |---|---|---|
-| Android | OpenGL ES | Android SDK、NDK、JDK 17 及以上，任意系统可构建 |
-| iOS | Metal | 须在 Mac 上用 Xcode 构建 |
-| Windows | Direct3D 11 | 不依赖 cgo，可在任意系统上构建 |
-| macOS | Metal | 同上 |
-| Linux | Vulkan，经 GTK 4 显示 | 不依赖 cgo，可在任意系统上构建；运行时要求 GTK 4.14 及以上（Ubuntu 24.04、Debian 13、Fedora 40 起），不需要 WebKitGTK |
+| Android | OpenGL ES | Android SDK, NDK, JDK 17 or later; builds on any system |
+| iOS | Metal | Must be built on a Mac with Xcode |
+| Windows | Direct3D 11 | No cgo; builds on any system |
+| macOS | Metal | Same as above |
+| Linux | Vulkan, shown through GTK 4 | No cgo; builds on any system; needs GTK 4.14 or later at run time (Ubuntu 24.04, Debian 13, Fedora 40 and later); WebKitGTK is not needed |
 
-上表的绘制方式和构建条件来自 MyGo 的文档。
+The drawing methods and build requirements in this table come from MyGo's documentation.
 
-## 2. 核心与界面的分工
+## 2. The split between core and UI
 
-界面把用户操作交给核心。核心调用规则包判断规则、更新棋局和计时、与服务端通信，再给出每个页面的显示数据。界面只按数据绘制，不做规则判断。
+The UI hands user actions to the core. The core calls the rule package to judge the rules, updates the game and the clocks, talks to the server, and then gives the view data of each page. The UI only draws from that data and makes no rule decisions.
 
-| 归属 | 内容 |
+| Owner | Content |
 |---|---|
-| 规则包 | 象棋与揭棋规则、走子合法性、胜负与和棋判定、长将长捉判定；不含界面代码，不访问网络和存储 |
-| 客户端核心 | 棋局状态、计时、联机协议、各页面的显示数据、结果代码与状态码等代码、棋谱着法的用字表、皮肤目录（编号、名称、默认项、用户的选择）、棋盘坐标换算 |
-| 界面 | 页面布局与绘制、动画、手势与拖放、安全区域适配、平台导航与返回、设计数值（颜色、字号、间距、圆角、投影）、各皮肤的外观（颜色、图片）、三语文案表 |
-| 平台接入 | 本机存储、网络连接、系统语言读取、登录 SDK；以接口形式提供给核心 |
+| Rule package | Xiangqi and jieqi rules, move legality, win/loss and draw decisions, perpetual check and perpetual chase decisions; no UI code, no access to network or storage |
+| Client core | Game state, clocks, the online protocol, the view data of each page, codes such as result codes and status codes, the character table of move notation, the skin catalogue (ids, names, the default, the user's choice), board coordinate conversion |
+| UI | Page layout and drawing, animation, gestures and drag and drop, safe-area adaptation, platform navigation and back, design values (colours, type sizes, spacing, radius, shadow), each skin's appearance (colours, images), the message catalogs of the three languages |
+| Platform access | Local storage, network connections, reading the system language, login SDKs; given to the core as interfaces |
 
-客户端核心不含界面代码，不直接调用任何平台接口。这样核心可以脱离界面单独测试，日后做小程序或更换界面框架时，核心和规则包不受界面影响。产品文档第 15.2 节的公共组件由界面实现，使用核心给出的显示数据。
+The client core contains no UI code and calls no platform API directly. So the core can be tested alone, without the UI, and when a mini program is built or the UI framework is replaced later, the core and the rule package are not affected by the UI. The shared components of section 15.2 of the product document are implemented by the UI and use the view data given by the core.
 
-皮肤分两部分：核心只记录有哪些皮肤和用户选了哪一套，把皮肤编号交给界面；这套皮肤的颜色和图片由界面按编号查出。设计数值和皮肤外观只供绘制使用，核心的逻辑不读取它们，所以放在界面。
+A skin has two parts: the core only records which skins exist and which one the user chose, and hands the skin id to the UI; the UI looks up that skin's colours and images by the id. Design values and skin appearance are used only for drawing and the core's logic does not read them, so they live in the UI.
 
-界面文案用 MyGo 的文案表：简体、英文、繁体各一个 JSON 文件，放在界面一侧，源语言是简体。核心不存界面文案，只给出代码（对局结果及原因、服务端状态码、等级编号等），界面按代码查出文字。例外是棋谱着法的用字（如「炮二平五」）：把一步棋写成着法属于规则逻辑，导出棋谱也要用，用字表留在核心。
+UI copy uses MyGo's message catalogs: one JSON file each for Simplified Chinese, English and Traditional Chinese, on the UI side; the source language is Simplified Chinese. The core stores no UI copy and gives only codes (game result and reason, server status codes, rank ids and so on); the UI looks up the text by the code. The exception is the characters of move notation (such as 「炮二平五」, "cannon from file 2 to file 5"): writing a move as notation is rule logic, and exporting a saved game needs it too, so the character table stays in the core.
 
-规则包在 `xiaoju-core` 仓库，客户端核心和界面在本仓库。
+The rule package is in the `xiaoju-core` repository; the client core and the UI are in this repository.
 
-## 3. 约束
+## 3. Constraints
 
-- **MyGo 尚在测试期。** 选型时的版本是 `v1.0.0-beta.11`，接口可能变动。依赖锁定到具体版本，升级前先在分支上验证。
-- **登录 SDK 用原生模块接入。** 微信 / QQ 应用授权和本机号码一键登录须接入厂商的 Android、iOS SDK，用 Kotlin 和 Swift 编写，通过 MyGo 的原生模块供 Go 调用。MyGo 的原生模块标注为实验性，须先验证。
-- **界面是自绘的。** 输入法、无障碍、各厂商 Android 机型上的表现依赖 MyGo 的实现，须先验证。
-- **第三方依赖逐项确认。** 具体的包和版本在开发阶段逐项确认后引入。
+- **MyGo is still in beta.** The version at the time of selection was `v1.0.0-beta.11`, and its API may change. The dependency is pinned to an exact version; verify an upgrade on a branch first.
+- **Login SDKs are integrated as native modules.** WeChat / QQ app authorization and one-tap login with the device's own number need the vendors' Android and iOS SDKs. They are written in Kotlin and Swift and called from Go through MyGo's native modules. MyGo marks native modules as experimental, so this must be verified first.
+- **The UI is self-drawn.** Input methods, accessibility and behaviour on the Android devices of the various vendors depend on MyGo's implementation and must be verified first.
+- **Third-party dependencies are confirmed one by one.** The specific packages and versions are confirmed one by one during development before they are added.
 
-## 4. 各平台的登录方式
+## 4. Login on each platform
 
-登录规则见产品文档第 4 节，这里只列出各平台的技术实现方式。
+The login rules are in section 4 of the product document. Only the technical implementation on each platform is listed here.
 
-| 平台 | 登录方式 | 实现 |
+| Platform | Login method | Implementation |
 |---|---|---|
-| Android、iOS | 本机号码一键登录 | 号码认证服务商的原生 SDK 取得凭证，服务端换取手机号 |
-| Android、iOS | 手机号验证码 | 服务端经短信服务商下发验证码并校验 |
-| Android、iOS | 微信 / QQ 授权 | 原生模块跳转微信或 QQ 应用授权，服务端换取用户身份 |
-| Windows、macOS、Linux | 手机号验证码 | 与手机端共用同一个页面和接口 |
-| 微信小程序（后续版本） | 小程序身份 | `wx.login` 取得凭证，服务端换取用户身份 |
+| Android, iOS | One-tap login with the device's own number | The native SDK of the number-verification provider obtains a credential; the server exchanges it for the phone number |
+| Android, iOS | Phone number and verification code | The server sends the code through an SMS provider and checks it |
+| Android, iOS | WeChat / QQ authorization | A native module jumps to the WeChat or QQ app for authorization; the server exchanges the result for the user's identity |
+| Windows, macOS, Linux | Phone number and verification code | Shares the same page and API with the phones |
+| WeChat mini program (later version) | Mini program identity | `wx.login` obtains a credential; the server exchanges it for the user's identity |
 
-手机号按「区号＋号码」提交，目前支持 +86 和 +65，规则在 `view/page/login.go` 的 `countries`。
+A phone number is submitted as "country code + number". +86 and +65 are supported for now; the rules are in `countries` in `view/page/login.go`.
 
-**P06 手机号显示（待接入）**　`view/page/bindings.go` 只读显示当前本人资料。先检查 `bindings` 中是否有 `phone`，没有则显示「未绑定」。有绑定时只接受可选字段 `maskedPhone` 的两种完整格式，分别为 `138****5678` 或 `+65 ****5678`。缺失、空值、明文或其他异常格式均显示「已绑定」。号码不与状态文案拼接，不从登录输入、用户编号或本机缓存推断。复用本地化状态文案，微信和 QQ 沿用现有逻辑。
+**P06 phone number display (not yet connected)**　`view/page/bindings.go` shows the current user's own profile read-only. It first checks whether `bindings` contains `phone`; if not, it shows 「未绑定」 (Not bound). When there is a binding, it accepts only two complete formats of the optional field `maskedPhone`, namely `138****5678` or `+65 ****5678`. A missing value, an empty value, a plain number or any other abnormal format all show 「已绑定」 (Bound). The number is not joined to the status text, and is not inferred from the login input, the user id or the local cache. The localized status texts are reused; WeChat and QQ keep the existing logic.
 
-登录、恢复会话、本人资料与绑定变更使用最新本人快照。解除绑定、退出和切换账号时不得残留旧值，迟到响应不得覆盖新会话。禁止将号码写入本机公共资料、日志、无障碍隐藏文案或他人资料。保持既有只读入口，无需为此开放绑定操作。
+Log-in, session restore, and changes to the user's own profile and bindings use the latest snapshot of the user's own data. After unbinding, logging out or switching accounts no old value may remain, and a late response must not overwrite the new session. Writing the number to the public local profile, logs, hidden accessibility text or other users' profiles is forbidden. Keep the existing read-only entry; binding operations need not be opened for this.
 
-**没有账号也能使用**（产品文档第 4.5 节）。首次打开是引导页，之后直接进首页。是否同意协议、本机昵称和头像、下完的人机局数保存在普通存储的 `local` 键下（`core/account` 的 `Local`），不上传。没有登录时，除登录本身外客户端只向服务端检查新版本，第二期 Wi-Fi 对战由设备间直接通信。人机对局可选的局时和步时写在客户端（`core/local/level.go`），与好友房的取值相同，不需要联网。登录失效和退出登录都回到首页，以本机身份继续；本机还没有昵称时先进昵称头像页。
+**The app can be used without an account** (section 4.5 of the product document). The first launch shows the start page; after that the app goes straight to the home page. Whether the agreement was accepted, the local nickname and avatar, and the number of finished games against the computer are saved under the `local` key of plain storage (`Local` in `core/account`) and are not uploaded. When not logged in, apart from login itself the client only asks the server for a new version; the Wi-Fi play of phase 2 is direct communication between devices. The game time and move time that can be chosen for a game against the computer are written in the client (`core/local/level.go`), with the same values as the friend room, and need no network. Both an expired login and logging out return to the home page and continue with the local identity; if there is no local nickname yet, the nickname and avatar page comes first.
 
-**检查新版本**（`core/version.go`、`view/page/update.go`）。不管有没有账号，同意协议后检查，之后每次启动检查一次；不判断网络状态，请求失败就当作网络不可用，不提示，回到前台时再查，直到查成一次。请求只带平台和应用版本，不带账号和设备标识。有新版本时提示一次，可以以后再说。低于最低版本时，已登录的用户必须升级；没有账号的用户可以关掉提示，继续使用本机功能，点登录时再提示。各平台怎样更新待讨论。
+**Checking for a new version** (`core/version.go`, `view/page/update.go`). With or without an account, the check runs after the agreement is accepted, and then once at every launch. The network state is not examined: a failed request is treated as no network, nothing is shown, and the check runs again when the app returns to the foreground, until one check succeeds. The request carries only the platform and the app version, no account and no device identifier. When there is a new version the user is told once and can put it off. Below the minimum version, a logged-in user must upgrade; a user without an account can close the prompt and keep using the local features, and is prompted again on tapping log-in. How each platform updates is still to be discussed.
 
-桌面端（Windows、macOS、Linux）的窗口分两种（产品文档第 19 节）：没有棋盘的页面用固定大小的竖版窗口（宽 430，高按屏幕取，最多 836），不能拉伸、最大化和全屏，界面就是手机版；带棋盘的页面（对局、摆局、复盘）进入时窗口可以拉伸、最大化和全屏，并以 1280×800（屏幕放不下时小一些）打开成横屏三栏，全屏只在横屏三栏里可用；从结算进复盘、从棋谱详情进摆棋时全屏不退，离开时退出全屏、记下用户调的大小、回到固定窗口。规则在 `view/window.go`，通过 `platform.Window` 操作窗口，`main.go` 里接到 MyGo 的窗口上。桌面端首版只有手机号验证码登录；用微信、QQ 手机应用扫码登录，以及用小J对弈手机应用扫码登录，留到后续版本。Linux 于 2026-12-19 加入。
+On the desktop (Windows, macOS, Linux) there are two kinds of window (section 19 of the product document). Pages without a board use a fixed-size portrait window (430 wide, height taken from the screen, at most 836) that cannot be resized, maximized or made full screen; the UI is the phone version. On entering a page with a board (game, position setup, replay) the window can be resized, maximized and made full screen, and opens at 1280×800 (smaller if the screen cannot hold it) as the landscape three-column layout; full screen is available only in the landscape three-column layout. Going from the result to the replay, or from a saved game's detail to setting up a position, does not leave full screen; on leaving, the window exits full screen, remembers the size the user set, and returns to the fixed window. The rules are in `view/window.go`; the window is operated through `platform.Window`, which is connected to MyGo's window in `main.go`. The first desktop version has only login by phone number and verification code; logging in by scanning a code with the WeChat or QQ mobile app, and by scanning a code with the 「小J对弈」 mobile app, are left to later versions. Linux was added on 2026-12-19.
 
-会话令牌存放在系统的安全存储里（macOS 的钥匙串、Windows 的凭据管理器、Linux 的 Secret Service）。Linux 上没有 Secret Service 时（MyGo 的安全存储返回 `errors.ErrUnsupported`），改存在应用数据目录 `secrets/` 下的普通文件里，只有本用户可读（2026-12-19）；其他平台不变。
+The session token is kept in the system's secure storage (the Keychain on macOS, the Credential Manager on Windows, the Secret Service on Linux). On Linux, when there is no Secret Service (MyGo's secure storage returns `errors.ErrUnsupported`), it is kept instead in a plain file under `secrets/` in the app data directory, readable only by the current user (2026-12-19); the other platforms are unchanged.
 
-iOS 的 Apple 登录暂缓。
+Sign in with Apple on iOS is deferred.
 
-## 5. 开发前的技术验证
+## 5. Technical checks before development
 
-MyGo 尚在测试期，下列各项先用一个小样例验证。验证分三档：
+MyGo is still in beta, so the items below are first verified with a small sample. The checks are in three tiers:
 
-| 档 | 验证项 | 通过后可以做什么 |
+| Tier | Items | What can be done once they pass |
 |---|---|---|
-| 一 | 导航、多语言、安全存储、音效、跳转链接（自定义链接部分） | 开始写核心 |
-| 二 | 真实输入法下的中文输入、棋子拖动的手感和帧率 | 开始写界面 |
-| 三 | 登录 SDK、Android 机型、Windows 上运行、打包与上架、微信和 QQ 的真实回调 | 上架 |
+| 1 | Navigation, multiple languages, secure storage, sound effects, jump links (the custom link part) | Start writing the core |
+| 2 | Chinese input under a real input method, the feel and frame rate of dragging a piece | Start writing the UI |
+| 3 | Login SDKs, Android devices, running on Windows, packaging and store release, the real callbacks of WeChat and QQ | Release to the stores |
 
-第一、二档任何一项不通过，先回到客户端选型，再决定是否继续。第三档要等应用凭证、真机和签名证书，不拦开工；某项不通过时先看能否绕开，绕不开再回到选型。登录 SDK 的风险最大，凭证到手后先做。
+If any item of tier 1 or 2 fails, go back to the choice of client technology first and then decide whether to continue. Tier 3 has to wait for the app credentials, real devices and signing certificates and does not block the start of work; when an item fails, first see whether it can be worked around, and go back to the choice of technology only if it cannot. The login SDKs carry the greatest risk and are done first once the credentials arrive.
 
-各项通过的标准：
+The pass criteria of each item:
 
-| 验证项 | 通过的标准 |
+| Item | Pass criterion |
 |---|---|
-| 中文输入 | 昵称、聊天、房间号的输入在四个平台上可用，系统输入法的候选和上屏正常 |
-| 登录 SDK | 微信、QQ 应用授权和本机号码一键登录能通过原生模块接入 Android 和 iOS |
-| 棋盘页 | 整页场景图、棋子拖动和动画流畅；楷体、宋体字体能随应用打包并正确显示 |
-| Android 机型 | 国内主流机型上显示正确，性能可接受 |
-| 导航 | 用 MyGo 的路由实现页面栈：进入、返回、侧滑返回、Android 返回键；弹层打开时返回先关弹层；对局页按返回键和侧滑时能弹出询问，不会直接离开 |
-| 多语言 | 用 MyGo 的文案表，源语言设为简体；能在运行中切换简体、英文、繁体，界面即时更新；手机上选定的语言重启后保留；打包的字体能显示繁体字和英文 |
-| 安全存储 | 会话令牌能存进系统的安全存储，重启应用后能读回，四个平台都可用 |
-| 音效 | 落子音效能播放，连续落子不卡顿、不叠音 |
-| 跳转链接 | 从微信、QQ 授权后能跳回应用并取到返回的参数（iOS 的 URL scheme 和通用链接，Android 的回调页） |
-| 打包与上架 | 能生成签名的 iOS 和 Android 安装包并通过商店的提交检查；Windows、macOS、Linux 能生成安装包 |
+| Chinese input | Input of the nickname, chat and room number works on the four platforms; the candidates and commit of the system input method work normally |
+| Login SDKs | WeChat and QQ app authorization and one-tap login with the device's own number can be integrated into Android and iOS through native modules |
+| Board page | The full-page scene image, piece dragging and animation are smooth; the Kai and Song fonts can be packaged with the app and display correctly |
+| Android devices | Correct display and acceptable performance on the mainstream devices in mainland China |
+| Navigation | The page stack is implemented with MyGo's router: enter, back, swipe back, the Android back key; when an overlay is open, back closes the overlay first; on the game page the back key and the swipe can raise a question and do not leave directly |
+| Multiple languages | MyGo's message catalogs are used, with Simplified Chinese as the source language; Simplified Chinese, English and Traditional Chinese can be switched at run time and the UI updates at once; the language chosen on a phone is kept after a restart; the packaged fonts can display Traditional Chinese characters and English |
+| Secure storage | The session token can be saved into the system's secure storage and read back after the app restarts, on all four platforms |
+| Sound effects | The move sound plays; consecutive moves neither stutter nor overlap |
+| Jump links | After authorization in WeChat or QQ the app is returned to and gets the returned parameters (URL scheme and universal links on iOS, the callback page on Android) |
+| Packaging and store release | Signed iOS and Android packages can be produced and pass the stores' submission checks; installers can be produced for Windows, macOS and Linux |
 
-## 6. 客户端核心的结构
+## 6. Structure of the client core
 
-第 2 节的原则不变：核心不含界面代码，不直接调用平台接口。以下各项在架构讨论中逐项确定。
+The principle of section 2 stands: the core contains no UI code and calls no platform API directly. The items below were settled one by one in the architecture discussion.
 
-**核心怎么把数据交给界面（2026-12-12）**
+**How the core hands data to the UI (2026-12-12)**
 
-- **快照加通知。** 核心每次有变化，给出一份完整的、不可修改的数据，并通知界面。界面把它放进 MyGo 的信号，再用派生值（`NewMemo`）拆成棋盘、计时、聊天等部分，只有结果变了的部分重画。核心不自带信号。
-- **一个处理队列。** 服务端消息、计时到点、用户操作都排进同一个队列，核心按顺序逐件处理，内部不加锁。
-- **按功能分快照。** 账户、大厅、房间、对局等各有自己的一份数据，不做成一整份。
-- **界面只读。** 界面不修改拿到的数据，用户操作通过调用核心的函数表达。
-- **倒计时不靠快照。** 核心给出截止时刻，界面自己每帧计算剩余时间。
+- **Snapshots plus notifications.** Every time something changes, the core gives a complete, immutable piece of data and notifies the UI. The UI puts it into a MyGo signal and then splits it with derived values (`NewMemo`) into the board, the clocks, the chat and so on; only the parts whose result changed are redrawn. The core has no signals of its own.
+- **One queue.** Server messages, timers firing and user actions all go into the same queue. The core handles them one at a time in order and uses no locks inside.
+- **Snapshots per feature.** The account, the lobby, the room, the game and so on each have their own piece of data; there is no single whole.
+- **The UI is read-only.** The UI does not modify the data it receives; a user action is expressed by calling a function of the core.
+- **Countdowns do not rely on snapshots.** The core gives the deadline and the UI computes the remaining time itself on each frame.
 
-**模块划分（2026-12-12）**
+**Modules (2026-12-12)**
 
-底层两个：
+Two at the bottom:
 
-| 模块 | 负责什么 |
+| Module | Responsible for |
 |---|---|
-| 连接 | 长连接的建立、握手、心跳、断线重连、和服务端对时、请求与回应的配对；HTTP 请求。其他模块都通过它收发 |
-| 平台接口 | 普通存储、安全存储、时间与定时、长连接、接受本地网络里的连接、附近的房间、登录、应用信息八项的接口定义（`platform`），真实实现在 `platform/native` |
+| Connection | Opening the long-lived connection, the handshake, the heartbeat, reconnecting after a disconnect, synchronizing time with the server, pairing requests with responses; HTTP requests. Every other module sends and receives through it |
+| Platform interfaces | The interface definitions of eight items: plain storage, secure storage, time and timers, the long-lived connection, accepting connections from the local network, nearby rooms, login, app information (`platform`); the real implementations are in `platform/native` |
 
-业务十个：
+Ten business modules:
 
-| 模块 | 负责什么 |
+| Module | Responsible for |
 |---|---|
-| 账户 | 各种登录方式、会话令牌、本机资料（没有账号时的昵称、头像）、个人资料、绑定与解绑 |
-| 模式信息 | 象棋、揭棋各自的评分、等级、战绩 |
-| 匹配 | 开始匹配、取消、等待状态 |
-| 好友房 | 建房、进房、席位、准备、设置 |
-| 联机对局 | 走子、计时、求和与悔棋请求、认输、断线与恢复、结算 |
-| 聊天 | 发送、接收、屏蔽、举报 |
-| Wi-Fi 对战 | 房主设备上的房间和裁判：判定、计时、发牌、求和与悔棋、断线等待 |
-| 本机对局 | 人机对战、模拟棋局（自由摆棋、模拟中）、沙盘、回放；模拟棋局的本机草稿 |
-| 记录与棋谱 | 本机对局记录的保存、分页、淘汰；服务端棋谱的录入、列表、改名、导出 |
-| 设置 | 皮肤、音效开关、振动开关，保存在本机。语言设置归界面，由 MyGo 保存，核心不存 |
+| Account | The login methods, the session token, the local profile (the nickname and avatar when there is no account), the profile, binding and unbinding |
+| Mode information | The rating, rank and record of xiangqi and of jieqi |
+| Matching | Starting matching, cancelling, the waiting state |
+| Friend room | Creating a room, entering a room, seats, ready, settings |
+| Online game | Moves, clocks, draw and takeback requests, resignation, disconnection and recovery, the result |
+| Chat | Sending, receiving, blocking, reporting |
+| Wi-Fi play | The room and referee on the host's device: decisions, clocks, dealing the pieces, draw and takeback, waiting after a disconnect |
+| Local game | Games against the computer, the simulation (free setup, simulating), the sandbox, replay; the local draft of the simulation |
+| Records and saved games | Saving, paging and dropping of the local game records; saving, listing, renaming and exporting of the saved games on the server |
+| Settings | Skin, sound switch, vibration switch, saved on the device. The language setting belongs to the UI and is stored by MyGo; the core does not store it |
 
-另有导航通知：核心决定换页时发出（见第 7 节）。
+There is also the navigation notification: the core sends it when it decides to change the page (see section 7).
 
-- 业务模块可以用连接、平台接口和规则包，业务模块之间不互相调用。
-- 跨模块的事由一个总入口协调。例如匹配成功时，总入口让匹配模块结束等待、让联机对局模块开始一局，再发出导航通知。
-- 每个模块一份快照。
+- A business module may use the connection, the platform interfaces and the rule package. Business modules do not call each other.
+- Anything that crosses modules is coordinated by one entry point. For example, when matching succeeds, the entry point has the matching module end the wait, has the online game module start a game, and then sends the navigation notification.
+- One snapshot per module.
 
-**平台接入（2026-12-12）**
+**Platform access (2026-12-12)**
 
-| 接口 | 核心用它做什么 | 真实实现（`platform/native`） | 测试时的替身（`platform/mock`） |
+| Interface | What the core uses it for | Real implementation (`platform/native`) | Fake for tests (`platform/mock`) |
 |---|---|---|---|
-| 普通存储 | 设置、本机对局记录、模拟棋局草稿 | 应用数据目录下的文件 | 内存里的假存储 |
-| 安全存储 | 会话令牌 | MyGo 的安全存储 | 内存里的假存储 |
-| 时间与定时 | 当前时间；心跳、重连、请求超时的定时 | 系统时钟，到点后把事件排进核心的队列 | 手动拨动的假时钟 |
-| 长连接 | 与服务端的 WebSocket | 一个 WebSocket 库（选型在实现计划里定） | 按剧本收发消息的假服务端 |
-| 接受本地网络里的连接 | Wi-Fi 对战的房主等好友连上来 | 同一个 WebSocket 库，监听 17890 端口，被占用时换一个 | 几个核心共用的假本地网络 |
-| 附近的房间 | Wi-Fi 对战：房主登记房间，好友查找 | 原生模块 `platform/native/nearby`；Windows 和 Linux 没有 | 同一个假本地网络 |
-| 登录 | 微信、QQ 授权；本机号码一键登录；查询是否装了微信、QQ | 原生模块 | 返回假凭证 |
-| 应用信息 | 应用版本、平台名、规则包版本 | 打包时写入 | 固定值 |
+| Plain storage | Settings, local game records, the simulation draft | Files under the app data directory | A fake store in memory |
+| Secure storage | The session token | MyGo's secure storage | A fake store in memory |
+| Time and timers | The current time; timers for the heartbeat, reconnecting and request timeouts | The system clock; when a timer fires, the event goes into the core's queue | A fake clock moved by hand |
+| Long-lived connection | The WebSocket to the server | A WebSocket library (chosen in the implementation plan) | A fake server that sends and receives messages by a script |
+| Accepting connections from the local network | The host of Wi-Fi play waits for the friend to connect | The same WebSocket library, listening on port 17890, or another port when it is taken | A fake local network shared by several cores |
+| Nearby rooms | Wi-Fi play: the host registers the room, the friend looks for it | The native module `platform/native/nearby`; not on Windows and Linux | The same fake local network |
+| Login | WeChat and QQ authorization; one-tap login with the device's own number; asking whether WeChat or QQ is installed | Native modules | Returns fake credentials |
+| App information | The app version, the platform name, the rule package version | Written in at packaging time | Fixed values |
 
-- HTTP 请求和随机数直接用 Go 标准库，不走接口。音效、复制、分享、震动完全在界面一侧。
-- 应用切到后台和回到前台时，界面调用核心的一个函数告知；回到前台时核心检查连接，必要时重连并同步对局。
-- 本机对局记录用文件保存，一个账号一个文件，不引入数据库。每个账号保留最近 20 场象棋对局，人机对局计入。
-- 一次性通知与快照并列，表达「刚刚发生了一下」的事：换页；带状态码的提示。落子的音效和动画由界面的棋盘组件自己触发，不经过通知。
+- HTTP requests and random numbers use the Go standard library directly and do not go through an interface. Sound effects, copying, sharing and vibration are entirely on the UI side.
+- When the app goes to the background and returns to the foreground, the UI calls a function of the core to say so; on returning to the foreground the core checks the connection and, if needed, reconnects and synchronizes the game.
+- Local game records are saved in files, one file per account; no database is introduced. Each account keeps its most recent 20 xiangqi games; games against the computer count.
+- One-off notifications stand beside snapshots and express things that "just happened once": a page change; a prompt with a status code. The sound and animation of a move are triggered by the UI's board component itself and do not go through notifications.
 
-**Wi-Fi 对战（2026-12-25）**
+**Wi-Fi play (2026-12-25)**
 
-规则见产品文档 §4.5、§7.4。没有服务端参与，由房主的设备担任裁判（`core/lan`）。
+The rules are in §4.5 and §7.4 of the product document. No server takes part; the host's device acts as the referee (`core/lan`).
 
-**界面目标（2026-12-27）** 参照 [正式稿](../../materials/design/ui/v1.0.html#friends)。第一期仅在线，第二期共用创建、加入入口。每次从首页进入时按登录状态初始化方式，免注册默认 Wi-Fi，已登录默认在线。切换方式只更新界面。点在线创建或加入时才检查账号，取消留在原页，完成登录后继续对应操作。点 Wi-Fi 创建或加入时才检查网络和权限。服务器不可用时仅禁用在线操作，保留手动切换。下面列出已有实现与平台差异。
+**UI target (2026-12-27)** Follow the visual draft (`v1.0.html`, kept outside this repository). Phase 1 is online only; phase 2 shares the create and join entries. Each time the page is entered from the home page, the method is initialized from the login state: Wi-Fi by default without an account, online by default when logged in. Switching the method only updates the UI. The account is checked only when online create or join is tapped; cancelling stays on the page, and after logging in the corresponding operation continues. The network and permissions are checked only when Wi-Fi create or join is tapped. When the server is unavailable only the online operations are disabled, and manual switching is kept. The existing implementation and the platform differences are listed below.
 
-**界面现状（2026-12-27）** 上面的目标已按正式稿实现（`view/page/friend.go`、`wifi.go`、`room.go`）：好友对战页顶部是场景图，图下沿是「在线对战 / Wi-Fi 对战」切换，切换只换场景、标题和两个入口的说明，不弹登录；服务器不可用时在线的两个入口变淡、不可点，下面一行可点，切到 Wi-Fi。附近的房间、没有房间、没有本地网络权限、输入地址、Wi-Fi 房间都换成正式稿的样子（房间页 2026-12-28 改为「一亭候友」，见下）。还没做的：
+**UI status (2026-12-27)** The target above has been implemented after the visual draft (`view/page/friend.go`, `wifi.go`, `room.go`): the top of the friend page is a scene image, and along the bottom edge of the image is the switch 「在线对战 / Wi-Fi 对战」 (Online play / Wi-Fi play). Switching only changes the scene, the title and the descriptions of the two entries, and does not raise the login. When the server is unavailable the two online entries are faded and cannot be tapped; a line below them can be tapped and switches to Wi-Fi. Nearby rooms, no rooms, no local network permission, entering an address and the Wi-Fi room have all been changed to the look of the visual draft (the room page was changed to 「一亭候友」 (Waiting for a friend in the pavilion) on 2026-12-28, see below). Not done yet:
 
-- 相机权限的「去设置」。没有本地网络权限时已有「去设置」（iOS 打开本应用的系统设置页，macOS 打开「本地网络」列表，用 `ui.Context.OpenURLThen`，没有引入插件）；回到窗口时如果仍是被拒状态就重新查找一次。打不开设置页或系统没有这一页时改为一行文字指引，手动输入地址的入口一直在。相机被拒 MyGo 不告诉应用，扫码页仍只有文字说明。
-- 「尚未连接 Wi-Fi」整页状态。客户端在开房间之前不知道设备有没有连 Wi-Fi，现在只在「邀请」里没有地址时提示。
-- 扫码页的深色取景框。相机画面是原生视图，现在是普通页面里的一块。
-- 版本不兼容时分不出是谁的版本旧（`unsupported-version` 不带对方的版本），两种情况共用一段文案。
+- 「去设置」 (Go to Settings) for the camera permission. When there is no local network permission, 「去设置」 already exists (iOS opens this app's page in the system settings, macOS opens the "Local Network" list, with `ui.Context.OpenURLThen`, no plugin added); on returning to the window, if the state is still denied, the search runs once more. When the settings page cannot be opened or the system has no such page, a line of text guidance is shown instead; the entry for typing an address by hand is always there. MyGo does not tell the app that the camera was denied, so the scan page still has only a text note.
+- A full-page 「尚未连接 Wi-Fi」 (Not connected to Wi-Fi) state. Before opening a room the client does not know whether the device is connected to Wi-Fi; for now it only says so in "invite" when there is no address.
+- The dark viewfinder frame of the scan page. The camera picture is a native view, and for now it is a block inside an ordinary page.
+- When the versions are incompatible it cannot be told whose version is old (`unsupported-version` does not carry the other side's version), so the two cases share one text.
 
-**登录后接着做（2026-12-27）。** 需要账号的操作在点下去时才提示登录。登录成功后回到原来的地方并打开原来那个面板，不替用户提交：在线创建房间打开房间设置，在线加入房间打开房间号输入，回放、人机结算、Wi-Fi 结算里的「录入棋谱」打开录入面板。做法是页面在 `Env.LogIn` 的回调里用 `goOn` 记下面板名（`page.Pending`），目标页面建出来时用 `goesOn` 取走一次；`view` 在每个页面建完后清掉它，所以以后再开这一页不会再弹。从登录页返回时回调作废（`view/pages.go` 的 `leftReplay` 里清 `resume`）。回放页上面的登录页（含首次资料页）不算离开回放：核心的回放不关，返回后棋局、步数和局面都在，自动播放在进登录页时已停；登录成功会经过首页，这时先关掉旧回放，再去找账号里的那一局（`navigate` 里先调 `leftReplay` 再执行回调，顺序不能反）。免注册时的对局记录登录后并入账号、编号会变，回放用 `Core.ReplayRecordLike` 按对局内容（时间、执子方、起始局面、着法）找回原对局和原步数；找不到就回到对局记录列表并提示「没有找到原来的对局，无法录入棋谱」。Wi-Fi 对局登录时 Wi-Fi 连接结束，但下完的那一局留着，可以录入。
+**Continuing after login (2026-12-27).** An operation that needs an account asks for login only when it is tapped. After a successful login the app returns to the same place and opens the same panel, and does not submit for the user: online room creation opens the room settings, online room joining opens the room number input, and 「录入棋谱」 (Save game) in the replay, the result of a game against the computer and the result of a Wi-Fi game opens the save panel. The way it is done: in the callback of `Env.LogIn` the page records the panel name with `goOn` (`page.Pending`), and when the target page is built it takes it once with `goesOn`; `view` clears it after each page is built, so opening that page later does not raise the panel again. On going back from the login page the callback is cancelled (`resume` is cleared in `leftReplay` in `view/pages.go`). The login page on top of the replay page (including the first-log-in profile page) does not count as leaving the replay: the core's replay is not closed, and after going back the game, the move number and the position are all there; autoplay was already stopped on entering the login page. A successful login passes through the home page; at that point the old replay is closed first, and then the game in the account is looked for (`navigate` calls `leftReplay` first and then runs the callback; the order must not be reversed). The game records made without an account are merged into the account after login and their ids change; the replay uses `Core.ReplayRecordLike` to find the original game and the original move number by the game's content (time, side played, starting position, moves). If it is not found, the app returns to the list of game records and shows 「没有找到原来的对局，无法录入棋谱」 (The original game was not found; the game cannot be saved). When logging in during a Wi-Fi game the Wi-Fi connection ends, but the finished game is kept and can be saved.
 
-**房间页（2026-12-28，「一亭候友」）。** 在线房间和 Wi-Fi 房间共用 `view/page/room.go` 的同一个页面，自上而下：房间号和「复制」（仅在线）、房规、山亭（`pavilion.go`）、入座信息、棋谚、页底按键。旧的状态铭牌、两张座位卡和中间的「VS」不再使用。位置由纯函数 `roomLayoutOf(宽, 高, 是否 Wi-Fi)` 按标题栏以下的内容区算出，与正式稿的连续布局相同：`ruleY` 在线 118、Wi-Fi 64，`base=ruleY+12`，`verseY=高-154`，`space=verseY-113-base`，`k=min(宽÷360, space÷232, 1.19)`，`pavilionY=base+space÷2`，`infoY=(pavilionY+105k + verseY-(高<600 ? 7 : 8))÷2`。等待时两行文字的基线在 `infoY-8`、`infoY+18`；入座后两个头像的中心在 `infoY`，昵称和身份的基线在 `infoY-4`、`infoY+17`。好友加入、准备、取消准备、打开弹层时山亭、棋谚和页底按键都不动（`view/pavilion_test.go` 的 `TestRoomLayout` 在各窗口、三种语言下检查）。
+**Room page (2026-12-28, 「一亭候友」).** The online room and the Wi-Fi room share one page in `view/page/room.go`. From top to bottom: the room number and 「复制」 (Copy) (online only), the room rules, the hill pavilion (`pavilion.go`), the seating information, the chess proverb, the bottom buttons. The old status plate, the two seat cards and the "VS" between them are no longer used. The positions are computed by the pure function `roomLayoutOf(宽, 高, 是否 Wi-Fi)` (width, height, whether it is Wi-Fi) from the content area below the title bar, the same as the continuous layout of the visual draft (高 is the height, 宽 the width): `ruleY` is 118 online and 64 for Wi-Fi, `base=ruleY+12`, `verseY=高-154`, `space=verseY-113-base`, `k=min(宽÷360, space÷232, 1.19)`, `pavilionY=base+space÷2`, `infoY=(pavilionY+105k + verseY-(高<600 ? 7 : 8))÷2`. While waiting, the baselines of the two lines of text are at `infoY-8` and `infoY+18`; after seating, the centres of the two avatars are at `infoY`, and the baselines of the nickname and the role are at `infoY-4` and `infoY+17`. When the friend joins, gets ready, cancels ready, or an overlay opens, the hill pavilion, the chess proverb and the bottom buttons do not move (`TestRoomLayout` in `view/pavilion_test.go` checks this in each window and in the three languages).
 
-- 好友没来时山亭里一人独坐，下面是「等待好友加入」和一行说明，页底多一个邀请按键（在线「分享邀请」，打开房间号、「分享给好友」「复制房间号」；Wi-Fi「邀请好友」，打开二维码和地址）。好友入座后亭里两人，下面是两个人的头像、昵称和身份，本人在左。取消准备仍是两人；好友离开才回到一人。
-- 身份写「房主」或「棋友」。只有受邀的一方有准备状态（「棋友 · 未准备 / 已准备」）：协议里只有 `Guest.Ready`，房主没有准备这回事（`api/ws.md` 的 `set-ready`、`start-room`），所以在线房间也不显示正式稿里房主的「已准备」和「准备」按键，房主一侧只有「开始对局」。好友没准备时这个按键是不可用的样子（`component.UnreadyButton`），点了不发消息；开局条件仍由服务端和 Wi-Fi 的裁判判断，界面没有绕过。
-- 红黑小印只在象棋、房主已选定红方或黑方时显示；随机和揭棋不显示。
-- 「分享给好友」调系统的分享面板（`mygo.Share`，只带一段含房间号的文字）；系统没有分享面板或调用失败时改为复制房间号并提示。
-- Wi-Fi 房间没有房间号。系统能找到附近房间时说明写「好友可在同一 Wi-Fi 下查找房间」，不能找到时（Windows、Linux，或没有权限）写「点『邀请好友』，请好友扫码或输入地址」。
+- Before the friend comes, one person sits alone in the pavilion; below are 「等待好友加入」 (Waiting for a friend to join) and one line of explanation, and the bottom has one more button, the invitation (online 「分享邀请」 (Share invitation), which opens the room number, 「分享给好友」 (Share with a friend) and 「复制房间号」 (Copy room number); Wi-Fi 「邀请好友」 (Invite a friend), which opens the QR code and the address). After the friend is seated there are two people in the pavilion, and below are the two people's avatars, nicknames and roles, with the user on the left. Cancelling ready still shows two people; only when the friend leaves does it go back to one.
+- The role is written 「房主」 (Host) or 「棋友」 (Friend). Only the invited side has a ready state (「棋友 · 未准备 / 已准备」, Friend · Not ready / Ready): the protocol has only `Guest.Ready` and the host has no such thing as ready (`set-ready` and `start-room` in `api/ws.md`), so the online room does not show the host's 「已准备」 (Ready) and the 「准备」 (Ready) button of the visual draft either; the host's side has only 「开始对局」 (Start game). While the friend is not ready this button has the unavailable look (`component.UnreadyButton`) and tapping it sends no message; the condition for starting is still judged by the server and by the Wi-Fi referee, and the UI does not bypass it.
+- The small red/black seal is shown only for xiangqi, when the host has chosen Red or Black; it is not shown for random and for jieqi.
+- 「分享给好友」 calls the system's share sheet (`mygo.Share`, carrying only one piece of text that contains the room number); when the system has no share sheet or the call fails, the room number is copied instead and a prompt is shown.
+- A Wi-Fi room has no room number. When the system can find nearby rooms the explanation reads 「好友可在同一 Wi-Fi 下查找房间」 (Your friend can find the room on the same Wi-Fi); when it cannot (Windows, Linux, or no permission) it reads 「点『邀请好友』，请好友扫码或输入地址」 (Tap "Invite a friend" and ask your friend to scan the code or enter the address).
 
-**自动匹配的等待（2026-12-28）。** 四个模式（象棋、揭棋的测评和自由场）共用 `view/page/mode.go` 的 `wait`：标题「匹配对手」，下面是棋种和模式、山亭、已等时间、状态和说明、棋谚、页底的「取消匹配」。旧的对阵卡、段位徽章、空头像和「VS」不再使用。位置由 `matchLayoutOf(宽, 高)` 算出。服务端实际提供的状态和界面的对应：
+**Waiting in automatic matching (2026-12-28).** The four modes (rated and free, for xiangqi and for jieqi) share `wait` in `view/page/mode.go`: the title 「匹配对手」 (Finding an opponent), and below it the game type and mode, the hill pavilion, the time waited, the state and its explanation, the chess proverb, and 「取消匹配」 (Cancel matching) at the bottom. The old versus card, rank badges, empty avatar and "VS" are no longer used. The positions are computed by `matchLayoutOf(宽, 高)` (width, height). The states the server really provides and what the UI shows for them:
 
-| 界面 | 依据 | 说明 |
+| UI | Basis | Notes |
 |---|---|---|
-| 正在寻找对手 | `queued`，已等不足 20 秒 | 已等时间从 `queued.since` 算，按服务端时间校正，每秒更新一次 |
-| 正在扩大匹配范围 | `queued`，已等 20 秒起 | 服务端不发「扩圈」消息；它按等待时间逐步放宽棋力范围（`XIAOJU_MATCH_RANGE`、`XIAOJU_MATCH_WIDEN`），所以这句话是按已等时间显示的，与服务端的做法一致，但不是服务端给的结果 |
-| 等待时间较长 | `queued`，已等 60 秒起 | 同上，服务端没有超时消息，队列不会自己结束。只有象棋显示「改为人机对战」 |
-| 正在取消匹配… | 已发 `cancel-match`，还没收到回应 | 页底按键写「取消中…」，不可点 |
-| 匹配成功 | 不出现 | 见下一段 |
+| 正在寻找对手 (Looking for an opponent) | `queued`, waited less than 20 seconds | The time waited is counted from `queued.since`, corrected to server time, and updated once a second |
+| 正在扩大匹配范围 (Widening the matching range) | `queued`, waited 20 seconds or more | The server sends no "widening" message; it widens the strength range step by step with the waiting time (`XIAOJU_MATCH_RANGE`, `XIAOJU_MATCH_WIDEN`), so this sentence is shown by the time waited. It agrees with what the server does, but it is not a result given by the server |
+| 等待时间较长 (The wait is long) | `queued`, waited 60 seconds or more | As above; the server has no timeout message and the queue does not end by itself. Only xiangqi shows 「改为人机对战」 (Play the computer instead) |
+| 正在取消匹配… (Cancelling matching…) | `cancel-match` sent, no response yet | The bottom button reads 「取消中…」 (Cancelling…) and cannot be tapped |
+| 匹配成功 (Match found) | Does not appear | See the next paragraph |
 
-- **匹配成功不倒计时。** 服务端匹配到对手就发 `game-start`，棋钟从这一刻走（`api/ws.md`），没有开局前的准备时间。所以客户端收到后立刻进对局页，可以马上落子，不等三秒、不拦落子、不停棋钟、不压着消息不处理。正式稿的「匹配成功 · 3 秒后开局」留在代码里（`page.MatchFound`，通过 `Env.Found` 给出对手、执子方和开局时刻），正式流程里 `Env.Found` 是空的，只在预览和测试里用；以后协议有了准备时间，把截止时刻接到这里。
-- **改为人机对战。** 先发取消，只有核心确认「这次取消已让账号退出队列」才打开人机对战的设置。确认用匹配快照里的计数 `match.Snapshot.Left`：服务端对 `cancel-match` 回成功时加一，并且和「等待结束」在同一份快照里发出。别的结束方式都不加：先匹配成功（`game-start` 先到，或先回 `already-in-game` 再到 `game-start`）、取消没有回音（断线，改为重连后补发，补发成功也不加）、取消被拒、退出账号或会话重置。界面（`view/page/mode.go`）在点击时记下意图，只在「取消中 → 空闲且计数加一、页面看得见」时打开设置；状态离开「取消中」或页面被盖住、离开时意图作废，所以对局结束回到模式页、普通取消、返回键都不会弹出人机设置。不能只凭「取消中 → 空闲」判断，那也可能是对局开始。取消途中没有可以再点的东西；核心对重复的取消只发一次。人机设置打开在模式页上（正式稿是跳到象棋页再打开），返回后仍在模式页。
-- 返回键和「取消匹配」是同一个动作。正式稿在「取消中」「匹配成功」隐藏页头的返回，客户端的页头一直有返回键，这两个状态下它不起作用。
-- 已等时间的定时器只在页面看得见时走：页面被别的页盖住、窗口隐藏、应用到后台时不留定时器，回来后按当时的时间一次补上（`TestMatchTimers`）。
+- **No countdown on a match.** As soon as the server finds an opponent it sends `game-start`, and the clock runs from that moment (`api/ws.md`); there is no preparation time before the game. So on receiving it the client enters the game page at once and a move can be made immediately: it does not wait three seconds, does not block moves, does not stop the clock, and does not hold messages back unhandled. The visual draft's 「匹配成功 · 3 秒后开局」 (Match found · the game starts in 3 seconds) stays in the code (`page.MatchFound`, which gets the opponent, the side played and the start time through `Env.Found`); in the real flow `Env.Found` is empty and it is used only in previews and tests. When the protocol later has a preparation time, connect the deadline here.
+- **Play the computer instead.** The cancel is sent first, and the settings of the game against the computer open only when the core confirms that "this cancel took the account out of the queue". The confirmation is the counter `match.Snapshot.Left` in the matching snapshot: it is increased by one when the server answers `cancel-match` with success, and it is sent in the same snapshot as "the wait has ended". No other way of ending increases it: a match found first (`game-start` arrives first, or `already-in-game` is answered first and `game-start` arrives after), a cancel with no answer (disconnected; it is sent again after reconnecting, and a successful resend does not increase it either), a cancel refused, logging out or a session reset. The UI (`view/page/mode.go`) records the intent on the tap and opens the settings only on "cancelling → idle with the counter increased by one, and the page visible". The intent is void when the state leaves "cancelling" or the page is covered or left, so the end of a game returning to the mode page, an ordinary cancel and the back key do not raise the settings of the game against the computer. "Cancelling → idle" alone is not enough to decide: that may also be a game starting. During a cancel there is nothing that can be tapped again; the core sends a repeated cancel only once. The settings of the game against the computer open on the mode page (the visual draft jumps to the xiangqi page and opens them there), and going back stays on the mode page.
+- The back key and 「取消匹配」 are the same action. The visual draft hides the back button of the page header in "cancelling" and "match found"; the client's page header always has the back button, and in these two states it does nothing.
+- The timer of the time waited runs only while the page is visible: when the page is covered by another page, the window is hidden or the app is in the background, no timer is kept, and on coming back the time is caught up in one step from the time at that moment (`TestMatchTimers`).
 
-**各语言的排版（2026-12-28）。** 中文按正式稿，英文单独处理，都按实际字体量出的宽度排，不按字数：
+**Typesetting per language (2026-12-28).** Chinese follows the visual draft and English is handled separately. Both are laid out by the width measured with the real font, not by the number of characters:
 
-- 棋谚（`pavilion.go` 的 `verse`）：中文是楷体 16（低于 600 高时 14）、字距 3；英文用标题的衬线体 15（低窗口 13）、字距 0.3（楷体没有拉丁字母）。比页面两侧边距之间的宽度还宽时逐步缩小字号，最小 11。两侧的装饰线从文字两端各留 10 起，不足 12 长就不画。房间页的飞鸟与棋谚同高时，棋谚的宽度以飞鸟为界。不用省略号。
-- 房间号一栏：标签、号码、复制按钮三段。标签和按钮按文字的宽度，号码在两者之间；放得下时号码的中线在页面中线左 6（正式稿中文的位置），放不下时先收字距（4 或 2，到 0），再缩字号（最小 22）。英文标签是「Room no.」。
-- 入座后的身份和准备状态：始终完整显示，只有上面的昵称会省略。比座位宽时缩小字号（12 到 10）；还放不下（英文「Friend · Not ready」在 345 以下的宽度）就只写准备状态，不写身份。
-- 匹配成功的执子说明：按各语言的语序拆成「昵称前、昵称、昵称后」三段，前后两段完整显示，只省略昵称。两个头像之间放得下时在正式稿的位置；放不下时下移到头像以下，用整页的宽度。
-- 这类必须完整显示的文字不设宽度和省略号（`s.NoWrap`），放不下会画出边界，由布局测试发现；测试用 `ui.ShapeText` 量文字需要的宽度，和元素的实际位置比较。
+- The chess proverb (`verse` in `pavilion.go`): Chinese is the Kai typeface at 16 (14 below a height of 600) with letter spacing 3; English uses the serif typeface of the titles at 15 (13 in a low window) with letter spacing 0.3 (the Kai typeface has no Latin letters). When it is wider than the width between the page's two side margins the type size is reduced step by step, down to 11. The decorative lines on both sides start 10 away from each end of the text and are not drawn when shorter than 12. When the birds of the room page are at the same height as the proverb, the proverb's width is bounded by the birds. No ellipsis is used.
+- The room number row: three segments, the label, the number and the copy button. The label and the button take the width of their text and the number goes between them. When it fits, the centre line of the number is 6 to the left of the page's centre line (the position of the Chinese in the visual draft); when it does not fit, the letter spacing is tightened first (4 or 2, down to 0) and then the type size is reduced (down to 22). The English label is 「Room no.」.
+- The role and ready state after seating: always shown in full; only the nickname above is truncated. When wider than the seat the type size is reduced (12 down to 10); if it still does not fit (English 「Friend · Not ready」 at widths below 345) only the ready state is written, without the role.
+- The side-played note of a match found: split by each language's word order into three segments, "before the nickname, the nickname, after the nickname"; the segments before and after are shown in full and only the nickname is truncated. When it fits between the two avatars it is at the visual draft's position; when it does not, it moves down below the avatars and uses the width of the whole page.
+- Text of this kind that must be shown in full has no width and no ellipsis (`s.NoWrap`); when it does not fit it draws outside its bounds, which the layout tests find. The tests measure the width the text needs with `ui.ShapeText` and compare it with the real positions of the elements.
 
-**山亭（2026-12-28）。** `view/page/pavilion.go` 用 MyGo 的画笔按正式稿的路径画，不用图片和网页视图。几何只建一次（`pavilionArt`）。分三层：天和远山（整层 0.56 的不透明度）、雾、近景（松、亭、灯、桌和人，颜色预先与纸色调好，画成不透明的）；天和近景两层各带一个上下淡出的蒙版，范围是正式稿的椭圆。只有雾这一层在动（约 7 秒来回一次，每秒 30 帧，`AnimationFrameRate`），其余两层画一次后不重画。系统要求减少动态效果时雾不动、好友入座不做淡入。好友入座的人影在 0.18 秒后用 0.5 秒淡入。页面离开、被盖住、窗口隐藏或到后台时不再要帧（`TestPavilionMistStops`）。山亭的颜色不在令牌里（Design System 里也是图内的固定色），放在 `view/theme/room.go`。
+**Hill pavilion (2026-12-28).** `view/page/pavilion.go` draws it with MyGo's painter along the paths of the visual draft, without images or a web view. The geometry is built only once (`pavilionArt`). There are three layers: the sky and the far hills (the whole layer at an opacity of 0.56), the mist, and the foreground (the pine, the pavilion, the lamp, the table and the people; the colours are mixed with the paper colour in advance and drawn opaque). The sky layer and the foreground layer each have a mask that fades out at the top and bottom, over the ellipse of the visual draft. Only the mist layer moves (back and forth about once every 7 seconds, 30 frames a second, `AnimationFrameRate`); the other two layers are drawn once and not redrawn. When the system asks for reduced motion the mist does not move and the friend's seating has no fade-in. The figure of the seated friend fades in over 0.5 seconds after 0.18 seconds. When the page is left or covered, or the window is hidden or in the background, no more frames are requested (`TestPavilionMistStops`). The colours of the hill pavilion are not in the tokens (in the Design System too they are fixed colours inside the picture); they are in `view/theme/room.go`.
 
-**竖屏远山（2026-12-28）。** 所有页面共用 `view/page/hills.go` 的一套三层山：标准的用在首页、象棋、揭棋、好友对战、房间和匹配；淡一档的（再乘 0.65）用在个人资料、设置、账号绑定与安全、模式页、本机昵称头像、加入 Wi-Fi 房间和附近的房间没有权限时。高度、宽度和有没有飞鸟按正式稿各页的算法（`hillsUnder`、`matchHills`、首页的 `homeLayoutOf`）；内容下面剩不到 60 高就不画。房间页的飞鸟右移，让开棋谚。山贴着窗口的物理底边，底部安全区只把山脚往下接长；文字和按键仍在安全区以内。山画在内容后面，不接收点击；键盘弹出时不跟着上移。列表页（对局记录、我的棋谱、附近的房间有内容时）和带棋盘的页面没有山。
+**Far hills in portrait (2026-12-28).** All pages share one set of three layers of hills in `view/page/hills.go`. The standard one is used on the home page, xiangqi, jieqi, the friend page, the room and matching. The fainter one (multiplied by a further 0.65) is used on the profile, the settings, account bindings and security, the mode page, the local nickname and avatar, joining a Wi-Fi room, and nearby rooms when there is no permission. The height, the width and whether there are birds follow the visual draft's algorithm for each page (`hillsUnder`, `matchHills`, the home page's `homeLayoutOf`); when less than 60 of height is left below the content they are not drawn. The birds of the room page are moved to the right, out of the way of the chess proverb. The hills sit against the physical bottom edge of the window, and the bottom safe area only extends the foot of the hills downwards; text and buttons stay inside the safe area. The hills are drawn behind the content and receive no taps; they do not move up when the keyboard appears. List pages (the game records, the saved games, and nearby rooms when there is content) and pages with a board have no hills.
 
-- **沿用联机协议。** 裁判收发的消息与 `api/ws.md` 第 2、4、5、6、8 节相同，所以连接、好友房、联机对局三个模块和对局页照常使用。房主自己的客户端在内存里连接裁判，好友的通过 Wi-Fi。
-- **不同之处。** `hello` 多带兼容版本 `wifi` 和本人的昵称、预设头像 `player`；`token` 是加入时在本机生成的随机串，只用来断线后认回座位。握手成功就入座，没有房间号（`code` 固定为 `wifi`）。没有聊天，回 `chat-not-allowed`。
-- **兼容版本**（`lan.Version`）两边必须相同，否则回 `unsupported-version`。旧应用跟不上或判法会不同的改动，都要把它加一。
-- **断线。** 双方每 5 秒确认一次连接，房主 12 秒收不到消息就算断开：双方棋钟停住，不能走子，给对方重发一次 `game`（`deadlineAt` 为空）。60 秒内连回则继续；没有连回，或者这期间有人退出，本局作废，原因为 `void`（只在客户端使用，不在 `codes.md`），不记录。好友联系不上房主时没有裁判，由它自己的核心在 60 秒后判作废。
-- **与服务端的连接。** 已登录的用户进入 Wi-Fi 对战时断开，离开后重新连上（`core/wifi.go`）。
-- **重复的部分。** 求和、悔棋、准备等逻辑与服务端的 `driver/game`、`driver/room` 各写一份，没有共用：服务端的一份带有快照、积分和并发处理。规则和棋钟都来自 `xiaoju-core`。改动其中一份时检查另一份。
-- **保密。** 揭棋的牌在房主设备的内存里，两边的界面都只收到各自能看到的部分；改过的应用可以在房主设备上看到，已接受。
-- **附近的房间。** 用 mDNS（DNS-SD）：房主登记 `_xiaoju._tcp` 服务，好友在「附近的房间」页查找，离开页面就停。应用在后台时（电脑上只有睡眠时），好友停止查找，回来再开始；房主不撤登记，只标成「房主暂时离开」，因为房主可能正在别的应用里喊好友。这时加入，连不上就每 3 秒再试，直到房主回来或好友取消（`JoinWifi` 的 `wait`）。系统在后台收回了监听端口时，房主回来后重新监听同一端口（`platform/native/listen.go`）。房间的一切（编号、昵称、头像、设置、是否已满或对局中、地址）都放在服务的文本记录里（`lan.Card`），不解析服务的地址；点「加入」与扫码走同一条路。信息变了就登记新的一份，3 秒后撤掉旧的，收到两份时取序号大的。
-  - 原生模块 `platform/native/nearby`：Swift 一份供 iOS 和 macOS（`NWBrowser` 和 `dnssd`），Kotlin 一份供 Android（`NsdManager`）。改接口后运行 `go tool mygo native check platform/native/nearby`。要在本机真的登记和查找一遍，先 `go tool mygo native build -target host ./platform/native/nearby`，再 `NEARBY=1 go test ./platform/native/nearby`。
-  - Windows 和 Linux 还没有实现（`NewNearby` 返回 nil），好友对战页直接进入输入地址，房主仍用「邀请」。
-  - iOS 和 macOS 只能查找写在 `mygo.json` 的 `NSBonjourServices` 里的服务。Android 13 之前要组播锁，权限写在模块自己的清单里。
-  - 房主的设备突然离开 Wi-Fi 时，房间会在别人的列表里留一阵，点了提示没有找到房间。
-- **加入。** 二维码的内容就是房主的地址，多个用逗号隔开，没有前缀，有密码时在 `#` 后面；扫码和手输走同一个解析（`lan.Invited`），只接受本地网络的 IP 地址。加入页（`/wifi`，`view/page/wifi.go`）在手机上可以扫码或输入地址，电脑上只有输入。离开这一页就关掉相机并停止连接。
-- **密码。** Wi-Fi 房间可以设 4 位数字密码，联网房间没有。登记里只说需要密码，由房主的裁判在 `hello` 里核对（状态码 `wrong-password`、`password-lock` 只在客户端使用）；连续错 5 次，30 秒内谁都不能再试。只在入座时要，断线重连不要，改密码不影响已入座的好友。局域网里是明文，只防陌生人误入。
-- **相机。** MyGo 的相机插件不告诉应用「没有允许使用相机」，所以扫码页一直留一行「看不到画面？」的提示。
-- **界面。** 好友房间和联机对局两页与联网共用，`RoomCode` 为 `wifi` 时没有房间号、聊天、段位和棋手资料卡。等待连接恢复和作废各有一个确认框（`view/page/online.go` 的 `voidDialogs`），作废不进结算。等待时退出不算输。开着房间或对局时屏幕保持常亮（`view/wifi.go`）。
+- **The online protocol is reused.** The messages the referee sends and receives are the same as sections 2, 4, 5, 6 and 8 of `api/ws.md`, so the three modules connection, friend room and online game, and the game page, are used as usual. The host's own client connects to the referee in memory; the friend's connects over Wi-Fi.
+- **Differences.** `hello` also carries the compatibility version `wifi` and the user's own nickname and preset avatar `player`; `token` is a random string generated on the device when joining, used only to recognize the seat again after a disconnect. A successful handshake takes the seat; there is no room number (`code` is fixed to `wifi`). There is no chat; the answer is `chat-not-allowed`.
+- **The compatibility version** (`lan.Version`) must be the same on both sides, otherwise the answer is `unsupported-version`. Any change that an old app cannot follow, or that would make decisions differ, must increase it by one.
+- **Disconnects.** The two sides confirm the connection every 5 seconds, and when the host receives no message for 12 seconds the connection counts as broken: both clocks stop, no move can be made, and `game` is sent once more to the other side (with `deadlineAt` empty). If the connection returns within 60 seconds the game continues; if it does not, or if someone leaves during this time, the game is void, with the reason `void` (used only in the client, not in `codes.md`), and is not recorded. When the friend cannot reach the host there is no referee, so the friend's own core declares the game void after 60 seconds.
+- **The connection to the server.** A logged-in user is disconnected on entering Wi-Fi play and reconnected after leaving (`core/wifi.go`).
+- **Duplicated parts.** The logic of draw requests, takebacks, ready and so on is written once here and once in the server's `driver/game` and `driver/room`; it is not shared: the server's copy has snapshots, rating points and concurrency handling. The rules and the clocks both come from `xiaoju-core`. When changing one copy, check the other.
+- **Secrecy.** The jieqi pieces are in the memory of the host's device, and the UI on each side receives only the part it is allowed to see; a modified app can see them on the host's device, and this is accepted.
+- **Nearby rooms.** mDNS (DNS-SD) is used: the host registers the service `_xiaoju._tcp`, and the friend searches on the 「附近的房间」 (Nearby rooms) page and stops on leaving the page. When the app is in the background (on a computer, only during sleep), the friend stops searching and starts again on coming back; the host does not withdraw the registration and only marks it 「房主暂时离开」 (The host is away for a moment), because the host may be in another app calling the friend over. On joining at such a time, if the connection fails it is tried again every 3 seconds, until the host comes back or the friend cancels (`wait` of `JoinWifi`). When the system has taken back the listening port in the background, the host listens on the same port again after coming back (`platform/native/listen.go`). Everything about the room (id, nickname, avatar, settings, whether it is full or in a game, addresses) is in the service's text record (`lan.Card`), and the service's address is not resolved; tapping 「加入」 (Join) takes the same path as scanning the code. When the information changes a new copy is registered and the old one is withdrawn 3 seconds later; on receiving two copies the one with the larger sequence number is taken.
+  - The native module `platform/native/nearby`: one Swift copy for iOS and macOS (`NWBrowser` and `dnssd`), one Kotlin copy for Android (`NsdManager`). After changing the interface, run `go tool mygo native check platform/native/nearby`. To really register and search once on this machine, first run `go tool mygo native build -target host ./platform/native/nearby`, then `NEARBY=1 go test ./platform/native/nearby`.
+  - Windows and Linux are not implemented yet (`NewNearby` returns nil); the friend page goes straight to entering an address, and the host still uses "invite".
+  - iOS and macOS can only search for services written in `NSBonjourServices` in `mygo.json`. Before Android 13 a multicast lock is needed; the permission is written in the module's own manifest.
+  - When the host's device leaves the Wi-Fi suddenly, the room stays in other people's lists for a while, and tapping it says the room was not found.
+- **Joining.** The content of the QR code is just the host's addresses, several separated by commas, with no prefix, and the password after `#` when there is one; scanning and typing go through the same parser (`lan.Invited`), which accepts only IP addresses of the local network. The join page (`/wifi`, `view/page/wifi.go`) can scan a code or take a typed address on a phone, and only a typed address on a computer. Leaving this page closes the camera and stops connecting.
+- **Password.** A Wi-Fi room can have a 4-digit numeric password; online rooms have none. The registration only says that a password is needed, and the host's referee checks it in `hello` (the status codes `wrong-password` and `password-lock` are used only in the client); after 5 wrong attempts in a row nobody can try again for 30 seconds. It is asked for only when taking a seat, not on reconnecting after a disconnect, and changing the password does not affect a friend already seated. It is plain text on the local network and only keeps strangers from entering by mistake.
+- **Camera.** MyGo's camera plugin does not tell the app that "use of the camera was not allowed", so the scan page always keeps a line of hint, 「看不到画面？」 (Can't see the picture?).
+- **UI.** The friend room page and the online game page are shared with online play; when `RoomCode` is `wifi` there is no room number, chat, rank or player card. Waiting for the connection to recover and the void game each have a confirmation dialog (`voidDialogs` in `view/page/online.go`); a void game does not go to the result. Leaving while waiting does not count as a loss. While a room or a game is open the screen stays on (`view/wifi.go`).
 
-**对局的种类（2026-12-12）**
+**Kinds of game (2026-12-12)**
 
-界面只认一种棋盘数据：每个格子上的棋子（揭棋的暗子只标颜色）、上一步、是否被将军、选中的棋子和它能走到的格子、双方吃掉的棋子、轮到谁和能否操作、结果与原因代码。棋盘组件只写一次。
+The UI knows only one kind of board data: the piece on each square (a face-down jieqi piece is marked only with its colour), the last move, whether there is a check, the selected piece and the squares it can go to, the pieces captured by each side, whose turn it is and whether the user can act, and the result and reason codes. The board component is written only once.
 
-**对局提示。** 都由界面根据棋盘数据和计时自己触发，核心只多给两样：「我方输了」（决定绝杀和困毙印章的颜色），以及「被拒绝的次数」和「是否因为自己的将帅」（见下面「不能走的位置」）。
+**Game hints.** All are triggered by the UI itself from the board data and the clocks. The core gives only two more things: "our side lost" (which decides the colour of the checkmate and stalemate seals), and "the number of refusals" and "whether it is because of one's own general" (see "A position that cannot be moved to" below).
 
-- 将军、绝杀与困毙：走成将军、绝杀或困毙的棋子落下时，棋盘组件在自己的画面上盖章（「將軍」「絕殺」「困斃」都在右上同一处、同样大小，「將軍」停约 0.7 秒，另两个停约 1.2 秒；我方被绝杀或困毙时用皮肤的「负」色，其余朱红），位置按屏幕算，不随棋盘翻转；章不是单独的控件，点击照常落到棋子上。一次跳几步到绝杀或困毙局面（末步、着法记录、进度条）没有棋子落下，换上局面时直接盖章；翻转棋盘、打开时已在最后局面的不盖。棋局页在绝杀或困毙后等章盖完再显示结算；进页面时已经结束的棋局不等。
-- 选中的棋子：山亭夜弈里被拿起（抬高、略放大，阴影留在棋盘原位；选中圈只有一道，贴在棋面边缘、跟着棋子，不盖住侧面和阴影），不晃；海棠春晓的棋子薄一些（侧面是半径的 15%），格距 36 时抬高约 3、不放大，圈跟着棋面。抬多高、放多大、圈多宽由皮肤给（`skin.Hold`），棋盘组件不分皮肤。
-- 不能走的位置：选中后点了（或拖到）不能去的位置，核心保持选中，并把棋盘数据里的「被拒绝的次数」加一；点自己的另一个棋子是换选，再点选中的棋子或点棋盘外是放下，都不算拒绝。棋盘组件看到次数增加，让棋子左右晃一下，并通知界面播放提示音（跟随「落子音效」开关）。原因是自己的将帅时，楚河漢界处显示「棋子不能移动」（画在棋盘上，约 1.5 秒后淡出，点击照常落到棋子上）。规则包目前不说明一步棋为什么不合法，「因为自己的将帅」暂时按「正被将军，或这个棋子一步也走不了」判断：被牵制但还能沿线走的棋子点到别处时不出文字。
-- 读秒：本方剩最后 10 秒时，棋局页每秒调一次界面的读秒入口（跟随「落子音效」开关播放木鱼声，每 2 秒一声：剩 10、8、6、4、2 秒时），名牌上的时间变红，棋盘上盖一层只画边缘红光的控件；剩余秒数由棋盘自己画在楚河漢界中间（`component.GameBoard` 的最后一个参数），在棋子上面，带宣纸色描边，只是画上去的，点击穿过它；「棋子不能移动」盖在它上面。对手的最后 10 秒只把对手的时间变红。
-- 振动：只在手机上有，设置里的「振动」开关只在手机上显示。三处：点了不能走的位置、将军、绝杀或困毙的章落下、读秒的最后 3 秒。直接调用 MyGo 的振动，不经过平台接口。
+- Check, checkmate and stalemate: when the piece that gives check, checkmate or stalemate lands, the board component stamps a seal on its own picture (「將軍」 (check), 「絕殺」 (checkmate) and 「困斃」 (stalemate) are all in the same place at the top right and the same size; 「將軍」 stays about 0.7 seconds and the other two about 1.2 seconds; when our side is checkmated or stalemated the skin's "loss" colour is used, otherwise vermilion). The position is by the screen and does not follow the flipping of the board. The seal is not a separate control, and taps fall on the pieces as usual. When several moves are jumped at once to a checkmate or stalemate position (last move, list of moves, progress bar) no piece lands, and the seal is stamped directly when the position is put on; nothing is stamped when the board is flipped, or when the page opens already at the last position. After a checkmate or stalemate the game page waits for the seal to finish before showing the result; a game already over on entering the page does not wait.
+- The selected piece: in 山亭夜弈 (Night Game at the Hill Pavilion) it is picked up (raised and slightly enlarged, with the shadow left at the original place on the board; there is only one selection ring, against the edge of the piece's face and following the piece, not covering the side and the shadow) and does not wobble; the pieces of 海棠春晓 (Crabapple at Spring Dawn) are thinner (the side is 15% of the radius), raised by about 3 at a cell spacing of 36 and not enlarged, with the ring following the face. How high it is raised, how much it is enlarged and how wide the ring is are given by the skin (`skin.Hold`); the board component does not distinguish skins.
+- A position that cannot be moved to: when, after selecting, the user taps (or drags to) a position the piece cannot go to, the core keeps the selection and increases "the number of refusals" in the board data by one. Tapping another piece of one's own changes the selection, and tapping the selected piece again or tapping outside the board puts it down; neither counts as a refusal. When the board component sees the number increase it shakes the piece left and right once and tells the UI to play the hint sound (following the 「落子音效」 (Move sound) switch). When the reason is one's own general, 「棋子不能移动」 (This piece cannot move) is shown at the river, 楚河漢界 (drawn on the board, fading out after about 1.5 seconds, with taps falling on the pieces as usual). The rule package does not yet say why a move is illegal, so "because of one's own general" is for now judged as "in check, or this piece cannot make a single move": a piece that is pinned but can still move along the line shows no text when tapped elsewhere.
+- Countdown: in the last 10 seconds of the user's own side, the game page calls the UI's countdown entry once a second (it plays the wooden-fish sound following the 「落子音效」 switch, one sound every 2 seconds: at 10, 8, 6, 4 and 2 seconds left), the time on the nameplate turns red, and a control that draws only a red glow at the edges is laid over the board. The seconds left are drawn by the board itself in the middle of the river (the last parameter of `component.GameBoard`), above the pieces, with a rice-paper-coloured outline; they are only drawn, and taps pass through them. 「棋子不能移动」 is laid over them. The opponent's last 10 seconds only turn the opponent's time red.
+- Vibration: only on phones, and the 「振动」 (Vibration) switch in the settings is shown only on phones. Three places: tapping a position that cannot be moved to; the seal of check, checkmate or stalemate landing; the last 3 seconds of the countdown. MyGo's vibration is called directly, not through a platform interface.
 
-核心按种类分开处理：
+The core handles each kind separately:
 
-| 处理方 | 覆盖 | 特有的部分 |
+| Handler | Covers | Its own parts |
 |---|---|---|
-| 联机对局 | 联机象棋、联机揭棋 | 服务端说了算；计时、请求、断线恢复 |
-| 本机对局 | 人机对战 | 悔棋、重新开始、让子开局 |
-| 回放 | 对局记录、我的棋谱 | 只读；上一步、下一步、跳到某一步；给出每一步的记谱（简、繁两种写法） |
-| 模拟棋局 | 自由摆棋、模拟中 | 摆棋、撤销和校验；双方走子、浏览、改走；草稿与保存（见下面「模拟棋局」） |
-| 沙盘 | 在任一象棋局面上展开 | 取一份副本试走、前后步进、撤回、重置；停在中间改走，只替换后面的试走着法；关闭后丢弃，不影响来源棋局 |
+| Online game | Online xiangqi, online jieqi | The server decides; clocks, requests, recovery after a disconnect |
+| Local game | Games against the computer | Takeback, restart, handicap start |
+| Replay | Game records, saved games | Read-only; previous move, next move, jump to a move; gives the notation of each move (in both Simplified and Traditional forms) |
+| Simulation | Free setup, simulating | Setting up, undo and validation; both sides move, browsing, changing a move; draft and saving (see "Simulation" below) |
+| Sandbox | Opened on any xiangqi position | Takes a copy to try moves, step forwards and backwards, take back, reset; stopping in the middle and changing a move replaces only the tried moves after it; discarded on closing, without affecting the source game |
 
-- 点选棋子、显示可走的格子、落子这套交互逻辑在核心里只写一份，联机、本机、沙盘共用。
-- 本机对局用席位区分玩法：红方、黑方各是一个席位，席位上是本人或引擎。人机对战是一人一引擎。模拟棋局不走这条路，见下面。
-- 联机走子先显示、再等服务端确认：本机用规则包判断合法后立刻走出，同时发给服务端；服务端拒绝时按联机协议的校验与同步取回服务端的局面。
+- The interaction logic of selecting a piece, showing the squares it can go to, and moving is written only once in the core and shared by online, local and sandbox.
+- The local game tells the ways of playing apart by seats: Red and Black are each a seat, and in a seat is the user or the engine. A game against the computer is one person and one engine. The simulation does not take this path; see below.
+- An online move is shown first and then waits for the server's confirmation: the client judges legality with the rule package and plays the move at once, and sends it to the server at the same time; when the server refuses, the server's position is taken back through the validation and synchronization of the online protocol.
 
-**模拟棋局（2026-12-23）**
+**Simulation (2026-12-23)**
 
-规则见产品文档第 8 章。整个研究由核心里的一份状态管理（`core/local` 的 `Study`，快照 `StudySnapshot`），界面只画快照、发动作。
+The rules are in chapter 8 of the product document. The whole study is managed by one state in the core (`Study` in `core/local`, snapshot `StudySnapshot`); the UI only draws the snapshot and sends actions.
 
-| 部分 | 内容 |
+| Part | Content |
 |---|---|
-| 摆棋 | `Editor`：棋子、先手、最多 50 次撤销、即时校验结果。棋子放不到规则到不了的位置，拒绝时给出原因 |
-| 起始局面 | 开始模拟时写成一份 FEN，此后不再改。结束模拟和重新开始都从它恢复 |
-| 主线与浏览步 | 主线是全部着法，浏览步是正在看的一步。往回看不删主线；在中间走出原来的下一步等于前进一步，走出别的着法时先记为「待确认」，确认后才截断主线 |
-| 完整主线已保存 | 一个标记。只有存下完整主线才成立，主线一变就取消；结束和重新开始据此决定要不要先问 |
-| 朝向 | 摆棋和模拟共用，不算改动 |
+| Setup | `Editor`: the pieces, the side to move first, at most 50 undos, the result of instant validation. A piece cannot be put on a position the rules cannot reach; the reason is given on refusal |
+| Starting position | Written as one FEN when the simulation starts and not changed after that. Ending the simulation and restarting both restore from it |
+| Main line and viewed step | The main line is all the moves; the viewed step is the one being looked at. Looking back does not delete the main line. In the middle, playing the original next move equals one step forwards; playing another move is first recorded as "to be confirmed", and the main line is cut only after confirmation |
+| Full main line saved | A flag. It holds only when the full main line has been saved, and is cleared as soon as the main line changes; ending and restarting decide by it whether to ask first |
+| Orientation | Shared by setup and simulation; does not count as a change |
 
-- **沙盘**仍是核心里独立的一份（`Sandbox`），从当前浏览步复制局面。研究里没有任何试走的数据，草稿和棋谱自然不含试走。
-- **草稿**：从首页打开的研究，每次变化后写入普通存储。每个账号一份 `study/<账号>`；模拟棋局需要登录，没有账号时不读也不写。内容带版本号；读不懂、版本不认识或着法走不通时当作没有草稿。写不进去只在快照里标出，由界面提示，研究继续。从棋谱详情打开的研究不读也不写草稿。快照里的 `Kept` 表示草稿里就是当前进度：为真时返回不询问，为假且有未保存的走法时界面先问；恢复出来的草稿不是只有将帅时，界面问是否继续。首页的「模拟棋局」卡用另一份快照 `DraftSnapshot`（有没有草稿、摆棋还是模拟、主线步数、轮到谁），登录、换账号、退出和草稿写入成功后更新，只有将帅的草稿算没有。
-- **换账号**：换账号和退出登录都关闭当前研究，草稿留在原来的账号下。
-- **保存**分两种范围：到当前浏览步，或完整主线。请求成功后由核心在同一次回调里标记已保存，并按请求执行结束或重新开始；失败、换了账号、研究已关闭或主线已变时不动研究。同一时间只有一个棋谱请求。
-- 终局留在模拟中，不产生结算、战绩和本机对局记录。
+- **The sandbox** is still a separate thing in the core (`Sandbox`) and copies the position from the current viewed step. The study holds no data of tried moves, so the draft and the saved game naturally contain no tried moves.
+- **The draft**: for a study opened from the home page, it is written to plain storage after every change. One per account, `study/<账号>` (账号 is the account); the simulation needs login, and without an account it is neither read nor written. The content carries a version number; when it cannot be read, the version is unknown, or the moves cannot be played, it is treated as no draft. A failed write is only marked in the snapshot and the UI shows a prompt; the study continues. A study opened from a saved game's detail neither reads nor writes the draft. `Kept` in the snapshot means the draft holds exactly the current progress: when true, going back does not ask; when false and there are unsaved moves, the UI asks first. When a restored draft is not just the two generals, the UI asks whether to continue. The 「模拟棋局」 (Simulation) card on the home page uses another snapshot, `DraftSnapshot` (whether there is a draft, setup or simulation, the number of moves on the main line, whose turn it is), updated after login, switching accounts, logging out and a successful draft write; a draft with only the two generals counts as none.
+- **Switching accounts**: switching accounts and logging out both close the current study, and the draft stays under the original account.
+- **Saving** has two ranges: up to the current viewed step, or the full main line. After the request succeeds the core marks it saved in the same callback and, as requested, ends or restarts; on failure, or when the account has changed, the study has been closed or the main line has changed, the study is not touched. There is only one saved-game request at a time.
+- A finished game stays in the simulation and produces no result, no record statistics and no local game record.
 
-**人机引擎（2026-12-12）**：首版在客户端本机运行，参考 v1 的实现，用 Go 重写，代码放在本仓库。引擎在自己的线程上思考，结果排进核心的处理队列；用户悔棋或重新开始时让它停止并丢弃结果。它通过一个接口接入本机对局：给它局面和难度，返回一步棋。难度档位待定。
+**The engine for games against the computer (2026-12-12)**: in the first version it runs locally in the client. It follows the v1 implementation, rewritten in Go, and its code is in this repository. The engine thinks on its own thread and the result goes into the core's queue; when the user takes back a move or restarts, it is told to stop and the result is discarded. It is connected to the local game through one interface: given a position and a difficulty, it returns a move. The difficulty levels are still to be decided.
 
-**引擎的性能（2026-12-27）**：`engine/performance_test.go` 是长期保留的基准（`go test ./engine -run '^$' -bench . -benchmem`）：开局、中局、残局、被将军且可吃子、带重复历史的局面各四档深度，另有不同局面轮流搜、每次都当第一次搜、多个搜索同时跑。`testdata/choices.json` 记着这些局面在各深度、各种子下原引擎选的那一步，`TestChoices` 逐条比对；只为了变快的改动不许让它变（引擎的走法确实要变时才用 `ENGINE_CHOICES=write` 重写）。搜索表（约 1 MiB）和各层的着法缓冲区留给下一次搜索用：进程里最多留一份，同时跑的搜索各用各的，结束后只留下一份；表里每一项带着写它的那次搜索的编号，上一次留下的内容读不到，所以结果和每次新建一张表完全一样。搜索在调用方的线程里跑完才交还，被取消的搜索也是返回之后才交还。
+**Engine performance (2026-12-27)**: `engine/performance_test.go` is a benchmark kept for the long term (`go test ./engine -run '^$' -bench . -benchmem`): an opening, a middlegame, an endgame, a position in check with a capture available and a position with repeated history, each at four depths; and also searching different positions in turn, searching as if for the first time every time, and several searches running at once. `testdata/choices.json` records the move the original engine chose for these positions at each depth and under each seed, and `TestChoices` compares them one by one; a change made only for speed must not change them (rewrite them with `ENGINE_CHOICES=write` only when the engine's moves really have to change). The search table (about 1 MiB) and the move buffers of each ply are kept for the next search: at most one set is kept in the process, searches running at the same time each use their own, and only one set is kept when they finish. Every entry in the table carries the number of the search that wrote it, and what the previous search left cannot be read, so the result is exactly the same as building a new table every time. A search returns them only after it has finished running on the caller's thread, and a cancelled search too returns them only after it has returned.
 
-## 7. 界面的结构
+## 7. Structure of the UI
 
-以下各项 2026-12-12 定。组件的写法细节跟着视觉稿走，不在这里规定。
+The items below were settled on 2026-12-12. The details of how components are written follow the visual draft and are not laid down here.
 
-**页面栈由界面管理。** 页面栈用 MyGo 的路由（`ui.Router`），核心不保存页面栈。用户点按钮、点返回、侧滑引起的换页，由界面直接调用路由。匹配成功进入对局、登录失效、启动时发现有未结束的对局这类由核心决定的换页，核心发出通知，只说明目的地和参数，不含路径字符串和 MyGo 的类型；界面收到后调用路由。页头用自己的设计，不用系统的导航栏。
+**The page stack is managed by the UI.** The page stack uses MyGo's router (`ui.Router`); the core keeps no page stack. For page changes caused by the user tapping a button, tapping back or swiping, the UI calls the router directly. For page changes decided by the core, such as entering a game when matching succeeds, an expired login, or finding an unfinished game at start-up, the core sends a notification that states only the destination and the parameters, with no path string and no MyGo type; the UI calls the router on receiving it. The page header uses our own design, not the system's navigation bar.
 
-**棋盘和棋子的绘制。** 首版用代码绘制（沿用技术验证样例的画法）。棋盘底板和棋子底片各留成单独的一层，正式图到位后换成图片；棋线、路标、棋子上的字、选中和提示标记始终用代码画，字用打包的楷体。
+**Drawing the board and the pieces.** The first version draws them in code (continuing the way of the technical-check sample). The board base and the piece base are each kept as a separate layer, to be replaced with images when the final pictures arrive; the board lines, the position marks, the characters on the pieces, and the selection and hint marks are always drawn in code, and the characters use the packaged Kai typeface.
 
-**页面和浮层。** 路由页面 16 个：引导、登录、昵称头像（首次登录和本机使用共用）、首页、个人资料、账号绑定与安全、系统设置、象棋、揭棋、模式页（测评与自由场共用，含匹配状态）、好友对战、附近的房间、加入 Wi-Fi 房间、好友房间、棋局、对局记录、我的棋谱（按产品文档第 14 节归并，棋谱详情在我的棋谱内）。账户菜单、棋局菜单、棋局内设置、聊天、棋手资料卡、沙盘、录入棋谱、选择步数、确认框、登录引导是依附在页面上的浮层或弹窗，不进路由。引导、本机昵称头像、好友对战、附近的房间、加入 Wi-Fi 房间这几页的内容在宽窗口里居中成一栏（`page.column`，与首页同宽），高度随窗口从 548 到 840 连续变化。引导页和好友对战页的两张场景图是 `assets/scene-wifi.svg`、`scene-online.svg`，由视觉稿的 `scenery()` 导出，`page.landscape` 把它拉伸到所在的框。实战、人机共用同一套棋局页面布局。模拟棋局（自由摆棋、模拟中、沙盘试走）是 `/game/editor` 一个路由、一个棋盘元素，切换状态只换四周的面板，不压入路由，没有结算（`view/page/simulation.go`）。结算不是弹窗，显示在棋局页里（`view/page/result.go`）：棋盘缩小，右下角盖「胜」「负」「和」方章，结果、分数和按钮占原来功能区的位置，宽屏时在左栏两个铭牌之间；状态归页面，窗口换档时保留，也不重播动画。点棋盘放大（「看棋盘」），再点、「回到结算」或系统返回键恢复结算；放大时象棋有「复盘」。人机和在线两个棋局页共用的部分（读秒刷新、终局收尾、棋盘、复盘、菜单末几项）在 `view/page/play.go`。退出棋局和认输在各种排法里共用同一组确认框和处理（`view/page/game.go` 的 `newExits`）：竖版从棋局菜单进入，横屏三栏从左栏顶部的箭头和操作行进入。在线对局的退出用 `OnlineLeave`，认输用 `OnlineResign`；退出要等服务端的终局消息到了才写记录、刷新账号并离开页面，跳过结算，发送失败或断线时照真实状态恢复。桌面窗口的关闭键在所有页面都是退出整个应用：对局进行中先确认，确认后直接退出，不返回、不认输、不退局、不离开房间，由服务端按断线规则裁定。复盘打开的是本局写成的本机记录，回放页压在棋局页上面，不离开对局和好友房间。
+**Pages and overlays.** There are 16 routed pages: start, login, nickname and avatar (shared by first log-in and local use), home, profile, account bindings and security, system settings, xiangqi, jieqi, the mode page (shared by rated and free, including the matching state), the friend page, nearby rooms, joining a Wi-Fi room, the friend room, the game, game records, saved games (merged following section 14 of the product document; the saved game's detail is inside the saved games). The account menu, the game menu, the in-game settings, the chat, the player card, the sandbox, saving a game, choosing the number of moves, confirmation dialogs and the login guide are overlays or dialogs attached to a page and do not enter the router. The content of the start page, the local nickname and avatar, the friend page, nearby rooms and joining a Wi-Fi room is centred as one column in a wide window (`page.column`, as wide as the home page), and the height varies continuously with the window from 548 to 840. The two scene images of the start page and the friend page are `assets/scene-wifi.svg` and `scene-online.svg`, exported by `scenery()` of the visual draft; `page.landscape` stretches them to the box they are in. Real games and games against the computer share the same game page layout. The simulation (free setup, simulating, trying moves in the sandbox) is one route, `/game/editor`, and one board element; changing the state only changes the panels around it, nothing is pushed onto the router, and there is no result (`view/page/simulation.go`). The result is not a dialog; it is shown in the game page (`view/page/result.go`): the board shrinks, a square seal 「胜」 (win), 「负」 (loss) or 「和」 (draw) is stamped at the bottom right, and the result, the score and the buttons take the place of the original function area, or, on a wide screen, sit between the two nameplates of the left column; the state belongs to the page, is kept when the window changes its layout class, and the animation is not replayed. Tapping the board enlarges it (「看棋盘」, View board); tapping again, 「回到结算」 (Back to result) or the system back key restores the result; when enlarged, xiangqi has 「复盘」 (Replay). The parts shared by the two game pages, against the computer and online (countdown refresh, finishing up at the end of the game, the board, the replay, the last items of the menu), are in `view/page/play.go`. Leaving the game and resigning share the same set of confirmation dialogs and handling in every layout (`newExits` in `view/page/game.go`): in portrait they are entered from the game menu, and in the landscape three-column layout from the arrow at the top of the left column and from the action row. Leaving an online game uses `OnlineLeave` and resigning uses `OnlineResign`; leaving waits until the server's end-of-game message has arrived before writing the record, refreshing the account and leaving the page, and skips the result; when sending fails or the connection is lost, the real state is restored. The close button of the desktop window quits the whole app on every page: during a game it asks first and, once confirmed, quits directly, without going back, resigning, leaving the game or leaving the room; the server rules by the disconnect rules. The replay opens the local record written from this game, and the replay page is pushed on top of the game page, without leaving the game or the friend room.
 
-**对局回放和棋谱详情。** 两页共用 `view/page/replay.go`：竖版上下排，按「着法」在屏幕中间打开着法记录；横屏三栏左边是对局信息和操作，右边常显着法记录；三种排法共用一份页面状态和同一块棋盘，窗口换档、换肤都不丢。自动播放只在界面里：一个 `c.After` 定时器，到时调一次核心的 `ReplayJump`；手动定位、打开着法记录或任何弹窗、进入试走、窗口隐藏、应用进后台（`Env.Suspends`）、离开页面都会停下，回来不续播。「从这里下」用核心的沙盘，在同一页里试走，返回原谱时关闭沙盘，回放停在原来那一步；录入棋谱按记录的编号存整盘棋，与停在哪一步无关。没有着法的棋谱不显示播放控制，写明「仅保存了局面」，横屏右栏改为局面信息；棋盘位置不变。
+**Game replay and the saved game's detail.** The two pages share `view/page/replay.go`: portrait is laid out top to bottom, and 「着法」 (Moves) opens the list of moves in the middle of the screen; in the landscape three-column layout the left is the game information and actions and the right always shows the list of moves. The three layouts share one page state and the same board, and nothing is lost when the window changes its layout class or the skin changes. Autoplay is only in the UI: a `c.After` timer that calls the core's `ReplayJump` once when it fires. Positioning by hand, opening the list of moves or any dialog, entering tried moves, the window being hidden, the app going to the background (`Env.Suspends`) and leaving the page all stop it, and it does not resume on coming back. 「从这里下」 (Play from here) uses the core's sandbox and tries moves in the same page; on returning to the original game the sandbox is closed and the replay stays at the original step. Saving the game stores the whole game by the record's id, regardless of which step it stopped at. A saved game with no moves shows no playback controls and states 「仅保存了局面」 (Only the position was saved), and the right column in landscape becomes the position information; the board's position does not change.
 
-**研究与复盘共用的主界面。** 自由摆棋、模拟中、沙盘试走、对局回放、回放试走、棋谱详情六种状态共用 `view/page/surface.go`：背景、棋盘、竖版的上下两块面板、横屏的左右两栏、着法记录和试走的按键都在这里，页面只交出局面、着法、当前步和各自的按键。位置全部由 `studyLayoutOf` 一个函数按窗口大小算出，所以同一窗口、同一皮肤里六种状态的棋盘在同一处（`view/surface_test.go` 按尺寸表检查）。确认框、菜单和弹层在 `view/page/panels.go`：竖版按 `min(宽÷360, 高÷565, 1.2)` 缩放，横屏用原尺寸。
+**The main surface shared by study and replay.** The six states free setup, simulating, trying moves in the sandbox, game replay, trying moves in the replay and the saved game's detail share `view/page/surface.go`: the background, the board, the top and bottom panels of portrait, the left and right columns of landscape, the list of moves and the buttons of tried moves are all here, and a page hands over only the position, the moves, the current step and its own buttons. All positions are computed by the one function `studyLayoutOf` from the window size, so in the same window and the same skin the board of the six states is in the same place (`view/surface_test.go` checks this by a table of sizes). Confirmation dialogs, menus and overlays are in `view/page/panels.go`: portrait scales by `min(宽÷360, 高÷565, 1.2)` (宽 is the width, 高 the height), and landscape uses the original size.
 
-棋谱自己的部分在 `view/page/book.go`：左栏的书和名称，棋谱管理（修改名称、导出、局面推演、删除），以及加载中和打开失败。棋谱是异步取的：详情的编号对得上、回放也已打开时才显示内容，之前选的棋谱晚到的结果会被丢掉。导出由核心的 `record.Export` 在本机生成中国象棋 PGN（UTF-8、中文纵线记谱、黑方数字全角，标准开局也写 FEN；含名称、日期、双方名称和结果，不含账号），从原谱第 0 步写到末步，与播放进度和试走无关；着法走不通的棋谱报错，不截断。不调服务端的导出接口，那个接口的格式还没定；存到哪里由系统的保存窗口决定（`view/savefile.go`）。
+The saved game's own parts are in `view/page/book.go`: the book and the name in the left column, the management of the saved game (rename, export, play out the position, delete), and loading and failure to open. A saved game is fetched asynchronously: its content is shown only when the id of the detail matches and the replay has also been opened, and a late result for a previously chosen saved game is dropped. Export is produced locally by the core's `record.Export` as a Chinese chess PGN (UTF-8, Chinese file notation, Black's digits full-width, FEN written for the standard opening too; it contains the name, the date, both sides' names and the result, and no account), written from step 0 of the original game to the last step, regardless of the playback progress and tried moves; a saved game whose moves cannot be played reports an error and is not cut short. The server's export API is not called, as its format is not settled yet; where the file is saved is decided by the system's save window (`view/savefile.go`).
 
-「我的棋谱」列表读完服务端的全部分页，界面再分月、搜索和全选；没有读完时不能全选、不能导出全部。多选或全部导出、多局导入前的查重、多局保存是同一种任务（`record.Job`，`core/record/library.go`），同时只有一个：导出和查重最多四个请求并行，保存一局一局来，某一局失败不影响其余；界面给每个任务一个编号，离开页面就停止。服务端的列表摘要没有步数和起始局面，查重和导出要取详情，取过的留在内存里（换账号时清掉）；没有取过的棋谱在列表里显示来源，不显示步数。
+The 「我的棋谱」 (My saved games) list reads all the pages from the server, and the UI then splits it by month, searches and selects all; until everything has been read, select-all and export-all are not possible. Multi-select or export-all, the duplicate check before importing several games, and saving several games are the same kind of task (`record.Job`, `core/record/library.go`), with only one at a time: export and the duplicate check run at most four requests in parallel, saving goes one game at a time, and one game failing does not affect the rest; the UI gives each task a number, and leaving the page stops it. The server's list summary has no move count and no starting position, so the duplicate check and export have to fetch the detail, and what has been fetched stays in memory (cleared on switching accounts); a saved game not yet fetched shows its source in the list, not its move count.
 
-导入由核心的 `record.Import` 读 PGN（`core/record/import.go`）：先按标签和结果把文件分成一局一局（`split.go`），再逐局解析，一局有问题只记在这一局上；分不清每一局的边界时整个文件不收。只有一局时用原来的预览（`view/page/import.go`），多局时用列表选择（`batch.go`），重试前先重新取列表查重，避免超时但已保存的棋谱再存一份。选文件在 `view/openfile.go`，解析不占界面线程。编码先按 UTF-8，不合法再按 GB18030（`golang.org/x/text`）。每一步都在规则包的合法着法中匹配，不合法、有歧义、缺回合、终局后还有着法都带步数报错，不截断。评注和变着跳过，只读主线。保存走现有的 `Records.Save`，来源 `simulation`。PGN 不写结束原因：规则能判出且与结果一致时写规则的原因；和棋判不出原因时存 `draw`（`record.ReasonDraw`），以便与未知结果区分，这个值不在 `api/codes.md` 里。粘贴局面用 `local.ReadPosition` 读 FEN 并校验，确认后由 `Core.StudyReplace` 替换。
+Import is read from PGN by the core's `record.Import` (`core/record/import.go`): the file is first split into games by the tags and the result (`split.go`), then parsed game by game, and a problem in one game is recorded only on that game; when the boundary of each game cannot be told, the whole file is rejected. With only one game the original preview is used (`view/page/import.go`); with several, a list to choose from (`batch.go`), and before a retry the list is fetched again for the duplicate check, so that a saved game that timed out but was saved is not stored a second time. Choosing the file is in `view/openfile.go`, and parsing does not occupy the UI thread. The encoding is first taken as UTF-8 and, if invalid, as GB18030 (`golang.org/x/text`). Every move is matched against the legal moves of the rule package; an illegal move, an ambiguous one, a missing turn, and moves after the end of the game all report an error with the move number and are not cut short. Comments and variations are skipped and only the main line is read. Saving goes through the existing `Records.Save`, with the source `simulation`. PGN does not write the reason of the ending: when the rules can decide it and it agrees with the result, the rules' reason is written; when the reason of a draw cannot be decided, `draw` is stored (`record.ReasonDraw`), to tell it from an unknown result; this value is not in `api/codes.md`. Pasting a position reads the FEN with `local.ReadPosition` and validates it; after confirmation `Core.StudyReplace` replaces the position.
 
-**皮肤。** 每个皮肤是界面里的一份数据：场景图、棋桌、棋盘、棋子、名牌、按钮的颜色和图片。棋局页的组件从当前皮肤取值，不写死颜色；当前皮肤是一个信号，换肤即时重画。场景图不在画面的线程上解码：首页停留约 0.4 秒后，以及走到对局前的页面时，在后台准备当前皮肤、目标窗口那一种布局的一张；进棋盘页时图还没好，先画同一构图的小图，解好后换成正图。只留当前皮肤的，内存不足时放掉（细节见 `docs/mygo-usage.md`「异步准备」一节）。皮肤只作用于有棋盘的页面。两个皮肤的功能和操作相同，布局有差别：海棠春晓的名牌、吃子和按键另有尺寸，横屏三栏的左栏是一整块面板；对局回放和棋谱详情共用一个播放器（`view/page/replay.go`，棋谱自己的部分在 `book.go`），和模拟棋局共用一个主界面，颜色在 `skin.Research`，弹层的颜色在 `skin.Replay`；尺寸见视觉规范 3.4、3.5。
+**Skins.** Each skin is one piece of data in the UI: the colours and images of the scene image, the table, the board, the pieces, the nameplates and the buttons. The components of the game page take their values from the current skin and hard-code no colours; the current skin is a signal, and changing the skin redraws at once. The scene image is not decoded on the drawing thread: after staying about 0.4 seconds on the home page, and on reaching the pages before a game, one image for the current skin and for the layout of the target window is prepared in the background; if the image is not ready on entering a board page, a small image of the same composition is drawn first and replaced with the full image once decoded. Only the current skin's is kept, and it is released when memory is short (the details are in the 「异步准备」 (Asynchronous preparation) part of `docs/mygo-usage.md`). A skin applies only to pages with a board. The two skins have the same functions and operations, and their layouts differ: the nameplates, captured pieces and buttons of 海棠春晓 have their own sizes, and the left column of the landscape three-column layout is one whole panel; game replay and the saved game's detail share one player (`view/page/replay.go`, with the saved game's own parts in `book.go`) and share one main surface with the simulation, with the colours in `skin.Research` and the overlay colours in `skin.Replay`; the sizes are in 3.4 and 3.5 of the visual spec.
 
-**首页。** 六个入口都在一屏里：象棋、揭棋、模拟棋局、好友对战、对局记录、我的棋谱。各部分的高度和字号由 `view/page/home.go` 里的纯函数 `homeLayoutOf` 按去掉安全区后的宽高连续算出，数值见视觉规范末节的 P04 尺寸表；低于 548 高时按 548 排，页面滚动。没有账号时布局相同：昵称旁是「登录 / 注册」，两张票据的底栏写本机能做什么（象棋「人机对战立即可用」、揭棋「登录后可对弈」），服务器不可用时写「可人机对战」「暂时无法连接」；模拟棋局的卡片是青瓷棋枰（`drawStudyArt`：棋盘一角的格线裁在圆角框里，棋子用棋局页的 `component.Piece`），没有账号时不显示核心里别的账号留下的草稿。棋谱数量由核心的 `CountSavedGames` 取：不占用棋谱模块，失败不提示，没取到就不显示；每个账号取一次，进「我的棋谱」时会重新取。
+**Home page.** The six entries are all on one screen: xiangqi, jieqi, simulation, friend play, game records, saved games. The height and type size of each part are computed continuously by the pure function `homeLayoutOf` in `view/page/home.go` from the width and height left after removing the safe area; the values are in the P04 size table in the last section of the visual spec. Below a height of 548 the page is laid out as for 548 and scrolls. Without an account the layout is the same: beside the nickname is 「登录 / 注册」 (Log in / Sign up), and the bottom bars of the two tickets say what can be done locally (xiangqi 「人机对战立即可用」 (Games against the computer are ready now), jieqi 「登录后可对弈」 (Log in to play)); when the server is unavailable they read 「可人机对战」 (Games against the computer available) and 「暂时无法连接」 (Cannot connect for now). The card of the simulation is a celadon chessboard (`drawStudyArt`: the grid lines of one corner of the board are clipped in a rounded frame, and the pieces use `component.Piece` of the game page); without an account, a draft left in the core by another account is not shown. The number of saved games is fetched by the core's `CountSavedGames`: it does not occupy the saved-game module, a failure shows no prompt, and when it has not been fetched it is not shown; it is fetched once per account and fetched again on entering 「我的棋谱」.
 
-**屏幕适配。** 界面不整体缩放，窗口缩放始终是 1；页面按窗口的实际宽度排，手机竖版从 320×548 起。iPhone 锁定竖屏（`mygo.json` 的 `ios.orientations`），Android 在 MyGo 当前版本里没有对应的配置，转屏后按窗口大小排。带棋盘的页面按去掉安全区后的窗口大小分三种排法：窄（手机竖版）、中（600 宽起，同一竖版）、横屏三栏（宽大于高、至少 1088×680）；判断和各部分的位置都由 `view/page/layout.go` 里的纯函数算出，不依赖界面，直接用表格测试：对局页用 `gameLayoutOf`，研究与复盘用 `studyLayoutOf`。横屏三栏的棋盘、面板、字号随窗口各自放大，有上限，内容居中；场景图铺满到屏幕边缘，按排法选竖图或横图。换窗口大小、换排法、换皮肤都不重建页面，对局、播放和试走的状态不变。桌面窗口的规则见产品文档第 19 节。
+**Screen adaptation.** The UI is not scaled as a whole and the window scale is always 1; a page is laid out by the real width of the window, and phone portrait starts from 320×548. The iPhone is locked to portrait (`ios.orientations` in `mygo.json`); Android has no corresponding configuration in the current version of MyGo, and after rotation the layout follows the window size. Pages with a board have three layouts, by the window size after removing the safe area: narrow (phone portrait), medium (from a width of 600, the same portrait layout), and landscape three-column (width greater than height, at least 1088×680). The decision and the position of each part are computed by pure functions in `view/page/layout.go`, do not depend on the UI, and are tested directly with table tests: the game page uses `gameLayoutOf`, and study and replay use `studyLayoutOf`. In the landscape three-column layout the board, the panels and the type sizes each grow with the window, with upper limits, and the content is centred; the scene image fills to the edges of the screen, and the portrait or landscape image is chosen by the layout. Changing the window size, the layout or the skin never rebuilds the page, and the state of the game, the playback and the tried moves is unchanged. The rules of the desktop window are in section 19 of the product document.
 
-## 8. 目录结构
+## 8. Directory structure
 
-2026-12-12 定，包名已定稿。三个仓库通用的规则见 `xiaoju` 仓库 `docs/architecture.md` 第 7 节。
+Settled on 2026-12-12; the package names are final. The rules common to the three repositories are in section 7 of `docs/architecture.md` in the `xiaoju` repository.
 
-| 目录 | 内容 | 能否引用 MyGo |
+| Directory | Content | May import MyGo |
 |---|---|---|
-| 根目录 | `main.go`（组装平台实现、核心、界面）、`mygo.json`（MyGo 的打包配置） | 是 |
-| `platform/` | 七项平台接口的定义 | 否 |
-| `platform/native` | 平台接口的真实实现：文件存储、安全存储、时钟、WebSocket（连接和监听）、附近的房间（原生模块 `nearby`）、登录、应用信息 | 是 |
-| `platform/mock` | 测试用的假实现：假存储、假时钟、按剧本收发消息的假服务端等 | 否 |
-| `core/` | 总入口：处理队列、跨模块协调、一次性通知 | 否 |
-| `core/protocol` | 联机消息、HTTP 接口、状态码的 Go 类型（手写） | 否 |
-| `core/conn` | 连接 | 否 |
-| `core/account` | 账户 | 否 |
-| `core/mode` | 模式信息 | 否 |
-| `core/match` | 匹配 | 否 |
-| `core/room` | 好友房 | 否 |
-| `core/online` | 联机对局 | 否 |
-| `core/chat` | 聊天 | 否 |
-| `core/lan` | Wi-Fi 对战的房间和裁判 | 否 |
-| `core/local` | 本机对局（人机、摆棋、沙盘、回放） | 否 |
-| `core/record` | 记录与棋谱 | 否 |
-| `core/settings` | 设置 | 否 |
-| `core/board` | 共用的棋盘数据和点选、落子的交互逻辑 | 否 |
-| `engine/` | 人机引擎 | 否 |
-| `view/` | 界面 | 是 |
-| `view/theme` | 设计值（已有） | 是 |
-| `view/page` | 14 个路由页面 | 是 |
-| `view/component` | 组件和浮层 | 是 |
-| `view/skin` | 皮肤的外观数据 | 是 |
-| `api/` | 从 `xiaoju` 仓库复制来的协议、接口定义和状态码，不手改 | — |
-| `assets/`、`locales/` | 图片和字体；三语文案文件 | — |
-| `scripts/` | 开发和检查用的脚本（`xiaoju` 仓库 `docs/architecture.md` 第 7 节第 12 条） | — |
+| Root | `main.go` (assembles the platform implementations, the core and the UI), `mygo.json` (MyGo's packaging configuration) | Yes |
+| `platform/` | The definitions of the seven platform interfaces | No |
+| `platform/native` | The real implementations of the platform interfaces: file storage, secure storage, the clock, WebSocket (connecting and listening), nearby rooms (the native module `nearby`), login, app information | Yes |
+| `platform/mock` | Fake implementations for tests: a fake store, a fake clock, a fake server that sends and receives messages by a script, and so on | No |
+| `core/` | The entry point: the queue, coordination across modules, one-off notifications | No |
+| `core/protocol` | The Go types of the online messages, the HTTP API and the status codes (hand-written) | No |
+| `core/conn` | Connection | No |
+| `core/account` | Account | No |
+| `core/mode` | Mode information | No |
+| `core/match` | Matching | No |
+| `core/room` | Friend room | No |
+| `core/online` | Online game | No |
+| `core/chat` | Chat | No |
+| `core/lan` | The room and referee of Wi-Fi play | No |
+| `core/local` | Local game (against the computer, setup, sandbox, replay) | No |
+| `core/record` | Records and saved games | No |
+| `core/settings` | Settings | No |
+| `core/board` | The shared board data and the interaction logic of selecting and moving | No |
+| `engine/` | The engine for games against the computer | No |
+| `view/` | UI | Yes |
+| `view/theme` | Design values (already exists) | Yes |
+| `view/page` | The 14 routed pages | Yes |
+| `view/component` | Components and overlays | Yes |
+| `view/skin` | The appearance data of the skins | Yes |
+| `api/` | The protocol, the API definition and the status codes copied from the `xiaoju` repository; not edited by hand | — |
+| `assets/`, `locales/` | Images and fonts; the message files of the three languages | — |
+| `scripts/` | Scripts for development and checks (`docs/architecture.md` in the `xiaoju` repository, section 7, rule 12) | — |
 
-**引用关系**
+**Import rules**
 
-| 包 | 可以引用 | 不可以引用 |
+| Package | May import | Must not import |
 |---|---|---|
-| `platform`、`platform/mock` | 标准库 | MyGo、`core`、`view` |
-| `platform/native` | `platform`、MyGo、原生模块 | `core`、`view` |
-| `core/…`、`engine` | `platform`（只有接口）、规则包 | MyGo、`platform/native`、`view` |
-| `view/…` | `core`、MyGo | `platform/native` |
-| `main.go` | 全部 | — |
+| `platform`, `platform/mock` | The standard library | MyGo, `core`, `view` |
+| `platform/native` | `platform`, MyGo, native modules | `core`, `view` |
+| `core/…`, `engine` | `platform` (interfaces only), the rule package | MyGo, `platform/native`, `view` |
+| `view/…` | `core`, MyGo | `platform/native` |
+| `main.go` | Everything | — |
 
-核心的各模块需要的平台接口，由 `core/` 总入口在创建时传入，模块不自己去取。`view/` 下三个目录只定了名字，里面的文件在界面阶段再定。
+The platform interfaces that the core's modules need are passed in by the `core/` entry point at creation; a module does not fetch them itself. For the three directories under `view/` only the names were settled; the files in them are settled in the UI stage.
 
-**测试**
+**Tests**
 
-- 一个测试列出 `core/`、`engine/`、`platform/`（不含 `platform/native`）下所有包的引用，出现 MyGo 就失败。
-- 核心的测试分三层：模块（给一串输入，比较快照和通知）；剧本（假服务端按剧本收发消息、假时钟手动拨动，测跨模块的完整流程，不联网、不等待）；协议核对（`api/ws-examples.json` 和 `api/http-examples.json` 的每条示例都要能解析，放在 `core/protocol`；结束原因和段位分数线与 `api/codes.md` 对照，放在 `view/page`）。剧本测试放在 `core/` 这个包自己的测试里。
-- 界面的测试用 MyGo 的无界面测试器，放在 `view/`。
-- 联机消息和 HTTP 接口的 Go 类型手写，放在 `core/protocol`，不做代码生成，靠协议核对保证不走样。
+- One test lists the imports of every package under `core/`, `engine/` and `platform/` (excluding `platform/native`) and fails when MyGo appears.
+- The core's tests have three layers: module (given a series of inputs, compare the snapshots and notifications); scenario (a fake server sends and receives messages by a script and a fake clock is moved by hand, testing complete flows across modules, with no network and no waiting); protocol check (every example in `api/ws-examples.json` and `api/http-examples.json` must parse, in `core/protocol`; the ending reasons and the rank score lines are compared with `api/codes.md`, in `view/page`). The scenario tests are in the tests of the `core/` package itself.
+- The UI's tests use MyGo's headless tester and are in `view/`.
+- The Go types of the online messages and the HTTP API are hand-written, in `core/protocol`, with no code generation; the protocol check keeps them from drifting.

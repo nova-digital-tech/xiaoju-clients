@@ -1,6 +1,10 @@
 # xiaoju-clients
 
-小J对弈的客户端。用 Go 和 MyGo 的原生界面编写，一套代码运行在 Android、iOS、Windows、macOS、Linux 上。
+[English](README.md) | 简体中文
+
+小J对弈的客户端：中国象棋与揭棋。用 Go 和 [MyGo](https://github.com/egoist/mygo) 的原生界面编写，一套代码运行在 Android、iOS、Windows、macOS、Linux 上。
+
+> **能读，暂时不能直接构建。** 本仓库依赖规则包 `xiaoju-core`，联机功能需要服务端 `xiaoju`，这两个仓库目前没有公开。没有它们的访问权限时，`go build` 会在拉取依赖这一步失败。
 
 ## 文档
 
@@ -9,14 +13,14 @@
 | `docs/architecture.md` | 客户端架构：技术栈、核心与界面的分工、约束、登录方式 |
 | `docs/mygo-usage.md` | 本仓库怎样写 MyGo 界面：布局、信号、样式、公用组件、加页面、测试、踩过的坑 |
 
-系统全貌和与服务端的接口约定见 `xiaoju` 仓库的 `docs`。
+文档为英文。与服务端的接口约定在 `api/`（联机协议、接口定义、状态码），由 `xiaoju` 仓库维护，这里是复制件。系统全貌在 `xiaoju` 仓库的 `docs`（未公开）。
 
 ## 相关仓库
 
 | 仓库 | 内容 |
 |---|---|
-| `xiaoju` | 服务端，也是联机协议、接口定义、状态码的所有者 |
-| `xiaoju-core` | 服务端和客户端共用的 Go 代码，规则包在其中 |
+| `xiaoju` | 服务端，也是联机协议、接口定义、状态码的所有者（未公开） |
+| `xiaoju-core` | 服务端和客户端共用的 Go 代码，规则包在其中（未公开） |
 
 ## 本地运行
 
@@ -199,3 +203,9 @@ go run scripts/font_subset.go            # 文案改动后重新生成 assets/fo
 ## 状态
 
 已有设计数值（`view/theme`，由 `tokens.json` 生成）、平台接口和真实平台适配（`platform`、`platform/native`）、客户端核心（`core/`：账号、设置、模式信息、匹配、好友房、本地对局、联机对局（象棋与揭棋）、记录、聊天、Wi-Fi 对战的房间和裁判）、人机引擎（`engine`）、程序入口（`main.go`、`mygo.json`），以及界面的第一部分：核心与界面的连接（`view`）、公用组件和棋盘（`view/component`）、两套皮肤的外观（`view/skin`）、三种语言的文案（`locales`）、图片和字体（`assets`），和启动、引导、登录、昵称头像、首页（含账户菜单）、个人资料、账号绑定、系统设置、人机对局设置、人机对局、象棋、揭棋、模式与匹配、联机对局、好友对战、附近的房间、加入 Wi-Fi 房间、好友房间、聊天与玩家名片、自由摆棋与模拟棋局、沙盘、对局记录与回放、我的棋谱这几个页面（`view/page`），段位徽章和摆棋棋盘（`view/component`），以及落子音效和棋子语音（`view`）。
+
+## 许可
+
+代码以 [MIT 许可](LICENSE) 发布。
+
+`assets/` 下的图片、音效和语音（logo、背景、头像、图标、落子声、棋子语音）不在 MIT 许可之内，保留所有权利；「小J对弈」的名称和标志同样如此。`assets/fonts/` 里的字体各按自己的 SIL Open Font License 发布，许可文本在同一目录。详见 [assets/LICENSE.md](assets/LICENSE.md)。
