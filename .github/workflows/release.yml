@@ -170,8 +170,12 @@ jobs:
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           hex() { tr -d ': \n' | tr 'A-F' 'a-f'; }
           want=$(printf '%s' "$ANDROID_CERT_SHA256" | hex)
-          got=$("$apksigner" verify --print-certs build/android/*.apk \
-            | sed -n 's/^Signer.*certificate SHA-256 digest: //p' | head -1 | hex)
+          # A line for each signature scheme ("V2 Signer: certificate SHA-256
+          # digest: …", or "Signer #1 certificate …" from older tools): they must
+          # all name the one certificate.
+          certs=$("$apksigner" verify --print-certs build/android/*.apk)
+          printf '%s\n' "$certs" | grep 'certificate' || true
+          got=$(printf '%s\n' "$certs" | sed -n 's/^.*certificate SHA-256 digest: //p' | sort -u | hex)
           if [ -z "$got" ] || [ "$got" != "$want" ]; then
             echo "::error::The package is signed by ${got:-nobody}, not by the release certificate."
             exit 1
