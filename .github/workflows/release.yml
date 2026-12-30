@@ -1,8 +1,10 @@
 # A release: pushing a tag vX.Y.Z builds the packages of that version for the
 # production server and uploads them to a draft release of the same name, which
 # a person looks at and publishes. Windows and Linux need no secret of their
-# own; Android is signed with the release key. macOS and iOS are not built here
-# until there is a developer account to sign them with.
+# own; Android is signed with the release key. macOS is signed with a
+# certificate of our own making until there is a Developer ID: another Mac
+# opens the app only after its user allows it in Privacy & Security. iOS is not
+# built here until there is a developer account to sign it with.
 #
 # Started by hand from a tag (Run workflow, then choose the tag, not a branch),
 # it builds only the .aab of that version, the file Google Play takes and no
@@ -19,6 +21,14 @@
 #     ANDROID_KEY_PASSWORD      secret    the key's, only when it differs
 #     ANDROID_KEY_ALIAS         variable  the key's alias in the keystore
 #     ANDROID_CERT_SHA256       variable  the SHA-256 of the signing certificate
+#     MACOS_CERTIFICATE          secret    the certificate and its key (.p12), base64
+#     MACOS_CERTIFICATE_PASSWORD secret    the password of the .p12
+#     MACOS_SIGNING_IDENTITY     variable  the certificate's name
+#
+# With a Developer ID: put it in the three MACOS_ values, and the job signs
+# with it as it is. Notarization is then to be added: its credentials, and
+# macos.notarize in the step that names the identity (MyGo's docs,
+# github-actions.md).
 name: Release
 
 on:
@@ -111,6 +121,117 @@ jobs:
           cp build/windows-amd64/*-setup-*.exe "dist/xiaoju-$VERSION-windows-x64-setup.exe"
           cp build/windows-arm64/*-setup-*.exe "dist/xiaoju-$VERSION-windows-arm64-setup.exe"
           cp build/linux-*/*.deb build/linux-*/*.rpm build/linux-*/*.tar.gz dist/
+          ls -l dist
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber dist/*
+
+  macos:
+    name: macOS
+    needs: draft
+    if: github.event_name == 'push'
+    # Only macOS signs an app and makes a disk image. Its runners can keep a
+    # job waiting; the other jobs do not wait for this one.
+    runs-on: macos-latest
+    environment: release
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.draft.outputs.version }}
+      MACOS_SIGNING_IDENTITY: ${{ vars.MACOS_SIGNING_IDENTITY }}
+      KEYCHAIN: ${{ runner.temp }}/signing.keychain-db
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false # as above
+      - name: Download the modules
+        env:
+          NOVA_TOKEN: ${{ secrets.NOVA_TOKEN }}
+        run: |
+          if [ -z "$NOVA_TOKEN" ]; then
+            echo "::error::Missing secret NOVA_TOKEN (read access to xiaoju-core)."
+            exit 1
+          fi
+          GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0="url.https://x-access-token:${NOVA_TOKEN}@github.com/nova-digital-tech/.insteadOf" \
+            GIT_CONFIG_VALUE_0="https://github.com/nova-digital-tech/" \
+            go mod download
+
+      # codesign finds the certificate in a keychain that lives as long as the
+      # job. mygo.json in the repository names no identity, so a build on a
+      # developer's Mac is signed ad hoc; the identity is added to this checkout
+      # only.
+      - name: Put the signing certificate in a keychain
+        env:
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          for name in MACOS_CERTIFICATE MACOS_CERTIFICATE_PASSWORD MACOS_SIGNING_IDENTITY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing $name in the environment \"release\"."
+              exit 1
+            fi
+          done
+          password=$(openssl rand -hex 16)
+          security create-keychain -p "$password" "$KEYCHAIN"
+          security set-keychain-settings "$KEYCHAIN" # never locks itself
+          security unlock-keychain -p "$password" "$KEYCHAIN"
+          printf '%s' "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$KEYCHAIN" \
+            -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/certificate.p12"
+          # Lets codesign use the key without a window asking.
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+
+          jq --arg identity "$MACOS_SIGNING_IDENTITY" '.macos.signingIdentity = $identity' mygo.json > mygo.json.new
+          mv mygo.json.new mygo.json
+          # MyGo signs with the hardened runtime, under which an app loads only
+          # libraries of its own team, and a certificate of our own has no team:
+          # the app would not load its libNearby.dylib (the rooms nearby). A
+          # Developer ID has a team and needs no such leave.
+          case "$MACOS_SIGNING_IDENTITY" in
+            "Developer ID Application:"*) ;;
+            *)
+              printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
+                '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
+                '<plist version="1.0"><dict><key>com.apple.security.cs.disable-library-validation</key><true/></dict></plist>' \
+                > release.entitlements.plist
+              jq '.macos.entitlements = "release.entitlements.plist"' mygo.json > mygo.json.new
+              mv mygo.json.new mygo.json
+              ;;
+          esac
+      # One package for Intel and Apple silicon. VERSION reaches make through
+      # the environment.
+      - run: make release-macos
+
+      # An app signed ad hoc, as MyGo signs when it is given no identity, must
+      # not reach the release as if it were signed.
+      - name: Check who signed the app
+        run: |
+          shopt -s failglob
+          for code in build/darwin-universal/*.app build/darwin-universal/*.dmg; do
+            codesign --verify --deep --strict "$code"
+            by=$(codesign -dvv "$code" 2>&1 | sed -n 's/^Authority=//p' | head -1)
+            if [ "$by" != "$MACOS_SIGNING_IDENTITY" ]; then
+              echo "::error::$code is signed by ${by:-nobody}, not by $MACOS_SIGNING_IDENTITY."
+              exit 1
+            fi
+            echo "$code: signed by $by."
+          done
+          codesign -d --entitlements - build/darwin-universal/*.app 2>&1 | grep -i 'security' || true
+      - name: Remove the keychain
+        if: ${{ always() }}
+        run: security delete-keychain "$KEYCHAIN" || true
+      - name: Upload to the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s failglob
+          mkdir dist
+          cp build/darwin-universal/*.dmg "dist/xiaoju-$VERSION-macos-universal.dmg"
           ls -l dist
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber dist/*
 
