@@ -21,9 +21,10 @@ env:
 
 jobs:
   checks:
-    # macOS, as the UI tests measure text: on Linux the packaged fonts are not
-    # used in the tests and seven of them fail.
-    runs-on: macos-latest
+    # Linux: its runners start at once. The UI tests measure text, and body text
+    # is in the system's font, so the step "Use Android's fonts" gives them
+    # Android's. checks-macos.yml runs the same on macOS once a day, with Apple's.
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
@@ -49,5 +50,27 @@ jobs:
             GIT_CONFIG_KEY_0="url.https://x-access-token:${NOVA_TOKEN}@github.com/nova-digital-tech/.insteadOf" \
             GIT_CONFIG_VALUE_0="https://github.com/nova-digital-tech/" \
             go mod download
+      # Roboto for Latin and Noto Sans CJK for Chinese, as on Android, and nothing
+      # else: Ubuntu's own DejaVu Sans is wider, and text that fits on every
+      # platform the app runs on does not fit in it.
+      - name: Use Android's fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fontconfig fonts-roboto-unhinted fonts-noto-cjk
+          cat > "$RUNNER_TEMP/fonts.conf" <<'EOF'
+          <?xml version="1.0"?>
+          <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+          <fontconfig>
+            <dir>/usr/share/fonts/truetype/roboto</dir>
+            <dir>/usr/share/fonts/opentype/noto</dir>
+            <cachedir prefix="xdg">fontconfig</cachedir>
+            <alias><family>sans-serif</family><prefer><family>Roboto</family><family>Noto Sans CJK SC</family></prefer></alias>
+            <alias><family>serif</family><prefer><family>Noto Serif CJK SC</family></prefer></alias>
+            <match target="pattern"><edit name="family" mode="append_last"><string>Roboto</string><string>Noto Sans CJK SC</string></edit></match>
+          </fontconfig>
+          EOF
+          echo "FONTCONFIG_FILE=$RUNNER_TEMP/fonts.conf" >> "$GITHUB_ENV"
+          FONTCONFIG_FILE="$RUNNER_TEMP/fonts.conf" fc-match sans-serif
+          FONTCONFIG_FILE="$RUNNER_TEMP/fonts.conf" fc-match sans-serif:lang=zh-cn
       - run: make check
       - run: make test

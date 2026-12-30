@@ -26,8 +26,8 @@ const (
 	MatchFoot      = 66  // the key at the foot, from the end of the page
 	MatchVerse     = 37  // the saying over it
 	MatchBotW      = 140 // 改为人机对战
-	MatchBotH      = 36
-	MatchAvatar    = 26 // the radius of an avatar on 匹配成功, at most
+	MatchBotH      = 34  // around its line; 36 reaches into the line above where the system's font sets lines lower (Android, Linux)
+	MatchAvatar    = 26  // the radius of an avatar on 匹配成功, at most
 	MatchAvatarGap = 148
 	MatchSeal      = 10 // the radius of the seal of a side
 	MatchRing      = 3  // the paper around an avatar

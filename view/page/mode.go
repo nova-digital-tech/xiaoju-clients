@@ -516,7 +516,7 @@ func wait(e Env, game, mode string, v func() waitView, cancel, bot func()) {
 				}
 				component.Pressable(bot).Label(locales.MatchBot).Style(s.Align(s.Center), s.Justify(s.Center), at(func() ui.Rect {
 					l := l()
-					return ui.Rect{X: l.cx - theme.MatchBotW/2, Y: l.sy + 43 - theme.RoomBar, W: theme.MatchBotW, H: theme.MatchBotH}
+					return ui.Rect{X: l.cx - theme.MatchBotW/2, Y: l.sy + 61 - theme.MatchBotH/2 - theme.RoomBar, W: theme.MatchBotW, H: theme.MatchBotH}
 				})).Children(func() {
 					text(locales.MatchBot, theme.Text14, theme.SealRedText).Style(component.Sink, s.FontWeight(s.Semibold), s.SingleLine(true))
 				})
