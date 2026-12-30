@@ -60,7 +60,9 @@ func GameBoard(data func() board.Snapshot, look func() *skin.Skin, coordinates f
 				}
 			})
 		}
-		men := ui.Box().Ref(&b.men).Label(locales.Board).Style(fill).Draw(b.drawMen)
+		// The board is not a stop of the keyboard, and never ringed: what is
+		// picked shows on the board itself.
+		men := ui.Box().Ref(&b.men).Label(locales.Board).FocusRing(false).Style(fill).Draw(b.drawMen)
 		if onTap != nil {
 			men.OnPointer(b.pointer)
 		}
@@ -110,7 +112,12 @@ type boardView struct {
 	flight  *flight
 	stamp   *stamp
 	refusal *refusal
+	pick    *picking
 	shown   bool // the first board data came
+
+	glow   []ui.GradientStop // of the piece picked, at glowAt of its opacity in glowOf
+	glowOf *skin.Skin
+	glowAt float32
 
 	names     names // shaped once for nameScale
 	nameScale float32
@@ -178,7 +185,10 @@ func (b *boardView) show(n board.Snapshot) {
 		b.press = nil // the piece is no longer the user's to move
 	}
 	if n.Selected != old.Selected {
-		b.refusal = nil
+		b.refusal, b.pick = nil, nil
+		if b.shown && n.Selected.Valid() {
+			b.pick = &picking{} // pressed and taken up, once
+		}
 	}
 	if b.shown && n.Refused > old.Refused && n.Selected.Valid() {
 		b.refusal = &refusal{king: n.KingBound}

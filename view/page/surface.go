@@ -137,7 +137,7 @@ func (p *surface) ground() {
 				drawLamps(pt, r, v.in, v.Lamp, 20, 80)
 			}
 		} else if len(v.table.Top.Stops) > 0 {
-			drawTable(pt, tableAt(x+v.l.w/2, y, v.l.k, v.l.top, v.l.tools), v.table)
+			drawTable(pt, tableAt(x+v.l.w/2, y, v.l.k, v.l.k, v.l.top, v.l.tools), v.table)
 			return
 		}
 		ref := refOf(v.l.stacked)

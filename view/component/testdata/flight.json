@@ -1,0 +1,662 @@
+{
+ "other": [
+  {
+   "Ms": 0,
+   "X": 7,
+   "Y": 7,
+   "Lift": 0.2310059,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 20,
+   "X": 7,
+   "Y": 7,
+   "Lift": 0.64,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 40,
+   "X": 7,
+   "Y": 7,
+   "Lift": 0.8956213,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 60,
+   "X": 7,
+   "Y": 7,
+   "Lift": 0.99786985,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 80,
+   "X": 6.9340525,
+   "Y": 7,
+   "Lift": 1,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 100,
+   "X": 6.704753,
+   "Y": 7,
+   "Lift": 1,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 120,
+   "X": 6.3519998,
+   "Y": 7,
+   "Lift": 1,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 140,
+   "X": 5.918527,
+   "Y": 7,
+   "Lift": 1,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 160,
+   "X": 5.4470687,
+   "Y": 7,
+   "Lift": 1,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 180,
+   "X": 4.980358,
+   "Y": 7,
+   "Lift": 1,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 200,
+   "X": 4.56113,
+   "Y": 7,
+   "Lift": 1,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 220,
+   "X": 4.232118,
+   "Y": 7,
+   "Lift": 1,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 240,
+   "X": 4.036056,
+   "Y": 7,
+   "Lift": 1,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 260,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0.98840237,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 280,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0.852071,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 300,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0.56236684,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 320,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0.119289935,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 340,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": true,
+   "Landed": 1
+  },
+  {
+   "Ms": 360,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": true,
+   "Landed": 1
+  },
+  {
+   "Ms": 380,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": true,
+   "Landed": 1
+  },
+  {
+   "Ms": 400,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": true,
+   "Landed": 1
+  },
+  {
+   "Ms": 420,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 440,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 460,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 480,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 500,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 520,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 540,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 560,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 580,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 600,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 620,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 640,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 660,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 680,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 700,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 720,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 740,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 760,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 780,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 800,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  }
+ ],
+ "user": [
+  {
+   "Ms": 0,
+   "X": 6.9717317,
+   "Y": 7,
+   "Lift": 1,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 20,
+   "X": 6.7280235,
+   "Y": 7,
+   "Lift": 1,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 40,
+   "X": 6.2972827,
+   "Y": 7,
+   "Lift": 1,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 60,
+   "X": 5.7560234,
+   "Y": 7,
+   "Lift": 1,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 80,
+   "X": 5.180758,
+   "Y": 7,
+   "Lift": 1,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 100,
+   "X": 4.6480002,
+   "Y": 7,
+   "Lift": 1,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 120,
+   "X": 4.2342625,
+   "Y": 7,
+   "Lift": 1,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 140,
+   "X": 4.0160584,
+   "Y": 7,
+   "Lift": 1,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 160,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0.96,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 180,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0.75,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 200,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0.35999998,
+   "Flying": true,
+   "Landed": 0
+  },
+  {
+   "Ms": 220,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": true,
+   "Landed": 1
+  },
+  {
+   "Ms": 240,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": true,
+   "Landed": 1
+  },
+  {
+   "Ms": 260,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": true,
+   "Landed": 1
+  },
+  {
+   "Ms": 280,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": true,
+   "Landed": 1
+  },
+  {
+   "Ms": 300,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 320,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 340,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 360,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 380,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 400,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 420,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 440,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 460,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 480,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 500,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 520,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 540,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 560,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 580,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 600,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 620,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 640,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 660,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 680,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 700,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 720,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 740,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 760,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 780,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  },
+  {
+   "Ms": 800,
+   "X": 4,
+   "Y": 7,
+   "Lift": 0,
+   "Flying": false,
+   "Landed": 1
+  }
+ ]
+}

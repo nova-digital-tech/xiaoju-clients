@@ -89,7 +89,8 @@ func HandicapBoard(colour func() rules.Color, marked func() Handicap, look func(
 		p.StrokePolyline([][2]float32{{r.X + side + 3*d, r.Y + side + 2*d}, {r.X + side + 5*d, r.Y + bottom}}, theme.BoardLineWidth, look.BoardLine)
 		p.StrokePolyline([][2]float32{{r.X + side + 5*d, r.Y + side + 2*d}, {r.X + side + 3*d, r.Y + bottom}}, theme.BoardLineWidth, look.BoardLine)
 
-		z := theme.PieceRadius * k
+		m := standOf(look, pitch) // the board's pieces
+		z := m.r
 		for i := range handicapRanks * rules.Files {
 			sq := rules.Square(i)
 			piece := standard.PieceAt(sq)
@@ -97,8 +98,8 @@ func HandicapBoard(colour func() rules.Color, marked func() Handicap, look func(
 				continue
 			}
 			piece.Color = c
-			x, y := r.X+side+float32(sq.File())*d, r.Y+side+float32(handicapRanks-1-sq.Rank())*d
-			b.drawPiece(p, k, x, y, 0, board.Cell{Piece: piece})
+			x, y := r.X+side+float32(sq.File())*d, r.Y+side+float32(handicapRanks-1-sq.Rank())*d-m.depth/2
+			b.drawMan(p, z/theme.PieceRadius, m.letter, x, y, 0, true, board.Cell{Piece: piece})
 			if !marks[sq] {
 				continue
 			}

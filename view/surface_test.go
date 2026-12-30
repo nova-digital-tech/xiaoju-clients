@@ -50,7 +50,13 @@ func TestSurfaceLayouts(t *testing.T) {
 				}
 				for _, k := range keys {
 					r, ok := g.Find(k)
-					if !ok || r.X < 0 || r.Y < 0 || r.X+r.W > w || r.Y+r.H > h || r.W < 43.99 || r.H < 43.99 {
+					// Of the sandbox's key only the middle is drawn: the rest of what
+					// takes a press may pass the window's edge under a board grown up to it.
+					in := float32(0)
+					if k == "沙盘" {
+						in = r.H * 7 / 44
+					}
+					if !ok || r.X < 0 || r.Y < 0 || r.X+r.W > w || r.Y+r.H-in > h || r.W < 43.99 || r.H < 43.99 {
 						t.Errorf("%s: %s at %v, %v", at, k, r, ok)
 					}
 					if !apart(r, b) {

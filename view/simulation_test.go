@@ -778,7 +778,11 @@ func TestStudyLayout(t *testing.T) {
 					}
 					for _, label := range labels {
 						r, ok := g.Find(label)
-						if !ok || r.W == 0 || r.X < 0 || r.Y < 0 || r.X+r.W > w || r.Y+r.H > h {
+						in := float32(0) // as in TestSurfaceLayouts
+						if label == l[2] {
+							in = r.H * 7 / 44
+						}
+						if !ok || r.W == 0 || r.X < 0 || r.Y < 0 || r.X+r.W > w || r.Y+r.H-in > h {
 							t.Errorf("%s %s: %s at %v", at, state, label, r)
 						}
 						if r.X < b.X+b.W && b.X < r.X+r.W && r.Y < b.Y+b.H && b.Y < r.Y+r.H {

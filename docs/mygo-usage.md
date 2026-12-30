@@ -144,6 +144,8 @@ ui.Box().Style(…).Draw(func(p *ui.Painter, r ui.Rect) {
 
 - `r` is the element's own rectangle. `p.Disabled()` and `p.Pressed()` read the element's state. Opacity of a colour: `theme.Gold.Alpha(0.5)`.
 - `p.Line` only draws horizontal and vertical lines; a slanted line does not come out (tried with the palace diagonals of the simulation on the home page); for slanted lines use `p.StrokePolyline`.
+- A `Box` with `OnPointer` and `Draw` takes no keyboard focus and has no pressed or hover look of its own: MyGo rings an element only when it is `Focusable()` and the focus came from the keyboard. A drawn surface that must never be ringed says so with `.FocusRing(false)` (the board).
+- A drawn animation that plays once asks for `p.AnimationFrame()` only while it runs and drops its state when it ends (the piece picked: `boardView.held`), so a still picture is not painted again.
 - For straight lines and polylines use `p.Line` and `p.StrokePolyline`, not `p.StrokePath`. Every `StrokePath` and `FillPath` takes a piece of mask; when there are many and they change every frame, the mask runs out and drawing falls back to the CPU. Lines such as the board's grid and the move marks all use polylines; for a line with a break, put a NaN point between the points. Use paths only for curves and dashed lines.
 
 - To scale or rotate a piece of content in the drawing: `p.Transform(ui.Rotation(degrees).Then(ui.Scaling(k, k)).Around(x, y), func() { … })`, and the centre point stays still (the seals on the board are stamped down this way, see `view/component/stamp.go`). MyGo has no noise or blur filter; the rough edges and halos that the visual draft makes with filters can only be approximated with shapes and opacity.

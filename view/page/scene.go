@@ -234,7 +234,11 @@ func scene(e Env, layout func() gameLayout, res *ending) {
 		if v.Fade.A > 0 && v.l.band != bandWide {
 			drawFade(p, r, v.Fade)
 		}
-		drawTable(p, tableAt(r.X+v.in.Left+v.l.w/2, r.Y+v.in.Top, v.l.k, v.l.top, v.l.tools), v.table)
+		across := v.l.k
+		if v.l.band != bandWide {
+			across = min(across, (v.l.w-6)/350) // the table keeps 3 from the window
+		}
+		drawTable(p, tableAt(r.X+v.in.Left+v.l.w/2, r.Y+v.in.Top, v.l.k, across, v.l.top, v.l.tools), v.table)
 	})
 	res.wash(e, layout)
 }
@@ -276,10 +280,12 @@ func drawLamps(p *ui.Painter, r ui.Rect, in ui.Insets, c s.Color, least, most fl
 // tableAt is the place of the table's drawing, 360 by 490 of its own units,
 // around a board k times its size whose row of tools has its middle at tools.
 // What the table has beside the board stops growing with it.
-func tableAt(cx, y, k, top, tools float32) ui.Rect {
+// It is across times its width: less than k where the board grew to the
+// window's edges.
+func tableAt(cx, y, k, across, top, tools float32) ui.Rect {
 	lip := 30 * clamp(k, 0.92, 1.35)
 	bottom := tools + 18*min(1.25, k)
-	return ui.Rect{X: cx - 180*k, Y: y + top - lip, W: 360 * k, H: bottom - top + lip + 15*min(1.28, k)}
+	return ui.Rect{X: cx - 180*across, Y: y + top - lip, W: 360 * across, H: bottom - top + lip + 15*min(1.28, k)}
 }
 
 // drawTable draws the table in at, whose units it stretches to fill.

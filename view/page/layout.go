@@ -73,11 +73,16 @@ func columnsOf(w, h float32, stacked bool) columns {
 	ref := refOf(stacked)
 	margin, gap := clamp(w*0.019, 12, 48), clamp(w*0.018, 12, 32)
 	side := clamp(min(w*0.229, h*0.365), 240, 360)
-	rows, up := float32(166), float32(13)
+	rows, tight, up := float32(166), float32(26), float32(13)
 	if stacked {
-		rows, up = 122, 7
+		rows, tight, up = 122, 22, 7
 	}
-	k := min((w-2*(side+margin+gap))/(ref.w*ref.frame), (h-rows)/ref.h, 1120/ref.w)
+	// The board is BoardGrow of what its room gave it before, where the side
+	// panels keep 10 from the window and the table's edge and the tools their
+	// rows.
+	room, table := w-2*(side+margin+gap), ref.w*ref.frame
+	k := min(room/table, (h-rows)/ref.h, 1120/ref.w)
+	k = min(k*theme.BoardGrow, (room+2*(margin-10))/table, (h-rows+tight)/ref.h)
 	c := columns{k: k, top: (h-ref.h*k)/2 - up, left: (w-k*ref.w*ref.frame)/2 - gap - side, unit: side / theme.PanelWidth}
 	c.right = w - c.left - side
 	c.panelTop = (h - theme.PanelHeight*c.unit) / 2
@@ -123,10 +128,13 @@ func gameLayoutOf(w, h float32, stacked bool) gameLayout {
 		plates, across, at = 2*l.plate, limit, 0.47
 	}
 	fixed := head + foot + plates + above + below
+	// BoardGrow of what the room gave it before, while 3 are left beside it;
+	// what it then takes of the height, 6 at most, comes off the row above it.
 	l.k = max(0, min(across/ref.w, (h-fixed)/ref.h))
+	l.k = max(0, min(l.k*theme.BoardGrow, (w-6)/ref.w, (h-fixed+6)/ref.h))
 	slack := max(0, h-fixed-ref.h*l.k)
 	l.start = head + 0.43*slack
-	l.top = l.start + l.plate + above
+	l.top = l.start + l.plate + above - max(0, fixed+ref.h*l.k-h)
 	l.span = min(limit, max(min(w-16, 360), ref.w*l.k+8))
 	l.bottom = l.top + ref.h*l.k + below
 	l.tools = l.top + ref.h*l.k + below*at
@@ -159,7 +167,9 @@ func studyLayoutOf(w, h float32, stacked bool) studyLayout {
 	ref := refOf(stacked)
 	margin, gap := clamp((h-460)*0.045, 7, 20), clamp(h*0.015, 7, 18)
 	l.head, l.foot = clamp(h*0.103, 58, 82), clamp(h*0.24, 144, 198)
-	l.k = min((w-2*margin)/ref.w, (h-2*margin-2*gap-l.head-l.foot)/ref.h, 610/ref.w)
+	space := h - 2*margin - 2*gap - l.head - l.foot
+	l.k = min((w-2*margin)/ref.w, space/ref.h, 610/ref.w)
+	l.k = min(l.k*theme.BoardGrow, (w-10)/ref.w, (space+2*(margin-5))/ref.h) // 5 are left around it
 	l.top = (h + l.head - l.foot - ref.h*l.k) / 2
 	l.width = min(w-2*margin, 620)
 	l.headTop, l.footTop = l.top-gap-l.head, l.top+ref.h*l.k+gap

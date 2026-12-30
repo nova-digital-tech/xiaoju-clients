@@ -124,9 +124,10 @@ func (b *boardTest) wantTaps(what string, names ...string) {
 // middle has the colour it has on the rook in the corner.
 func (b *boardTest) piece(p ui.Point) bool {
 	k := fit(b.skin.Peek(), ui.Rect{W: b.w, H: b.h}).k
-	c := b.Image().RGBAAt(int(p.X-theme.PieceRadius*0.93*k), int(p.Y-3*k))
+	m := standOf(b.skin.Peek(), theme.BoardPitch*k)
+	c := b.Image().RGBAAt(int(p.X-m.r*0.93), int(p.Y-m.depth/2-2*k))
 	rook := b.at("a0") // never moved here
-	want := b.Image().RGBAAt(int(rook.X-theme.PieceRadius*0.93*k), int(rook.Y-3*k))
+	want := b.Image().RGBAAt(int(rook.X-m.r*0.93), int(rook.Y-m.depth/2-2*k))
 	near := func(a, b uint8) bool { return max(a, b)-min(a, b) <= 3 }
 	return near(c.R, want.R) && near(c.G, want.G) && near(c.B, want.B)
 }
@@ -318,12 +319,9 @@ func TestBoardMarks(t *testing.T) {
 		}
 		b.ClickAt(b.at("h2"))
 		want("where the piece can go", b.at("e2"), 0, 0, look.Marks.Target)
-		// the piece is held up, in its ring
-		in := look.Hold.RingAt * look.Hold.Scale
-		want("the piece selected", b.at("h2"), in, -look.Hold.Lift, look.Marks.Selected)
 		b.ClickAt(b.at("e2"))
 		b.Advance(time.Second)
-		want("the last move", b.at("e2"), 18, 15, look.Marks.Last)
+		want("the last move", b.at("e2"), theme.MarkLastReach, 15, look.Marks.Last)
 
 		b = startXiangqi(t, 322, 381, "4k4/9/9/9/9/9/9/9/4R4/3K5 b - - 0 1")
 		b.skin.Set(look)
@@ -350,7 +348,7 @@ func TestBoardJieqi(t *testing.T) {
 		if square(t, name).Rank() > 4 {
 			want = look.Black.HiddenDot
 		}
-		got := b.Image().RGBAAt(int(c.X), int(c.Y))
+		got := b.Image().RGBAAt(int(c.X), int(c.Y-standOf(look, theme.BoardPitch).depth/2))
 		return got.R == want.R && got.G == want.G && got.B == want.B
 	}
 	if !dark("h2") || !dark("h7") {
@@ -486,8 +484,7 @@ func TestBoardRefusal(t *testing.T) {
 	river := func() color.RGBA { return b.Image().RGBAAt(int(e4.X)+30, int((e4.Y+e5.Y)/2)) }
 	bare := river()
 	b.ClickAt(b.at("d9"))
-	b.Frame()
-	b.Frame()
+	b.Advance(pickTime + 50*time.Millisecond) // the piece picked is up
 	if b.FrameRequested() || b.refusals != 0 || river() != bare {
 		t.Fatalf("picking a piece alone is a refusal (told %d times)", b.refusals)
 	}

@@ -104,7 +104,7 @@ func (v *Editor) Drop() {
 // Cover takes the presses of the board under it, whose bounds it has, while
 // the position is set up.
 func (v *Editor) Cover() {
-	v.board = ui.Box().AccessHidden(true).Style(s.Position(s.Absolute), s.Insets(0)).OnPointer(v.pointer)
+	v.board = ui.Box().AccessHidden(true).FocusRing(false).Style(s.Position(s.Absolute), s.Insets(0)).OnPointer(v.pointer)
 	ui.OnCleanup(v.Drop)
 }
 
@@ -346,5 +346,6 @@ func (v *Editor) drawOver(p *ui.Painter, _ ui.Rect) {
 	if d.finger {
 		y -= theme.DragAbove * theme.BoardPitch * k
 	}
-	v.draw.drawPiece(p, k, x, y, theme.PieceLift*k, board.Cell{Piece: piece})
+	m := standOf(v.draw.skin, theme.BoardPitch*k) // carried at the size it has on the board
+	v.draw.drawMan(p, m.r/theme.PieceRadius, m.letter, x, y-m.depth/2, theme.PieceLift*k, true, board.Cell{Piece: piece})
 }

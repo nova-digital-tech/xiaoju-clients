@@ -198,22 +198,34 @@ type Piece struct {
 	Blossom, BlossomLight s.Color
 }
 
-// Hold is how the piece selected is held over the board.
+// Hold is how a skin's pieces stand on a board and how the one selected is
+// held over it.
 type Hold struct {
-	Lift             float32
-	Scale            float32
-	ShadowX, ShadowY float32 // of the shadow that stays on the board
-	Ring             float32 // the width of its ring
-	RingAt           float32 // from the piece's middle to the ring's
+	Unit   float32 // the skin's own unit, of the board's: its draft's pitch is BoardPitch/Unit
+	Radius float32 // a piece off the board, in its own units, from which the character's size is taken
+	Top    float32 // how far up the piece goes in the top row of the screen, in its own units
+	Shade  float32 // the opacity of a piece's shadow on the board
 }
 
 // Marks are drawn over the board and the pieces.
 type Marks struct {
 	Last       s.Color // the last move: the corners around its end, the ring at its start
-	Selected   s.Color // the ring of the piece picked, and of those it can take
+	Selected   s.Color // the ring on the point a piece set up would be dropped on
 	Target     s.Color // the dot of a point it can go to
 	TargetEdge s.Color
+	Capture    s.Color // the corners around a piece it can take
 	Check      s.Color // the rings around a king in check
+	PickRing   s.Color // the thin ring of the glow under the piece picked
+	Glow       ui.RadialGradient
+	Shadow     s.Color // of a piece on the board
+}
+
+// glow is the jade glow under the piece picked, the same in every skin.
+func glow() ui.RadialGradient {
+	return ui.RadialGradient{Stops: []ui.GradientStop{
+		{Color: theme.MarkPickGlowCore.Alpha(0.34)}, {Color: theme.MarkPickGlowInner.Alpha(0.74), At: 0.34}, {Color: theme.MarkPickGlowPeak, At: 0.58},
+		{Color: theme.MarkPickGlowBright.Alpha(0.95), At: 0.72}, {Color: theme.MarkPickGlowOuter.Alpha(0.62), At: 0.82}, {Color: theme.MarkPickGlowEdge.Alpha(0), At: 1},
+	}}
 }
 
 // Plate is a player's name plate.

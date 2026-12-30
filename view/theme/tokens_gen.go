@@ -228,7 +228,7 @@ var (
 	BoardChunxiaoVeil = style.Hex("#eceae0")
 	// 山亭夜弈揭棋暗子：黑方的三道粗线圈。红方暗子用 piece-red。
 	PieceHiddenBlack = style.Hex("#1f3a36")
-	// 山亭夜弈棋子（木质）：子下的影子，22% 透明度。
+	// 山亭夜弈棋子（木质）：不在棋盘上时子下的影子，22% 透明度。盘上的影子见 `board-piece-shadow`。
 	PieceShantingShadow = style.Hex("#3b2a16")
 	// 山亭夜弈棋子（木质）：侧面（厚度）。
 	PieceShantingSide = style.Hex("#b47a42")
@@ -260,7 +260,7 @@ var (
 	PieceShantingRingBlack = style.Hex("#6b4a33")
 	// 山亭夜弈棋子（木质）：字下面的一层亮字，让字像刻进去的，55% 透明度。
 	PieceShantingEmboss = style.Hex("#fff6e2")
-	// 海棠春晓：子下的淡影，18% 透明度。
+	// 海棠春晓：不在棋盘上时子下的淡影，18% 透明度。盘上的影子见 `board-piece-shadow`。
 	PieceChunxiaoShadow = style.Hex("#56252c")
 	// 海棠春晓：红子子面渐变的中心，在左上。
 	PieceChunxiaoRedCenter = style.Hex("#fff8f5")
@@ -282,20 +282,42 @@ var (
 	PieceChunxiaoBlackSide = style.Hex("#8ebdb4")
 	// 海棠春晓：黑子字外的一道细圈。
 	PieceChunxiaoBlackRing = style.Hex("#74aaa2")
-	// 山亭夜弈对局页：棋子落在棋盘和木桌上的影子，40% 透明度（提起的子 25%）。
+	// 山亭夜弈对局页：不在棋盘上的棋子（吃子栏、备选棋子的底托）自己的影子，52% 透明度。盘上的影子见 `board-piece-shadow`。
 	GameShantingPieceShadow = style.Hex("#000")
-	// 别的页面的棋盘：上一步的起点，一个小空心圈。
+	// 停用（2026-12-30，组合一）：原来是别的页面棋盘上一步起点的小圈，现在起点和落点同色（`mark-last`）。名字和值留着，给还没有升级的客户端。
 	MarkFrom = style.Hex("#556861")
-	// 别的页面的棋盘：上一步的落点，四个角标。
+	// 别的页面的棋盘：上一步的落点（四个角标）和起点（小空心圈，80% 透明度）。
 	MarkLast = style.Hex("#8f6a3e")
 	// 别的页面的棋盘：将军的圈和「将军」小签的底。
 	MarkCheck = style.Hex("#b23a2e")
 	// 别的页面的棋盘：「将军」小签上的字。
 	MarkCheckText = style.Hex("#f8f4e8")
-	// 别的页面的棋盘：可走点的描边。
+	// 停用（2026-12-30，组合一）：原来是别的页面棋盘可走点的描边。名字和值留着，给还没有升级的客户端。
 	MarkDotEdge = style.Hex("#f8f0dc")
-	// 别的页面的棋盘：选中的子提起来以后，落在板上的影子，18% 透明度。
+	// 停用（2026-12-30，组合一）：原来是别的页面棋盘选中的子提起后的影子。名字和值留着，给还没有升级的客户端。
 	MarkLiftShadow = style.Hex("#2e2112")
+	// 棋盘上的棋子（组合一）：落在盘面的影子，由棋盘统一画在所有棋子下面。山亭夜弈 42%，海棠春晓 24%；选中提起的那枚 47%，更虚（模糊 3.5）。
+	BoardPieceShadow = style.Hex("#281608")
+	// 选中（组合一）：青玉光晕里的一道细圈，65% 透明度，留在原交叉点。
+	MarkPickRing = style.Hex("#d3f9e8")
+	// 选中的青玉光晕：径向渐变的中心（0%），34% 透明度。
+	MarkPickGlowCore = style.Hex("#1c584e")
+	// 选中的青玉光晕：34% 处，74% 透明度。
+	MarkPickGlowInner = style.Hex("#499f90")
+	// 选中的青玉光晕：58% 处，最亮的一圈，不透明。
+	MarkPickGlowPeak = style.Hex("#a9ffe2")
+	// 选中的青玉光晕：72% 处，95% 透明度。
+	MarkPickGlowBright = style.Hex("#75e2bd")
+	// 选中的青玉光晕：82% 处，62% 透明度。
+	MarkPickGlowOuter = style.Hex("#10987b")
+	// 选中的青玉光晕：边缘（100%），全透明。
+	MarkPickGlowEdge = style.Hex("#067c6b")
+	// 选中后可走的空位：墨青实点。两套皮肤、各种页面同值。
+	MarkMoveDot = style.Hex("#183f39")
+	// 选中后可走的空位：实点的浅金描边。
+	MarkMoveDotEdge = style.Hex("#fff0c7")
+	// 键盘焦点落在棋格上时，棋格的一层淡青底（22%）。鼠标和触摸不出现。
+	MarkFocus = style.Hex("#184e4038")
 	// 山亭夜弈对局页：深漆名牌、模式牌、菜单键和聊天键的金色细边。
 	PlaqueGold = style.Hex("#d9b56a")
 	// 山亭夜弈对局页：深漆名牌上的昵称和文字。只用在深漆底上。
@@ -506,11 +528,11 @@ type SkinColors struct {
 	PieceRed style.Color
 	// 黑方棋子上的字。山亭夜弈是木面上的墨字，海棠春晓是浅青瓷面上的深青字。
 	PieceBlack style.Color
-	// 别的页面的棋盘：选中圈、可走点、可吃子的虚线圈。
+	// 停用（2026-12-30，组合一）：原来是别的页面棋盘的选中圈、可走点、可吃子的虚线圈。名字和值留着，给还没有升级的客户端。
 	MarkSelect style.Color
 	// 对局页棋盘：上一步的起点（小空心圈）和落点（四个角标）。
 	GameMarkLast style.Color
-	// 对局页棋盘：选中圈和可吃子的虚线圈。
+	// 停用（2026-12-30，组合一）：原来是对局页的选中圈和可吃子的虚线圈。名字和值留着，给还没有升级的客户端。
 	GameMarkSelect style.Color
 	// 对局页棋盘：将军的圈。
 	GameMarkCheck style.Color
@@ -518,10 +540,12 @@ type SkinColors struct {
 	GameMarkCheckBg style.Color
 	// 对局页棋盘：「将军」小签上的字。
 	GameMarkCheckText style.Color
-	// 对局页棋盘：可走点。
+	// 停用（2026-12-30，组合一）：原来是对局页的可走点。名字和值留着，给还没有升级的客户端。
 	GameMarkDot style.Color
-	// 对局页棋盘：可走点的描边。
+	// 停用（2026-12-30，组合一）：原来是对局页可走点的描边。名字和值留着，给还没有升级的客户端。
 	GameMarkDotEdge style.Color
+	// 选中后可吃的子：目标棋面外的朱砂四角。
+	MarkCapture style.Color
 	// 对局页名牌：昵称。山亭夜弈写在深漆牌上；海棠春晓写在浅色瓷牌上。
 	GamePlateName style.Color
 	// 对局页名牌：轮到这一方时的昵称。山亭夜弈的牌面变亮，字改深色；海棠春晓不变。
@@ -723,6 +747,7 @@ var Skins = map[string]SkinColors{
 		GameMarkCheckText:       style.Hex("#fff3d6"),
 		GameMarkDot:             style.Hex("#233e3a"),
 		GameMarkDotEdge:         style.Hex("#ffe9b8"),
+		MarkCapture:             style.Hex("#b53720"),
 		GamePlateName:           style.Hex("#f6e7c1"),
 		GamePlateNameTurn:       style.Hex("#10241f"),
 		GamePlateSub:            style.Hex("#a9b8a8"),
@@ -831,6 +856,7 @@ var Skins = map[string]SkinColors{
 		GameMarkCheckText:       style.Hex("#fffdf5"),
 		GameMarkDot:             style.Hex("#00716e"),
 		GameMarkDotEdge:         style.Hex("#f8f0dc"),
+		MarkCapture:             style.Hex("#a5264c"),
 		GamePlateName:           style.Hex("#274f53"),
 		GamePlateNameTurn:       style.Hex("#274f53"),
 		GamePlateSub:            style.Hex("#274f53"),
