@@ -290,11 +290,11 @@ func (b *batch) row(r batchRow) {
 			ui.Box().Style(s.NoShrink(true), s.Width(wide))
 		default:
 			// What takes the press reaches past the mark, to the window's edge.
-			component.Pressable(func() { b.picked.Toggle(r.at) }).Label(locales.PickName(r.name)).Role(ui.RoleCheckBox).Checked(on).Disabled(b.unchecked.Get).
+			component.Key(func() { b.picked.Toggle(r.at) }).Label(locales.PickName(r.name)).Role(ui.RoleCheckBox).Checked(on).Disabled(b.unchecked.Get).
 				Style(s.NoShrink(true), s.Width(wide+theme.SavedPick), s.Height(s.Fill), s.Margin(0, 0, 0, -theme.SavedPick), s.PaddingLeft(theme.SavedPick), s.Align(s.Center), s.Justify(s.Start)).
-				Children(func() { checkMark(on) })
+				Children(func() { component.RowWash(false); checkMark(on) })
 		}
-		component.Pressable(func() {
+		component.Key(func() {
 			b.at.Set(r.at)
 			if r.bad {
 				b.refused.Set(true)
@@ -302,6 +302,7 @@ func (b *batch) row(r batchRow) {
 				b.previewing.Set(true)
 			}
 		}).Label(r.name).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
+			component.RowWash(false)
 			ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.Align(s.Center)).Children(func() {
 				rowText(r.name, r.line)
 				if r.tag != "" {
@@ -339,7 +340,7 @@ func (b *batch) panels() {
 		Text:    func() string { return b.problem() + "\n" + locales.OthersFine() },
 		Confirm: locales.BackToList, OnConfirm: func() { b.refused.Set(false) }})
 
-	component.FixedSheet(b.previewing, component.AppOverlay, func() string { return b.looked().name }, func() {
+	component.FixedSheet(b.previewing, nil, func() string { return b.looked().name }, func() {
 		i := b.at.Peek()
 		g := b.games.Peek()[i]
 		start, _ := local.ReadPosition(g.StartFEN) // valid, as record.Import checked

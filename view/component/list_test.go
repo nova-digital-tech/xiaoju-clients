@@ -109,6 +109,7 @@ func TestSwitch(t *testing.T) {
 	}
 	look := func(chosen, other string) {
 		t.Helper()
+		tt.MoveTo(ui.Point{X: 180, Y: 600}) // off the switch, which the mouse lights
 		tt.Advance(200 * time.Millisecond)
 		for name, want := range map[string]s.Color{chosen: theme.Ink, other: theme.SurfaceSoft} {
 			a, ok := tt.AccessByRole(ui.RoleRadio, name)
@@ -168,6 +169,7 @@ func TestChoiceCard(t *testing.T) {
 		t.Error("a press selected the card by itself")
 	}
 	chosen.Set(true)
+	tt.MoveTo(ui.Point{X: 180, Y: 600}) // off the card, whose edge the mouse turns gold
 	tt.Advance(200 * time.Millisecond)
 	if got := find(t, tt, "暮色亭台"); !tt.Checked("山亭夜弈") || got.X != title.X || got.Y != title.Y {
 		t.Errorf("selected, checked is %v, the text at %v, want %v", tt.Checked("山亭夜弈"), got, title)

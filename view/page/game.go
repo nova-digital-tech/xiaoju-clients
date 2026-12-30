@@ -233,30 +233,35 @@ func toolKey(look func() skin.ToolMenu, it menuItem, onClick func()) ui.Element 
 
 // boardPrefs are the board's settings, shared by the settings page and the
 // settings inside a game: the move sound, the piece voice, on a phone the
-// vibration, the coordinates and the skin.
-func boardPrefs(e Env) {
+// vibration, the coordinates and the skin. Over a game (game true) they have
+// no mouse feedback.
+func boardPrefs(e Env, game bool) {
+	toggle := component.Switch
+	if game {
+		toggle = component.SkinSwitch
+	}
 	pref(locales.MoveSound, func() ui.Element {
-		return component.Switch(locales.MoveSound, func() bool { return e.Settings.Get().MoveSound }, locales.SwitchOn, locales.SwitchOff, e.Core.SetMoveSound)
+		return toggle(locales.MoveSound, func() bool { return e.Settings.Get().MoveSound }, locales.SwitchOn, locales.SwitchOff, e.Core.SetMoveSound)
 	})
 	pref(locales.PieceVoice, func() ui.Element {
-		return component.Switch(locales.PieceVoice, func() bool { return e.Settings.Get().PieceVoice }, locales.SwitchOn, locales.SwitchOff, e.Core.SetPieceVoice)
+		return toggle(locales.PieceVoice, func() bool { return e.Settings.Get().PieceVoice }, locales.SwitchOn, locales.SwitchOff, e.Core.SetPieceVoice)
 	})
 	if e.Phone() { // only a phone vibrates
 		pref(locales.Vibrate, func() ui.Element {
-			return component.Switch(locales.Vibrate, func() bool { return e.Settings.Get().Vibrate }, locales.SwitchOn, locales.SwitchOff, e.Core.SetVibrate)
+			return toggle(locales.Vibrate, func() bool { return e.Settings.Get().Vibrate }, locales.SwitchOn, locales.SwitchOff, e.Core.SetVibrate)
 		})
 	}
 	pref(locales.Coordinates, func() ui.Element {
-		return component.Switch(locales.Coordinates, func() bool { return e.Settings.Get().Coordinates }, locales.Show, locales.Hide, e.Core.SetCoordinates)
+		return toggle(locales.Coordinates, func() bool { return e.Settings.Get().Coordinates }, locales.Show, locales.Hide, e.Core.SetCoordinates)
 	})
-	skins(e)
+	skins(e, game)
 }
 
 // boardSettings is the sheet 棋盘设置 over a game while open. A change shows at
 // once, and the game goes on below it.
 func boardSettings(e Env, open *ui.Signal[bool]) {
 	component.SkinSheet(open, e.overlay, locales.BoardSettings, func() {
-		ui.Column().Children(func() { boardPrefs(e) })
+		ui.Column().Children(func() { boardPrefs(e, true) })
 	})
 }
 

@@ -124,7 +124,7 @@ func importGame(e Env, many func([]*record.Imported)) (start func()) {
 	component.ConfirmDialog(failing, component.Confirm{Title: locales.ImportFailed,
 		Text:   func() string { return problem.Get() + "\n" + locales.NothingImported() },
 		Cancel: locales.Cancel, Confirm: locales.PickAgain, OnConfirm: start})
-	component.FixedSheet(open, component.AppOverlay, locales.ImportTitle, func() {
+	component.FixedSheet(open, nil, locales.ImportTitle, func() {
 		g := game.Peek()
 		start, _ := local.ReadPosition(g.StartFEN) // valid, as record.Import checked
 		label(locales.ImportName).AccessHidden(true).Style(s.Margin(theme.Space12, 0, theme.Space8))

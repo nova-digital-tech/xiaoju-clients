@@ -121,6 +121,11 @@ func TestHubPages(t *testing.T) {
 	click(t, tt, "象棋")
 	wantPath(t, a, "/xiangqi")
 	wantOrder(t, tt, "正式匹配 · 计入测评分", "童生·拔萃", "456 分", "历史最高", "秀才·二等", "自由场", "人机对战", "一着不慎，满盘皆输")
+	// The mouse stands where it pressed 象棋, which is on this card now: off it.
+	if r, ok := tt.Find("一着不慎，满盘皆输"); ok {
+		tt.MoveTo(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
+		tt.Advance(time.Second)
+	}
 	wantBadge(t, tt, "棋力测评", "ranked")
 	wantDivider(t, tt, "棋力测评", theme.TicketTopRow)
 	click(t, tt, "棋力测评")

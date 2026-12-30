@@ -34,6 +34,10 @@ type buttonLook struct {
 	inner bool
 	// skin, when not nil, gives the look of a skin's own panels, if it has one.
 	skin func() (skin.Button, bool)
+	// lit, when not 0, is how much lighter the face, whose ground is ground, is
+	// under the mouse: a button off the game pages (visual spec 3.6.1).
+	ground s.Color
+	lit    float32
 }
 
 // ButtonKind says which of the three buttons SkinButton makes.
@@ -46,21 +50,23 @@ const (
 )
 
 var (
-	primaryLook = buttonLook{inner: true, face: s.Of(
+	primaryLook = buttonLook{inner: true, ground: theme.Ink, lit: theme.LitPrimary, face: s.Of(
 		s.Background(theme.Ink), s.TextColor(theme.BtnText), edge(theme.BtnEdge),
 		s.Disabled(s.Background(theme.BtnDisabled), edge(theme.BtnDisabledEdge)),
 	)}
-	dangerLook = buttonLook{inner: true, face: s.Of(
+	dangerLook = buttonLook{inner: true, ground: theme.Danger, lit: theme.LitDanger, face: s.Of(
 		s.Background(theme.Danger), s.TextColor(theme.BtnText), edge(theme.BtnDangerEdge),
 		s.Disabled(s.Background(theme.BtnDangerDisabled), edge(theme.BtnDangerDisabledEdge)),
 	)}
-	secondaryLook = buttonLook{face: s.Of(
+	secondaryLook = buttonLook{ground: theme.Paper, lit: theme.LitSecondary, face: s.Of(
 		s.Background(theme.Paper), s.TextColor(theme.Ink), edge(theme.BtnSecondaryEdge),
 		s.BorderWidth(1), s.BorderColor(theme.BtnSecondaryBorder),
 		s.Disabled(s.TextColor(theme.BtnSecondaryDisabledText), edge(theme.BtnSecondaryDisabledEdge),
 			s.BorderColor(theme.BtnSecondaryDisabledBorder)),
 	)}
 )
+
+var looks = [...]buttonLook{Primary: primaryLook, Secondary: secondaryLook, Danger: dangerLook}
 
 func edge(c s.Color) s.Attr { return s.Shadow(s.BoxShadow{Y: buttonEdge, Color: c}) }
 
@@ -82,9 +88,14 @@ func SecondaryButton[T ui.StringValue](size ButtonSize, label T, onClick func())
 }
 
 // SkinButton is a button on a game's page or panel: of the kind's own look,
-// or of what look, which reads signals, gives for it.
+// or of what look, which reads signals, gives for it. A nil look makes a
+// button of the app's own pages, with their mouse feedback.
 func SkinButton[T ui.StringValue](look func() skin.Overlay, kind ButtonKind, size ButtonSize, label T, onClick func()) ui.Element {
-	base := [...]buttonLook{Primary: primaryLook, Secondary: secondaryLook, Danger: dangerLook}[kind]
+	if look == nil {
+		return button(looks[kind], size, label, onClick)
+	}
+	base := looks[kind]
+	base.lit = 0 // a game's page has no mouse feedback
 	base.skin = func() (skin.Button, bool) {
 		o := look()
 		return [...]skin.Button{Primary: o.Primary, Secondary: o.Secondary, Danger: o.Danger}[kind], o.Own
@@ -109,9 +120,16 @@ func button[T ui.StringValue](look buttonLook, size ButtonSize, label T, onClick
 	if size == Tight {
 		spacing, pad = 0, theme.Space4
 	}
-	return Pressable(onClick).Style(s.Height(height)).Children(func() {
+	key := Pressable(onClick)
+	if look.lit != 0 {
+		key.Style(Hand)
+	}
+	return key.Style(s.Height(height)).Children(func() {
 		face := ui.Row().Style(look.face, Sink, s.Grow(1), s.Height(s.Fill), s.PaddingX(pad),
 			s.Align(s.Center), s.Justify(s.Center), s.Radius(theme.RadiusSm))
+		if look.lit != 0 {
+			face.Style(FaceLit(look.ground, look.lit))
+		}
 		own := false
 		if look.skin != nil {
 			face.Style(s.Dynamic(func() s.Attr {

@@ -13,10 +13,14 @@ var inputLook = s.Of(
 	s.Height(44), s.Radius(theme.RadiusMd), s.Overflow(s.Clip), s.Background(theme.Paper),
 	TextStyle(theme.Text14), s.TextColor(theme.Ink), s.PlaceholderColor(theme.InkMuted), s.CaretColor(theme.Ink),
 	inputBorder(1, theme.Line),
+	s.Hover(s.BorderColor(theme.HoverEdge)),
 	s.Focused(inputBorder(2, theme.Ink)),
 	s.Disabled(s.Background(theme.SurfaceSoft), s.TextColor(theme.BtnSecondaryDisabledText), s.PlaceholderColor(theme.BtnSecondaryDisabledText)),
 	s.Invalid(inputBorder(2, theme.Danger)),
 )
+
+// StillInput leaves the mouse's edge out of a TextInput on a game's panel.
+var StillInput = s.Of(s.Hover(s.BorderColor(theme.Line)), s.Focused(s.BorderColor(theme.Ink)), s.Invalid(s.BorderColor(theme.Danger)))
 
 func inputBorder(width float32, c s.Color) s.Attr {
 	return s.Of(s.BorderWidth(width), s.BorderColor(c), s.PaddingX(theme.Space12-width))

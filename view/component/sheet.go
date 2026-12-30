@@ -20,13 +20,14 @@ var closeIcon = LineIcon(22, 1.55, "M5 5l12 12M17 5L5 17")
 // theme.SheetEdge from the window's edges, the system's bars and the keyboard.
 // In a low window the body scrolls; the title and what foot makes stay.
 func Sheet(open *ui.Signal[bool], title func() string, body func(), foot ...func()) {
-	SkinSheet(open, AppOverlay, title, body, foot...)
+	SkinSheet(open, nil, title, body, foot...)
 }
 
 // AppOverlay is the app's own look of a panel, off the game pages.
 func AppOverlay() skin.Overlay { return skin.Overlay{} }
 
-// SkinSheet is a Sheet over a game, in the skin's look when that has its own.
+// SkinSheet is a Sheet over a game, in the skin's look when that has its own;
+// a nil look is the app's.
 func SkinSheet(open *ui.Signal[bool], look func() skin.Overlay, title func() string, body func(), foot ...func()) {
 	FixedSheet(open, look, title, func() {
 		ui.ScrollView().Style(s.Shrink(1), s.MinHeight(0)).Children(body)
@@ -39,6 +40,11 @@ func SkinSheet(open *ui.Signal[bool], look func() skin.Overlay, title func() str
 // FixedSheet is a SkinSheet whose body does not scroll as a whole: it gives
 // way itself where the window is low.
 func FixedSheet(open *ui.Signal[bool], look func() skin.Overlay, title func() string, body func()) {
+	key, wash := Pressable, s.Of()
+	if look == nil { // the app's own: with the mouse's feedback
+		look, key = AppOverlay, Key
+		wash = Feedback(false, s.Background(theme.HoverIconWash), s.Background(theme.HoverIconWash))
+	}
 	// in is c, or in a skin with its own look what of picks.
 	in := func(c s.Color, of func(skin.Overlay) s.Color) s.Color {
 		if o := look(); o.Own {
@@ -84,10 +90,10 @@ func FixedSheet(open *ui.Signal[bool], look func() skin.Overlay, title func() st
 		ui.Row().Style(s.NoShrink(true), s.Height(theme.SheetTop-1), s.PaddingTop(theme.SheetBar+2), s.Align(s.Center)).Children(func() {
 			ui.Text(title).Style(TextStyle(theme.Text16), text, s.FontWeight(s.Semibold), s.LetterSpacing(1), s.Grow(1), s.Basis(0), s.SingleLine(true))
 			// What takes a press reaches over the line and the inset.
-			Pressable(func() { open.Set(false) }).Label(locales.Close).Style(s.NoShrink(true), s.Size(s.Px(headerHeight), s.Px(headerHeight)),
+			key(func() { open.Set(false) }).Label(locales.Close).Style(s.NoShrink(true), s.Size(s.Px(headerHeight), s.Px(headerHeight)),
 				s.Align(s.Center), s.Justify(s.Center), s.Margin(0, -(headerHeight-theme.SheetClose)/2, 0, 0)).Children(func() {
 				ui.Row().Style(Sink, s.Size(s.Px(theme.SheetClose), s.Px(theme.SheetClose)), s.Align(s.Center), s.Justify(s.Center),
-					s.Radius(theme.RadiusFull), s.BorderWidth(1), s.BorderColor(theme.BtnSecondaryBorder)).Children(func() {
+					s.Radius(theme.RadiusFull), s.BorderWidth(1), s.BorderColor(theme.BtnSecondaryBorder), wash).Children(func() {
 					ui.Icon(closeIcon).Style(s.Size(s.Px(16), s.Px(16)), text)
 				})
 			})

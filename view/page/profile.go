@@ -50,8 +50,8 @@ func editProfile(e Env, done func()) {
 		component.HeaderAction(locales.Save, f.save).Disabled(func() bool { return !f.valid() || e.Account.Get().Busy })
 	})
 	profileBody(e, true, func() {
-		component.Pressable(func() { choose.Set(true) }).Label(locales.ChangeAvatar).Disabled(f.saving.Get).Children(func() {
-			ui.Box().Style(component.Sink).Children(func() {
+		component.Key(func() { choose.Set(true) }).Label(locales.ChangeAvatar).Disabled(f.saving.Get).Children(func() {
+			component.AvatarFace(func() {
 				profileAvatar(func() *string { a := f.avatar.Get(); return &a })
 				badge(swapIcon, theme.ProfileBadge).Style(s.Right(0), s.Bottom(0))
 			})
@@ -100,7 +100,8 @@ func strength(title func() string, game string, of func() protocol.Strength, off
 	}
 	tip := ui.NewSignal(false)
 	ui.Row().Style(s.MinHeight(theme.StrengthHeight), s.BorderWidth(0, 0, theme.RowLine), s.BorderColor(theme.Line), s.Align(s.Stretch)).Children(func() {
-		component.Pressable(onClick).Disabled(off).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.PaddingY(theme.Space12), s.Align(s.Center)).Children(func() {
+		component.Key(onClick).Disabled(off).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.PaddingY(theme.Space12), s.Align(s.Center)).Children(func() {
+			component.RowWash(false)
 			ui.Column().Style(component.Sink, s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(theme.Space4)).Children(func() {
 				ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
 					text(title, theme.Text14, ink).Style(s.NoWrap(true))
@@ -122,7 +123,7 @@ func strength(title func() string, game string, of func() protocol.Strength, off
 			})
 		})
 		ui.Box().Style(s.NoShrink(true), s.Justify(s.Center)).Children(func() {
-			badge := component.Pressable(func() { tip.Set(!tip.Peek()) }).Disabled(off).Label(name)
+			badge := component.Key(func() { tip.Set(!tip.Peek()) }).Disabled(off).Label(name)
 			if off {
 				badge.Style(s.Opacity(theme.StrengthBadgeOff))
 			}

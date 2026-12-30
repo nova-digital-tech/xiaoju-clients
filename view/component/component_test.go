@@ -155,17 +155,27 @@ func TestHeader(t *testing.T) {
 	pressEach(t, tt, "返回", back, &backs, 1)
 	pressEach(t, tt, "save", save, &saves, 1)
 
-	// Pressed, the icon is 2 lower.
+	// Pressed, the icon is 2 lower: its ink, over the round base the mouse shows.
+	tt.MoveTo(ui.Point{X: 180, Y: 600})
+	tt.Advance(200 * time.Millisecond)
 	released := tt.Image()
 	tt.Press(centre(back), 0)
 	tt.Advance(200 * time.Millisecond)
 	pressed := tt.Image()
+	ink, n := released.RGBAAt(0, 0), 0
+	ink.R, ink.G, ink.B = theme.Ink.R, theme.Ink.G, theme.Ink.B
 	for y := 8; y < 36; y++ {
 		for x := range 52 {
-			if pressed.RGBAAt(x, y+2) != released.RGBAAt(x, y) {
+			if released.RGBAAt(x, y) != ink {
+				continue
+			}
+			if n++; pressed.RGBAAt(x, y+2) != ink {
 				t.Fatalf("pressed, the icon is not 2 lower at %d, %d", x, y)
 			}
 		}
+	}
+	if n == 0 {
+		t.Fatal("no ink of the icon found")
 	}
 	tt.Release(centre(back))
 

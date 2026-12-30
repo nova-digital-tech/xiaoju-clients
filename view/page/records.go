@@ -72,11 +72,12 @@ func pager(e Env, snap *ui.Signal[record.Snapshot]) {
 	ui.Box().Style(s.NoShrink(true), s.Height(theme.RowLine), s.MarginX(theme.Space20), s.Background(theme.Line))
 	ui.Row().Style(s.NoShrink(true), s.Height(theme.RowHeight), s.Margin(0, theme.Space20, theme.Space16), s.Align(s.Center)).Children(func() {
 		turn := func(label func() string, d int, off func() bool) {
-			component.Pressable(func() {
+			component.Key(func() {
 				if !off() {
 					e.Core.ShowRecords(snap.Peek().Page + d)
 				}
 			}).Label(label).Disabled(off).Style(s.Grow(1), s.Basis(0), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+				component.PlainWash(s.Insets(theme.Space8, theme.Space16))
 				ui.Text(label).Style(component.Sink, component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.TextColor(theme.Ink), s.Disabled(s.TextColor(theme.BtnSecondaryDisabledText)))
 			})
 		}
@@ -89,10 +90,11 @@ func pager(e Env, snap *ui.Signal[record.Snapshot]) {
 // recordRow is one record: who and what, when, the user's side, the number of
 // moves and the result's seal. It opens the replay.
 func recordRow(e Env, g record.Game) {
-	component.Pressable(func() {
+	component.Key(func() {
 		e.Core.ReplayRecord(g.ID)
 		e.Open(core.PageRecords, strconv.Itoa(g.ID))
 	}).Style(s.Height(theme.RowHeight)).Children(func() {
+		component.RowWash(false)
 		ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
 			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
 				text(recordTitle(g), theme.Text15, theme.Ink).Style(s.SingleLine(true))

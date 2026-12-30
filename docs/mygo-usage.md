@@ -76,7 +76,8 @@ Points to note:
 | To make | Use |
 |---|---|
 | A button | `component.PrimaryButton(component.Normal, text, onClick)`, `SecondaryButton`; the size is `Normal` (44) or `Small` (36). Width and disabling are set on the returned element |
-| A clickable area with its own appearance | `component.Pressable(onClick)`; add `component.Sink` to the content inside (it sinks when pressed) |
+| A clickable area with its own appearance, off the game pages | `component.Key(onClick)`: a `Pressable` with the hand cursor. Give it the mouse feedback of what it is (see "Mouse feedback" below); add `component.Sink` to the content inside (it sinks when pressed) |
+| A clickable area on a game's page or panel (game, simulation, sandbox, replay, saved game detail) | `component.Pressable(onClick)`: no hand, no mouse feedback |
 | A text input | `component.TextInput(value signal, placeholder text, error text function or nil, onSubmit or nil)`; on the returned element set `.Keyboard(ui.KeyboardPhone)`, `.Autofill(…)`, `.OnChange(f)` |
 | A page header | `component.Header(title, onBack or nil, action on the right or nil)`; use `component.HeaderAction` for the right side |
 | A confirm dialog | `component.ConfirmDialog(open signal, component.Confirm{…})` |
@@ -105,6 +106,27 @@ Points to note:
 | The whole-page state of no content or no permission | `state(icon, colour, whether it has the red exclamation mark, title, description, the rest)` of the `page` package (`wifi.go`) |
 | A line icon | `icon("path")` of the `page` package (22 grid, line width 1.55); for another grid or line width use `component.LineIcon(grid, line width, "path")`, and for a filled one `component.FilledIcon`; show it with `ui.Icon(icon).Style(s.Size(…), s.TextColor(…))`, and the colour follows `TextColor` |
 | A picture | The assets are embedded in the `assets` package; decode once in a package-level variable with `ui.DecodeBitmap(bytes)` or `ui.MustParseSVG(bytes)`, and show with `ui.Image(picture)`. The scene pictures of a skin are the exception: they are decoded on demand, see "The scene pictures of a skin" in section 8 |
+
+### Mouse feedback (visual spec 3.6.1)
+
+Only the pages without a board answer the mouse. All of it is in `view/component/hover.go`, and its numbers in `view/theme/hover.go`; the colours are the tokens `hover-*`. A page never writes its own hover style.
+
+| What the key is | Inside `component.Key(onClick).Children(func() { … })` |
+|---|---|
+| A list row (功能行) | `component.RowWash(danger)` first; the arrow at the end takes `component.NextShift()`. `component.ListRow` has both |
+| An option, a text key, a segment | `component.PlainWash(…)` first, or `component.OptionWash(colour function, …)` for the wash on ink or of danger; pass `s.Insets(…)` when the wash is smaller or larger than the key |
+| A key that is an icon alone | `component.IconWash(side)` first (inside the round face, when the icon has one) |
+| A card | `component.CardLift(the shadows it has)` on the face, and `component.CardEdge(border width, radius, cut or nil)` inside the face; `ticketCard` and `component.ChoiceCard` have both |
+| An avatar | `component.AvatarFace(func() { the avatar and its badge })`; the name beside it stays outside |
+| A key that looks like a button | `component.FaceLit(ground colour, theme.LitSecondary)` on the face; `PrimaryButton` and `SecondaryButton` have it |
+| Anything else that changes | `component.Feedback(moves, style under the mouse, style while pressed)` |
+
+- The shared components answer the mouse by default. On a game's panel use the still form: `component.SkinButton(look, …)`, `component.SkinSwitch`, `component.SkinSheet`/`FixedSheet` with a look, `component.Confirm{Look: …}`, `component.Row{Still: true}`, `component.Choice{Still: true}`, `.Style(component.StillInput)` on a `TextInput`. A nil look (`component.Sheet`, a `Confirm` without `Look`, `SkinButton(nil, …)`) is the app's own, with feedback.
+- `Feedback` is `s.GroupHover` and `s.GroupPressed` with a transition each way (120 ms in, 150 ms out, 70 ms pressed): `s.GroupHover(attrs, ui.Animate(in))` over a base `ui.Animate(out)` gives the two times. It reads `c.WindowActive()` and `c.Preferences().ReduceMotion` in one `s.Dynamic`: no hover in a window that is not the active one, no fade and no movement with less motion.
+- MyGo already does the rest: a finger hovers nothing once lifted, the hover ends as the mouse leaves the window, a disabled element has no `GroupHover`, and nothing under a `DialogBase` is hovered or shows its cursor. Nothing here listens to the mouse or draws per frame.
+- `Children` may be called more than once and adds to what is there: a constructor puts its wash in first and the caller's content comes over it. A layer that must lie over later content takes `s.ZIndex(1)`.
+- MyGo has no brightness filter: a face lighter or darker by k is `theme.Lit(colour, k)` as its background.
+- After a page opens, the key under a mouse that has not moved is hovered at once. A test that looks at pixels after `tt.Click` moves the mouse off first (`tt.MoveTo`); `tt.SetWindowActive(false)` and `tt.SetPreferences(ui.Preferences{ReduceMotion: true})` set the other two conditions.
 
 The names of the low-level parts without an appearance end in `Base` (`ui.ButtonBase`, `ui.TextInputBase`, `ui.CheckboxBase`, `ui.DialogBase`, `ui.ToastViewportBase`). Every appearance in this application is built from them; MyGo's finished parts that come with an appearance are not used.
 

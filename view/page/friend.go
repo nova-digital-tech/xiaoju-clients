@@ -57,7 +57,7 @@ func Friend(e Env) {
 	login := ui.NewSignal(false)
 	// After the log-in the page comes again with the panel that asked for it.
 	wanted := ""
-	loginSheet(login, component.AppOverlay, locales.LoginFriendTitle, locales.LoginFriendText, func() {
+	loginSheet(login, nil, locales.LoginFriendTitle, locales.LoginFriendText, func() {
 		e.LogIn(func() {
 			e.goOn(wanted, 0)
 			e.Open(core.PageFriend, "")
@@ -122,12 +122,13 @@ func Friend(e Env) {
 	}
 	by := byHeight()
 	way := func(mark *ui.SVG, disc, ink s.Color, title, note func() string, onClick func()) {
-		component.Pressable(onClick).Label(title).Disabled(off).Style(s.Align(s.Stretch), by(func(f float32) s.Attr { return s.Height(76 + 34*f) }), s.Dynamic(func() s.Attr {
+		component.Key(onClick).Label(title).Disabled(off).Style(s.Align(s.Stretch), by(func(f float32) s.Attr { return s.Height(76 + 34*f) }), s.Dynamic(func() s.Attr {
 			if off() {
 				return s.Opacity(theme.FriendsOff)
 			}
 			return s.Opacity(1)
 		})).Children(func() {
+			component.RowWash(false)
 			ui.Row().Style(component.Sink, s.Grow(1), s.Align(s.Center), s.PaddingRight(theme.Space16), by(func(f float32) s.Attr { return s.Of(s.PaddingLeft(15+f), s.Gap(13+f)) })).Children(func() {
 				ui.Row().AccessHidden(true).Style(s.NoShrink(true), s.Radius(theme.RadiusFull), s.Background(disc), s.Align(s.Center), s.Justify(s.Center),
 					by(func(f float32) s.Attr { return s.Size(s.Px(38+10*f), s.Px(38+10*f)) })).Children(func() {
@@ -137,7 +138,7 @@ func Friend(e Env) {
 					text(title, theme.Title18, theme.Ink).Style(s.SingleLine(true), by(func(f float32) s.Attr { return s.FontSize(17 + 2*f) }))
 					text(note, theme.Text12, theme.InkMuted)
 				})
-				ui.Icon(nextIcon).Style(s.Size(s.Px(theme.RowArrow), s.Px(theme.RowArrow)), s.NoShrink(true), s.TextColor(theme.Ink))
+				ui.Icon(nextIcon).Style(s.Size(s.Px(theme.RowArrow), s.Px(theme.RowArrow)), s.NoShrink(true), s.TextColor(theme.Ink), component.NextShift())
 			})
 		})
 	}
@@ -156,7 +157,8 @@ func Friend(e Env) {
 				})
 				// While the server cannot be reached the line under the ways is the way to the other.
 				ui.Show(off, func() {
-					component.Pressable(func() { wifi.Set(true) }).Label(locales.WifiInstead).Style(s.AlignSelf(s.Center), s.MinHeight(44), s.Align(s.Center)).Children(func() {
+					component.Key(func() { wifi.Set(true) }).Label(locales.WifiInstead).Style(s.AlignSelf(s.Center), s.MinHeight(44), s.Align(s.Center)).Children(func() {
+						component.PlainWash(s.Insets(theme.Space8, -theme.Space8))
 						text(locales.WifiInstead, theme.Text12, theme.InkMuted).Style(component.Sink, s.TextAlign(s.Center))
 					})
 				}, func() {
@@ -201,13 +203,19 @@ func friendScene(wifi *ui.Signal[bool], high s.Attr) {
 				if near {
 					title, mark = locales.WayWifi, wifiIcon
 				}
-				component.Pressable(func() { wifi.Set(near) }).Role(ui.RoleRadio).Checked(on).Label(title).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Height(s.Fill),
+				component.Key(func() { wifi.Set(near) }).Role(ui.RoleRadio).Checked(on).Label(title).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Height(s.Fill),
 					s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space8), s.Radius(theme.RadiusMd), s.Dynamic(func() s.Attr {
 						if on() {
 							return s.Of(s.Background(theme.FriendsSwitchOn), s.TextColor(theme.Paper))
 						}
 						return s.TextColor(theme.Ink)
 					})).Children(func() {
+					component.OptionWash(func() s.Color {
+						if on() {
+							return theme.HoverOptionWashOnInk
+						}
+						return theme.HoverOptionWash
+					}, s.Radius(theme.RadiusMd))
 					ui.Icon(mark).Style(s.Size(s.Px(theme.WifiMarkIcon), s.Px(theme.WifiMarkIcon)), s.NoShrink(true))
 					ui.Text(title).Style(component.TextStyle(theme.Text14), s.FontSize(15), s.FontWeight(s.Semibold), s.SingleLine(true))
 				})

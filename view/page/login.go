@@ -151,7 +151,8 @@ func Phone(e Env) {
 					}
 				})
 				in.Style(s.PaddingLeft(prefix-1), s.Focused(s.PaddingLeft(prefix-2)))
-				component.Pressable(func() { choosing.Set(true) }).Label(func() string { return from.Get().name() }).Style(s.Position(s.Absolute), s.Left(theme.Space12), s.Top(0), s.Height(44), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
+				component.Key(func() { choosing.Set(true) }).Label(func() string { return from.Get().name() }).Style(s.Position(s.Absolute), s.Left(theme.Space12), s.Top(0), s.Height(44), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
+					component.PlainWash(s.Insets(theme.Space8, theme.Space4, theme.Space8, -theme.Space4))
 					text(func() string { return from.Get().code }, theme.Text14, theme.Ink).Style(s.FontWeight(s.Semibold))
 					ui.Icon(downIcon).Style(s.Size(s.Px(12), s.Px(12)), s.TextColor(theme.InkMuted))
 					ui.Box().Style(s.Size(s.Px(1), s.Px(theme.Space24)), s.Background(theme.Line))
@@ -231,7 +232,7 @@ func agreement(e Env) {
 	label := func() string {
 		return locales.AgreeRead() + " " + locales.TermsOfService() + " " + locales.PrivacyPolicy()
 	}
-	ui.CheckboxBase(e.Agreed).Label(label).Style(s.AlignSelf(s.Center), s.MinHeight(44), s.PaddingX(theme.Space20), s.Gap(theme.Space8),
+	ui.CheckboxBase(e.Agreed).Label(label).Style(component.Hand, s.AlignSelf(s.Center), s.MinHeight(44), s.PaddingX(theme.Space20), s.Gap(theme.Space8),
 		s.Margin(0, 0, theme.Space12)).Children(func() {
 		ui.Box().Style(s.Size(s.Px(14), s.Px(14)), s.NoShrink(true), s.Radius(theme.RadiusSm-1), s.BorderWidth(1), s.BorderColor(theme.InkMuted), s.Background(theme.Paper),
 			s.Dynamic(func() s.Attr {

@@ -269,15 +269,17 @@ func book(position bool) {
 // menu is 「⋯」 at the right of the header, with what it opens.
 func (l *library) menu() {
 	open := ui.NewSignal(false)
-	key := component.Pressable(func() { open.Set(true) }).Label(locales.EditorMore).Style(s.NoShrink(true), s.Width(theme.SavedKey+theme.Space12), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center))
+	key := component.Key(func() { open.Set(true) }).Label(locales.EditorMore).Style(s.NoShrink(true), s.Width(theme.SavedKey+theme.Space12), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center))
 	key.Children(func() {
+		component.IconWash(theme.HoverIconDisc)
 		ui.Icon(moreIcon).Style(component.Sink, s.Size(s.Px(theme.RowIcon), s.Px(theme.RowIcon)), s.TextColor(theme.Ink))
 	})
 	none := func() bool { return len(l.e.Record.Get().Saved) == 0 }
 	never := func() bool { return false }
 	component.EndMenu(key, open, locales.EditorMore, theme.SavedMenu, func() {
 		row := func(glyph *ui.SVG, label func() string, off func() bool, line bool, press func()) {
-			component.Pressable(once(open, press)).Label(label).Disabled(off).Style(s.Width(s.Fill), s.Height(theme.SavedMenuRow)).Children(func() {
+			component.Key(once(open, press)).Label(label).Disabled(off).Style(s.Width(s.Fill), s.Height(theme.SavedMenuRow)).Children(func() {
+				component.RowWash(false)
 				grey := s.Disabled(s.TextColor(theme.BtnSecondaryDisabledText))
 				ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Gap(theme.Space16)).Children(func() {
 					ui.Icon(glyph).Style(s.NoShrink(true), s.Size(s.Px(theme.SavedMenuIcon), s.Px(theme.SavedMenuIcon)), s.TextColor(theme.Ink), grey)
@@ -383,7 +385,8 @@ func (l *library) count() {
 			})
 		}, func() {
 			ui.Show(func() bool { return l.e.Record.Get().MoreFailed }, func() {
-				component.Pressable(l.e.Core.MoreSavedGames).Label(locales.SavedMoreFailed).Style(s.Height(s.Fill), s.Align(s.Center)).Children(func() {
+				component.Key(l.e.Core.MoreSavedGames).Label(locales.SavedMoreFailed).Style(s.Height(s.Fill), s.Align(s.Center)).Children(func() {
+					component.OptionWash(func() s.Color { return theme.HoverOptionWashDanger }, s.Insets(theme.Space4, -theme.Space8))
 					text(locales.SavedMoreFailed, theme.Text12, theme.Danger).AccessHidden(true)
 				})
 			}, func() {
@@ -396,7 +399,8 @@ func (l *library) count() {
 			})
 		})
 		ui.Box().Style(s.Grow(1))
-		component.Pressable(func() { l.searching.Set(true) }).Label(locales.Search).Style(s.NoShrink(true), s.Height(s.Fill), s.MinWidth(theme.SavedKey)).Children(func() {
+		component.Key(func() { l.searching.Set(true) }).Label(locales.Search).Style(s.NoShrink(true), s.Height(s.Fill), s.MinWidth(theme.SavedKey)).Children(func() {
+			component.PlainWash(s.Insets(theme.Space4, -theme.Space8))
 			ui.Row().Style(component.Sink, s.Height(s.Fill), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
 				ui.Icon(searchIcon).Style(s.NoShrink(true), s.Size(s.Px(theme.RowIcon), s.Px(theme.RowIcon)), s.TextColor(theme.Ink))
 				text(locales.Search, theme.Text12, theme.Ink).AccessHidden(true).Style(s.FontWeight(s.Semibold))
@@ -414,7 +418,8 @@ func (l *library) searchField() {
 			in.Style(s.Height(theme.SavedSearch))
 			in.AutoFocus()
 		})
-		component.Pressable(l.endSearch).Label(locales.Cancel).Style(s.NoShrink(true), s.Height(s.Fill), s.MinWidth(theme.SavedKey), s.PaddingLeft(theme.Space12), s.Align(s.Center), s.Justify(s.End)).Children(func() {
+		component.Key(l.endSearch).Label(locales.Cancel).Style(s.NoShrink(true), s.Height(s.Fill), s.MinWidth(theme.SavedKey), s.PaddingLeft(theme.Space12), s.Align(s.Center), s.Justify(s.End)).Children(func() {
+			component.PlainWash(s.Insets(theme.Space4, -theme.Space8, theme.Space4, theme.Space4))
 			text(locales.Cancel, theme.Text14, theme.Ink).AccessHidden(true).Style(component.Sink, s.FontWeight(s.Semibold), s.NoWrap(true))
 		})
 	})
@@ -424,7 +429,7 @@ func (l *library) searchField() {
 // a long press starts that.
 func (l *library) row(it libraryItem) {
 	on := func() bool { return l.choosing.Get() && l.picked.Has(it.key) }
-	line := component.Pressable(func() {
+	line := component.Key(func() {
 		if l.choosing.Peek() {
 			l.picked.Toggle(it.key)
 			return
@@ -437,6 +442,7 @@ func (l *library) row(it libraryItem) {
 	})
 	line.Style(s.Width(s.Fill), s.Height(theme.SavedRowHeight)).Children(func() {
 		pickedFace(on)
+		component.RowWash(false)
 		ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.Align(s.Center)).Children(func() {
 			ui.Show(l.choosing.Get, func() { checkMark(on).Style(s.MarginRight(theme.SavedCheckGap)) })
 			book(it.position)
@@ -456,7 +462,7 @@ func rowText(name, line string) ui.Element {
 }
 
 func rowArrow() {
-	ui.Icon(nextIcon).Style(s.NoShrink(true), s.Size(s.Px(theme.RowArrow), s.Px(theme.RowArrow)), s.TextColor(theme.Ink), s.MarginLeft(theme.Space8))
+	ui.Icon(nextIcon).Style(s.NoShrink(true), s.Size(s.Px(theme.RowArrow), s.Px(theme.RowArrow)), s.TextColor(theme.Ink), s.MarginLeft(theme.Space8), component.NextShift())
 }
 
 // pickedFace is what lies under a row chosen.

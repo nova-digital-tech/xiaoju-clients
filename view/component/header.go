@@ -29,7 +29,8 @@ func Header[T ui.StringValue](title T, onBack, action func()) ui.Element {
 		})
 		if onBack != nil {
 			// The icon's drawing starts at the page's margin.
-			Pressable(onBack).Label(locales.Back).Style(s.Width(52), s.Height(s.Fill)).Children(func() {
+			Key(onBack).Label(locales.Back).Style(s.Width(52), s.Height(s.Fill)).Children(func() {
+				IconWash(theme.HoverIconDisc)
 				ui.Icon(backIcon).Style(Sink, s.Width(iconSize), s.Height(iconSize), s.TextColor(theme.Ink))
 			})
 		}
@@ -42,7 +43,8 @@ func Header[T ui.StringValue](title T, onBack, action func()) ui.Element {
 
 // HeaderAction is the text button at the right of a Header.
 func HeaderAction[T ui.StringValue](label T, onClick func()) ui.Element {
-	return Pressable(onClick).Style(s.Height(s.Fill), s.PaddingLeft(theme.Space8), s.PaddingRight(theme.Space20)).Children(func() {
+	return Key(onClick).Style(s.Height(s.Fill), s.PaddingLeft(theme.Space8), s.PaddingRight(theme.Space20)).Children(func() {
+		PlainWash(s.Insets(theme.Space8, theme.Space12, theme.Space8, 0))
 		ui.Text(label).Style(Sink, TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.NoWrap(true),
 			s.TextColor(theme.Ink), s.Disabled(s.TextColor(theme.BtnSecondaryDisabledText)))
 	})

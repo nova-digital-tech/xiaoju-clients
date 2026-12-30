@@ -43,7 +43,7 @@ func hub(e Env, g hubGame) {
 	play := func(mode string, title, why func() string) func() {
 		login := ui.NewSignal(false)
 		open := func() { e.Open(core.PageMode, g.id+"/"+mode) }
-		loginSheet(login, component.AppOverlay, title, why, func() {
+		loginSheet(login, nil, title, why, func() {
 			e.LogIn(func() {
 				e.Open(g.page, "")
 				open()
@@ -84,7 +84,7 @@ func rateTicket(e Env, g hubGame, onClick func()) {
 		}
 		return rankName(g.id, *level)
 	}
-	component.Pressable(onClick).Label(g.rated).Children(func() {
+	component.Key(onClick).Label(g.rated).Children(func() {
 		ticketCard(func() float32 { return theme.TicketTopRow }).Children(func() {
 			ui.Row().Style(s.Height(theme.TicketTopRow), s.PaddingLeft(theme.Space24), s.PaddingRight(theme.Space16), s.Align(s.Center), s.Gap(theme.Space20)).Children(func() {
 				ui.Show(e.signedIn, func() {

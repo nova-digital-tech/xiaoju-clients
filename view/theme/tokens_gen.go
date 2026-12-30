@@ -318,6 +318,30 @@ var (
 	MarkMoveDotEdge = style.Hex("#fff0c7")
 	// 键盘焦点落在棋格上时，棋格的一层淡青底（22%）。鼠标和触摸不出现。
 	MarkFocus = style.Hex("#184e4038")
+	// 鼠标移到可点的头像上（头像 B）：暖金光晕的径向渐变，62% 处，72% 透明度。光晕半径是头像半径 + 8。
+	HoverAvatarGlowInner = style.Hex("#dc9b34")
+	// 头像 B 的暖金光晕：77% 处，55% 透明度。
+	HoverAvatarGlowMid = style.Hex("#e6aa45")
+	// 头像 B 的暖金光晕：92% 处，17% 透明度。
+	HoverAvatarGlowOuter = style.Hex("#e8b351")
+	// 头像 B 的暖金光晕：边缘（100%），全透明。
+	HoverAvatarGlowEdge = style.Hex("#ecbc6a")
+	// 鼠标移到卡片上（卡片 B）：沿卡面和缺口的金褐描边，宽 1.5；也是鼠标移到输入框上时的边框色。
+	HoverEdge = style.Hex("#a88b52")
+	// 卡片 B：盖在卡面上的一层淡色（4%）。
+	HoverCardWash = style.Hex("#254d3c09")
+	// 卡片 B：柔影，向下 2、模糊 2（16%）。
+	HoverCardShadow = style.Hex("#37210029")
+	// 功能行 D 里的危险操作按下时叠的朱砂，9% 透明度。
+	HoverDanger = style.Hex("#b8321f")
+	// 鼠标移到图标键上：一个淡黛青圆底（8%），半径最多 18，不超出热区。
+	HoverIconWash = style.Hex("#233e3a14")
+	// 鼠标移到分段选项、文字键一类的小选项上：叠一层淡黛青（6%）。
+	HoverOptionWash = style.Hex("#233e3a10")
+	// 鼠标移到已选中的黛青底选项上：叠一层浅色（13%），选中的底色不变。
+	HoverOptionWashOnInk = style.Hex("#fff8df22")
+	// 鼠标移到危险的小选项上：叠一层淡朱砂（8%）。
+	HoverOptionWashDanger = style.Hex("#b8321f14")
 	// 山亭夜弈对局页：深漆名牌、模式牌、菜单键和聊天键的金色细边。
 	PlaqueGold = style.Hex("#d9b56a")
 	// 山亭夜弈对局页：深漆名牌上的昵称和文字。只用在深漆底上。

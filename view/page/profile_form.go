@@ -107,13 +107,15 @@ func (f *profileForm) nameInput(again bool) *ui.TextInputElement {
 	in.Style(s.PaddingRight(44), s.Focused(s.PaddingRight(43)))
 	key := s.Of(s.Position(s.Absolute), s.Right(0), s.Top(0), s.Size(s.Px(44), s.Px(44)), s.Align(s.Center), s.Justify(s.Center))
 	if again {
-		component.Pressable(func() { f.name.Set(account.DefaultName()) }).Label(locales.RandomName).Disabled(f.saving.Get).Style(key).Children(func() {
+		component.Key(func() { f.name.Set(account.DefaultName()) }).Label(locales.RandomName).Disabled(f.saving.Get).Style(key).Children(func() {
+			component.IconWash(theme.HoverIconDisc)
 			ui.Icon(shuffleIcon).Style(component.Sink, s.Size(s.Px(22), s.Px(22)), s.TextColor(theme.Ink))
 		})
 		return in
 	}
-	component.Pressable(func() { f.name.Set(""); in.Focus() }).Label(locales.Clear).Disabled(f.saving.Get).Hidden(func() bool { return f.name.Get() == "" }).
+	component.Key(func() { f.name.Set(""); in.Focus() }).Label(locales.Clear).Disabled(f.saving.Get).Hidden(func() bool { return f.name.Get() == "" }).
 		Style(key).Children(func() {
+		component.IconWash(theme.HoverIconDisc)
 		ui.Row().Style(s.Size(s.Px(16), s.Px(16)), s.Align(s.Center), s.Justify(s.Center), s.Radius(theme.RadiusFull), s.Background(theme.Line)).Children(func() {
 			ui.Icon(crossIcon).Style(s.Size(s.Px(12), s.Px(12)), s.TextColor(theme.Paper))
 		})

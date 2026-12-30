@@ -120,7 +120,7 @@ func newGameChat(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayo
 	component.SkinSheet(reporting, e.overlay, locales.ReportTitle, func() {
 		ui.Column().Children(func() {
 			for _, code := range reasonCodes {
-				component.ListRow(component.Row{Label: func() string { return codeName("reason_", code) }}, func() {
+				component.ListRow(component.Row{Label: func() string { return codeName("reason_", code) }, Still: true}, func() {
 					if reporting.Peek() {
 						reporting.Set(false)
 						e.Core.ReportOpponent(code, "")
@@ -341,7 +341,7 @@ func chatBody(e Env, open *ui.Signal[bool], look func() skin.Chat, muteText, rep
 		ui.Show(func() bool { return cs().Text }, func() {
 			ui.Row().Style(s.NoShrink(true), s.Align(s.Start), s.Gap(theme.Space8)).Children(func() {
 				ui.Box().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
-					component.TextInput(draft, locales.ChatPlaceholder, nil, sendText).Label(locales.ChatInput)
+					component.TextInput(draft, locales.ChatPlaceholder, nil, sendText).Label(locales.ChatInput).Style(component.StillInput)
 					ui.Text(func() string { return locales.ChatCount(count()) }).Style(component.TextStyle(theme.Text10), s.Position(s.Absolute), s.Right(theme.Space8), s.Bottom(theme.Space4),
 						s.Width(theme.ChatCount), s.TextAlign(s.End), s.Dynamic(func() s.Attr {
 							if count() > chat.MaxText {

@@ -134,13 +134,13 @@ func ConfirmDialog(open *ui.Signal[bool], d Confirm) {
 			// the other its share of the room left is next to nothing.
 			ui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.GapX(theme.Space12), s.GapY(theme.Space12+buttonEdge), s.MarginTop(theme.Space20)).Children(func() {
 				if d.Cancel != nil {
-					SkinButton(look, Secondary, Normal, d.Cancel, cancel).Style(s.MinWidth(92), s.MaxWidth(s.Fill), s.Basis(s.Auto), s.Grow(1))
+					SkinButton(d.Look, Secondary, Normal, d.Cancel, cancel).Style(s.MinWidth(92), s.MaxWidth(s.Fill), s.Basis(s.Auto), s.Grow(1))
 				}
 				kind := Primary
 				if d.Danger {
 					kind = Danger
 				}
-				b := SkinButton(look, kind, Normal, d.Confirm, confirm).Style(s.MaxWidth(s.Fill), s.Basis(s.Auto), s.Grow(10000))
+				b := SkinButton(d.Look, kind, Normal, d.Confirm, confirm).Style(s.MaxWidth(s.Fill), s.Basis(s.Auto), s.Grow(10000))
 				if d.Disabled != nil {
 					b.Disabled(d.Disabled)
 				}

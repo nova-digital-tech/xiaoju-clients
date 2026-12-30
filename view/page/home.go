@@ -84,7 +84,7 @@ const (
 func Home(e Env) {
 	menu := ui.NewSignal(false)
 	savedLogin := ui.NewSignal(false)
-	savedLoginSheet(savedLogin, component.AppOverlay, func() { e.LogIn(func() { e.Open(core.PageSavedGames, "") }) })
+	savedLoginSheet(savedLogin, nil, func() { e.LogIn(func() { e.Open(core.PageSavedGames, "") }) })
 	ui.Effect(func() {
 		if e.me().ID != "" {
 			e.Core.CountSavedGames()
@@ -103,10 +103,12 @@ func Home(e Env) {
 		ui.Column().Style(high(func(l homeLayout) float32 { return l.h })).Children(func() {
 			ui.Column().Style(s.Grow(1), s.Dynamic(func() s.Attr { return s.Of(s.PaddingTop(l().top), s.PaddingX(l().side), s.PaddingBottom(l().bottom)) })).Children(func() {
 				ui.Row().Style(high(func(l homeLayout) float32 { return l.account }), s.Align(s.Center), s.Gap(theme.HomeAvatarGap)).Children(func() {
-					avatar := component.Pressable(func() { menu.Set(true) }).Label(locales.Account).Style(s.NoShrink(true), s.MarginLeft(1)).Children(func() {
-						ui.Box().Style(component.Sink, s.Padding(theme.HomeAvatarRim-theme.AccountFrameBorder), s.Radius(theme.RadiusFull), s.BorderWidth(theme.AccountFrameBorder),
-							s.BorderColor(theme.WoodLine), s.Background(theme.BoardWoodDark)).Children(func() {
-							component.AvatarSized(func() float32 { return l().avatar - 2*theme.HomeAvatarRim }, func() *string { return e.me().Avatar })
+					avatar := component.Key(func() { menu.Set(true) }).Label(locales.Account).Style(s.NoShrink(true), s.MarginLeft(1)).Children(func() {
+						component.AvatarFace(func() {
+							ui.Box().Style(s.Padding(theme.HomeAvatarRim-theme.AccountFrameBorder), s.Radius(theme.RadiusFull), s.BorderWidth(theme.AccountFrameBorder),
+								s.BorderColor(theme.WoodLine), s.Background(theme.BoardWoodDark)).Children(func() {
+								component.AvatarSized(func() float32 { return l().avatar - 2*theme.HomeAvatarRim }, func() *string { return e.me().Avatar })
+							})
 						})
 					})
 					accountMenu(e, avatar, menu)
@@ -122,19 +124,20 @@ func Home(e Env) {
 					}, func() {
 						ui.Row().Style(s.MinWidth(0), s.Grow(1), s.Basis(0), s.Align(s.Center), s.Gap(theme.HomeLogInGap)).Children(func() {
 							text(func() string { return e.me().Name }, theme.Text16, theme.Ink).Style(name, s.Shrink(1), s.MinWidth(0))
-							component.Pressable(func() { e.Open(core.PageLogin, "") }).Label(locales.LogInOrSignUp).Style(s.NoShrink(true), s.Height(theme.HomeKey), s.Align(s.Center)).Children(func() {
+							component.Key(func() { e.Open(core.PageLogin, "") }).Label(locales.LogInOrSignUp).Style(s.NoShrink(true), s.Height(theme.HomeKey), s.Align(s.Center)).Children(func() {
 								ui.Row().Style(component.Sink, s.Height(theme.HomeLogInKey), s.PaddingX(theme.Space8), s.Align(s.Center), s.Radius(theme.RadiusSm), s.Background(theme.Paper),
-									s.BorderWidth(1), s.BorderColor(theme.BtnSecondaryBorder)).Children(func() {
+									s.BorderWidth(1), s.BorderColor(theme.BtnSecondaryBorder), component.FaceLit(theme.Paper, theme.LitSecondary)).Children(func() {
 									text(locales.LogInOrSignUp, theme.Text14, theme.Ink).Style(s.FontWeight(s.Semibold), s.SingleLine(true))
 								})
 							})
 						})
 					})
 					// The second way into the account menu, which the avatar alone does not show.
-					component.Pressable(func() { menu.Set(true) }).Label(locales.Account).Style(s.Size(s.Px(theme.HomeKey), s.Px(theme.HomeKey)), s.NoShrink(true),
+					component.Key(func() { menu.Set(true) }).Label(locales.Account).Style(s.Size(s.Px(theme.HomeKey), s.Px(theme.HomeKey)), s.NoShrink(true),
 						s.MarginRight((theme.HomeKeyDisc-theme.HomeKey)/2), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 						ui.Row().Style(component.Sink, s.Size(s.Px(theme.HomeKeyDisc), s.Px(theme.HomeKeyDisc)), s.Radius(theme.RadiusFull), s.Background(theme.Paper),
 							s.BorderWidth(1), s.BorderColor(theme.BtnSecondaryBorder), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+							component.IconWash(theme.HomeKeyDisc)
 							ui.Icon(slidersIcon).Style(s.Size(s.Px(22), s.Px(22)), s.TextColor(theme.Ink))
 						})
 					})
@@ -148,14 +151,15 @@ func Home(e Env) {
 				homeStudy(e, l)
 
 				entry := func(icon *ui.SVG, title, note func() string, onClick func()) {
-					component.Pressable(onClick).Label(title).Style(high(func(l homeLayout) float32 { return l.row }), s.Align(s.Stretch), s.BorderWidth(0, 0, 1), s.BorderColor(theme.Line)).Children(func() {
+					component.Key(onClick).Label(title).Style(high(func(l homeLayout) float32 { return l.row }), s.Align(s.Stretch), s.BorderWidth(0, 0, 1), s.BorderColor(theme.Line)).Children(func() {
+						component.RowWash(false)
 						ui.Row().Style(component.Sink, s.Grow(1), s.Align(s.Center), s.Gap(theme.HomeRowGap)).Children(func() {
 							ui.Row().Style(s.Width(theme.HomeRowIcon), s.NoShrink(true), s.Justify(s.Center)).Children(func() {
 								ui.Icon(icon).Style(s.TextColor(theme.Ink), s.Dynamic(func() s.Attr { return s.Size(s.Px(l().icon), s.Px(l().icon)) }))
 							})
 							text(title, theme.Text16, theme.Ink).Style(name, s.Grow(1), s.MinWidth(0))
 							text(note, theme.Text12, theme.InkMuted).Style(s.SingleLine(true))
-							ui.Icon(nextIcon).Style(s.NoShrink(true), s.Size(s.Px(theme.HomeArrow), s.Px(theme.HomeArrow)), s.TextColor(theme.Ink))
+							ui.Icon(nextIcon).Style(s.NoShrink(true), s.Size(s.Px(theme.HomeArrow), s.Px(theme.HomeArrow)), s.TextColor(theme.Ink), component.NextShift())
 						})
 					})
 				}
@@ -185,7 +189,7 @@ func Home(e Env) {
 // rating on its stub: without an account local in their place, and while the
 // server cannot be reached down.
 func homeTicket(e Env, l func() homeLayout, title, note func() string, mark board.Cell, local, down func() string, game string, of func(protocol.Ratings) protocol.Strength, onClick func()) {
-	component.Pressable(onClick).Label(title).Style(s.NoShrink(true), s.Align(s.Stretch), s.Dynamic(func() s.Attr { return s.Of(s.Height(l().card), s.MarginBottom(l().under)) })).Children(func() {
+	component.Key(onClick).Label(title).Style(s.NoShrink(true), s.Align(s.Stretch), s.Dynamic(func() s.Attr { return s.Of(s.Height(l().card), s.MarginBottom(l().under)) })).Children(func() {
 		ticketCard(func() float32 { return l().cut - theme.TicketBorder }).Children(func() {
 			ui.Row().Style(s.Dynamic(func() s.Attr { return s.Height(l().cut - theme.TicketBorder) }), s.PaddingRight(theme.HomeArrowEnd), s.Align(s.Center)).Children(func() {
 				ui.Row().Style(s.NoShrink(true), s.Justify(s.Center), s.PaddingLeft(4), s.PaddingBottom(4), s.Dynamic(func() s.Attr { return s.Width(l().cardX) })).Children(func() {
@@ -233,7 +237,7 @@ func homeStudy(e Env, l func() homeLayout) {
 		e.Core.OpenStudy()
 		e.Open(core.PageGame, EditorArg)
 	}
-	loginSheet(login, component.AppOverlay, locales.LoginStudyTitle, locales.LoginStudyText, func() { e.LogIn(open) })
+	loginSheet(login, nil, locales.LoginStudyTitle, locales.LoginStudyText, func() { e.LogIn(open) })
 	// draft is none without an account, whatever the core still has of the last one.
 	draft := func() local.DraftSnapshot {
 		if !e.signedIn() {
@@ -269,7 +273,7 @@ func homeStudy(e Env, l func() homeLayout) {
 			return ui.Rect{X: l.textX, Y: l.study*(0.5+share) + down - high/2, W: l.width - l.artWidth - l.textX, H: high}
 		})
 	}
-	component.Pressable(func() {
+	component.Key(func() {
 		if e.Account.Peek().Me == nil {
 			login.Set(true)
 			return
@@ -277,7 +281,9 @@ func homeStudy(e Env, l func() homeLayout) {
 		open()
 	}).Label(func() string { return locales.HomeEditor() + " · " + action() }).Style(s.NoShrink(true), s.Align(s.Stretch), s.Dynamic(func() s.Attr { return s.Of(s.Height(l().study), s.MarginBottom(l().gap)) })).Children(func() {
 		ui.Box().AccessHidden(true).Style(component.Sink, s.Grow(1), s.Radius(theme.HomeStudyRadius), ui.GradientFill(ui.LinearGradient{Angle: 90, From: theme.HomeStudy, To: theme.HomeStudyEnd, Start: theme.HomeStudyFlat, End: 1}), s.BorderWidth(1), s.BorderColor(theme.HomeStudyBorder),
-			s.Shadow(s.BoxShadow{Y: theme.HomeStudyRise, Color: theme.HomeStudyEdge})).Children(func() {
+			s.Shadow(s.BoxShadow{Y: theme.HomeStudyRise, Color: theme.HomeStudyEdge}),
+			component.CardLift(s.BoxShadow{Y: theme.HomeStudyRise, Color: theme.HomeStudyEdge})).Children(func() {
+			component.CardEdge(1, theme.HomeStudyRadius, nil)
 			art := func() ui.Rect {
 				l := l()
 				return ui.Rect{X: l.width - l.artWidth - 2, W: l.artWidth, H: l.study - 2}
@@ -431,7 +437,7 @@ func framedAvatar(diameter, frame float32, avatar func() *string) ui.Element {
 // ticket is an entry ticket (入口票据卡, visual spec 3.2): mark, the title and
 // a note above the dashed line, and two texts on the stub below it.
 func ticket(title, note func() string, mark func(), stubLeft, stubRight func() string, onClick func()) {
-	component.Pressable(onClick).Label(title).Style(s.MarginBottom(theme.Space12)).Children(func() {
+	component.Key(onClick).Label(title).Style(s.MarginBottom(theme.Space12)).Children(func() {
 		ticketCard(func() float32 { return theme.TicketTop }).Children(func() {
 			ui.Row().Style(s.Height(theme.TicketTop), s.PaddingLeft(theme.Space24), s.PaddingRight(theme.Space16), s.Align(s.Center), s.Gap(theme.Space24)).Children(func() {
 				mark()
@@ -452,35 +458,45 @@ func ticket(title, note func() string, mark func(), stubLeft, stubRight func() s
 // ticketCard is the face of a ticket, its stub top below the inside of its border.
 func ticketCard(top func() float32) ui.Element {
 	return ui.Column().Style(component.Sink, s.Grow(1), s.Radius(theme.RadiusMd), s.BorderWidth(theme.TicketBorder), s.BorderColor(theme.LineCard),
-		s.Background(theme.Paper), s.Shadow(theme.ShadowCard)).Draw(func(p *ui.Painter, r ui.Rect) { notches(top())(p, r) })
+		s.Background(theme.Paper), s.Shadow(theme.ShadowCard), component.CardLift(theme.ShadowCard)).Draw(func(p *ui.Painter, r ui.Rect) { notches(top())(p, r) }).Children(func() {
+		// Under the mouse the notches take the card's gold edge too.
+		component.CardEdge(theme.TicketBorder, theme.RadiusMd, func(p *ui.Painter, r ui.Rect) { cuts(p, r, top(), theme.HoverEdge, theme.HoverCardEdge) })
+	})
 }
 
 // notches draws the dashed line at the top of a ticket's stub, top below the
 // inside of its border, and cuts its ends.
 func notches(top float32) func(p *ui.Painter, r ui.Rect) {
 	return func(p *ui.Painter, r ui.Rect) {
-		const n = theme.TicketNotch
 		y := r.Y + theme.TicketBorder + top // the top of the stub
 		p.StrokePath((&ui.Path{}).MoveTo(r.X+theme.TicketInset, y).LineTo(r.X+r.W-theme.TicketInset, y).Dash(0, theme.TicketDash, theme.TicketDash), theme.RuleWidth, theme.BtnSecondaryBorder)
-		p.Clip(r, theme.RadiusMd, func() {
-			for _, x := range []float32{r.X, r.X + r.W} {
-				cut := ui.Rect{X: x - n, Y: y - n, W: 2 * n, H: 2 * n}
-				p.Fill(cut, theme.Page, n)
-				p.Border(cut, theme.LineCard, theme.TicketBorder, n)
-			}
-		})
+		cuts(p, r, top, theme.LineCard, theme.TicketBorder)
 	}
+}
+
+// cuts cuts the ends of a ticket's stub, with an edge of colour c, width wide.
+func cuts(p *ui.Painter, r ui.Rect, top float32, c s.Color, width float32) {
+	const n = theme.TicketNotch
+	y := r.Y + theme.TicketBorder + top
+	p.Clip(r, theme.RadiusMd, func() {
+		for _, x := range []float32{r.X, r.X + r.W} {
+			cut := ui.Rect{X: x - n, Y: y - n, W: 2 * n, H: 2 * n}
+			p.Fill(cut, theme.Page, n)
+			p.Border(cut, c, width, n)
+		}
+	})
 }
 
 var rowLook = s.Of(s.Height(52), s.Align(s.Center), s.BorderWidth(0, 0, 1), s.BorderColor(theme.Line))
 
 // row is an entry in the list below the cards.
 func row(icon *ui.SVG, title, note func() string, onClick func()) {
-	component.Pressable(onClick).Label(title).Style(rowLook).Children(func() {
+	component.Key(onClick).Label(title).Style(rowLook).Children(func() {
+		component.RowWash(false)
 		ui.Row().Style(component.Sink, s.Grow(1), s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
 			rowTitle(icon, title)
 			text(note, theme.Text12, theme.InkMuted)
-			ui.Icon(nextIcon).Style(s.Size(s.Px(16), s.Px(16)), s.TextColor(theme.Ink))
+			ui.Icon(nextIcon).Style(s.Size(s.Px(16), s.Px(16)), s.TextColor(theme.Ink), component.NextShift())
 		})
 	})
 }

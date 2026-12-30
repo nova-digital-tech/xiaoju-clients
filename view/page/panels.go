@@ -139,6 +139,7 @@ func (p panels) heading(label func() string) {
 func (p panels) nameField(name *ui.Signal[string], problem func() string, edited func(), busy func() bool, enter func()) {
 	in := component.TextInput(name, locales.SavedName, nil, enter)
 	in.Label(locales.SavedName).Error(problem)
+	in.Style(component.StillInput)
 	in.MaxLength(maxSavedName).ReturnKey(ui.ReturnDone).OnChange(edited).Disabled(busy)
 	in.AutoFocus()
 	ui.Text(problem).AccessHidden(true).Style(component.TextStyle(theme.Text12), s.Height(theme.Space32), s.PaddingY(theme.Space8), s.TextAlign(s.Center), s.FontWeight(s.Semibold),

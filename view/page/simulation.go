@@ -100,7 +100,7 @@ func Simulation(e Env) {
 	p.questions()
 	p.saveDialog()
 	component.SkinSheet(p.setting, p.columnLook, locales.BoardSettings, func() {
-		ui.Column().Children(func() { boardPrefs(e) })
+		ui.Column().Children(func() { boardPrefs(e, true) })
 	})
 
 	p.ground()

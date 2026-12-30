@@ -246,7 +246,8 @@ func rulesNote(game string, rated bool, rule func() *protocol.ModeRule, placemen
 		return ""
 	}
 	ui.Column().Style(s.Radius(theme.RadiusMd), s.Background(theme.Paper), s.BorderWidth(theme.RowLine), s.BorderColor(theme.LineCard)).Children(func() {
-		component.Pressable(func() { open.Set(!open.Peek()) }).Label(locales.Rules).Style(s.Height(theme.ModeNoteHead), s.PaddingX(theme.Space16)).Children(func() {
+		component.Key(func() { open.Set(!open.Peek()) }).Label(locales.Rules).Style(s.Height(theme.ModeNoteHead), s.PaddingX(theme.Space16)).Children(func() {
+			component.RowWash(false)
 			ui.Row().Style(component.Sink, s.Grow(1), s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
 				text(locales.Rules, theme.Text14, theme.Ink).Style(s.FontWeight(s.Semibold), s.NoShrink(true))
 				text(label, theme.Text12, theme.InkMuted).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.SingleLine(true))
@@ -514,10 +515,11 @@ func wait(e Env, game, mode string, v func() waitView, cancel, bot func()) {
 					lineAt(locales.MatchLongNote, theme.Text14, theme.InkMuted, note)
 					return
 				}
-				component.Pressable(bot).Label(locales.MatchBot).Style(s.Align(s.Center), s.Justify(s.Center), at(func() ui.Rect {
+				component.Key(bot).Label(locales.MatchBot).Style(s.Align(s.Center), s.Justify(s.Center), at(func() ui.Rect {
 					l := l()
 					return ui.Rect{X: l.cx - theme.MatchBotW/2, Y: l.sy + 61 - theme.MatchBotH/2 - theme.RoomBar, W: theme.MatchBotW, H: theme.MatchBotH}
 				})).Children(func() {
+					component.PlainWash()
 					text(locales.MatchBot, theme.Text14, theme.SealRedText).Style(component.Sink, s.FontWeight(s.Semibold), s.SingleLine(true))
 				})
 			})

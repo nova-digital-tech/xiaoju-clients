@@ -24,7 +24,7 @@ func Settings(e Env) {
 	languageSheet(e, choosing, chosen)
 	scroll(func() {
 		hillsAfter(true)(ui.Column().Style(s.Padding(theme.Space24, theme.Space20)).Children(func() {
-			boardPrefs(e)
+			boardPrefs(e, false)
 			component.ListRow(component.Row{Label: locales.Language, Value: func() string { return languageName(chosen.Get()) }, Arrow: true},
 				func() { choosing.Set(true) })
 		}))
@@ -41,7 +41,7 @@ func pref(label func() string, control func() ui.Element) {
 }
 
 // skins lists a card per skin of the core's catalogue; a tap chooses it.
-func skins(e Env) {
+func skins(e Env, game bool) {
 	chosen := func() string {
 		if id := e.Settings.Get().Skin; id != "" {
 			return id
@@ -67,7 +67,7 @@ func skins(e Env) {
 			on := func() bool { return chosen() == k.ID }
 			component.ChoiceCard(component.Choice{
 				Picture: func() { skinPreview(skin.Of(k.ID), func() bool { return e.Settings.Get().Coordinates }) },
-				Title:   title, Text: note, Selected: on,
+				Title:   title, Text: note, Selected: on, Still: game,
 				Note: func() string {
 					if on() {
 						return locales.SkinInUse()

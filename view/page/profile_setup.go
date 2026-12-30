@@ -48,9 +48,9 @@ func profileFields(f *profileForm, title, hint, note, save func() string) {
 			text(title, theme.Title22, theme.Ink).Style(s.TextAlign(s.Center))
 			text(hint, theme.Text12, theme.InkMuted).Style(s.MarginTop(theme.Space4), s.TextAlign(s.Center))
 
-			component.Pressable(func() { choose.Set(true) }).Label(locales.ChangeAvatar).Disabled(f.saving.Get).Style(s.MarginTop(theme.Space32)).Children(func() {
-				ui.Column().Style(component.Sink, s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
-					ui.Box().Children(func() {
+			component.Key(func() { choose.Set(true) }).Label(locales.ChangeAvatar).Disabled(f.saving.Get).Style(s.MarginTop(theme.Space32)).Children(func() {
+				ui.Column().Style(s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
+					component.AvatarFace(func() {
 						component.Avatar(88, func() *string { a := f.avatar.Get(); return &a }).Style(s.BorderWidth(1), s.BorderColor(theme.Line))
 						badge(swapIcon, 24).Style(s.Right(0), s.Bottom(0))
 					})
@@ -94,15 +94,17 @@ func localFields(f *profileForm, title, save func() string) {
 				})).Children(func() {
 					for _, o := range presets {
 						chosen := func() bool { return f.avatar.Get() == o.code }
-						component.Pressable(func() { f.avatar.Set(o.code) }).Role(ui.RoleRadio).Checked(chosen).Label(o.name).Disabled(f.saving.Get).Children(func() {
-							ui.Box().Style(component.Sink, s.Radius(theme.RadiusFull), s.Background(theme.Paper), s.Dynamic(func() s.Attr {
-								if chosen() {
-									return s.Of(s.BorderWidth(2), s.BorderColor(theme.AvatarPick), s.Padding(theme.PickRing-2))
-								}
-								return s.Of(s.BorderWidth(1), s.BorderColor(theme.AvatarPickIdle), s.Padding(theme.PickRing-1))
-							})).Children(func() {
-								component.AvatarSized(func() float32 { return 2 * radius() }, func() *string { return &o.code })
-								badge(checkIcon, theme.PickCheck).Style(s.Right(0), s.Bottom(0)).Hidden(func() bool { return !chosen() })
+						component.Key(func() { f.avatar.Set(o.code) }).Role(ui.RoleRadio).Checked(chosen).Label(o.name).Disabled(f.saving.Get).Children(func() {
+							component.AvatarFace(func() {
+								ui.Box().Style(s.Radius(theme.RadiusFull), s.Background(theme.Paper), s.Dynamic(func() s.Attr {
+									if chosen() {
+										return s.Of(s.BorderWidth(2), s.BorderColor(theme.AvatarPick), s.Padding(theme.PickRing-2))
+									}
+									return s.Of(s.BorderWidth(1), s.BorderColor(theme.AvatarPickIdle), s.Padding(theme.PickRing-1))
+								})).Children(func() {
+									component.AvatarSized(func() float32 { return 2 * radius() }, func() *string { return &o.code })
+									badge(checkIcon, theme.PickCheck).Style(s.Right(0), s.Bottom(0)).Hidden(func() bool { return !chosen() })
+								})
 							})
 						})
 					}
@@ -137,16 +139,18 @@ func avatarSheet(open *ui.Signal[bool], avatar *ui.Signal[string]) {
 		ui.Row().Role(ui.RoleRadioGroup).Label(locales.ChooseAvatar).Style(s.Justify(s.SpaceAround), s.PaddingTop(theme.Space24)).Children(func() {
 			for _, o := range presets {
 				chosen := func() bool { return avatar.Get() == o.code }
-				component.Pressable(func() { avatar.Set(o.code); open.Set(false) }).Role(ui.RoleRadio).Checked(chosen).Label(o.name).Children(func() {
-					ui.Column().Style(component.Sink, s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
-						ui.Box().Style(s.Padding(3), s.Radius(theme.RadiusFull), s.BorderWidth(2), s.Dynamic(func() s.Attr {
-							if chosen() {
-								return s.BorderColor(theme.Ink)
-							}
-							return s.BorderColor(theme.Paper)
-						})).Children(func() {
-							component.Avatar(64, func() *string { return &o.code })
-							badge(checkIcon, 18).Style(s.Right(0), s.Bottom(0)).Hidden(func() bool { return !chosen() })
+				component.Key(func() { avatar.Set(o.code); open.Set(false) }).Role(ui.RoleRadio).Checked(chosen).Label(o.name).Children(func() {
+					ui.Column().Style(s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
+						component.AvatarFace(func() {
+							ui.Box().Style(s.Padding(3), s.Radius(theme.RadiusFull), s.BorderWidth(2), s.Dynamic(func() s.Attr {
+								if chosen() {
+									return s.BorderColor(theme.Ink)
+								}
+								return s.BorderColor(theme.Paper)
+							})).Children(func() {
+								component.Avatar(64, func() *string { return &o.code })
+								badge(checkIcon, 18).Style(s.Right(0), s.Bottom(0)).Hidden(func() bool { return !chosen() })
+							})
 						})
 						text(o.name, theme.Text14, theme.Ink)
 					})
