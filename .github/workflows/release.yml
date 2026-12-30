@@ -137,7 +137,6 @@ jobs:
     env:
       VERSION: ${{ needs.draft.outputs.version }}
       MACOS_SIGNING_IDENTITY: ${{ vars.MACOS_SIGNING_IDENTITY }}
-      KEYCHAIN: ${{ runner.temp }}/signing.keychain-db
     steps:
       - uses: actions/checkout@v7
         with:
@@ -174,6 +173,7 @@ jobs:
               exit 1
             fi
           done
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
           password=$(openssl rand -hex 16)
           security create-keychain -p "$password" "$KEYCHAIN"
           security set-keychain-settings "$KEYCHAIN" # never locks itself
@@ -224,7 +224,7 @@ jobs:
           codesign -d --entitlements - build/darwin-universal/*.app 2>&1 | grep -i 'security' || true
       - name: Remove the keychain
         if: ${{ always() }}
-        run: security delete-keychain "$KEYCHAIN" || true
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
       - name: Upload to the draft release
         env:
           GH_TOKEN: ${{ github.token }}
