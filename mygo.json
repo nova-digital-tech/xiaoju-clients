@@ -4,6 +4,7 @@
   "identifier": "com.nova.xiaojuchess",
   "version": "0.1.0",
   "out": "build",
+  "icon": "assets/logo/icon.png",
   "resources": ["assets/fonts/OFL-LXGWWenKai.txt", "assets/fonts/OFL-NotoSerifSC.txt"],
   "ios": {
     "orientations": ["portrait"],
@@ -14,10 +15,17 @@
     }
   },
   "macos": {
+    "icon": "assets/logo/AppIcon.icns",
     "infoPlist": {
       "NSBonjourServices": ["_xiaoju._tcp"],
       "NSLocalNetworkUsageDescription": "用来与同一 Wi-Fi 下的好友对弈"
     }
+  },
+  "windows": {
+    "icon": "assets/logo/app.ico"
+  },
+  "android": {
+    "adaptiveIcon": { "foreground": "assets/logo/icon-android.png", "background": "#1c312d" }
   },
   "linux": {
     "comment": "中国象棋与揭棋对弈",
