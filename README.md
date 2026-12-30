@@ -177,15 +177,16 @@ make release-macos VERSION=1.0.0     # one platform; also release-windows, relea
 
 `mygo.json` names no Android keystore (`android.keystore`), so on a developer's machine `make release` and `make release-android` fail, to keep a package signed with the debug key from passing as a release. Build the other platforms one by one there.
 
-**Releases are made by GitHub Actions** (`.github/workflows/release.yml`). Pushing a tag `vX.Y.Z` builds that version of the Windows installer, the Linux packages and the Android packages, and uploads them to a draft release of the same name, which a person then checks and publishes. The version is the tag's; `mygo.json` is not changed for a release. The Android packages are signed with the release key, which is kept in the repository's `release` environment and added to the build there only. macOS and iOS are not built by it yet. The top of the workflow file lists the secrets and variables it needs.
+**Releases are made by GitHub Actions** (`.github/workflows/release.yml`). Pushing a tag `vX.Y.Z` builds that version of the Windows installers (x64 and ARM64), the Linux packages and the Android packages (an `.apk` for ARM64 phones, an `.apk` for every processor, and the `.aab` for Google Play), and uploads them to a draft release of the same name, which a person then checks and publishes. The files are named `xiaoju-<version>-<system>-<processor>`, as `xiaoju-1.0.0-android-arm64.apk`; a `.deb` and an `.rpm` keep the names their formats give them. The version is the tag's; `mygo.json` is not changed for a release. The Android packages are signed with the release key, which is kept in the repository's `release` environment and added to the build there only. macOS and iOS are not built by it yet. The top of the workflow file lists the secrets and variables it needs.
 
 **Packages for another server** are built with `make build-*`. `SERVER` is required and has no default; `VERSION` is optional and falls back to the version in `mygo.json`:
 
 ```bash
 make build-macos   SERVER=wss://<host>/ws VERSION=1.0.0   # .app and .dmg
-make build-windows SERVER=wss://<host>/ws                 # .exe
+make build-windows SERVER=wss://<host>/ws                 # .exe for x64 and ARM
 make build-linux   SERVER=wss://<host>/ws                 # .deb, .rpm and .tar.gz for x86-64 and ARM
-make build-android SERVER=wss://<host>/ws                 # .apk and .aab
+make build-android SERVER=wss://<host>/ws                 # .apk and .aab, for every processor
+make build-android-arm64 SERVER=wss://<host>/ws           # the same for ARM64 phones alone, a third of the size
 make build-ios     SERVER=wss://<host>/ws                 # .ipa
 make build-all     SERVER=wss://<host>/ws                 # the five above
 make clean                                                # delete build/ and .mygo/

@@ -4,6 +4,9 @@
 # own; Android is signed with the release key. macOS and iOS are not built here
 # until there is a developer account to sign them with.
 #
+# The files are named xiaoju-<version>-<system>-<processor>[-<what>].<ext>; a
+# .deb and an .rpm keep the names their formats give them.
+#
 # Secrets and variables:
 #   NOVA_TOKEN (repository): read access to the private xiaoju-core.
 #   In the environment "release", which only tags v* may use:
@@ -97,9 +100,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           shopt -s failglob # a package that was not built fails the step
-          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
-            build/windows-amd64/*-setup-*.exe \
-            build/linux-*/*.deb build/linux-*/*.rpm build/linux-*/*.tar.gz
+          mkdir dist
+          cp build/windows-amd64/*-setup-*.exe "dist/xiaoju-$VERSION-windows-x64-setup.exe"
+          cp build/windows-arm64/*-setup-*.exe "dist/xiaoju-$VERSION-windows-arm64-setup.exe"
+          cp build/linux-*/*.deb build/linux-*/*.rpm build/linux-*/*.tar.gz dist/
+          ls -l dist
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber dist/*
 
   android:
     name: Android
@@ -151,11 +157,23 @@ jobs:
           jq --arg keystore "$KEYSTORE" --arg alias "$ANDROID_KEY_ALIAS" \
             '.android.keystore = $keystore | .android.keyAlias = $alias' mygo.json > mygo.json.new
           mv mygo.json.new mygo.json
+      # Two builds: for every processor (the .aab for Google Play, and an .apk
+      # that any phone or emulator takes), then for ARM64 alone, the .apk most
+      # phones want at a third of the size. Each build writes the same file
+      # names, so the first one's files are taken away before the second.
       - name: Build
         env:
           MYGO_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           MYGO_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: make release-android
+        run: |
+          shopt -s failglob
+          mkdir dist
+          make release-android
+          mv build/android/*.apk "dist/xiaoju-$VERSION-android-universal.apk"
+          mv build/android/*.aab "dist/xiaoju-$VERSION-android.aab"
+          make release-android-arm64
+          mv build/android/*.apk "dist/xiaoju-$VERSION-android-arm64.apk"
+          ls -l dist
       - name: Remove the key
         if: ${{ always() }}
         run: rm -f "$KEYSTORE"
@@ -173,18 +191,18 @@ jobs:
           # A line for each signature scheme ("V2 Signer: certificate SHA-256
           # digest: …", or "Signer #1 certificate …" from older tools): they must
           # all name the one certificate.
-          certs=$("$apksigner" verify --print-certs build/android/*.apk)
-          printf '%s\n' "$certs" | grep 'certificate' || true
-          got=$(printf '%s\n' "$certs" | sed -n 's/^.*certificate SHA-256 digest: //p' | sort -u | hex)
-          if [ -z "$got" ] || [ "$got" != "$want" ]; then
-            echo "::error::The package is signed by ${got:-nobody}, not by the release certificate."
-            exit 1
-          fi
-          echo "Signed by the release certificate."
+          for apk in dist/*.apk; do
+            certs=$("$apksigner" verify --print-certs "$apk")
+            printf '%s\n' "$certs" | grep 'certificate' || true
+            got=$(printf '%s\n' "$certs" | sed -n 's/^.*certificate SHA-256 digest: //p' | sort -u | hex)
+            if [ -z "$got" ] || [ "$got" != "$want" ]; then
+              echo "::error::$apk is signed by ${got:-nobody}, not by the release certificate."
+              exit 1
+            fi
+            echo "$apk: signed by the release certificate."
+          done
       - name: Upload to the draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          shopt -s failglob
-          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
-            build/android/*.apk build/android/*.aab
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber dist/*

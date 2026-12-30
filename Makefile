@@ -34,8 +34,8 @@ build     = $(build_env) $(MYGO) build -platform $(1) $(if $(VERSION),-version $
 release_ok = $(if $(SERVER),$(error make release always uses $(PRODUCTION): drop SERVER, or use make build-*))$(if $(VERSION),,$(error VERSION is required, e.g. make $@ VERSION=1.0.0))
 signed_ok  = $(if $(shell grep '"keystore"' mygo.json),,$(error mygo.json names no android.keystore, so the package would have the debug key: release the other platforms one by one))
 
-.PHONY: release release-macos release-windows release-linux release-ios release-android
-.PHONY: dev dev-ios dev-android build build-macos build-windows build-linux build-ios build-android build-all \
+.PHONY: release release-macos release-windows release-linux release-ios release-android release-android-arm64
+.PHONY: dev dev-ios dev-android build build-macos build-windows build-linux build-ios build-android build-android-arm64 build-all \
 	check test clean doctor devices
 
 dev: ## run on this Mac, rebuilding as the code changes
@@ -56,8 +56,8 @@ build: build-macos ## the package of this Mac
 build-macos: ## .app and .dmg, for Intel and Apple silicon
 	$(call build,darwin/universal)
 
-build-windows: ## .exe; add the installer by installing makensis
-	$(call build,windows/amd64)
+build-windows: ## .exe, for x64 and ARM; add the installers by installing makensis
+	$(call build,windows/amd64$(comma)windows/arm64)
 
 build-linux: ## .deb, .rpm and .tar.gz, for x86-64 and ARM; GTK 4.14 or later on the target
 	$(call build,linux/amd64$(comma)linux/arm64)
@@ -68,6 +68,9 @@ build-ios: ## .ipa; needs the team's certificate and profile
 build-android: ## .apk and .aab; the debug key signs unless mygo.json names a keystore
 	$(call build,android)
 
+build-android-arm64: ## the same for ARM64 phones alone, a third of the size; it replaces build-android's files
+	$(call build,android/arm64)
+
 build-all: build-macos build-windows build-linux build-ios build-android
 
 release: ## every platform for the production server; VERSION is required
@@ -76,8 +79,8 @@ release: ## every platform for the production server; VERSION is required
 release-macos release-windows release-linux release-ios: ## one platform of it
 	$(release_ok)$(MAKE) build-$(@:release-%=%) SERVER=$(PRODUCTION)
 
-release-android: ## the same, only with the release key
-	$(release_ok)$(signed_ok)$(MAKE) build-android SERVER=$(PRODUCTION)
+release-android release-android-arm64: ## the same, only with the release key
+	$(release_ok)$(signed_ok)$(MAKE) build-$(@:release-%=%) SERVER=$(PRODUCTION)
 
 check: ## gofmt, vet, MyGo's check of the UI code and of the catalogs
 	@test -z "$$(gofmt -l .)" || { gofmt -l .; echo "gofmt: the files above need formatting"; exit 1; }

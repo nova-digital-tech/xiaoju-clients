@@ -165,15 +165,16 @@ make release-macos VERSION=1.0.0     # 单个平台，另有 release-windows、r
 
 `mygo.json` 没有配置安卓的密钥库（`android.keystore`），所以在开发者的机器上 `make release` 和 `make release-android` 会报错，免得把调试签名的包当成正式包；在本机请逐个平台出包。
 
-**正式发布由 GitHub Actions 完成**（`.github/workflows/release.yml`）。推送标签 `vX.Y.Z` 后，它打出这个版本的 Windows 安装包、Linux 包和安卓包，上传到同名的草稿发布，由人检查后再发布。版本号取自标签，发布时不改 `mygo.json`。安卓包用正式密钥签名；密钥保存在仓库的 `release` 环境里，只在那一次构建中加入。macOS 和 iOS 暂时不由它构建。它需要的密钥和变量列在工作流文件的开头。
+**正式发布由 GitHub Actions 完成**（`.github/workflows/release.yml`）。推送标签 `vX.Y.Z` 后，它打出这个版本的 Windows 安装包（x64 和 ARM64）、Linux 包和安卓包（只含 ARM64 的 `.apk`、含所有处理器的 `.apk`、给 Google Play 的 `.aab`），上传到同名的草稿发布，由人检查后再发布。文件按 `xiaoju-<版本>-<系统>-<处理器>` 命名，如 `xiaoju-1.0.0-android-arm64.apk`；`.deb` 和 `.rpm` 保留各自格式规定的名字。版本号取自标签，发布时不改 `mygo.json`。安卓包用正式密钥签名；密钥保存在仓库的 `release` 环境里，只在那一次构建中加入。macOS 和 iOS 暂时不由它构建。它需要的密钥和变量列在工作流文件的开头。
 
 **连别的服务端的包**用 `make build-*`，必须用 `SERVER` 给出地址，没有默认值；`VERSION` 可选，不给则用 `mygo.json` 里的版本：
 
 ```bash
 make build-macos   SERVER=wss://<域名>/ws VERSION=1.0.0   # .app 和 .dmg
-make build-windows SERVER=wss://<域名>/ws                 # .exe
+make build-windows SERVER=wss://<域名>/ws                 # .exe，x64 和 ARM
 make build-linux   SERVER=wss://<域名>/ws                 # x86-64 和 ARM 的 .deb、.rpm、.tar.gz
-make build-android SERVER=wss://<域名>/ws                 # .apk 和 .aab
+make build-android SERVER=wss://<域名>/ws                 # .apk 和 .aab，含所有处理器
+make build-android-arm64 SERVER=wss://<域名>/ws           # 同上，只含 ARM64，大小约三分之一
 make build-ios     SERVER=wss://<域名>/ws                 # .ipa
 make build-all     SERVER=wss://<域名>/ws                 # 以上五个
 make clean                                                # 删除 build/ 和 .mygo/
