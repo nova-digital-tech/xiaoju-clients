@@ -110,7 +110,10 @@ jobs:
   android:
     name: Android
     needs: draft
-    runs-on: macos-latest
+    # Linux: the runner has the Android SDK, the NDK and a JDK, costs a tenth
+    # of a macOS one and is there at once; GitHub's macOS runners were not, the
+    # day this was written. The UI tests are what needs macOS, not this build.
+    runs-on: ubuntu-latest
     environment: release
     permissions:
       contents: write
@@ -137,6 +140,9 @@ jobs:
             GIT_CONFIG_KEY_0="url.https://x-access-token:${NOVA_TOKEN}@github.com/nova-digital-tech/.insteadOf" \
             GIT_CONFIG_VALUE_0="https://github.com/nova-digital-tech/" \
             go mod download
+
+      # What the runner has to build with, for the log.
+      - run: make doctor
 
       # mygo.json in the repository names no keystore, as a build that names one
       # needs its password and the builds for testing have none. The two fields
