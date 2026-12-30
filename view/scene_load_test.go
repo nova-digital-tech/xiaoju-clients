@@ -529,10 +529,8 @@ func TestHomeRestGivenUp(t *testing.T) {
 			tt.SetWindowHidden(false)
 			notify(f, tt, core.Navigate{To: core.PageGame, Arg: page.EditorArg})
 			prepared(t, tt)
-			got := decoded()
-			slices.Sort(got)
-			if !slices.Equal(got, []string{"chunxiao", "chunxiao rough"}) {
-				t.Errorf("into the simulation: decoded %q, want the scene and its rough once each", got)
+			if got := sceneAlone(decoded(), "chunxiao"); !slices.Equal(got, []string{"chunxiao"}) {
+				t.Errorf("into the simulation: decoded %q, want the scene once", got)
 			}
 		})
 	}

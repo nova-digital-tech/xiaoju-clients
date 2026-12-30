@@ -106,6 +106,16 @@ func watchScenes(t *testing.T) func() []string {
 	}
 }
 
+// sceneAlone takes the rough of a scene out of what was decoded. A game opened
+// from another page has its scene asked for as the page changes, before it
+// first draws: it draws the rough if the scene is not there by then, and the
+// scene from its first frame if a slow machine gave the decoder that long.
+// Both are right; TestBoardPagesNeverWaitForTheScene holds the decoder and
+// looks at the rough.
+func sceneAlone(decoded []string, scene string) []string {
+	return slices.DeleteFunc(decoded, func(name string) bool { return name == scene+" rough" })
+}
+
 // prepared waits until no scene is being decoded for a game to come, and what
 // was decoded is kept.
 func prepared(t *testing.T, tt *ui.Tester) {
@@ -214,7 +224,10 @@ func TestScenesOnDemand(t *testing.T) {
 	runtime.GC()
 	runtime.GC()
 	open()
-	want("the next game after a memory warning", "pavilion", "pavilion rough")
+	prepared(t, tt)
+	if got := sceneAlone(decoded(), "pavilion"); !slices.Equal(got, []string{"pavilion"}) {
+		t.Errorf("the next game after a memory warning: decoded %q, want the scene once", got)
+	}
 	tt.Advance(time.Second)
 	if !bytes.Equal(tt.Image().Pix, before) {
 		t.Error("the scene after a memory warning is drawn otherwise")
@@ -278,7 +291,7 @@ func TestScenesOfPreviews(t *testing.T) {
 	prepared(t, tt)
 	tt.Advance(time.Second)
 	tt.Image()
-	if got := decoded(); !slices.Equal(got, []string{"chunxiao", "chunxiao rough"}) {
+	if got := sceneAlone(decoded(), "chunxiao"); !slices.Equal(got, []string{"chunxiao"}) {
 		t.Errorf("a game after the settings: decoded %q, want the scene of 海棠春晓", got)
 	}
 }
