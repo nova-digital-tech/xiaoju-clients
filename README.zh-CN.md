@@ -165,7 +165,7 @@ make release-macos VERSION=1.0.0     # 单个平台，另有 release-windows、r
 
 `mygo.json` 没有配置安卓的密钥库（`android.keystore`），所以在开发者的机器上 `make release` 和 `make release-android` 会报错，免得把调试签名的包当成正式包；在本机请逐个平台出包。
 
-**正式发布由 GitHub Actions 完成**（`.github/workflows/release.yml`）。推送标签 `vX.Y.Z` 后，它打出这个版本的 Windows 安装包（x64 和 ARM64）、Linux 包和安卓包（只含 ARM64 的 `.apk`、含所有处理器的 `.apk`、给 Google Play 的 `.aab`），上传到同名的草稿发布，由人检查后再发布。文件按 `xiaoju-<版本>-<系统>-<处理器>` 命名，如 `xiaoju-1.0.0-android-arm64.apk`；`.deb` 和 `.rpm` 保留各自格式规定的名字。版本号取自标签，发布时不改 `mygo.json`。安卓包用正式密钥签名；密钥保存在仓库的 `release` 环境里，只在那一次构建中加入。macOS 和 iOS 暂时不由它构建。它需要的密钥和变量列在工作流文件的开头。
+**正式发布由 GitHub Actions 完成**（`.github/workflows/release.yml`）。推送标签 `vX.Y.Z` 后，它打出这个版本的 Windows 安装包（x64 和 ARM64）、Linux 包和安卓包（只含 ARM64 的 `.apk`、含所有处理器的 `.apk`），上传到同名的草稿发布，由人检查后再发布。只有 Google Play 才收的 `.aab` 不在其中：在 Actions 里从这个标签手动运行该工作流（Release，Run workflow，选择标签），它只打出这一个文件，随那次运行保留 30 天。文件按 `xiaoju-<版本>-<系统>-<处理器>` 命名，如 `xiaoju-1.0.0-android-arm64.apk`；`.deb` 和 `.rpm` 保留各自格式规定的名字。版本号取自标签，发布时不改 `mygo.json`。安卓包用正式密钥签名；密钥保存在仓库的 `release` 环境里，只在那一次构建中加入。macOS 和 iOS 暂时不由它构建。它需要的密钥和变量列在工作流文件的开头。
 
 **连别的服务端的包**用 `make build-*`，必须用 `SERVER` 给出地址，没有默认值；`VERSION` 可选，不给则用 `mygo.json` 里的版本：
 

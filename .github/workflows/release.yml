@@ -4,6 +4,10 @@
 # own; Android is signed with the release key. macOS and iOS are not built here
 # until there is a developer account to sign them with.
 #
+# Started by hand from a tag (Run workflow, then choose the tag, not a branch),
+# it builds only the .aab of that version, the file Google Play takes and no
+# phone installs, and leaves it with the run for 30 days, not in the release.
+#
 # The files are named xiaoju-<version>-<system>-<processor>[-<what>].<ext>; a
 # .deb and an .rpm keep the names their formats give them.
 #
@@ -20,6 +24,7 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 # A run of a tag is never cancelled half way: its files replace the draft's.
 concurrency:
@@ -52,6 +57,7 @@ jobs:
           fi
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
       - name: Create the draft release, unless it is there
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -63,6 +69,7 @@ jobs:
   desktop:
     name: Windows and Linux
     needs: draft
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -120,6 +127,7 @@ jobs:
     env:
       VERSION: ${{ needs.draft.outputs.version }}
       KEYSTORE: release-keystore.p12 # in .gitignore
+      AAB_ONLY: ${{ github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -164,10 +172,11 @@ jobs:
           jq --arg keystore "$KEYSTORE" --arg alias "$ANDROID_KEY_ALIAS" \
             '.android.keystore = $keystore | .android.keyAlias = $alias' mygo.json > mygo.json.new
           mv mygo.json.new mygo.json
-      # Two builds: for every processor (the .aab for Google Play, and an .apk
-      # that any phone or emulator takes), then for ARM64 alone, the .apk most
-      # phones want at a third of the size. Each build writes the same file
-      # names, so the first one's files are taken away before the second.
+      # Two builds: for every processor (an .apk that any phone or emulator
+      # takes, and the .aab, kept only by a run started by hand), then for ARM64
+      # alone, the .apk most phones want at a third of the size. Each build
+      # writes the same file names, so the first one's files are taken away
+      # before the second.
       - name: Build
         env:
           MYGO_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -176,10 +185,13 @@ jobs:
           shopt -s failglob
           mkdir dist
           make release-android
-          mv build/android/*.apk "dist/xiaoju-$VERSION-android-universal.apk"
-          mv build/android/*.aab "dist/xiaoju-$VERSION-android.aab"
-          make release-android-arm64
-          mv build/android/*.apk "dist/xiaoju-$VERSION-android-arm64.apk"
+          if [ "$AAB_ONLY" = true ]; then
+            mv build/android/*.aab "dist/xiaoju-$VERSION-android.aab"
+          else
+            mv build/android/*.apk "dist/xiaoju-$VERSION-android-universal.apk"
+            make release-android-arm64
+            mv build/android/*.apk "dist/xiaoju-$VERSION-android-arm64.apk"
+          fi
           ls -l dist
       - name: Remove the key
         if: ${{ always() }}
@@ -197,11 +209,18 @@ jobs:
           want=$(printf '%s' "$ANDROID_CERT_SHA256" | hex)
           # A line for each signature scheme ("V2 Signer: certificate SHA-256
           # digest: …", or "Signer #1 certificate …" from older tools): they must
-          # all name the one certificate.
-          for apk in dist/*.apk; do
-            certs=$("$apksigner" verify --print-certs "$apk")
-            printf '%s\n' "$certs" | grep 'certificate' || true
-            got=$(printf '%s\n' "$certs" | sed -n 's/^.*certificate SHA-256 digest: //p' | sort -u | hex)
+          # all name the one certificate. An .aab is signed as a jar is, and
+          # keytool reads it ("SHA256: …").
+          for apk in dist/*; do
+            if [ "${apk##*.}" = aab ]; then
+              certs=$(keytool -printcert -jarfile "$apk")
+              printf '%s\n' "$certs" | grep -E 'Owner|SHA256:' || true
+              got=$(printf '%s\n' "$certs" | sed -n 's/^.*SHA256: //p' | sort -u | hex)
+            else
+              certs=$("$apksigner" verify --print-certs "$apk")
+              printf '%s\n' "$certs" | grep 'certificate' || true
+              got=$(printf '%s\n' "$certs" | sed -n 's/^.*certificate SHA-256 digest: //p' | sort -u | hex)
+            fi
             if [ -z "$got" ] || [ "$got" != "$want" ]; then
               echo "::error::$apk is signed by ${got:-nobody}, not by the release certificate."
               exit 1
@@ -209,7 +228,16 @@ jobs:
             echo "$apk: signed by the release certificate."
           done
       - name: Upload to the draft release
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber dist/*
+      - name: Leave the .aab with the run
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: xiaoju-${{ env.VERSION }}-android-aab
+          path: dist/*.aab
+          if-no-files-found: error
+          retention-days: 30
