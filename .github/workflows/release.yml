@@ -141,8 +141,9 @@ jobs:
             GIT_CONFIG_VALUE_0="https://github.com/nova-digital-tech/" \
             go mod download
 
-      # What the runner has to build with, for the log.
-      - run: make doctor
+      # What the runner has to build with, for the log only: doctor also fails for
+      # what an Android build does not need, as GTK, which runs the app on Linux.
+      - run: make doctor || true
 
       # mygo.json in the repository names no keystore, as a build that names one
       # needs its password and the builds for testing have none. The two fields
