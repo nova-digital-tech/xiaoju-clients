@@ -1,6 +1,7 @@
-# make check and make test on macOS, once a day and by hand: the UI tests with
-# Apple's fonts. checks.yml runs them on every push, on Linux with Android's.
-# Not on every push, as macOS runners can keep a job waiting for a long time.
+# make check and make test on macOS: the UI tests with Apple's fonts. Once a
+# day when main has a new commit, and by hand. checks.yml runs them on every
+# push, on Linux with Android's fonts. Not on every push here, as macOS runners
+# can keep a job waiting for a long time.
 #
 # Secret: NOVA_TOKEN, a token that can read the private xiaoju-core repository
 # (fine-grained, that repository only, Contents: read-only).
@@ -18,7 +19,28 @@ env:
   GOPRIVATE: github.com/nova-digital-tech/*
 
 jobs:
+  # On Linux, so that a day without a commit waits for no macOS runner.
+  changed:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.look.outputs.run }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=true
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            # 25 hours, not 24: a scheduled run starts late by a varying time.
+            since=$(date -u -d "25 hours ago" +%Y-%m-%dT%H:%M:%SZ)
+            n=$(gh api "repos/$GITHUB_REPOSITORY/commits?sha=main&since=$since&per_page=1" --jq length)
+            [ "$n" -gt 0 ] || run=false
+          fi
+          echo "run=$run" | tee -a "$GITHUB_OUTPUT"
+
   checks:
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
