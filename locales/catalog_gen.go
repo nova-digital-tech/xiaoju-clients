@@ -1537,18 +1537,6 @@ func (msgs Messages) Language() string {
 	return Catalog.Format(msgs.locale, "language", nil)
 }
 
-// FollowSystem says "跟随系统"
-// in the language the app shows.
-func FollowSystem() string {
-	return Catalog.Say("followSystem", nil)
-}
-
-// FollowSystem says "跟随系统"
-// in the language of msgs.
-func (msgs Messages) FollowSystem() string {
-	return Catalog.Format(msgs.locale, "followSystem", nil)
-}
-
 // RankXiangqi1 says "童生"
 // in the language the app shows.
 func RankXiangqi1() string {

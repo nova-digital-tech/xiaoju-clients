@@ -182,9 +182,8 @@ type Env struct {
 	// last room number with on the friend page, "" for none.
 	JoinFailed *ui.Signal[string]
 
-	// Language is the language the user chose for the interface, "" while it
-	// follows the system's; SetLanguage changes it at once and keeps it.
-	Language    func() string
+	// SetLanguage chooses the interface's language, at once, and keeps it.
+	// Until it is called the app follows the system's.
 	SetLanguage func(tag string)
 
 	// BeforeClose sets what a page asks when the window's close button is

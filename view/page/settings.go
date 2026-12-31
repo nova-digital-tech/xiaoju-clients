@@ -1,6 +1,9 @@
 package page
 
 import (
+	"strings"
+
+	"github.com/egoist/mygo/i18n"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -20,12 +23,11 @@ import (
 func Settings(e Env) {
 	component.Header(locales.PageSettings, e.Router.Back, nil)
 	choosing := ui.NewSignal(false)
-	chosen := ui.NewSignal(e.Language())
-	languageSheet(e, choosing, chosen)
+	languageSheet(e, choosing)
 	scroll(func() {
 		hillsAfter(true)(ui.Column().Style(s.Padding(theme.Space24, theme.Space20)).Children(func() {
 			boardPrefs(e, false)
-			component.ListRow(component.Row{Label: locales.Language, Value: func() string { return languageName(chosen.Get()) }, Arrow: true},
+			component.ListRow(component.Row{Label: locales.Language, Value: func() string { return languageName(languageShown()) }, Arrow: true},
 				func() { choosing.Set(true) })
 		}))
 	})
@@ -123,33 +125,43 @@ func skinText(k settings.Skin) (title, note func() string) {
 	return func() string { return k.Name }, func() string { return "" }
 }
 
-// languages are the choices of the interface language, "" following the system.
-var languages = []string{"", "zh-Hans", "en", "zh-Hant"}
+// languages are the choices of the interface language. Following the system
+// is not one of them: it is what the app does until one is chosen, and the
+// page then shows the language in use (product doc §15.3).
+var languages = []string{"zh-Hans", "en", "zh-Hant"}
 
-// languageName names a language in its own writing; "" follows the system.
+// languageShown is the one of languages the app shows now, chosen or the
+// system's.
+func languageShown() string {
+	for _, tag := range languages[1:] {
+		if strings.HasPrefix(i18n.Locale(), tag) {
+			return tag
+		}
+	}
+	return languages[0]
+}
+
+// languageName names a language in its own writing.
 func languageName(tag string) string {
 	switch tag {
-	case "zh-Hans":
-		return "简体中文"
 	case "en":
 		return "English"
 	case "zh-Hant":
 		return "繁體中文"
 	}
-	return locales.FollowSystem()
+	return "简体中文"
 }
 
 // languageSheet lists the languages while open; a choice shows at once.
-func languageSheet(e Env, open *ui.Signal[bool], chosen *ui.Signal[string]) {
+func languageSheet(e Env, open *ui.Signal[bool]) {
 	component.Sheet(open, locales.Language, func() {
 		ui.Column().Role(ui.RoleRadioGroup).Label(locales.Language).Children(func() {
 			for _, tag := range languages {
 				component.ListRow(component.Row{
 					Label:   func() string { return languageName(tag) },
-					Checked: func() bool { return chosen.Get() == tag },
+					Checked: func() bool { return languageShown() == tag },
 				}, func() {
 					open.Set(false)
-					chosen.Set(tag)
 					e.SetLanguage(tag)
 				})
 			}

@@ -233,7 +233,6 @@ func shown(tag string) string {
 }
 
 func init() {
-	language.chosen = func() string { return testLanguage.chosen }
 	language.set = func(tag string) {
 		testLanguage.chosen = tag
 		if testLanguage.tester != nil {

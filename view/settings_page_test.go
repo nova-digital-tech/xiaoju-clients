@@ -24,7 +24,7 @@ func TestSettings(t *testing.T) {
 	f, a, tt := openPage(t, core.PageSettings, signedIn(ratedMe("小橘", "f")))
 	publishSettings(f, tt, settings.Snapshot{Skin: settings.SkinPavilion, MoveSound: true, Coordinates: true})
 	for _, text := range []string{"系统设置", "落子音效", "棋盘坐标", "棋盘皮肤", "当前：山亭夜弈", "山亭夜弈", "暮色亭台 · 木桌木盘", "使用中",
-		"海棠春晓", "春日湖景 · 花瓷玉子", "使用", "界面语言", "跟随系统"} {
+		"海棠春晓", "春日湖景 · 花瓷玉子", "使用", "界面语言", "简体中文"} {
 		wantText(t, tt, text)
 	}
 	click(t, tt, "关闭")
@@ -51,8 +51,7 @@ func TestSettings(t *testing.T) {
 	checkReads(t, tt)
 }
 
-// A language shows at once, on the same page, and 跟随系统 goes back to the
-// system's, English here.
+// A language shows at once, on the same page.
 func TestSettingsLanguage(t *testing.T) {
 	f, a, tt := openPage(t, core.PageSettings, localUser)
 	publishSettings(f, tt, settings.Snapshot{Skin: settings.SkinPavilion, MoveSound: true, Coordinates: true})
@@ -67,19 +66,51 @@ func TestSettingsLanguage(t *testing.T) {
 		wantText(t, tt, c.row)
 		wantPath(t, a, "/settings")
 	}
-	testLanguage.system = "en"
-	t.Cleanup(func() { testLanguage.system = "zh-Hans" })
-	click(t, tt, "界面语言")
-	click(t, tt, "跟随系统")
-	if got := testLanguage.chosen; got != "" {
-		t.Errorf("chosen %q, want the system's", got)
+	if got := testLanguage.chosen; got != "zh-Hans" {
+		t.Errorf("chosen %q, want zh-Hans", got)
 	}
-	wantText(t, tt, "Follow system")
-	wantText(t, tt, "Board skin")
 	if len(f.calls) != 0 {
 		t.Errorf("the core was called: %q", f.calls)
 	}
 	checkReads(t, tt)
+}
+
+// Following the system is not a choice (product doc §15.3): with none made,
+// the page names the system's language, English here, and marks it among the
+// three, and nothing is kept until one is pressed.
+func TestSettingsLanguageFollowsTheSystem(t *testing.T) {
+	testLanguage.system = "en"
+	t.Cleanup(func() { testLanguage.system = "zh-Hans" })
+	f, _, tt := openPage(t, core.PageSettings, localUser)
+	publishSettings(f, tt, settings.Snapshot{Skin: settings.SkinPavilion})
+	wantText(t, tt, "Settings")
+	click(t, tt, "Language")
+	choices := 0
+	for _, r := range tt.AccessAll() {
+		if r.Role != ui.RoleRadio {
+			continue
+		}
+		choices++
+		if want := r.Name == "English"; r.Checked != want {
+			t.Errorf("%s checked %v, want %v", r.Name, r.Checked, want)
+		}
+	}
+	if choices != 3 {
+		t.Errorf("%d choices, want 3", choices)
+	}
+	for _, gone := range []string{"Follow system", "跟随系统", "跟隨系統"} {
+		if tt.HasText(gone) {
+			t.Errorf("%s is offered", gone)
+		}
+	}
+	if got := testLanguage.chosen; got != "" {
+		t.Errorf("chosen %q before any press", got)
+	}
+	click(t, tt, "繁體中文")
+	if got := testLanguage.chosen; got != "zh-Hant" {
+		t.Errorf("chosen %q, want zh-Hant", got)
+	}
+	wantText(t, tt, "系統設定")
 }
 
 // rowOf is the first of the texts the window shows.
