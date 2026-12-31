@@ -1,6 +1,6 @@
 # MyGo usage summary
 
-Read this file before writing UI code. It records the ways of writing MyGo that this repository already uses (`v1.0.0-beta.14`; `go.mod` decides the version), and each has an example in `view/`. When this file is enough, do not read MyGo's source.
+Read this file before writing UI code. It records the ways of writing MyGo that this repository already uses (`v1.0.0-beta.19`; `go.mod` decides the version), and each has an example in `view/`. When this file is enough, do not read MyGo's source.
 
 For what this file does not have, look in this order:
 
