@@ -446,12 +446,14 @@ func BenchmarkHover(b *testing.B) {
 	}
 }
 
-// inkBox is the box around what is dark (text, an icon) in r of img.
+// inkBox is the box around what is in the ink colour (text, an icon) in r of
+// img. Softer text is left out: the ink a press lays under it would take its
+// edges over the line, more or fewer of them by the font.
 func inkBox(img *image.RGBA, r image.Rectangle) image.Rectangle {
 	box := image.Rectangle{}
 	for y := r.Min.Y; y < r.Max.Y; y++ {
 		for x := r.Min.X; x < r.Max.X; x++ {
-			if img.RGBAAt(x, y).R < 90 {
+			if img.RGBAAt(x, y).R < 60 {
 				box = box.Union(image.Rect(x, y, x+1, y+1))
 			}
 		}

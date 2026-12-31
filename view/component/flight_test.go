@@ -2,6 +2,7 @@ package component
 
 import (
 	"encoding/json"
+	"math"
 	"os"
 	"testing"
 	"time"
@@ -80,7 +81,12 @@ func TestFlightIsUnchanged(t *testing.T) {
 			t.Fatalf("%s: %d steps, want %d", name, len(got[name]), len(steps))
 		}
 		for i, w := range steps {
-			if g := got[name][i]; g != w {
+			// The file was written on arm64, which fuses a multiplication
+			// and an addition into one rounding: elsewhere the last digit of
+			// a place may differ.
+			g := got[name][i]
+			near := func(a, b float32) bool { return math.Abs(float64(a-b)) < 1e-5 }
+			if !near(g.X, w.X) || !near(g.Y, w.Y) || !near(g.Lift, w.Lift) || g.Ms != w.Ms || g.Flying != w.Flying || g.Landed != w.Landed {
 				t.Errorf("%s at %d ms: %+v, want %+v", name, w.Ms, g, w)
 			}
 		}
