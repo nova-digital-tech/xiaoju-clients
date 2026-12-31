@@ -805,6 +805,42 @@ func (msgs Messages) LocalNote() string {
 	return Catalog.Format(msgs.locale, "localNote", nil)
 }
 
+// AccountMenu says "账户菜单"
+// in the language the app shows.
+func AccountMenu() string {
+	return Catalog.Say("accountMenu", nil)
+}
+
+// AccountMenu says "账户菜单"
+// in the language of msgs.
+func (msgs Messages) AccountMenu() string {
+	return Catalog.Format(msgs.locale, "accountMenu", nil)
+}
+
+// AccountRanks says "{name}，象棋{xiangqi}，揭棋{jieqi}"
+// in the language the app shows.
+func AccountRanks(name string, xiangqi string, jieqi string) string {
+	return Catalog.Say("accountRanks", map[string]any{"name": name, "xiangqi": xiangqi, "jieqi": jieqi})
+}
+
+// AccountRanks says "{name}，象棋{xiangqi}，揭棋{jieqi}"
+// in the language of msgs.
+func (msgs Messages) AccountRanks(name string, xiangqi string, jieqi string) string {
+	return Catalog.Format(msgs.locale, "accountRanks", map[string]any{"name": name, "xiangqi": xiangqi, "jieqi": jieqi})
+}
+
+// AccountLocal says "{name}，本机用户"
+// in the language the app shows.
+func AccountLocal(name string) string {
+	return Catalog.Say("accountLocal", map[string]any{"name": name})
+}
+
+// AccountLocal says "{name}，本机用户"
+// in the language of msgs.
+func (msgs Messages) AccountLocal(name string) string {
+	return Catalog.Format(msgs.locale, "accountLocal", map[string]any{"name": name})
+}
+
 // AvatarAndNickname says "头像和昵称"
 // in the language the app shows.
 func AvatarAndNickname() string {

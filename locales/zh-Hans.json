@@ -95,6 +95,9 @@
     }
   },
   "localNote": "资料只存在本机",
+  "accountMenu": "账户菜单",
+  "accountRanks": "{name}，象棋{xiangqi}，揭棋{jieqi}",
+  "accountLocal": "{name}，本机用户",
   "avatarAndNickname": "头像和昵称",
   "logInOrSignUp": "登录 / 注册",
   "logOut": "退出登录",

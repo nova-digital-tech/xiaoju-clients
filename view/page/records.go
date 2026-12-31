@@ -78,7 +78,7 @@ func pager(e Env, snap *ui.Signal[record.Snapshot]) {
 				}
 			}).Label(label).Disabled(off).Style(s.Grow(1), s.Basis(0), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 				component.PlainWash(s.Insets(theme.Space8, theme.Space16))
-				ui.Text(label).Style(component.Sink, component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.TextColor(theme.Ink), s.Disabled(s.TextColor(theme.BtnSecondaryDisabledText)))
+				ui.Text(label).Style(component.Dip(), component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.TextColor(theme.Ink), s.Disabled(s.TextColor(theme.BtnSecondaryDisabledText)))
 			})
 		}
 		turn(locales.PrevPage, -1, func() bool { return snap.Get().Page == 0 })
@@ -95,7 +95,7 @@ func recordRow(e Env, g record.Game) {
 		e.Open(core.PageRecords, strconv.Itoa(g.ID))
 	}).Style(s.Height(theme.RowHeight)).Children(func() {
 		component.RowWash(false)
-		ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
+		ui.Row().Style(s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
 			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
 				text(recordTitle(g), theme.Text15, theme.Ink).Style(s.SingleLine(true))
 				text(locales.RecordLine(playedAt(g.PlayedAt), playedSide(g.Side), len(g.Moves)), theme.Text12, theme.InkMuted).Style(s.SingleLine(true))

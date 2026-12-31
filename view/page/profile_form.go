@@ -109,7 +109,7 @@ func (f *profileForm) nameInput(again bool) *ui.TextInputElement {
 	if again {
 		component.Key(func() { f.name.Set(account.DefaultName()) }).Label(locales.RandomName).Disabled(f.saving.Get).Style(key).Children(func() {
 			component.IconWash(theme.HoverIconDisc)
-			ui.Icon(shuffleIcon).Style(component.Sink, s.Size(s.Px(22), s.Px(22)), s.TextColor(theme.Ink))
+			ui.Icon(shuffleIcon).Style(component.Dip(), s.Size(s.Px(22), s.Px(22)), s.TextColor(theme.Ink))
 		})
 		return in
 	}

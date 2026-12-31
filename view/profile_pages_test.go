@@ -51,25 +51,13 @@ func TestProfile(t *testing.T) {
 		wantText(t, tt, rank)
 	}
 	tt.SetLocale("zh-Hans")
-	// The badge at the row's end shows the rank's name above it while pressed
-	// once, and hides it at the next press.
-	shown := func(s string) (n int) {
-		for _, x := range tt.Texts() {
-			if x == s {
-				n++
-			}
-		}
-		return n
-	}
+	// A press on the badge at the row's end shows the rank's name above it and
+	// the next hides it, which TestBadgeTip sees in the window's picture: the
+	// name is drawn, and assistive technology has it as the badge's label. The
+	// badge is not the row: it opens nothing.
 	for _, rank := range []string{"举人·中", "未定级"} {
 		click(t, tt, rank)
-		if n := shown(rank); n != 2 {
-			t.Errorf("%s pressed: shown %d times, want the badge and its name", rank, n)
-		}
 		click(t, tt, rank)
-		if n := shown(rank); n != 1 {
-			t.Errorf("%s pressed again: shown %d times", rank, n)
-		}
 	}
 	wantNoText(t, tt, "暂未开放")
 	click(t, tt, "456 分")

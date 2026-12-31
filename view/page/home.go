@@ -103,39 +103,50 @@ func Home(e Env) {
 		ui.Column().Style(high(func(l homeLayout) float32 { return l.h })).Children(func() {
 			ui.Column().Style(s.Grow(1), s.Dynamic(func() s.Attr { return s.Of(s.PaddingTop(l().top), s.PaddingX(l().side), s.PaddingBottom(l().bottom)) })).Children(func() {
 				ui.Row().Style(high(func(l homeLayout) float32 { return l.account }), s.Align(s.Center), s.Gap(theme.HomeAvatarGap)).Children(func() {
-					avatar := component.Key(func() { menu.Set(true) }).Label(locales.Account).Style(s.NoShrink(true), s.MarginLeft(1)).Children(func() {
-						component.AvatarFace(func() {
+					// The account's zone: the avatar, the name and the ranks take one press
+					// and show one hand, and the avatar alone answers the mouse.
+					var face ui.Element
+					component.Key(func() { menu.Set(true) }).Label(locales.Account).Description(func() string { return accountSays(e) }).Style(s.MinWidth(0), s.MarginLeft(1), s.Align(s.Center), s.Gap(theme.HomeAvatarGap),
+						s.Dynamic(func() s.Attr {
+							if e.signedIn() {
+								return s.Of(s.Grow(1), s.Basis(0))
+							}
+							return s.Shrink(1) // 登录 / 注册 stands beside the name
+						})).Children(func() {
+						face = component.AvatarFace(func() {
 							ui.Box().Style(s.Padding(theme.HomeAvatarRim-theme.AccountFrameBorder), s.Radius(theme.RadiusFull), s.BorderWidth(theme.AccountFrameBorder),
 								s.BorderColor(theme.WoodLine), s.Background(theme.BoardWoodDark)).Children(func() {
 								component.AvatarSized(func() float32 { return l().avatar - 2*theme.HomeAvatarRim }, func() *string { return e.me().Avatar })
 							})
-						})
-					})
-					accountMenu(e, avatar, menu)
-					ui.Show(e.signedIn, func() {
-						ui.Column().Style(s.MinWidth(0), s.Grow(1), s.Basis(0)).Children(func() {
-							text(func() string { return e.me().Name }, theme.Text16, theme.Ink).Style(name)
-							ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space4)).Children(func() {
-								rank(e, "象", theme.SealRed, "xiangqi", func(r protocol.Ratings) protocol.Strength { return r.Xiangqi })
-								ui.Box().Style(s.Width(theme.Space8))
-								rank(e, "揭", theme.Ink, "jieqi", func(r protocol.Ratings) protocol.Strength { return r.Jieqi })
-							})
-						})
-					}, func() {
-						ui.Row().Style(s.MinWidth(0), s.Grow(1), s.Basis(0), s.Align(s.Center), s.Gap(theme.HomeLogInGap)).Children(func() {
-							text(func() string { return e.me().Name }, theme.Text16, theme.Ink).Style(name, s.Shrink(1), s.MinWidth(0))
-							component.Key(func() { e.Open(core.PageLogin, "") }).Label(locales.LogInOrSignUp).Style(s.NoShrink(true), s.Height(theme.HomeKey), s.Align(s.Center)).Children(func() {
-								ui.Row().Style(component.Sink, s.Height(theme.HomeLogInKey), s.PaddingX(theme.Space8), s.Align(s.Center), s.Radius(theme.RadiusSm), s.Background(theme.Paper),
-									s.BorderWidth(1), s.BorderColor(theme.BtnSecondaryBorder), component.FaceLit(theme.Paper, theme.LitSecondary)).Children(func() {
-									text(locales.LogInOrSignUp, theme.Text14, theme.Ink).Style(s.FontWeight(s.Semibold), s.SingleLine(true))
+						}).Style(s.NoShrink(true))
+						ui.Show(e.signedIn, func() {
+							ui.Column().Style(s.MinWidth(0), s.Grow(1), s.Basis(0)).Children(func() {
+								text(func() string { return e.me().Name }, theme.Text16, theme.Ink).Style(name)
+								ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space4)).Children(func() {
+									rank(e, "象", theme.SealRed, "xiangqi", func(r protocol.Ratings) protocol.Strength { return r.Xiangqi })
+									ui.Box().Style(s.Width(theme.Space8))
+									rank(e, "揭", theme.Ink, "jieqi", func(r protocol.Ratings) protocol.Strength { return r.Jieqi })
 								})
 							})
+						}, func() {
+							text(func() string { return e.me().Name }, theme.Text16, theme.Ink).Style(name, s.Shrink(1), s.MinWidth(0))
 						})
 					})
+					accountMenu(e, face, menu)
+					ui.Show(func() bool { return !e.signedIn() }, func() {
+						// A key of its own, outside the zone, as far from the name as it was.
+						component.Key(func() { e.Open(core.PageLogin, "") }).Label(locales.LogInOrSignUp).Style(s.NoShrink(true), s.MarginLeft(theme.HomeLogInGap-theme.HomeAvatarGap), s.Height(theme.HomeKey), s.Align(s.Center)).Children(func() {
+							ui.Row().Style(component.Dip(), s.Height(theme.HomeLogInKey), s.PaddingX(theme.Space8), s.Align(s.Center), s.Radius(theme.RadiusSm), s.Background(theme.Paper),
+								s.BorderWidth(1), s.BorderColor(theme.BtnSecondaryBorder), component.FaceLit(theme.Paper, theme.LitSecondary)).Children(func() {
+								text(locales.LogInOrSignUp, theme.Text14, theme.Ink).Style(s.FontWeight(s.Semibold), s.SingleLine(true))
+							})
+						})
+						ui.Box().Style(s.Grow(1), s.MarginLeft(-theme.HomeAvatarGap)) // the room left, without a gap of its own
+					})
 					// The second way into the account menu, which the avatar alone does not show.
-					component.Key(func() { menu.Set(true) }).Label(locales.Account).Style(s.Size(s.Px(theme.HomeKey), s.Px(theme.HomeKey)), s.NoShrink(true),
+					component.Key(func() { menu.Set(true) }).Label(locales.AccountMenu).Style(s.Size(s.Px(theme.HomeKey), s.Px(theme.HomeKey)), s.NoShrink(true),
 						s.MarginRight((theme.HomeKeyDisc-theme.HomeKey)/2), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-						ui.Row().Style(component.Sink, s.Size(s.Px(theme.HomeKeyDisc), s.Px(theme.HomeKeyDisc)), s.Radius(theme.RadiusFull), s.Background(theme.Paper),
+						ui.Row().Style(component.Dip(), s.Size(s.Px(theme.HomeKeyDisc), s.Px(theme.HomeKeyDisc)), s.Radius(theme.RadiusFull), s.Background(theme.Paper),
 							s.BorderWidth(1), s.BorderColor(theme.BtnSecondaryBorder), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 							component.IconWash(theme.HomeKeyDisc)
 							ui.Icon(slidersIcon).Style(s.Size(s.Px(22), s.Px(22)), s.TextColor(theme.Ink))
@@ -153,7 +164,7 @@ func Home(e Env) {
 				entry := func(icon *ui.SVG, title, note func() string, onClick func()) {
 					component.Key(onClick).Label(title).Style(high(func(l homeLayout) float32 { return l.row }), s.Align(s.Stretch), s.BorderWidth(0, 0, 1), s.BorderColor(theme.Line)).Children(func() {
 						component.RowWash(false)
-						ui.Row().Style(component.Sink, s.Grow(1), s.Align(s.Center), s.Gap(theme.HomeRowGap)).Children(func() {
+						ui.Row().Style(s.Grow(1), s.Align(s.Center), s.Gap(theme.HomeRowGap)).Children(func() {
 							ui.Row().Style(s.Width(theme.HomeRowIcon), s.NoShrink(true), s.Justify(s.Center)).Children(func() {
 								ui.Icon(icon).Style(s.TextColor(theme.Ink), s.Dynamic(func() s.Attr { return s.Size(s.Px(l().icon), s.Px(l().icon)) }))
 							})
@@ -280,7 +291,7 @@ func homeStudy(e Env, l func() homeLayout) {
 		}
 		open()
 	}).Label(func() string { return locales.HomeEditor() + " · " + action() }).Style(s.NoShrink(true), s.Align(s.Stretch), s.Dynamic(func() s.Attr { return s.Of(s.Height(l().study), s.MarginBottom(l().gap)) })).Children(func() {
-		ui.Box().AccessHidden(true).Style(component.Sink, s.Grow(1), s.Radius(theme.HomeStudyRadius), ui.GradientFill(ui.LinearGradient{Angle: 90, From: theme.HomeStudy, To: theme.HomeStudyEnd, Start: theme.HomeStudyFlat, End: 1}), s.BorderWidth(1), s.BorderColor(theme.HomeStudyBorder),
+		ui.Box().AccessHidden(true).Style(component.Dip(), s.Grow(1), s.Radius(theme.HomeStudyRadius), ui.GradientFill(ui.LinearGradient{Angle: 90, From: theme.HomeStudy, To: theme.HomeStudyEnd, Start: theme.HomeStudyFlat, End: 1}), s.BorderWidth(1), s.BorderColor(theme.HomeStudyBorder),
 			s.Shadow(s.BoxShadow{Y: theme.HomeStudyRise, Color: theme.HomeStudyEdge}),
 			component.CardLift(s.BoxShadow{Y: theme.HomeStudyRise, Color: theme.HomeStudyEdge})).Children(func() {
 			component.CardEdge(1, theme.HomeStudyRadius, nil)
@@ -414,12 +425,27 @@ func seal(side float32, mark string, c s.Color, textStyle theme.TextStyle, size 
 // (visual spec: 首页账户区 shows no badge).
 func rank(e Env, mark string, c s.Color, game string, of func(protocol.Ratings) protocol.Strength) {
 	seal(16, mark, c, theme.Kai12, 11)
-	text(func() string {
-		if l := of(e.me().Ratings).Level; l != nil {
-			return rankName(game, *l)
-		}
-		return locales.Unrated()
-	}, theme.Text12, theme.Ink).Style(s.FontWeight(s.Semibold), s.SingleLine(true))
+	text(func() string { return rankOf(e, game, of) }, theme.Text12, theme.Ink).Style(s.FontWeight(s.Semibold), s.SingleLine(true))
+}
+
+// rankOf is the name of the account's rank in a game, 未定级 before one.
+func rankOf(e Env, game string, of func(protocol.Ratings) protocol.Strength) string {
+	if l := of(e.me().Ratings).Level; l != nil {
+		return rankName(game, *l)
+	}
+	return locales.Unrated()
+}
+
+// accountSays is what assistive technology reads of the account's zone, whose
+// texts are inside one key: the name and the rank in each game, or that the
+// user has no account.
+func accountSays(e Env) string {
+	if !e.signedIn() {
+		return locales.AccountLocal(e.me().Name)
+	}
+	return locales.AccountRanks(e.me().Name,
+		rankOf(e, "xiangqi", func(r protocol.Ratings) protocol.Strength { return r.Xiangqi }),
+		rankOf(e, "jieqi", func(r protocol.Ratings) protocol.Strength { return r.Jieqi }))
 }
 
 // accountAvatar is the account's avatar on the home page and in its menu.
@@ -457,7 +483,7 @@ func ticket(title, note func() string, mark func(), stubLeft, stubRight func() s
 
 // ticketCard is the face of a ticket, its stub top below the inside of its border.
 func ticketCard(top func() float32) ui.Element {
-	return ui.Column().Style(component.Sink, s.Grow(1), s.Radius(theme.RadiusMd), s.BorderWidth(theme.TicketBorder), s.BorderColor(theme.LineCard),
+	return ui.Column().Style(component.Dip(), s.Grow(1), s.Radius(theme.RadiusMd), s.BorderWidth(theme.TicketBorder), s.BorderColor(theme.LineCard),
 		s.Background(theme.Paper), s.Shadow(theme.ShadowCard), component.CardLift(theme.ShadowCard)).Draw(func(p *ui.Painter, r ui.Rect) { notches(top())(p, r) }).Children(func() {
 		// Under the mouse the notches take the card's gold edge too.
 		component.CardEdge(theme.TicketBorder, theme.RadiusMd, func(p *ui.Painter, r ui.Rect) { cuts(p, r, top(), theme.HoverEdge, theme.HoverCardEdge) })
@@ -493,7 +519,7 @@ var rowLook = s.Of(s.Height(52), s.Align(s.Center), s.BorderWidth(0, 0, 1), s.Bo
 func row(icon *ui.SVG, title, note func() string, onClick func()) {
 	component.Key(onClick).Label(title).Style(rowLook).Children(func() {
 		component.RowWash(false)
-		ui.Row().Style(component.Sink, s.Grow(1), s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
+		ui.Row().Style(s.Grow(1), s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
 			rowTitle(icon, title)
 			text(note, theme.Text12, theme.InkMuted)
 			ui.Icon(nextIcon).Style(s.Size(s.Px(16), s.Px(16)), s.TextColor(theme.Ink), component.NextShift())

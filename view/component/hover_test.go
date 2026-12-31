@@ -445,3 +445,151 @@ func BenchmarkHover(b *testing.B) {
 		})
 	}
 }
+
+// inkBox is the box around what is dark (text, an icon) in r of img.
+func inkBox(img *image.RGBA, r image.Rectangle) image.Rectangle {
+	box := image.Rectangle{}
+	for y := r.Min.Y; y < r.Max.Y; y++ {
+		for x := r.Min.X; x < r.Max.X; x++ {
+			if img.RGBAAt(x, y).R < 90 {
+				box = box.Union(image.Rect(x, y, x+1, y+1))
+			}
+		}
+	}
+	return box
+}
+
+// A pressed row says so by its ink alone: its text, its icon, its note and its
+// line stay where they are, with less motion asked for or not.
+func TestRowHoldsStill(t *testing.T) {
+	for _, still := range []bool{false, true} {
+		tt := start(t, func() {
+			ListRow(Row{Icon: nextIcon, Label: text("一"), Value: text("值"), Arrow: true}, func() {})
+		})
+		tt.SetPreferences(ui.Preferences{ReduceMotion: still})
+		tt.Frame()
+		label := find(t, tt, "一")
+		one := ui.Point{X: 180, Y: label.Y + label.H/2}
+		row := image.Rect(0, int(one.Y)-theme.RowHeight/2, 360, int(one.Y)+theme.RowHeight/2)
+		tt.MoveTo(one)
+		settle(tt)
+		over := tt.Image()
+		tt.Press(one, 0)
+		settle(tt)
+		down := tt.Image()
+		// The icon and the label at the left, the note and the arrow at the right.
+		for _, part := range []image.Rectangle{image.Rect(0, row.Min.Y, 120, row.Max.Y-3), image.Rect(240, row.Min.Y, 360, row.Max.Y-3)} {
+			was, is := inkBox(over, part), inkBox(down, part)
+			if was.Empty() || was != is {
+				t.Errorf("less motion %v: pressed, what the row shows is at %v, was at %v", still, is, was)
+			}
+		}
+		if got, want := down.RGBAAt(1, row.Min.Y+3), theme.Ink.Alpha(theme.HoverRowPress).Over(theme.Page); max(got.R, want.R)-min(got.R, want.R) > 2 { // at its end, where the mouse's ink is none
+			t.Errorf("less motion %v: pressed, the row's ground is %v, want about %v", still, got, want)
+		}
+		line := func(img *image.RGBA) (y int) { // the row's line, the last of it that is not the page
+			for y = row.Max.Y + 2; y > row.Min.Y && img.RGBAAt(4, y) == img.RGBAAt(4, row.Max.Y+2); y-- {
+			}
+			return y
+		}
+		if line(down) != line(over) {
+			t.Errorf("less motion %v: the row's line went from %d to %d", still, line(over), line(down))
+		}
+		tt.Release(one)
+		tt.MoveTo(away)
+		settle(tt)
+	}
+}
+
+// A button and a card sink while pressed, and stay with less motion asked for.
+func TestSinkByMotion(t *testing.T) {
+	for _, still := range []bool{false, true} {
+		tt := start(t, func() {
+			ui.Column().Style(s.Padding(theme.Space20), s.Gap(theme.Space12)).Children(func() {
+				PrimaryButton(Normal, "主", func() {})
+				SecondaryButton(Normal, "次", func() {})
+				ChoiceCard(Choice{Picture: func() { ui.Box().Style(s.Size(s.Px(120), s.Px(65))) }, Title: text("卡"), Text: text("说明"), Note: text("使用"), Selected: func() bool { return false }}, func() {})
+				Header("页", func() {}, nil)
+			})
+		})
+		tt.SetPreferences(ui.Preferences{ReduceMotion: still})
+		tt.Frame()
+		for _, l := range []string{"主", "次"} {
+			a, _ := tt.AccessNamed(l)
+			p := centre(a.Bounds)
+			tt.MoveTo(p)
+			tt.Press(p, 0)
+			settle(tt)
+			left := tt.Image().RGBAAt(int(a.Bounds.X)+20, int(a.Bounds.Y)) == tt.Image().RGBAAt(2, 2) // its top is the page's
+			if left == still {
+				t.Errorf("less motion %v: %s pressed, sunk %v", still, l, left)
+			}
+			tt.Release(p)
+		}
+		// What a card and the back key show, by where their ink is.
+		for _, l := range []string{"卡", "返回"} {
+			p := named(t, tt, l)
+			tt.MoveTo(p)
+			settle(tt)
+			box := image.Rect(int(p.X)-20, int(p.Y)-30, int(p.X)+20, int(p.Y)+30)
+			was := inkBox(tt.Image(), box)
+			tt.Press(p, 0)
+			settle(tt)
+			if is := inkBox(tt.Image(), box); (is == was) != still || was.Empty() || is.Empty() {
+				t.Errorf("less motion %v: what %s shows went from %v to %v", still, l, was, is)
+			}
+			tt.Release(p)
+		}
+	}
+}
+
+// The gold edge of an input under the mouse goes with the window's being the
+// active one, and comes back with it; the focus and a mistake keep their own.
+func TestInputEdgeByWindow(t *testing.T) {
+	bad := ui.NewSignal("")
+	tt := start(t, func() {
+		ui.Column().Style(s.Padding(theme.Space20), s.Gap(theme.Space12)).Children(func() {
+			TextInput(ui.NewSignal(""), "输入", nil, nil).Label("输入")
+			TextInput(ui.NewSignal(""), "错", bad.Get, nil).Label("错")
+			TextInput(ui.NewSignal(""), "禁", nil, nil).Label("禁").Disabled(true)
+			TextInput(ui.NewSignal(""), "盘", nil, nil).Label("盘").Style(StillInput)
+		})
+	})
+	edge := func(what, label string, want s.Color) {
+		t.Helper()
+		a, _ := tt.AccessNamed(label)
+		wantColour(t, tt, what, a.Bounds.X+a.Bounds.W/2, a.Bounds.Y+0.5, want)
+	}
+	in := named(t, tt, "输入")
+	text0 := find(t, tt, "输入")
+	tt.MoveTo(in)
+	settle(tt)
+	edge("under the mouse", "输入", theme.HoverEdge)
+	wantCursor(t, tt, "an input", s.CursorText)
+	if got := find(t, tt, "输入"); got != text0 {
+		t.Errorf("under the mouse the input's text is at %v, was at %v", got, text0)
+	}
+	tt.SetWindowActive(false)
+	settle(tt)
+	edge("the window not active", "输入", theme.Line)
+	tt.SetWindowActive(true)
+	settle(tt)
+	edge("the window active again", "输入", theme.HoverEdge)
+	tt.ClickAt(in)
+	settle(tt)
+	edge("with the focus", "输入", theme.Ink)
+	bad.Set("不对")
+	for _, on := range []bool{true, false} {
+		tt.SetWindowActive(on)
+		tt.MoveTo(named(t, tt, "错"))
+		settle(tt)
+		edge("wrong", "错", theme.Danger)
+	}
+	tt.SetWindowActive(true)
+	tt.MoveTo(named(t, tt, "禁"))
+	settle(tt)
+	edge("disabled", "禁", theme.Line)
+	tt.MoveTo(named(t, tt, "盘"))
+	settle(tt)
+	edge("on a game's panel", "盘", theme.Line)
+}

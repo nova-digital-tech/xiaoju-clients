@@ -138,7 +138,7 @@ func handicapField(given *ui.Signal[component.Handicap], hint func() string, sid
 		ui.Show(func() bool { return given.Get().Count() > 0 }, func() {
 			component.Key(func() { given.Set(component.Handicap{}) }).Label(locales.ClearHandicap).Children(func() {
 				component.PlainWash(s.Insets(-theme.Space4, -theme.Space8))
-				text(locales.ClearHandicap, theme.Text14, theme.Ink).Style(component.Sink, s.FontWeight(s.Semibold))
+				text(locales.ClearHandicap, theme.Text14, theme.Ink).Style(component.Dip(), s.FontWeight(s.Semibold))
 			})
 		})
 	})

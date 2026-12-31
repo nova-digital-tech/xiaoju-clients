@@ -76,7 +76,7 @@ Points to note:
 | To make | Use |
 |---|---|
 | A button | `component.PrimaryButton(component.Normal, text, onClick)`, `SecondaryButton`; the size is `Normal` (44) or `Small` (36). Width and disabling are set on the returned element |
-| A clickable area with its own appearance, off the game pages | `component.Key(onClick)`: a `Pressable` with the hand cursor. Give it the mouse feedback of what it is (see "Mouse feedback" below); add `component.Sink` to the content inside (it sinks when pressed) |
+| A clickable area with its own appearance, off the game pages | `component.Key(onClick)`: a `Pressable` with the hand cursor. Give it the mouse feedback of what it is (see "Mouse feedback" below); add `component.Dip()` to the content inside (it sinks when pressed, and stays with less motion asked for; `component.Sink`, which always sinks, is for a game's pages). A list row takes neither |
 | A clickable area on a game's page or panel (game, simulation, sandbox, replay, saved game detail) | `component.Pressable(onClick)`: no hand, no mouse feedback |
 | A text input | `component.TextInput(value signal, placeholder text, error text function or nil, onSubmit or nil)`; on the returned element set `.Keyboard(ui.KeyboardPhone)`, `.Autofill(…)`, `.OnChange(f)` |
 | A page header | `component.Header(title, onBack or nil, action on the right or nil)`; use `component.HeaderAction` for the right side |
@@ -113,16 +113,18 @@ Only the pages without a board answer the mouse. All of it is in `view/component
 
 | What the key is | Inside `component.Key(onClick).Children(func() { … })` |
 |---|---|
-| A list row (功能行) | `component.RowWash(danger)` first; the arrow at the end takes `component.NextShift()`. `component.ListRow` has both |
+| A list row (功能行) | `component.RowWash(danger)` first; the arrow at the end takes `component.NextShift()`. `component.ListRow` has both. What the row holds does not sink: the ink alone says it is pressed |
 | An option, a text key, a segment | `component.PlainWash(…)` first, or `component.OptionWash(colour function, …)` for the wash on ink or of danger; pass `s.Insets(…)` when the wash is smaller or larger than the key |
 | A key that is an icon alone | `component.IconWash(side)` first (inside the round face, when the icon has one) |
 | A card | `component.CardLift(the shadows it has)` on the face, and `component.CardEdge(border width, radius, cut or nil)` inside the face; `ticketCard` and `component.ChoiceCard` have both |
-| An avatar | `component.AvatarFace(func() { the avatar and its badge })`; the name beside it stays outside |
+| An avatar | `component.AvatarFace(func() { the avatar and its badge })`. A name beside it that takes the same press goes inside the same `Key`, after the face (the home page's account zone): the whole key shows the hand and only the face answers |
 | A key that looks like a button | `component.FaceLit(ground colour, theme.LitSecondary)` on the face; `PrimaryButton` and `SecondaryButton` have it |
 | Anything else that changes | `component.Feedback(moves, style under the mouse, style while pressed)` |
 
 - The shared components answer the mouse by default. On a game's panel use the still form: `component.SkinButton(look, …)`, `component.SkinSwitch`, `component.SkinSheet`/`FixedSheet` with a look, `component.Confirm{Look: …}`, `component.Row{Still: true}`, `component.Choice{Still: true}`, `.Style(component.StillInput)` on a `TextInput`. A nil look (`component.Sheet`, a `Confirm` without `Look`, `SkinButton(nil, …)`) is the app's own, with feedback.
 - `Feedback` is `s.GroupHover` and `s.GroupPressed` with a transition each way (120 ms in, 150 ms out, 70 ms pressed): `s.GroupHover(attrs, ui.Animate(in))` over a base `ui.Animate(out)` gives the two times. It reads `c.WindowActive()` and `c.Preferences().ReduceMotion` in one `s.Dynamic`: no hover in a window that is not the active one, no fade and no movement with less motion.
+- An element's own `s.Hover` does not know the window: `TextInput` adds its gold edge in an `s.Dynamic` on `c.WindowActive()`. The order of the states is MyGo's (`Hover`, `Focused`, `Disabled`, `Invalid`), whatever the order of the attributes.
+- A tip shown under the mouse (the rank's name over a badge on the profile page) is made inside the `Key`, absolute, with opacity 0, `Feedback(false, shown, shown)` and `AccessHidden(true)`; a press keeps it with an `s.Dynamic` before the `Feedback`. `.IgnoreInput(true)` lets the pointer through it and through its text (`HitTest` and `PassThrough` leave what is inside it in the pointer's way), so the mouse on the tip is not on the key.
 - MyGo already does the rest: a finger hovers nothing once lifted, the hover ends as the mouse leaves the window, a disabled element has no `GroupHover`, and nothing under a `DialogBase` is hovered or shows its cursor. Nothing here listens to the mouse or draws per frame.
 - `Children` may be called more than once and adds to what is there: a constructor puts its wash in first and the caller's content comes over it. A layer that must lie over later content takes `s.ZIndex(1)`.
 - MyGo has no brightness filter: a face lighter or darker by k is `theme.Lit(colour, k)` as its background.

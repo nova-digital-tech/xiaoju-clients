@@ -272,7 +272,7 @@ func (l *library) menu() {
 	key := component.Key(func() { open.Set(true) }).Label(locales.EditorMore).Style(s.NoShrink(true), s.Width(theme.SavedKey+theme.Space12), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center))
 	key.Children(func() {
 		component.IconWash(theme.HoverIconDisc)
-		ui.Icon(moreIcon).Style(component.Sink, s.Size(s.Px(theme.RowIcon), s.Px(theme.RowIcon)), s.TextColor(theme.Ink))
+		ui.Icon(moreIcon).Style(component.Dip(), s.Size(s.Px(theme.RowIcon), s.Px(theme.RowIcon)), s.TextColor(theme.Ink))
 	})
 	none := func() bool { return len(l.e.Record.Get().Saved) == 0 }
 	never := func() bool { return false }
@@ -281,7 +281,7 @@ func (l *library) menu() {
 			component.Key(once(open, press)).Label(label).Disabled(off).Style(s.Width(s.Fill), s.Height(theme.SavedMenuRow)).Children(func() {
 				component.RowWash(false)
 				grey := s.Disabled(s.TextColor(theme.BtnSecondaryDisabledText))
-				ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Gap(theme.Space16)).Children(func() {
+				ui.Row().Style(s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Gap(theme.Space16)).Children(func() {
 					ui.Icon(glyph).Style(s.NoShrink(true), s.Size(s.Px(theme.SavedMenuIcon), s.Px(theme.SavedMenuIcon)), s.TextColor(theme.Ink), grey)
 					text(label, theme.Text14, theme.Ink).AccessHidden(true).Style(s.FontWeight(s.Semibold), s.SingleLine(true), grey)
 				})
@@ -401,7 +401,7 @@ func (l *library) count() {
 		ui.Box().Style(s.Grow(1))
 		component.Key(func() { l.searching.Set(true) }).Label(locales.Search).Style(s.NoShrink(true), s.Height(s.Fill), s.MinWidth(theme.SavedKey)).Children(func() {
 			component.PlainWash(s.Insets(theme.Space4, -theme.Space8))
-			ui.Row().Style(component.Sink, s.Height(s.Fill), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
+			ui.Row().Style(component.Dip(), s.Height(s.Fill), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
 				ui.Icon(searchIcon).Style(s.NoShrink(true), s.Size(s.Px(theme.RowIcon), s.Px(theme.RowIcon)), s.TextColor(theme.Ink))
 				text(locales.Search, theme.Text12, theme.Ink).AccessHidden(true).Style(s.FontWeight(s.Semibold))
 			})
@@ -420,7 +420,7 @@ func (l *library) searchField() {
 		})
 		component.Key(l.endSearch).Label(locales.Cancel).Style(s.NoShrink(true), s.Height(s.Fill), s.MinWidth(theme.SavedKey), s.PaddingLeft(theme.Space12), s.Align(s.Center), s.Justify(s.End)).Children(func() {
 			component.PlainWash(s.Insets(theme.Space4, -theme.Space8, theme.Space4, theme.Space4))
-			text(locales.Cancel, theme.Text14, theme.Ink).AccessHidden(true).Style(component.Sink, s.FontWeight(s.Semibold), s.NoWrap(true))
+			text(locales.Cancel, theme.Text14, theme.Ink).AccessHidden(true).Style(component.Dip(), s.FontWeight(s.Semibold), s.NoWrap(true))
 		})
 	})
 }
@@ -443,7 +443,7 @@ func (l *library) row(it libraryItem) {
 	line.Style(s.Width(s.Fill), s.Height(theme.SavedRowHeight)).Children(func() {
 		pickedFace(on)
 		component.RowWash(false)
-		ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Size(s.Fill, s.Fill), s.Align(s.Center)).Children(func() {
 			ui.Show(l.choosing.Get, func() { checkMark(on).Style(s.MarginRight(theme.SavedCheckGap)) })
 			book(it.position)
 			rowText(it.name, it.line).Style(s.MarginLeft(theme.SavedBookGap))

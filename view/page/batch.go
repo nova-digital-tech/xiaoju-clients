@@ -303,7 +303,7 @@ func (b *batch) row(r batchRow) {
 			}
 		}).Label(r.name).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
 			component.RowWash(false)
-			ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Size(s.Fill, s.Fill), s.Align(s.Center)).Children(func() {
 				rowText(r.name, r.line)
 				if r.tag != "" {
 					c := theme.GoldText

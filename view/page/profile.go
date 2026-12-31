@@ -102,7 +102,7 @@ func strength(title func() string, game string, of func() protocol.Strength, off
 	ui.Row().Style(s.MinHeight(theme.StrengthHeight), s.BorderWidth(0, 0, theme.RowLine), s.BorderColor(theme.Line), s.Align(s.Stretch)).Children(func() {
 		component.Key(onClick).Disabled(off).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.PaddingY(theme.Space12), s.Align(s.Center)).Children(func() {
 			component.RowWash(false)
-			ui.Column().Style(component.Sink, s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(theme.Space4)).Children(func() {
+			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(theme.Space4)).Children(func() {
 				ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
 					text(title, theme.Text14, ink).Style(s.NoWrap(true))
 					text(func() string {
@@ -134,10 +134,17 @@ func strength(title func() string, game string, of func() protocol.Strength, off
 					}
 					return nil
 				}, theme.StrengthBadge)
-			})
-			ui.Show(tip.Get, func() {
-				ui.Box().Style(s.Position(s.Absolute), s.Right(0), s.Bottom(s.Percent(100)), s.Height(theme.StrengthTip), s.PaddingX(theme.Space12),
-					s.Justify(s.Center), s.Radius(theme.RadiusSm), s.Background(theme.Ink)).Children(func() {
+				// The rank's name above the badge, while the mouse is on it and after a
+				// press; assistive technology has it as the badge's label. It takes no
+				// press itself and keeps none from what it lies over.
+				ui.Box().AccessHidden(true).IgnoreInput(true).
+					Style(s.Position(s.Absolute), s.Right(0), s.Bottom(s.Percent(100)), s.Height(theme.StrengthTip), s.PaddingX(theme.Space12),
+						s.Justify(s.Center), s.Radius(theme.RadiusSm), s.Background(theme.Ink), s.Dynamic(func() s.Attr {
+							if tip.Get() {
+								return s.Opacity(1)
+							}
+							return s.Opacity(0)
+						}), component.Feedback(false, s.Opacity(1), s.Opacity(1))).Children(func() {
 					text(name, theme.Text12, theme.BtnText).Style(s.FontWeight(s.Semibold), s.NoWrap(true))
 				})
 			})

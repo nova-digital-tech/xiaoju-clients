@@ -40,10 +40,10 @@ func SkinSheet(open *ui.Signal[bool], look func() skin.Overlay, title func() str
 // FixedSheet is a SkinSheet whose body does not scroll as a whole: it gives
 // way itself where the window is low.
 func FixedSheet(open *ui.Signal[bool], look func() skin.Overlay, title func() string, body func()) {
-	key, wash := Pressable, s.Of()
+	key, wash, sink := Pressable, s.Of(), Sink
 	if look == nil { // the app's own: with the mouse's feedback
 		look, key = AppOverlay, Key
-		wash = Feedback(false, s.Background(theme.HoverIconWash), s.Background(theme.HoverIconWash))
+		wash, sink = Feedback(false, s.Background(theme.HoverIconWash), s.Background(theme.HoverIconWash)), Dip()
 	}
 	// in is c, or in a skin with its own look what of picks.
 	in := func(c s.Color, of func(skin.Overlay) s.Color) s.Color {
@@ -92,7 +92,7 @@ func FixedSheet(open *ui.Signal[bool], look func() skin.Overlay, title func() st
 			// What takes a press reaches over the line and the inset.
 			key(func() { open.Set(false) }).Label(locales.Close).Style(s.NoShrink(true), s.Size(s.Px(headerHeight), s.Px(headerHeight)),
 				s.Align(s.Center), s.Justify(s.Center), s.Margin(0, -(headerHeight-theme.SheetClose)/2, 0, 0)).Children(func() {
-				ui.Row().Style(Sink, s.Size(s.Px(theme.SheetClose), s.Px(theme.SheetClose)), s.Align(s.Center), s.Justify(s.Center),
+				ui.Row().Style(sink, s.Size(s.Px(theme.SheetClose), s.Px(theme.SheetClose)), s.Align(s.Center), s.Justify(s.Center),
 					s.Radius(theme.RadiusFull), s.BorderWidth(1), s.BorderColor(theme.BtnSecondaryBorder), wash).Children(func() {
 					ui.Icon(closeIcon).Style(s.Size(s.Px(16), s.Px(16)), text)
 				})

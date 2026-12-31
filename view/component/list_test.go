@@ -68,8 +68,8 @@ func TestListRow(t *testing.T) {
 
 	tt.Press(centre(r), 0)
 	tt.Advance(200 * time.Millisecond)
-	if got := find(t, tt, "手机号"); got.Y != label.Y+2 {
-		t.Errorf("pressed, the label is at %v, want 2 below %v", got.Y, label.Y)
+	if got := find(t, tt, "手机号"); got != label { // its ink says it is pressed (visual spec 3.6.1)
+		t.Errorf("pressed, the label is at %v, was at %v", got, label)
 	}
 	tt.Release(centre(r))
 	tt.Advance(200 * time.Millisecond)

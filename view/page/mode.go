@@ -248,7 +248,7 @@ func rulesNote(game string, rated bool, rule func() *protocol.ModeRule, placemen
 	ui.Column().Style(s.Radius(theme.RadiusMd), s.Background(theme.Paper), s.BorderWidth(theme.RowLine), s.BorderColor(theme.LineCard)).Children(func() {
 		component.Key(func() { open.Set(!open.Peek()) }).Label(locales.Rules).Style(s.Height(theme.ModeNoteHead), s.PaddingX(theme.Space16)).Children(func() {
 			component.RowWash(false)
-			ui.Row().Style(component.Sink, s.Grow(1), s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
+			ui.Row().Style(s.Grow(1), s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
 				text(locales.Rules, theme.Text14, theme.Ink).Style(s.FontWeight(s.Semibold), s.NoShrink(true))
 				text(label, theme.Text12, theme.InkMuted).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.SingleLine(true))
 				ui.Icon(downIcon).Style(s.Size(s.Px(theme.ModeNoteArrow), s.Px(theme.ModeNoteArrow)), s.NoShrink(true), s.TextColor(theme.InkMuted),
@@ -520,7 +520,7 @@ func wait(e Env, game, mode string, v func() waitView, cancel, bot func()) {
 					return ui.Rect{X: l.cx - theme.MatchBotW/2, Y: l.sy + 61 - theme.MatchBotH/2 - theme.RoomBar, W: theme.MatchBotW, H: theme.MatchBotH}
 				})).Children(func() {
 					component.PlainWash()
-					text(locales.MatchBot, theme.Text14, theme.SealRedText).Style(component.Sink, s.FontWeight(s.Semibold), s.SingleLine(true))
+					text(locales.MatchBot, theme.Text14, theme.SealRedText).Style(component.Dip(), s.FontWeight(s.Semibold), s.SingleLine(true))
 				})
 			})
 		})

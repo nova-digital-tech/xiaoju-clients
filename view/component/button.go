@@ -125,7 +125,11 @@ func button[T ui.StringValue](look buttonLook, size ButtonSize, label T, onClick
 		key.Style(Hand)
 	}
 	return key.Style(s.Height(height)).Children(func() {
-		face := ui.Row().Style(look.face, Sink, s.Grow(1), s.Height(s.Fill), s.PaddingX(pad),
+		sink := Sink
+		if look.lit != 0 {
+			sink = Dip()
+		}
+		face := ui.Row().Style(look.face, sink, s.Grow(1), s.Height(s.Fill), s.PaddingX(pad),
 			s.Align(s.Center), s.Justify(s.Center), s.Radius(theme.RadiusSm))
 		if look.lit != 0 {
 			face.Style(FaceLit(look.ground, look.lit))

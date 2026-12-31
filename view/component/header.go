@@ -31,7 +31,7 @@ func Header[T ui.StringValue](title T, onBack, action func()) ui.Element {
 			// The icon's drawing starts at the page's margin.
 			Key(onBack).Label(locales.Back).Style(s.Width(52), s.Height(s.Fill)).Children(func() {
 				IconWash(theme.HoverIconDisc)
-				ui.Icon(backIcon).Style(Sink, s.Width(iconSize), s.Height(iconSize), s.TextColor(theme.Ink))
+				ui.Icon(backIcon).Style(Dip(), s.Width(iconSize), s.Height(iconSize), s.TextColor(theme.Ink))
 			})
 		}
 		ui.Box().Style(s.Grow(1))
@@ -45,7 +45,7 @@ func Header[T ui.StringValue](title T, onBack, action func()) ui.Element {
 func HeaderAction[T ui.StringValue](label T, onClick func()) ui.Element {
 	return Key(onClick).Style(s.Height(s.Fill), s.PaddingLeft(theme.Space8), s.PaddingRight(theme.Space20)).Children(func() {
 		PlainWash(s.Insets(theme.Space8, theme.Space12, theme.Space8, 0))
-		ui.Text(label).Style(Sink, TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.NoWrap(true),
+		ui.Text(label).Style(Dip(), TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.NoWrap(true),
 			s.TextColor(theme.Ink), s.Disabled(s.TextColor(theme.BtnSecondaryDisabledText)))
 	})
 }

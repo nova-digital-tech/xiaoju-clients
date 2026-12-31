@@ -129,7 +129,7 @@ func Friend(e Env) {
 			return s.Opacity(1)
 		})).Children(func() {
 			component.RowWash(false)
-			ui.Row().Style(component.Sink, s.Grow(1), s.Align(s.Center), s.PaddingRight(theme.Space16), by(func(f float32) s.Attr { return s.Of(s.PaddingLeft(15+f), s.Gap(13+f)) })).Children(func() {
+			ui.Row().Style(s.Grow(1), s.Align(s.Center), s.PaddingRight(theme.Space16), by(func(f float32) s.Attr { return s.Of(s.PaddingLeft(15+f), s.Gap(13+f)) })).Children(func() {
 				ui.Row().AccessHidden(true).Style(s.NoShrink(true), s.Radius(theme.RadiusFull), s.Background(disc), s.Align(s.Center), s.Justify(s.Center),
 					by(func(f float32) s.Attr { return s.Size(s.Px(38+10*f), s.Px(38+10*f)) })).Children(func() {
 					ui.Icon(mark).Style(s.Size(s.Px(theme.TicketIcon), s.Px(theme.TicketIcon)), s.TextColor(ink))
@@ -159,7 +159,7 @@ func Friend(e Env) {
 				ui.Show(off, func() {
 					component.Key(func() { wifi.Set(true) }).Label(locales.WifiInstead).Style(s.AlignSelf(s.Center), s.MinHeight(44), s.Align(s.Center)).Children(func() {
 						component.PlainWash(s.Insets(theme.Space8, -theme.Space8))
-						text(locales.WifiInstead, theme.Text12, theme.InkMuted).Style(component.Sink, s.TextAlign(s.Center))
+						text(locales.WifiInstead, theme.Text12, theme.InkMuted).Style(component.Dip(), s.TextAlign(s.Center))
 					})
 				}, func() {
 					text(either(locales.FriendHintOnline, locales.FriendHintWifi), theme.Text12, theme.InkMuted).Style(s.TextAlign(s.Center))

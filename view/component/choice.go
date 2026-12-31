@@ -23,13 +23,13 @@ type Choice struct {
 // Disabled is set on the element it returns.
 func ChoiceCard(c Choice, onClick func()) ui.Element {
 	off := s.Disabled(s.TextColor(theme.BtnSecondaryDisabledText))
-	key, lift := Key, CardLift
+	key, lift, sink := Key, CardLift, Dip
 	if c.Still {
-		key, lift = Pressable, func(...s.BoxShadow) s.Attr { return s.Of() }
+		key, lift, sink = Pressable, func(...s.BoxShadow) s.Attr { return s.Of() }, func() s.Attr { return Sink }
 	}
 	return key(onClick).Role(ui.RoleRadio).Checked(c.Selected).Label(c.Title).Description(c.Text).
 		Style(s.Width(s.Fill), s.Height(theme.ChoiceHeight), s.NoShrink(true)).Children(func() {
-		ui.Row().Style(Sink, s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Gap(theme.Space16), s.Radius(theme.RadiusMd), s.Background(theme.Paper), lift(),
+		ui.Row().Style(sink(), s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Gap(theme.Space16), s.Radius(theme.RadiusMd), s.Background(theme.Paper), lift(),
 			s.Dynamic(func() s.Attr {
 				width, colour := float32(theme.ChoiceBorder), theme.Line
 				if c.Selected() {

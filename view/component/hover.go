@@ -22,6 +22,18 @@ var Hand = s.Of(s.Cursor(s.CursorPointer), s.Disabled(s.Cursor(s.CursorDefault))
 // Key is a Pressable off the game pages.
 func Key(onClick func()) ui.Element { return Pressable(onClick).Style(Hand) }
 
+// Dip is Sink off the game pages: with less motion asked for, what is inside
+// stays where it is. A list row takes neither: its ink says it is pressed.
+func Dip() s.Attr {
+	c := ui.Current()
+	return s.Dynamic(func() s.Attr {
+		if c.Preferences().ReduceMotion {
+			return s.Of()
+		}
+		return Sink
+	})
+}
+
 func fade(d ui.Animation) s.Attr {
 	return ui.Animate(&ui.Transition{Opacity: true, Colors: true, Shadow: true, Pose: true, Animation: d})
 }

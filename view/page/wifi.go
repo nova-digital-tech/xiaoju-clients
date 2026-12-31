@@ -231,7 +231,7 @@ func NearbyRooms(e Env) {
 // where the device scans.
 func addressKey(label func() string, scans bool, onClick func()) {
 	component.Key(onClick).Label(label).Style(s.Height(44), s.Align(s.Stretch)).Children(func() {
-		ui.Row().Style(component.Sink, s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space8), s.Radius(theme.RadiusSm), s.Background(theme.Paper),
+		ui.Row().Style(component.Dip(), s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space8), s.Radius(theme.RadiusSm), s.Background(theme.Paper),
 			s.BorderWidth(theme.RuleWidth), s.BorderColor(theme.BtnSecondaryBorder), s.Shadow(s.BoxShadow{Y: 3, Color: theme.BtnSecondaryEdge}),
 			component.FaceLit(theme.Paper, theme.LitSecondary)).Children(func() {
 			if scans {

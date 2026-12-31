@@ -43,19 +43,19 @@ func ListRow(r Row, onClick func()) ui.Element {
 	}
 	off := s.Disabled(s.TextColor(theme.BtnSecondaryDisabledText))
 	line := ui.Box()
-	arrow := s.Of()
+	arrow, sink := s.Of(), Sink
 	switch {
 	case onClick != nil && r.Still:
 		line = Pressable(onClick)
 	case onClick != nil:
 		line = Key(onClick).Children(func() { RowWash(r.Danger) })
-		arrow = NextShift()
+		arrow, sink = NextShift(), s.Of() // the ink alone says the row is pressed
 	}
 	if r.Checked != nil {
 		line.Role(ui.RoleRadio).Checked(r.Checked).Label(r.Label)
 	}
 	return line.Style(s.Width(s.Fill), s.Height(theme.RowHeight), s.NoShrink(true)).Children(func() {
-		ui.Row().Style(Sink, s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
+		ui.Row().Style(sink, s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Gap(theme.Space12)).Children(func() {
 			mark := func() {
 				size := s.Size(s.Px(theme.RowIcon), s.Px(theme.RowIcon))
 				switch {
