@@ -138,6 +138,16 @@ func Answered(err error) bool {
 // kept on this device.
 const CodeStorageFailed = "storage-failed"
 
+// Codes of this client only, for the phone numbers the log-in page remembers
+// (account.Remembered): they could not be read, the one just logged in could
+// not be saved, one could not be removed, and they could not be cleared.
+const (
+	CodeHistoryUnread    = "history-unread"
+	CodeHistoryUnsaved   = "history-unsaved"
+	CodeHistoryKept      = "history-kept"
+	CodeHistoryUncleared = "history-uncleared"
+)
+
 // Shown is the status code to show for the result of a request, and false when
 // nothing is shown: no error, or unauthorized, which ends the session and shows
 // log-in instead.

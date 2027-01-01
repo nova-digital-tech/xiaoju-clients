@@ -166,7 +166,7 @@ func TestScenarioMatchGameRecord(t *testing.T) {
 	var played []string
 	s.on = opponent(t, "free", &played)
 
-	c.LoginSms("+8613800000000", "123456")
+	c.LoginSms(testPhone, "123456", false)
 	c.Sync()
 	if a := accountSnap(c); a.State != account.SignedIn || connState(c) != conn.Ready {
 		t.Fatalf("after log-in: %+v, connection %v", a, connState(c))
@@ -211,7 +211,7 @@ func TestScenarioDisconnectReconnectSync(t *testing.T) {
 	c, rec, e, s := scenarioCore(t, testSession(false))
 	var played []string
 	s.on = opponent(t, "free", &played)
-	c.LoginSms("+8613800000000", "123456")
+	c.LoginSms(testPhone, "123456", false)
 	c.Sync() // connected before matching
 	c.StartMatch("xiangqi", "free")
 	c.Sync()
@@ -292,7 +292,7 @@ func settle(t *testing.T, c *Core, done func() bool) {
 func TestScenarioComputerGameReplayIntoSandbox(t *testing.T) {
 	c, _, e, _ := scenarioCore(t, testSession(false))
 	c.engine = scriptedEngine // read by StartLocalGame on this goroutine
-	c.LoginSms("+8613800000000", "123456")
+	c.LoginSms(testPhone, "123456", false)
 	c.Sync()
 
 	if err := c.StartLocalGame(local.Config{Engine: [2]bool{rules.Black: true}, Level: local.LevelNovice}); err != nil {
@@ -367,7 +367,7 @@ func TestScenarioJieqiGameWithCheck(t *testing.T) {
 			t.Errorf("unexpected request %s", typ)
 		}
 	}
-	c.LoginSms("+8613800000000", "123456")
+	c.LoginSms(testPhone, "123456", false)
 	c.Sync() // connected before matching
 	c.StartMatch("jieqi", "free")
 	c.Sync()
@@ -423,7 +423,7 @@ func TestScenarioInvalidTokenBackToLogin(t *testing.T) {
 	c, rec, e, s := scenarioCore(t, testSession(false))
 	var played []string
 	s.on = opponent(t, "free", &played)
-	c.LoginSms("+8613800000000", "123456")
+	c.LoginSms(testPhone, "123456", false)
 	c.Sync() // connected before matching
 	c.StartMatch("xiangqi", "free")
 	c.Sync()
@@ -450,7 +450,7 @@ func TestScenarioInvalidTokenBackToLogin(t *testing.T) {
 
 	// Logging in again leads home on a new connection.
 	rec.log = nil
-	c.LoginSms("+8613800000000", "123456")
+	c.LoginSms(testPhone, "123456", false)
 	c.Sync()
 	if got := notes(rec); len(got) != 1 || got[0] != toHome || connState(c) != conn.Ready {
 		t.Fatalf("after logging in again: notes %q, connection %v", got, connState(c))
@@ -463,7 +463,7 @@ func TestScenarioOnlineGameSandbox(t *testing.T) {
 	c, _, _, s := scenarioCore(t, testSession(false))
 	var played []string
 	s.on = opponent(t, "free", &played)
-	c.LoginSms("+8613800000000", "123456")
+	c.LoginSms(testPhone, "123456", false)
 	c.Sync()
 	c.StartMatch("xiangqi", "free")
 	c.Sync()

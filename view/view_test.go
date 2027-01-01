@@ -28,6 +28,7 @@ type fakeCore struct {
 	calls    []string
 	counted  int                    // by CountSavedGames, which asks quietly
 	started  []local.Config         // by StartLocalGame
+	remember bool                   // of the last LoginSms
 	tag      int                    // of the last work on many saved games
 	batch    []protocol.RecordInput // the games last sent by ImportGames
 }
@@ -39,9 +40,13 @@ func (f *fakeCore) CloseInvite()                     { f.calls = append(f.calls,
 func (f *fakeCore) SetLocalProfile(name, avatar string) {
 	f.calls = append(f.calls, "local profile "+name+" "+avatar)
 }
-func (f *fakeCore) LoginSms(phone, code string) {
-	f.calls = append(f.calls, "sms "+phone+" "+code)
+func (f *fakeCore) LoginSms(phone account.Phone, code string, remember bool) {
+	f.calls = append(f.calls, "sms "+phone.Full()+" "+code)
+	f.remember = remember
 }
+func (f *fakeCore) ForgetPhone(p account.Phone) { f.calls = append(f.calls, "forget "+p.Full()) }
+func (f *fakeCore) ForgetPhones()               { f.calls = append(f.calls, "forget all") }
+func (f *fakeCore) ReadHistory()                { f.calls = append(f.calls, "read history") }
 func (f *fakeCore) SendSmsCode(phone, purpose string) {
 	f.calls = append(f.calls, "send "+phone+" "+purpose)
 }

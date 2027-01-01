@@ -70,7 +70,7 @@ func TestVersionCheckTimes(t *testing.T) {
 	comeBack()
 	asked(false, "back after a success")
 	e.http.set("POST /v1/auth/sms/login", testSession(false))
-	c.LoginSms("+8613800000000", "123456")
+	c.LoginSms(testPhone, "123456", false)
 	asked(false, "at a log-in after a success")
 
 	c, _ = e.start(t)

@@ -190,7 +190,7 @@ func TestEveryLoginWithFakes(t *testing.T) {
 		route string
 		run   func(*Core)
 	}{
-		{"POST /v1/auth/sms/login", func(c *Core) { c.LoginSms("+8613800000000", "123456") }},
+		{"POST /v1/auth/sms/login", func(c *Core) { c.LoginSms(testPhone, "123456", false) }},
 		{"POST /v1/auth/one-tap", (*Core).LoginOneTap},
 		{"POST /v1/auth/wechat", (*Core).LoginWeChat},
 		{"POST /v1/auth/qq", (*Core).LoginQQ},
@@ -222,7 +222,7 @@ func TestRebuiltCoreStillLoggedIn(t *testing.T) {
 	e := newAccountEnv()
 	e.http.set("POST /v1/auth/sms/login", testSession(false))
 	c, _ := e.start(t)
-	c.LoginSms("+8613800000000", "123456")
+	c.LoginSms(testPhone, "123456", false)
 	c.Sync()
 	c.Close()
 
@@ -242,7 +242,7 @@ func signedInCore(t *testing.T) (*Core, *recorder, *accountEnv) {
 	e := newAccountEnv()
 	e.http.set("POST /v1/auth/sms/login", testSession(false))
 	c, rec := e.start(t)
-	c.LoginSms("+8613800000000", "123456")
+	c.LoginSms(testPhone, "123456", false)
 	c.Sync()
 	rec.log = nil
 	return c, rec, e
@@ -336,7 +336,7 @@ func TestLateUnauthorizedKeepsNewSession(t *testing.T) {
 	e.http.set("POST /v1/auth/logout", "")
 	e.http.set("POST /v1/auth/sms/login", strings.Replace(testSession(false), testToken, "tok-2", 1))
 	c.Logout()
-	c.LoginSms("+8613800000000", "123456")
+	c.LoginSms(testPhone, "123456", false)
 	c.Sync()
 	rec.log = nil
 	c.post(func() { late(&protocol.Error{Code: protocol.CodeUnauthorized}) })
@@ -351,7 +351,7 @@ func TestStorageFailureShown(t *testing.T) {
 	e := newAccountEnv()
 	e.http.set("POST /v1/auth/sms/login", testSession(false))
 	c, rec := e.start(t)
-	c.LoginSms("+8613800000000", "123456")
+	c.LoginSms(testPhone, "123456", false)
 	c.Sync()
 	e.storage.err = errors.New("disk full")
 	shown := func() (n int) {
@@ -399,7 +399,7 @@ func TestSignedOutGoesOnLocally(t *testing.T) {
 	if s := snapOf[record.Snapshot](c); s.Total != 0 {
 		t.Fatal("the account's records show without it")
 	}
-	c.LoginSms("+8613800000000", "123456")
+	c.LoginSms(testPhone, "123456", false)
 	c.Sync()
 	if s := snapOf[record.Snapshot](c); s.Total != 1 {
 		t.Fatal("the account's records are gone")
@@ -411,3 +411,5 @@ func TestSignedOutGoesOnLocally(t *testing.T) {
 		t.Fatalf("after a refused session %q", got)
 	}
 }
+
+var testPhone = account.Phone{Code: "+86", Number: "13800000000"}

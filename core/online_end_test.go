@@ -282,7 +282,7 @@ func TestOnlineEndRefreshesAccount(t *testing.T) {
 			f.do(method, path, q, in, out, done)
 		}
 	})
-	c.LoginSms("+8613800000000", "123456") // Refresh reads the account of a signed-in user only
+	c.LoginSms(testPhone, "123456", false) // Refresh reads the account of a signed-in user only
 	c.Sync()
 	c.post(func() { c.connect("wss://test/ws", func() string { return "tok" }) })
 	c.Sync()

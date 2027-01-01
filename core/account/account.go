@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"net/url"
+	"slices"
 	"time"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
@@ -71,6 +72,10 @@ type Snapshot struct {
 	SmsResendAt time.Time
 	// WeChat and QQ say whether the device offers that log-in method.
 	WeChat, QQ bool
+	// History is the phone numbers that logged in on this device, the last
+	// first. HistoryUnread: it could not be read, and shows as empty.
+	History       []Remembered
+	HistoryUnread bool
 }
 
 func (s Snapshot) Clone() Snapshot {
@@ -78,6 +83,7 @@ func (s Snapshot) Clone() Snapshot {
 		me := s.Me.Clone()
 		s.Me = &me
 	}
+	s.History = slices.Clone(s.History)
 	return s
 }
 
@@ -126,6 +132,14 @@ type Account struct {
 	gen int
 	// unsaved: the last save of the session failed, and the user was told.
 	unsaved bool
+
+	history []Remembered
+	// unread: the history could not be read; spoiled: it made no sense.
+	unread, spoiled bool
+	// visit is the SMS log-in under way, and via the number the session was
+	// opened with, known until the app quits.
+	visit *visit
+	via   *Phone
 }
 
 func New(cfg Config) *Account { return &Account{cfg: cfg} }
@@ -162,6 +176,7 @@ func (a *Account) Start() {
 	if data, err := a.cfg.Storage.Load(KeyLocal); err == nil {
 		_ = json.Unmarshal(data, &a.local) // unreadable: the guide asks again
 	}
+	a.loadHistory()
 	if data, err := a.cfg.Secure.Load(KeySession); err == nil {
 		var s stored
 		if json.Unmarshal(data, &s) == nil && s.Token != "" && s.Me.ID != "" {
@@ -225,25 +240,27 @@ func (a *Account) SendSmsCode(phone, purpose string) {
 	})
 }
 
-func (a *Account) LoginSms(phone, code string) {
-	a.login("/v1/auth/sms/login", protocol.SmsCodeRequest{Phone: phone, Code: code})
+// LoginSms logs in with an SMS code. Once it succeeds the number goes first
+// in the history when remember is true, and leaves it otherwise.
+func (a *Account) LoginSms(phone Phone, code string, remember bool) {
+	a.login("/v1/auth/sms/login", protocol.SmsCodeRequest{Phone: phone.Full(), Code: code}, &visit{phone: phone, remember: remember})
 }
 
 func (a *Account) LoginOneTap() {
 	a.authorize(platform.LoginOneTap, func(cred string) {
-		a.login("/v1/auth/one-tap", protocol.CredentialRequest{Credential: cred})
+		a.login("/v1/auth/one-tap", protocol.CredentialRequest{Credential: cred}, nil)
 	})
 }
 
 func (a *Account) LoginWeChat() {
 	a.authorize(platform.LoginWeChat, func(code string) {
-		a.login("/v1/auth/wechat", protocol.WechatCodeRequest{Code: code})
+		a.login("/v1/auth/wechat", protocol.WechatCodeRequest{Code: code}, nil)
 	})
 }
 
 func (a *Account) LoginQQ() {
 	a.authorize(platform.LoginQQ, func(cred string) {
-		a.login("/v1/auth/qq", protocol.CredentialRequest{Credential: cred})
+		a.login("/v1/auth/qq", protocol.CredentialRequest{Credential: cred}, nil)
 	})
 }
 
@@ -324,20 +341,26 @@ func (a *Account) end() {
 		_ = a.cfg.Secure.Save(KeySession, []byte("{}")) // no session either, to Start
 	}
 	a.gen++
+	a.via, a.visit = nil, nil
 	a.state, a.token, a.me, a.busy = SignedOut, "", protocol.Me{}, false
 	a.publish()
 }
 
-// login posts a log-in and signs in with the session it returns.
-func (a *Account) login(path string, in any) {
-	if a.state == SignedIn {
+// login posts a log-in and signs in with the session it returns; v is not nil
+// for one by SMS code.
+func (a *Account) login(path string, in any, v *visit) {
+	if a.state == SignedIn || a.busy {
 		return
 	}
 	var s protocol.Session
+	a.visit = v
 	a.call("POST", path, in, &s, func() {
 		a.codeUsed(in)
 		a.token, a.me, a.state = s.Token, s.Account, SignedIn
 		a.save()
+		if v != nil {
+			a.visited(v)
+		}
 		a.publish() // first, as Start does: the page the event opens shows the account
 		a.signedIn(s.IsNew, false)
 	})
@@ -353,6 +376,7 @@ func (a *Account) changeMe(method, path string, in any) {
 		a.codeUsed(in)
 		a.me = me
 		a.save()
+		a.renamed()
 	})
 }
 
@@ -398,7 +422,7 @@ func (a *Account) call(method, path string, in, out any, ok func()) {
 		if gen != a.gen {
 			return
 		}
-		a.busy = false
+		a.busy, a.visit = false, nil
 		if err == nil {
 			ok()
 		}
@@ -447,6 +471,7 @@ func (a *Account) setBusy(b bool) {
 
 func (a *Account) publish() {
 	s := Snapshot{State: a.state, Local: a.local, Busy: a.busy, SmsResendAt: a.sms,
+		History: slices.Clone(a.history), HistoryUnread: a.unread || a.spoiled,
 		WeChat: a.cfg.Login.Installed(platform.LoginWeChat), QQ: a.cfg.Login.Installed(platform.LoginQQ)}
 	if a.state == SignedIn {
 		me := a.me.Clone()

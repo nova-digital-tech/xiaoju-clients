@@ -168,7 +168,7 @@ func playStudy(t *testing.T, c *Core, moves ...string) {
 
 func smsLogin(e *accountEnv, c *Core, id string) {
 	e.http.set("POST /v1/auth/sms/login", strings.Replace(testSession(false), `"u_1"`, `"`+id+`"`, 1))
-	c.LoginSms("+8613800000000", "123456")
+	c.LoginSms(testPhone, "123456", false)
 	c.Sync()
 }
 

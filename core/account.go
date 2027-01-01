@@ -12,10 +12,21 @@ import (
 // The UI's calls into the account module. Each publishes a new
 // account.Snapshot; a failure raises a Toast with its status code.
 
-func (c *Core) LoginOneTap()                { c.post(c.account.LoginOneTap) }
-func (c *Core) LoginWeChat()                { c.post(c.account.LoginWeChat) }
-func (c *Core) LoginQQ()                    { c.post(c.account.LoginQQ) }
-func (c *Core) LoginSms(phone, code string) { c.post(func() { c.account.LoginSms(phone, code) }) }
+func (c *Core) LoginOneTap() { c.post(c.account.LoginOneTap) }
+func (c *Core) LoginWeChat() { c.post(c.account.LoginWeChat) }
+func (c *Core) LoginQQ()     { c.post(c.account.LoginQQ) }
+
+// LoginSms logs in with an SMS code; remember keeps the number for the next
+// log-in on this device (account.Remembered), and false removes it.
+func (c *Core) LoginSms(phone account.Phone, code string, remember bool) {
+	c.post(func() { c.account.LoginSms(phone, code, remember) })
+}
+
+// ForgetPhone removes one remembered number, ForgetPhones all of them, and
+// ReadHistory reads them again after a read that failed.
+func (c *Core) ForgetPhone(p account.Phone) { c.post(func() { c.account.ForgetPhone(p) }) }
+func (c *Core) ForgetPhones()               { c.post(c.account.ForgetPhones) }
+func (c *Core) ReadHistory()                { c.post(c.account.ReadHistory) }
 
 // SendSmsCode asks for an SMS code; purpose is protocol.PurposeLogin or PurposeBind.
 func (c *Core) SendSmsCode(phone, purpose string) {

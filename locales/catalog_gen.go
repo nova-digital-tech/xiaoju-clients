@@ -469,6 +469,174 @@ func (msgs Messages) CodeAutoLogIn() string {
 	return Catalog.Format(msgs.locale, "codeAutoLogIn", nil)
 }
 
+// PhoneRemember says "在本机记住账号"
+// in the language the app shows.
+func PhoneRemember() string {
+	return Catalog.Say("phoneRemember", nil)
+}
+
+// PhoneRemember says "在本机记住账号"
+// in the language of msgs.
+func (msgs Messages) PhoneRemember() string {
+	return Catalog.Format(msgs.locale, "phoneRemember", nil)
+}
+
+// PhoneClear says "清除登录记录"
+// in the language the app shows.
+func PhoneClear() string {
+	return Catalog.Say("phoneClear", nil)
+}
+
+// PhoneClear says "清除登录记录"
+// in the language of msgs.
+func (msgs Messages) PhoneClear() string {
+	return Catalog.Format(msgs.locale, "phoneClear", nil)
+}
+
+// PhoneOther says "使用其他号码"
+// in the language the app shows.
+func PhoneOther() string {
+	return Catalog.Say("phoneOther", nil)
+}
+
+// PhoneOther says "使用其他号码"
+// in the language of msgs.
+func (msgs Messages) PhoneOther() string {
+	return Catalog.Format(msgs.locale, "phoneOther", nil)
+}
+
+// PhoneSaved says "历史账号"
+// in the language the app shows.
+func PhoneSaved() string {
+	return Catalog.Say("phoneSaved", nil)
+}
+
+// PhoneSaved says "历史账号"
+// in the language of msgs.
+func (msgs Messages) PhoneSaved() string {
+	return Catalog.Format(msgs.locale, "phoneSaved", nil)
+}
+
+// PhoneSavedNow says "{phone}，历史账号"
+// in the language the app shows.
+func PhoneSavedNow(phone string) string {
+	return Catalog.Say("phoneSavedNow", map[string]any{"phone": phone})
+}
+
+// PhoneSavedNow says "{phone}，历史账号"
+// in the language of msgs.
+func (msgs Messages) PhoneSavedNow(phone string) string {
+	return Catalog.Format(msgs.locale, "phoneSavedNow", map[string]any{"phone": phone})
+}
+
+// PhoneSavedRow says "{name} {phone}"
+// in the language the app shows.
+func PhoneSavedRow(name string, phone string) string {
+	return Catalog.Say("phoneSavedRow", map[string]any{"name": name, "phone": phone})
+}
+
+// PhoneSavedRow says "{name} {phone}"
+// in the language of msgs.
+func (msgs Messages) PhoneSavedRow(name string, phone string) string {
+	return Catalog.Format(msgs.locale, "phoneSavedRow", map[string]any{"name": name, "phone": phone})
+}
+
+// PhoneSavedPicked says "{name} {phone} 已选"
+// in the language the app shows.
+func PhoneSavedPicked(name string, phone string) string {
+	return Catalog.Say("phoneSavedPicked", map[string]any{"name": name, "phone": phone})
+}
+
+// PhoneSavedPicked says "{name} {phone} 已选"
+// in the language of msgs.
+func (msgs Messages) PhoneSavedPicked(name string, phone string) string {
+	return Catalog.Format(msgs.locale, "phoneSavedPicked", map[string]any{"name": name, "phone": phone})
+}
+
+// PhoneRemove says "移除{name}"
+// in the language the app shows.
+func PhoneRemove(name string) string {
+	return Catalog.Say("phoneRemove", map[string]any{"name": name})
+}
+
+// PhoneRemove says "移除{name}"
+// in the language of msgs.
+func (msgs Messages) PhoneRemove(name string) string {
+	return Catalog.Format(msgs.locale, "phoneRemove", map[string]any{"name": name})
+}
+
+// PhoneRemoveTitle says "移除这条登录记录？"
+// in the language the app shows.
+func PhoneRemoveTitle() string {
+	return Catalog.Say("phoneRemoveTitle", nil)
+}
+
+// PhoneRemoveTitle says "移除这条登录记录？"
+// in the language of msgs.
+func (msgs Messages) PhoneRemoveTitle() string {
+	return Catalog.Format(msgs.locale, "phoneRemoveTitle", nil)
+}
+
+// PhoneRemoveText says "{phone}\n仅移除本机记录，账号和棋谱保留。"
+// in the language the app shows.
+func PhoneRemoveText(phone string) string {
+	return Catalog.Say("phoneRemoveText", map[string]any{"phone": phone})
+}
+
+// PhoneRemoveText says "{phone}\n仅移除本机记录，账号和棋谱保留。"
+// in the language of msgs.
+func (msgs Messages) PhoneRemoveText(phone string) string {
+	return Catalog.Format(msgs.locale, "phoneRemoveText", map[string]any{"phone": phone})
+}
+
+// PhoneRemoveDo says "移除"
+// in the language the app shows.
+func PhoneRemoveDo() string {
+	return Catalog.Say("phoneRemoveDo", nil)
+}
+
+// PhoneRemoveDo says "移除"
+// in the language of msgs.
+func (msgs Messages) PhoneRemoveDo() string {
+	return Catalog.Format(msgs.locale, "phoneRemoveDo", nil)
+}
+
+// PhoneClearTitle says "清除本机登录记录？"
+// in the language the app shows.
+func PhoneClearTitle() string {
+	return Catalog.Say("phoneClearTitle", nil)
+}
+
+// PhoneClearTitle says "清除本机登录记录？"
+// in the language of msgs.
+func (msgs Messages) PhoneClearTitle() string {
+	return Catalog.Format(msgs.locale, "phoneClearTitle", nil)
+}
+
+// PhoneClearText says "下次登录需要重新输入手机号。\n账号和棋谱都会保留。"
+// in the language the app shows.
+func PhoneClearText() string {
+	return Catalog.Say("phoneClearText", nil)
+}
+
+// PhoneClearText says "下次登录需要重新输入手机号。\n账号和棋谱都会保留。"
+// in the language of msgs.
+func (msgs Messages) PhoneClearText() string {
+	return Catalog.Format(msgs.locale, "phoneClearText", nil)
+}
+
+// PhoneClearDo says "清除"
+// in the language the app shows.
+func PhoneClearDo() string {
+	return Catalog.Say("phoneClearDo", nil)
+}
+
+// PhoneClearDo says "清除"
+// in the language of msgs.
+func (msgs Messages) PhoneClearDo() string {
+	return Catalog.Format(msgs.locale, "phoneClearDo", nil)
+}
+
 // AgreeRead says "我已阅读并同意"
 // in the language the app shows.
 func AgreeRead() string {
@@ -3575,6 +3743,54 @@ func CodeStorageFailed() string {
 // in the language of msgs.
 func (msgs Messages) CodeStorageFailed() string {
 	return Catalog.Format(msgs.locale, "code_storage_failed", nil)
+}
+
+// CodeHistoryUnread says "登录记录读取失败，请输入手机号"
+// in the language the app shows.
+func CodeHistoryUnread() string {
+	return Catalog.Say("code_history_unread", nil)
+}
+
+// CodeHistoryUnread says "登录记录读取失败，请输入手机号"
+// in the language of msgs.
+func (msgs Messages) CodeHistoryUnread() string {
+	return Catalog.Format(msgs.locale, "code_history_unread", nil)
+}
+
+// CodeHistoryUnsaved says "未能在本机记住账号"
+// in the language the app shows.
+func CodeHistoryUnsaved() string {
+	return Catalog.Say("code_history_unsaved", nil)
+}
+
+// CodeHistoryUnsaved says "未能在本机记住账号"
+// in the language of msgs.
+func (msgs Messages) CodeHistoryUnsaved() string {
+	return Catalog.Format(msgs.locale, "code_history_unsaved", nil)
+}
+
+// CodeHistoryKept says "移除失败，请重试"
+// in the language the app shows.
+func CodeHistoryKept() string {
+	return Catalog.Say("code_history_kept", nil)
+}
+
+// CodeHistoryKept says "移除失败，请重试"
+// in the language of msgs.
+func (msgs Messages) CodeHistoryKept() string {
+	return Catalog.Format(msgs.locale, "code_history_kept", nil)
+}
+
+// CodeHistoryUncleared says "清除失败，请重试"
+// in the language the app shows.
+func CodeHistoryUncleared() string {
+	return Catalog.Say("code_history_uncleared", nil)
+}
+
+// CodeHistoryUncleared says "清除失败，请重试"
+// in the language of msgs.
+func (msgs Messages) CodeHistoryUncleared() string {
+	return Catalog.Format(msgs.locale, "code_history_uncleared", nil)
 }
 
 // ReplacedText says "重新连接后，另一台设备会下线"

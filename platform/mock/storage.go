@@ -12,11 +12,24 @@ import (
 type Storage struct {
 	mu   sync.Mutex
 	data map[string][]byte
+	// Fail, when set, is asked before each call, with "load", "save" or
+	// "delete" and the key; the call returns its error, when it gives one.
+	Fail func(op, key string) error
+}
+
+func (s *Storage) fail(op, key string) error {
+	if s.Fail == nil {
+		return nil
+	}
+	return s.Fail(op, key)
 }
 
 func NewStorage() *Storage { return &Storage{data: map[string][]byte{}} }
 
 func (s *Storage) Load(key string) ([]byte, error) {
+	if err := s.fail("load", key); err != nil {
+		return nil, err
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	d, ok := s.data[key]
@@ -27,6 +40,9 @@ func (s *Storage) Load(key string) ([]byte, error) {
 }
 
 func (s *Storage) Save(key string, data []byte) error {
+	if err := s.fail("save", key); err != nil {
+		return err
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.data[key] = bytes.Clone(data)
@@ -34,6 +50,9 @@ func (s *Storage) Save(key string, data []byte) error {
 }
 
 func (s *Storage) Delete(key string) error {
+	if err := s.fail("delete", key); err != nil {
+		return err
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	delete(s.data, key)

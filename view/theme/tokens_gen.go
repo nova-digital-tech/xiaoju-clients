@@ -158,6 +158,24 @@ var (
 	NearSearch = style.Hex("#387168")
 	// 寻找圆点外的一圈淡晕，半径 9。
 	NearSearchHalo = style.Hex("#38716822")
+	// 手机号登录：号码栏在区号菜单或历史账号列表展开时的 1px 描边。
+	LoginFieldOpen = style.Hex("#3c685d")
+	// 手机号登录：区号菜单和历史账号列表的 1px 描边。
+	LoginMenuBorder = style.Hex("#cabea3")
+	// 历史账号列表下方 4px 的一层淡影。
+	LoginMenuShadow = style.Hex("#233e3a12")
+	// 区号菜单的底，圆角 8。
+	LoginRegionBg = style.Hex("#fffaf0")
+	// 历史账号列表的底，圆角 9。
+	LoginHistoryBg = style.Hex("#fffcf3")
+	// 历史账号列表里当前账号一行的浅青底，圆角 5。
+	LoginHistoryOn = style.Hex("#e3ece1")
+	// 当前账号一行右侧的对勾。
+	LoginHistoryCheck = style.Hex("#246054")
+	// 历史账号列表里两行之间的分隔线，两端缩进 10。
+	LoginHistoryLine = style.Hex("#e2dccb")
+	// 历史账号列表里头像的外圈，半径 19（头像半径 18）。
+	LoginAvatarRing = style.Hex("#bb9965")
 	// 本机资料页：选中头像的描边，宽 2。
 	AvatarPick = style.Hex("#b18a50")
 	// 本机资料页：没选中的头像的 1px 描边。

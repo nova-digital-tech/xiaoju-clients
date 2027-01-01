@@ -451,7 +451,7 @@ func TestWifiSuspendsServer(t *testing.T) {
 	c := newCore(Platform{Storage: e.storage, Secure: e.secure, Clock: e.clock, Socket: n, Listen: n,
 		Login: e.login, App: mock.App{}, URL: "wss://test/ws"}, e.http.do)
 	t.Cleanup(c.Close)
-	c.LoginSms("+8613800000000", "123456")
+	c.LoginSms(testPhone, "123456", false)
 	c.Sync()
 	if openSockets(e.server) != 1 {
 		t.Fatal("not connected to the server")
@@ -648,7 +648,7 @@ func TestWifiGameSavedAfterLogIn(t *testing.T) {
 
 	e.http.set("POST /v1/auth/sms/login", testSession(false))
 	e.http.set("POST /v1/records", `{"id":"r1","name":"n"}`)
-	p.b.LoginSms("+8613800000000", "123456")
+	p.b.LoginSms(testPhone, "123456", false)
 	p.sync()
 	if w := snapOf[Wifi](p.b); w.Active {
 		t.Fatalf("Wi-Fi play goes on: %+v", w)

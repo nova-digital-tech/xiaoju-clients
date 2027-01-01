@@ -43,7 +43,7 @@ func TestComputerGameIsRecordedAndReplayed(t *testing.T) {
 	c, _ := e.start(t)
 	// The engine never answers, so the game ends by the user's resignation.
 	c.engine = blockedEngine // read by StartLocalGame on this goroutine
-	c.LoginSms("+8613800000000", "123456")
+	c.LoginSms(testPhone, "123456", false)
 	c.Sync()
 
 	playAndResign(t, c, local.Config{}) // a simulated game: not kept
@@ -107,7 +107,7 @@ func TestComputerGameIsRecordedAndReplayed(t *testing.T) {
 		t.Fatalf("after log-out %+v", s)
 	}
 	e.http.set("POST /v1/auth/sms/login", strings.Replace(testSession(false), `"u_1"`, `"u_2"`, 1))
-	c.LoginSms("13900000000", "123456")
+	c.LoginSms(testPhone, "123456", false)
 	if s := snapOf[record.Snapshot](c); s.Total != 0 {
 		t.Fatalf("u_2 sees %+v", s.Games)
 	}
@@ -120,7 +120,7 @@ func TestComputerGameLeftIsRecordedOnce(t *testing.T) {
 	e.http.set("POST /v1/auth/sms/login", testSession(false))
 	c, _ := e.start(t)
 	c.engine = blockedEngine
-	c.LoginSms("+8613800000000", "123456")
+	c.LoginSms(testPhone, "123456", false)
 	c.Sync()
 	playAndResign(t, c, local.Config{Engine: [2]bool{rules.Black: true}, Level: local.LevelNovice})
 	c.LocalResign()
@@ -141,7 +141,7 @@ func TestSavedGameOpenedDuringPagination(t *testing.T) {
 			e := newAccountEnv()
 			e.http.set("POST /v1/auth/sms/login", testSession(false))
 			c, _ := e.start(t)
-			c.LoginSms("+8613800000000", "123456")
+			c.LoginSms(testPhone, "123456", false)
 			e.http.set("GET /v1/records", `{"items":[{"id":"r1","name":"one"}],"nextCursor":"c2"}`)
 			c.ListSavedGames()
 			c.Sync()
@@ -203,7 +203,7 @@ func TestLocalUserPlaysAndLogsIn(t *testing.T) {
 		t.Fatalf("the server heard of it: %q", e.http.sent)
 	}
 	e.http.set("POST /v1/auth/sms/login", testSession(false))
-	c.LoginSms("+8613800000000", "123456")
+	c.LoginSms(testPhone, "123456", false)
 	c.Sync()
 	if s := snapOf[record.Snapshot](c); s.Total != 1 {
 		t.Fatalf("after log-in %d records", s.Total)
@@ -349,7 +349,7 @@ func TestReplayFromTheUsersSide(t *testing.T) {
 	e.http.set("POST /v1/auth/sms/login", testSession(false))
 	c, _ := e.start(t)
 	c.engine = blockedEngine // read by StartLocalGame on this goroutine
-	c.LoginSms("+8613800000000", "123456")
+	c.LoginSms(testPhone, "123456", false)
 	c.Sync()
 	if err := c.StartLocalGame(local.Config{Engine: [2]bool{rules.Red: true}, Level: local.LevelNovice}); err != nil {
 		t.Fatal(err)

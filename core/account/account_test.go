@@ -28,6 +28,9 @@ func session(token string, isNew bool) string {
 type server struct {
 	replies map[string]any
 	calls   []string // "METHOD path body"
+	// hold keeps the replies back, in held, until a test lets them go.
+	hold bool
+	held []func()
 }
 
 func (s *server) do(method, path string, _ url.Values, in, out any, done func(error)) {
@@ -37,7 +40,16 @@ func (s *server) do(method, path string, _ url.Values, in, out any, done func(er
 		body = string(b)
 	}
 	s.calls = append(s.calls, strings.TrimSpace(method+" "+path+" "+body))
-	switch r := s.replies[method+" "+path].(type) {
+	if s.hold {
+		reply := s.replies[method+" "+path]
+		s.held = append(s.held, func() { s.answer(reply, out, done) })
+		return
+	}
+	s.answer(s.replies[method+" "+path], out, done)
+}
+
+func (s *server) answer(reply, out any, done func(error)) {
+	switch r := reply.(type) {
 	case string:
 		if out != nil {
 			if err := json.Unmarshal([]byte(r), out); err != nil {
@@ -103,7 +115,7 @@ func TestEveryLogin(t *testing.T) {
 		name, route, body string
 		run               func(*Account)
 	}{
-		{"sms", "POST /v1/auth/sms/login", `{"phone":"+8613800000000","code":"123456"}`, func(a *Account) { a.LoginSms("+8613800000000", "123456") }},
+		{"sms", "POST /v1/auth/sms/login", `{"phone":"+8613800000000","code":"123456"}`, func(a *Account) { a.LoginSms(testPhone, "123456", false) }},
 		{"one-tap", "POST /v1/auth/one-tap", `{"credential":"mock-credential"}`, (*Account).LoginOneTap},
 		{"wechat", "POST /v1/auth/wechat", `{"code":"mock-credential"}`, (*Account).LoginWeChat},
 		{"qq", "POST /v1/auth/qq", `{"credential":"mock-credential"}`, (*Account).LoginQQ},
@@ -137,7 +149,7 @@ func TestLoginFailures(t *testing.T) {
 	f.a.LoginWeChat()
 	f.login.Err = nil
 	f.srv.replies["POST /v1/auth/sms/login"] = &protocol.Error{Code: "invalid-code"}
-	f.a.LoginSms("+8613800000000", "000000")
+	f.a.LoginSms(testPhone, "000000", false)
 	f.a.LoginQQ() // no route: the request never got an answer
 	if want := "[login-failed invalid-code unavailable]"; fmt.Sprint(f.toasts) != want {
 		t.Fatalf("toasts %v, want %s", f.toasts, want)
@@ -153,7 +165,7 @@ func TestStart(t *testing.T) {
 		f := newFixture(secure)
 		f.srv.replies["POST /v1/auth/sms/login"] = session("tok", false)
 		f.a.Start()
-		f.a.LoginSms("1", "2")
+		f.a.LoginSms(Phone{Number: "1"}, "2", false)
 
 		g := newFixture(secure) // the app started again
 		g.srv.replies["GET /v1/me"] = strings.Replace(meJSON, "棋友1001", "新名字", 1)
@@ -183,7 +195,7 @@ func signedIn(t *testing.T) *fixture {
 	f := newFixture(mock.NewSecureStorage())
 	f.srv.replies["POST /v1/auth/sms/login"] = session("tok", false)
 	f.a.Start()
-	f.a.LoginSms("1", "2")
+	f.a.LoginSms(Phone{Number: "1"}, "2", false)
 	f.srv.calls = nil
 	return f
 }
@@ -241,7 +253,7 @@ func TestLoginEndsSmsWait(t *testing.T) {
 	if f.last.SmsResendAt.IsZero() {
 		t.Fatal("no wait after a code was sent")
 	}
-	f.a.LoginSms("+8613800000000", "123456")
+	f.a.LoginSms(testPhone, "123456", false)
 	if f.last.State != SignedIn || !f.last.SmsResendAt.IsZero() {
 		t.Fatalf("state %v, resend at %v", f.last.State, f.last.SmsResendAt)
 	}
@@ -410,7 +422,7 @@ func TestLocalUser(t *testing.T) {
 	// Signed in, the account's name counts and its games do not.
 	g.srv.replies["POST /v1/auth/sms/login"] = session("tok", false)
 	g.a.setLocal(func(l *Local) { l.Games = InviteAfter - 1 })
-	g.a.LoginSms("1", "2")
+	g.a.LoginSms(Phone{Number: "1"}, "2", false)
 	g.a.ComputerGameEnded()
 	if g.a.Name() != "棋友1001" || g.last.Local.Games != InviteAfter-1 || g.last.Invite() {
 		t.Fatalf("signed in: %q %+v", g.a.Name(), g.last)
@@ -473,7 +485,7 @@ func TestMaskedPhoneFollowsTheAccount(t *testing.T) {
 	}
 	login := func(reply string) {
 		f.srv.replies["POST /v1/auth/sms/login"] = fmt.Sprintf(`{"token":"tok","expiresAt":1799000000000,"account":%s,"isNew":false}`, reply)
-		f.a.LoginSms("1", "2")
+		f.a.LoginSms(Phone{Number: "1"}, "2", false)
 	}
 	f.srv.replies["POST /v1/auth/logout"] = ""
 	f.a.Start()
@@ -532,7 +544,7 @@ func TestMaskedPhoneRestored(t *testing.T) {
 		f := newFixture(secure)
 		f.srv.replies["POST /v1/auth/sms/login"] = fmt.Sprintf(`{"token":"tok","expiresAt":1799000000000,"account":%s,"isNew":false}`, withPhone("138****5678"))
 		f.a.Start()
-		f.a.LoginSms("1", "2")
+		f.a.LoginSms(Phone{Number: "1"}, "2", false)
 
 		g := newFixture(secure)
 		var pending func(error)
@@ -562,7 +574,7 @@ func TestMaskedPhoneLateReply(t *testing.T) {
 	f.a.cfg.Do = f.srv.do
 	f.a.Logout()
 	f.srv.replies["POST /v1/auth/sms/login"] = session("tok2", false) // the same account, from a server without the field
-	f.a.LoginSms("1", "2")
+	f.a.LoginSms(Phone{Number: "1"}, "2", false)
 	json.Unmarshal([]byte(withPhone("138****5678")), out)
 	pending(nil)
 	if f.last.Me == nil || f.last.Me.MaskedPhone != "" || f.a.Token() != "tok2" {
@@ -581,7 +593,7 @@ func TestLogoutKeepsTheNameToOffer(t *testing.T) {
 	f.a.Start()
 	f.srv.replies["POST /v1/auth/sms/login"] = session("tok", false)
 	f.srv.replies["POST /v1/auth/logout"] = ""
-	f.a.LoginSms("1", "2")
+	f.a.LoginSms(Phone{Number: "1"}, "2", false)
 	f.a.Logout()
 	if l := f.last.Local; l.WasName != "棋友1001" || l.Name != "" {
 		t.Fatalf("after the log-out %+v", l)
@@ -595,9 +607,11 @@ func TestLogoutKeepsTheNameToOffer(t *testing.T) {
 	g.a.SetLocalProfile("老棋", "k")
 	g.srv.replies["POST /v1/auth/sms/login"] = session("tok", false)
 	g.srv.replies["POST /v1/auth/logout"] = ""
-	g.a.LoginSms("1", "2")
+	g.a.LoginSms(Phone{Number: "1"}, "2", false)
 	g.a.Logout()
 	if l := g.last.Local; l.WasName != "" || l.WasAvatar != "" || l.Name != "老棋" {
 		t.Fatalf("with a nickname of the device's own %+v", l)
 	}
 }
+
+var testPhone = Phone{"+86", "13800000000"}

@@ -168,7 +168,7 @@ func TestPhoneCountry(t *testing.T) {
 	wantCalls(t, f, "send +6591234567 login")
 	f.l.Snapshot(account.Snapshot{Local: account.Local{Agreed: true}, SmsResendAt: time.Unix(1_000_000, 0).Add(60 * time.Second)})
 	tt.Frame()
-	wantText(t, tt, "验证码已发送至 +65 9123 4567")
+	wantText(t, tt, "验证码已发送至 +65 91****67")
 
 	f, _, tt = openPhone(t)
 	typeIn(t, tt, "请输入手机号", "+65 8123 4567")
@@ -190,7 +190,7 @@ func TestPhone(t *testing.T) {
 	f.l.Snapshot(account.Snapshot{Local: account.Local{Agreed: true}, SmsResendAt: time.Unix(1_000_000, 0).Add(60 * time.Second)})
 	tt.Frame()
 	wantText(t, tt, "秒后重发")
-	wantText(t, tt, "验证码已发送至 +86 138 0000 1234")
+	wantText(t, tt, "验证码已发送至 +86 138****1234")
 	before := tt.Texts()
 	tt.Advance(5 * time.Second)
 	if slices.Equal(before, tt.Texts()) {
@@ -209,7 +209,8 @@ func TestPhone(t *testing.T) {
 	f.l.Notify(core.Toast{Code: "invalid-code"})
 	tt.Frame()
 	wantText(t, tt, "验证码错误或已过期")
-	tt.Click("登录") // the refused code is not sent again as it is
+	logIn, _ := tt.AccessByRole(ui.RoleButton, "登录") // the page has the same name
+	tt.ClickAt(logIn.Bounds.Center())                // the refused code is not sent again as it is
 	wantCalls(t, f, "send +8613800001234 login", "sms +8613800001234 123450")
 	tt.Key(0, ui.KeyBackspace)
 	if tt.HasText("验证码错误或已过期") {

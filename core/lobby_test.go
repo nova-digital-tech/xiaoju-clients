@@ -55,7 +55,7 @@ func lobbyCore(t *testing.T) (*Core, *recorder, *accountEnv, *lobbyServer) {
 	l.install(e.server)
 	e.http.set("POST /v1/auth/sms/login", testSession(false))
 	c, rec := e.start(t)
-	c.LoginSms("+8613800000000", "123456")
+	c.LoginSms(testPhone, "123456", false)
 	c.Sync()
 	rec.log = nil
 	return c, rec, e, l
@@ -461,7 +461,7 @@ func TestModeInformation(t *testing.T) {
 		"jieqi":{"placed":false,"placementGames":3,"placementTotal":5,"score":null,"level":null,"bestLevel":null,"games":3,"wins":1,"draws":0,"losses":2}}}`
 	e.http.set("POST /v1/auth/sms/login", fmt.Sprintf(`{"token":"t","expiresAt":1,"account":%s,"isNew":false}`, me))
 	c, rec := e.start(t)
-	c.LoginSms("+8613800000000", "123456")
+	c.LoginSms(testPhone, "123456", false)
 	c.Sync()
 	s := snapOf[mode.Snapshot](c)
 	if s.Ratings == nil {
@@ -547,7 +547,7 @@ func TestModesLoadAfterFailure(t *testing.T) {
 	e := newAccountEnv()
 	e.http.set("GET /v1/modes", &protocol.Error{Code: "rate-limited"})
 	c, _ := e.start(t)
-	c.LoginSms("+8613800000000", "123456")
+	c.LoginSms(testPhone, "123456", false)
 	c.Sync()
 	if s := snapOf[mode.Snapshot](c); s.Loaded {
 		t.Fatalf("loaded after a failure: %+v", s)
