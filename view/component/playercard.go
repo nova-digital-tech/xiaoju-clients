@@ -49,6 +49,7 @@ type CardShape struct {
 	Up    bool    // it is over the plate
 	Arrow float32 // C's arrow, from the card's left, in its own units
 	Scale float32 // how large it is shown
+	Head  float32 // the room of the player's whole name over the title, 0 for none
 }
 
 // DrawPlayerCard draws the face of the player card in r (visual spec 3.16):
@@ -90,13 +91,13 @@ func DrawPlayerCard(p *ui.Painter, r ui.Rect, c skin.PlayerCard, v CardShape) {
 		p.FillPath(arrow.Close(), c.Bg)
 		p.StrokePolyline([][2]float32{{x - d, near}, {x, tip}, {x + d, near}}, edge, c.Edge)
 	}
-	mid := r.X + r.W/2
+	mid, top := r.X+r.W/2, r.Y+v.Head
 	for _, side := range []float32{-1, 1} {
-		p.Line(mid+side*45, r.Y+23, mid+side*65, r.Y+23, 1, c.Edge)
+		p.Line(mid+side*45, top+23, mid+side*65, top+23, 1, c.Edge)
 	}
-	p.Line(r.X+16, r.Y+theme.PlayerCardHead, r.X+r.W-16, r.Y+theme.PlayerCardHead, 1, c.Line)
+	p.Line(r.X+16, top+theme.PlayerCardHead, r.X+r.W-16, top+theme.PlayerCardHead, 1, c.Line)
 	for i := 1; i < 4; i++ {
 		x := r.X + theme.PlayerCardColumns + (r.W-2*theme.PlayerCardColumns)*float32(i)/4
-		p.Line(x, r.Y+58, x, r.Y+96, 1, c.Line)
+		p.Line(x, top+58, x, top+96, 1, c.Line)
 	}
 }

@@ -1099,6 +1099,34 @@
   "sandbox": "沙盘",
   "sandboxUndo": "撤回",
   "sandboxReset": "重置",
+  "sandboxTrial": "沙盘推演",
+  "sandboxTurn": "{side}走 · 第 {n} 步",
+  "@sandboxTurn": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "sandboxNote": "实战计时中 · 试走不计入棋局",
+  "sandboxOpponentMoved": "对手已落子，轮到你走",
+  "sandboxBack": "返回实战",
+  "sandboxMoves": "推演着法",
+  "sandboxEmpty": "点选棋子开始推演",
+  "sandboxEmptyNote": "试走仅在沙盘中生效",
+  "inGame": "实战 · {status}",
+  "@inGame": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "opponentThinking": "对方思考",
+  "waitingTurn": "等待中",
   "recordsCount": "对局记录 · {n} 场",
   "@recordsCount": {
     "placeholders": {

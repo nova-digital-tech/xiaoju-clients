@@ -150,9 +150,8 @@ func ComputerGame(e Env) {
 	}
 	showEnd(res, over, func() rules.Status { return game.Peek().Board.Status }, save, menu, exit)
 
-	res.keys(e, leave)
-
-	sandboxKey := sandbox(e, e.Core.LocalToSandbox, over, nil)
+	try := sandbox(e, e.Core.LocalToSandbox, over, func() int { return game.Get().Plies })
+	res.keys(e, leave, try.shut)
 	// 复盘 (product doc §12.2) opens the replay of the finished game.
 	kept := func() bool { return e.Record.Get().Local != 0 }
 	replayIt := func() { review(e, e.Record.Peek().Local) }
@@ -181,10 +180,11 @@ func ComputerGame(e Env) {
 		if ui.Untrack(side) == ui.Untrack(user) { // the user's place stays theirs in every game
 			photo, name, note = func() *string { return e.me().Avatar }, func() string { return e.me().Name }, func() string { return sideName(user()) }
 		}
-		plate(e, form, turn(side), photo, name, note, func() (string, string, int) { return clock(side()) }, nil, nil)
+		plate(e, form, turn(side), photo, name, note, func() (string, string, int) { return clock(side()) }, try.said(turn(side), ui.Untrack(side) == ui.Untrack(user)), nil, nil)
 	}
 	drawBoard := func() {
-		playBoard(e, func() bool { return game.Get().Active }, func() board.Snapshot { return game.Get().Board }, e.Core.LocalTap, urgent)
+		shown, tap, left := try.board(e, func() board.Snapshot { return game.Get().Board }, e.Core.LocalTap, urgent)
+		playBoard(e, func() bool { return game.Get().Active }, shown, tap, left)
 	}
 	items := append([]menuItem{
 		{icon: undoIcon, label: locales.Undo, do: e.Core.LocalUndo, off: func() string {
@@ -210,6 +210,6 @@ func ComputerGame(e Env) {
 		note: func() string {
 			return locales.RoundNumber(game.Get().Plies/2+1) + " · " + locales.TakebacksUnlimited()
 		},
-		board: drawBoard, tools: sandboxKey, items: items, menu: menu})
+		board: drawBoard, tools: try.key, trial: try, items: items, menu: menu})
 	boardSettings(e, setting)
 }

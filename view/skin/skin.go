@@ -36,7 +36,8 @@ type Skin struct {
 	Marks      Marks
 
 	Plate, PlateTurn Plate // a player's, and that of the player to move
-	Card, CardTurn   Plate // the same in the panel of a Stacked skin's wide window
+	Card, CardTurn   Plate // the same in the left panel of a wide window
+	CardRadius       float32
 	Mine, Theirs     Label // the bubbles of the chat
 
 	// Grouped has the captured pieces of a kind lie together, close.
@@ -61,6 +62,28 @@ type Skin struct {
 
 	PlayerCard PlayerCard
 	Keys       Keys
+	Sandbox    Sandbox
+}
+
+// Sandbox is the look of a game's sandbox on its own board (visual spec
+// 3.6.2): what tells the trial from the game. The board itself does not change.
+type Sandbox struct {
+	Accent, AccentText    s.Color // the plaque, the strip, 返回实战 and the current trial move
+	AccentEdge, StripEdge s.Color // around the plaque, and around the strip
+	Key, KeyEdge          s.Color // 撤回 and 重置; the edge is 返回实战's too
+	Text, Sub             s.Color
+	Notice, NoticeText    s.Color // that the opponent moved: the bar's face, and the line in a wide window
+	Radius                float32 // of the three keys
+	// Of the key that opens it: the shadow and the glow it always has, and
+	// the glow under the mouse.
+	Shadow, Glow, GlowOver s.Color
+}
+
+func sandboxOf(c theme.SkinColors, radius float32) Sandbox {
+	return Sandbox{Accent: c.GameSandboxAccent, AccentText: theme.GameSandboxAccentText, AccentEdge: theme.GameSandboxAccentEdge, StripEdge: theme.GameSandboxStripEdge,
+		Key: c.GameSandboxKeyBg, KeyEdge: c.GameSandboxKeyBorder, Text: c.GameSandboxText, Sub: c.GameSandboxSub,
+		Notice: theme.GameSandboxNoticeBg, NoticeText: c.GameSandboxNoticeText, Radius: radius,
+		Shadow: theme.GameSandboxGlowShadow, Glow: theme.GameSandboxGlow, GlowOver: theme.GameSandboxGlowHover}
 }
 
 // Keys are the faces a skin's keys take under the mouse and while pressed

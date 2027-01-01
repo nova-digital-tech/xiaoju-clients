@@ -12,9 +12,9 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/online"
 )
 
-// 沙盘 under the board of an online xiangqi game opens the sandbox; the game
-// under it goes on, and after closing the page shows the server's latest
-// position and clocks. When the game ends meanwhile the sandbox closes and
+// 沙盘 under the board of an online xiangqi game opens the sandbox on that
+// board; the game under it goes on, and after 返回实战 the page shows the
+// server's latest position and clocks. When the game ends meanwhile the sandbox closes and
 // the result shows.
 func TestOnlineGameSandbox(t *testing.T) {
 	g := onlineGame()
@@ -24,11 +24,11 @@ func TestOnlineGameSandbox(t *testing.T) {
 	f.l.Snapshot(local.SandboxSnapshot{Active: true, Board: startBoard()})
 	tt.Frame()
 	tt.Advance(time.Second)
-	for _, want := range []string{"撤回", "重置"} {
+	for _, want := range []string{"撤回", "重置", "返回实战"} {
 		wantText(t, tt, want)
 	}
-	if !hasLabel(tt, "关闭") {
-		t.Fatalf("no close button: %q", tt.Texts())
+	if hasLabel(tt, "关闭") || hasLabel(tt, "沙盘") {
+		t.Fatalf("the sandbox is a panel of its own, or its key stays: %q", tt.Texts())
 	}
 
 	// The server's move and clocks arrive under the sandbox.
@@ -36,7 +36,7 @@ func TestOnlineGameSandbox(t *testing.T) {
 	g.Board.Turn = rules.Black
 	publishOnline(f, tt, g)
 	f.calls = nil
-	click(t, tt, "关闭")
+	click(t, tt, "返回实战")
 	tt.Advance(time.Second)
 	wantCalls(t, f, "close sandbox")
 	f.l.Snapshot(local.SandboxSnapshot{})
@@ -110,7 +110,7 @@ func TestComputerGameSandbox(t *testing.T) {
 	if now := g.snap(); now.Plies != before.Plies || now.Board.Squares != before.Board.Squares {
 		t.Fatal("the sandbox changed the game")
 	}
-	click(t, g.Tester, "关闭")
+	click(t, g.Tester, "返回实战")
 	g.sync()
 	if g.a.Sandbox.Peek().Active {
 		t.Fatal("the sandbox is still open")
@@ -128,7 +128,7 @@ func TestSandboxResetDropsSelection(t *testing.T) {
 	click(t, g.Tester, "沙盘")
 	g.sync()
 	horse := sq(1, 0)
-	g.ClickAt(g.at(horse)) // the board on top is the sandbox's
+	g.ClickAt(g.at(horse)) // the one board is the sandbox's now
 	g.sync()
 	if sb := g.a.Sandbox.Peek().Board; sb.Selected != horse || len(sb.Targets) == 0 {
 		t.Fatalf("not selected: %v %v", sb.Selected, sb.Targets)

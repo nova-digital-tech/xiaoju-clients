@@ -27,20 +27,32 @@ const (
 	PlateTurnWidth  = 34
 	PlateTurnHeight = 22
 	// The same in the panel of a wide window: the player over the clocks.
-	PlateCardHeight     = 118
-	PlateCardRadius     = 16
-	PlateCardHead       = 68 // down to the line between the two
-	PlateCardClock      = 23
-	PlateCardStep       = 18
-	PlateCardTurnWidth  = 36
-	PlateCardTurnHeight = 23
+	PlateCardHeight = 118
+	PlateCardRadius = 16
+	PlateCardHead   = 68 // down to the line between the two
+	PlateCardClock  = 20
+	PlateCardStep   = 59 // the room of the move's time, at the right
 
 	PlateHaloGap = 3 // between the ring and the halo of the player to move
 	PlateHalo    = 1.6
 
 	ToolHeight = 40
-	// The panel of the sandbox (P24) over a game, as high as the draft draws it.
-	SandboxHeight = 446
+	// The sandbox on a game's board (P24): its strip under the board of an
+	// upright window, the bar that the opponent moved, the plaque and the rows
+	// of the trial moves in a wide one.
+	TrialStripMost    = 196
+	TrialStripRoom    = 112 // of the board's width, left to the captured pieces
+	TrialStrip        = 30
+	TrialStripLong    = 26 // on a Stacked skin
+	TrialStripText    = 13 // at most: a fifteenth of the strip's width
+	TrialNoticeWidth  = 184
+	TrialNoticeHeight = 22
+	TrialRadius       = 6
+	TrialPlaqueWidth  = 162
+	TrialPlaqueHeight = 43
+	TrialRow          = 45
+	TrialNumber       = 50
+	TrialSide         = 69
 	// The pieces each side has taken, in a row: one's diameter, and how much
 	// of it the next covers.
 	CapturedPiece   = 20
@@ -127,8 +139,7 @@ const (
 	SideKeyRing     = 30  // and the ring drawn
 	PanelWidth      = 292 // the panels at both sides, before they grow with the window
 	PanelHeight     = 636
-	StatusRule      = 55 // the short lines beside the status
-	SandboxMax      = 480
+	StatusRule      = 55  // the short lines beside the status
 	SheetMax        = 480 // a sheet's width in a wide window
 	SheetEdge       = 10  // from a sheet to the window's edges, the keyboard's too
 	SheetInset      = 16  // inside it

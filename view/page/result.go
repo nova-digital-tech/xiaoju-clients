@@ -111,11 +111,19 @@ func (r *ending) orBack(leave func()) func() {
 
 // keys are the system's Back, the swipe on a phone and the router's own keys;
 // on a result Escape does the same. In full screen Escape leaves that, and
-// not the page.
-func (r *ending) keys(e Env, leave func()) {
+// not the page. shut, which may be nil, closes what the page has open over
+// the game and reports whether it did: both keys do that first.
+func (r *ending) keys(e Env, leave func(), shut func() bool) {
 	back := r.orBack(leave)
-	backKeys(back)
+	backKeys(func() {
+		if shut == nil || !shut() {
+			back()
+		}
+	})
 	ui.Shortcut(0, ui.KeyEscape, func() {
+		if shut != nil && shut() {
+			return
+		}
 		if r.peeking.Peek() || !e.LeaveFullScreen() && r.showing.Peek() {
 			back()
 		}

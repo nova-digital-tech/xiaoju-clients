@@ -7093,6 +7093,138 @@ func (msgs Messages) SandboxReset() string {
 	return Catalog.Format(msgs.locale, "sandboxReset", nil)
 }
 
+// SandboxTrial says "沙盘推演"
+// in the language the app shows.
+func SandboxTrial() string {
+	return Catalog.Say("sandboxTrial", nil)
+}
+
+// SandboxTrial says "沙盘推演"
+// in the language of msgs.
+func (msgs Messages) SandboxTrial() string {
+	return Catalog.Format(msgs.locale, "sandboxTrial", nil)
+}
+
+// SandboxTurn says "{side}走 · 第 {n} 步"
+// in the language the app shows.
+func SandboxTurn(side string, n int) string {
+	return Catalog.Say("sandboxTurn", map[string]any{"side": side, "n": n})
+}
+
+// SandboxTurn says "{side}走 · 第 {n} 步"
+// in the language of msgs.
+func (msgs Messages) SandboxTurn(side string, n int) string {
+	return Catalog.Format(msgs.locale, "sandboxTurn", map[string]any{"side": side, "n": n})
+}
+
+// SandboxNote says "实战计时中 · 试走不计入棋局"
+// in the language the app shows.
+func SandboxNote() string {
+	return Catalog.Say("sandboxNote", nil)
+}
+
+// SandboxNote says "实战计时中 · 试走不计入棋局"
+// in the language of msgs.
+func (msgs Messages) SandboxNote() string {
+	return Catalog.Format(msgs.locale, "sandboxNote", nil)
+}
+
+// SandboxOpponentMoved says "对手已落子，轮到你走"
+// in the language the app shows.
+func SandboxOpponentMoved() string {
+	return Catalog.Say("sandboxOpponentMoved", nil)
+}
+
+// SandboxOpponentMoved says "对手已落子，轮到你走"
+// in the language of msgs.
+func (msgs Messages) SandboxOpponentMoved() string {
+	return Catalog.Format(msgs.locale, "sandboxOpponentMoved", nil)
+}
+
+// SandboxBack says "返回实战"
+// in the language the app shows.
+func SandboxBack() string {
+	return Catalog.Say("sandboxBack", nil)
+}
+
+// SandboxBack says "返回实战"
+// in the language of msgs.
+func (msgs Messages) SandboxBack() string {
+	return Catalog.Format(msgs.locale, "sandboxBack", nil)
+}
+
+// SandboxMoves says "推演着法"
+// in the language the app shows.
+func SandboxMoves() string {
+	return Catalog.Say("sandboxMoves", nil)
+}
+
+// SandboxMoves says "推演着法"
+// in the language of msgs.
+func (msgs Messages) SandboxMoves() string {
+	return Catalog.Format(msgs.locale, "sandboxMoves", nil)
+}
+
+// SandboxEmpty says "点选棋子开始推演"
+// in the language the app shows.
+func SandboxEmpty() string {
+	return Catalog.Say("sandboxEmpty", nil)
+}
+
+// SandboxEmpty says "点选棋子开始推演"
+// in the language of msgs.
+func (msgs Messages) SandboxEmpty() string {
+	return Catalog.Format(msgs.locale, "sandboxEmpty", nil)
+}
+
+// SandboxEmptyNote says "试走仅在沙盘中生效"
+// in the language the app shows.
+func SandboxEmptyNote() string {
+	return Catalog.Say("sandboxEmptyNote", nil)
+}
+
+// SandboxEmptyNote says "试走仅在沙盘中生效"
+// in the language of msgs.
+func (msgs Messages) SandboxEmptyNote() string {
+	return Catalog.Format(msgs.locale, "sandboxEmptyNote", nil)
+}
+
+// InGame says "实战 · {status}"
+// in the language the app shows.
+func InGame(status string) string {
+	return Catalog.Say("inGame", map[string]any{"status": status})
+}
+
+// InGame says "实战 · {status}"
+// in the language of msgs.
+func (msgs Messages) InGame(status string) string {
+	return Catalog.Format(msgs.locale, "inGame", map[string]any{"status": status})
+}
+
+// OpponentThinking says "对方思考"
+// in the language the app shows.
+func OpponentThinking() string {
+	return Catalog.Say("opponentThinking", nil)
+}
+
+// OpponentThinking says "对方思考"
+// in the language of msgs.
+func (msgs Messages) OpponentThinking() string {
+	return Catalog.Format(msgs.locale, "opponentThinking", nil)
+}
+
+// WaitingTurn says "等待中"
+// in the language the app shows.
+func WaitingTurn() string {
+	return Catalog.Say("waitingTurn", nil)
+}
+
+// WaitingTurn says "等待中"
+// in the language of msgs.
+func (msgs Messages) WaitingTurn() string {
+	return Catalog.Format(msgs.locale, "waitingTurn", nil)
+}
+
 // RecordsCount says "对局记录 · {n} 场"
 // in the language the app shows.
 func RecordsCount(n int) string {

@@ -426,6 +426,32 @@ var (
 	GameChatSendText = style.Hex("#fff8dd")
 	// 棋手名片：竖版 C 卡片的投影（下 5、模糊 5）。横版 B 没有投影。
 	PlayerCardShadow = style.Hex("#08161245")
+	// 对局页沙盘（在原棋盘上推演）：强调色底上的字，以及对手落子提醒的字。
+	GameSandboxAccentText = style.Hex("#ffffff")
+	// 对局页沙盘（在原棋盘上推演）：横屏左栏模式牌的 1px 描边。
+	GameSandboxAccentEdge = style.Hex("#ffedc7")
+	// 对局页沙盘（在原棋盘上推演）：竖版状态条的 1px 描边。
+	GameSandboxStripEdge = style.Hex("#fff3cc")
+	// 对局页沙盘（在原棋盘上推演）：竖版顶部「对手已落子，轮到你走」提醒条的底。
+	GameSandboxNoticeBg = style.Hex("#943728")
+	// 沙盘入口（对局的沙盘键、模拟的小沙盘键）：静止时的轻投影，下 1、模糊 1.4。
+	GameSandboxGlowShadow = style.Hex("#351e0c90")
+	// 沙盘入口：静止时的暖色柔光，模糊 3.5，同时对比度 109%。不循环、不闪。
+	GameSandboxGlow = style.Hex("#ffda89")
+	// 沙盘入口：鼠标移上时的光边，模糊 5，同时亮度 110%；按下亮度 94%。
+	GameSandboxGlowHover = style.Hex("#ffedc0")
+	// 山亭夜弈：横屏名牌（260×118）的底。
+	GameShantingCardBg = style.Hex("#203e38")
+	// 山亭夜弈：横屏名牌：轮到这一方时的底。
+	GameShantingCardBgTurn = style.Hex("#f6e4b9")
+	// 山亭夜弈：横屏名牌：昵称、等级、状态、局时、步时。
+	GameShantingCardText = style.Hex("#fff0d1")
+	// 山亭夜弈：横屏名牌：轮到这一方时的字。
+	GameShantingCardTextTurn = style.Hex("#193936")
+	// 山亭夜弈：横屏名牌的细边和中间的分隔线。
+	GameShantingCardBorder = style.Hex("#d6b278")
+	// 省略昵称的全文提示：投影（下 3、模糊 10）。底、字、边用棋手名片的 player-card-bg、-text、-edge。
+	NickHintShadow = style.Hex("#00000033")
 	// 山亭夜弈对局页：深漆名牌、模式牌、菜单键和聊天键的金色细边。
 	PlaqueGold = style.Hex("#d9b56a")
 	// 山亭夜弈对局页：深漆名牌上的昵称和文字。只用在深漆底上。
@@ -544,11 +570,11 @@ var (
 	GameChunxiaoCardBorderTurn = style.Hex("#de9090")
 	// 海棠春晓：横屏名牌：轮到这一方时的等级、局时和步时。
 	GameChunxiaoCardTextTurn = style.Hex("#962447")
-	// 海棠春晓：横屏名牌：中间的分隔线。
+	// 海棠春晓：横屏名牌：中间的分隔线。（2027-01-01 起横屏名牌改为两套皮肤同一排法，Design System 不再用；客户端改完以前保留。）
 	GameChunxiaoCardLine = style.Hex("#b3d9d2")
-	// 海棠春晓：横屏名牌：轮到这一方时中间的分隔线。
+	// 海棠春晓：横屏名牌：轮到这一方时中间的分隔线。（2027-01-01 起横屏名牌改为两套皮肤同一排法，Design System 不再用；客户端改完以前保留。）
 	GameChunxiaoCardLineTurn = style.Hex("#eab6a8")
-	// 海棠春晓：横屏名牌：「走」印的底。
+	// 海棠春晓：横屏名牌：「走」印的底。（2027-01-01 起横屏名牌改为两套皮肤同一排法，Design System 不再用；客户端改完以前保留。）
 	GameChunxiaoCardStamp = style.Hex("#aa2849")
 	// 海棠春晓：横屏左栏：标题下和按钮上的分隔线。
 	GameChunxiaoSideLine = style.Hex("#c6dcd3")
@@ -684,6 +710,18 @@ type SkinColors struct {
 	GameChatMineText style.Color
 	// 棋手名片：展开部分的底（横版 B 从名牌延伸，竖版 C 是贴着头像的卡片）。
 	PlayerCardBg style.Color
+	// 对局页沙盘（在原棋盘上推演）：模式牌、竖版状态条、「返回实战」键和推演着法里当前一步的底。山亭夜弈深青，海棠春晓藕紫；只用来区分沙盘和实战，不改棋盘材质。
+	GameSandboxAccent style.Color
+	// 对局页沙盘（在原棋盘上推演）：「撤回」「重置」两个键的底。
+	GameSandboxKeyBg style.Color
+	// 对局页沙盘（在原棋盘上推演）：三个操作键的 1px 描边。
+	GameSandboxKeyBorder style.Color
+	// 对局页沙盘（在原棋盘上推演）：「撤回」「重置」的字、左栏的行棋方和步数、右栏推演着法的字。
+	GameSandboxText style.Color
+	// 对局页沙盘（在原棋盘上推演）：次要文字（「实战计时中 · 试走不计入棋局」「共 N 步」）和右栏标题下的线。
+	GameSandboxSub style.Color
+	// 对局页沙盘（在原棋盘上推演）：横屏左栏里对手落子提醒的字。
+	GameSandboxNoticeText style.Color
 	// 对局页名牌：昵称。山亭夜弈写在深漆牌上；海棠春晓写在浅色瓷牌上。
 	GamePlateName style.Color
 	// 对局页名牌：轮到这一方时的昵称。山亭夜弈的牌面变亮，字改深色；海棠春晓不变。
@@ -901,6 +939,12 @@ var Skins = map[string]SkinColors{
 		GameChatMine:            style.Hex("#f6dfae"),
 		GameChatMineText:        style.Hex("#382615"),
 		PlayerCardBg:            style.Hex("#193431"),
+		GameSandboxAccent:       style.Hex("#205d52"),
+		GameSandboxKeyBg:        style.Hex("#233e3a"),
+		GameSandboxKeyBorder:    style.Hex("#d4b272"),
+		GameSandboxText:         style.Hex("#fff0d1"),
+		GameSandboxSub:          style.Hex("#bacec0"),
+		GameSandboxNoticeText:   style.Hex("#ffd08a"),
 		GamePlateName:           style.Hex("#f6e7c1"),
 		GamePlateNameTurn:       style.Hex("#10241f"),
 		GamePlateSub:            style.Hex("#a9b8a8"),
@@ -1025,6 +1069,12 @@ var Skins = map[string]SkinColors{
 		GameChatMine:            style.Hex("#ffdad4"),
 		GameChatMineText:        style.Hex("#812541"),
 		PlayerCardBg:            style.Hex("#fffdf6"),
+		GameSandboxAccent:       style.Hex("#735779"),
+		GameSandboxKeyBg:        style.Hex("#fffdf5"),
+		GameSandboxKeyBorder:    style.Hex("#92b7ac"),
+		GameSandboxText:         style.Hex("#274f53"),
+		GameSandboxSub:          style.Hex("#547774"),
+		GameSandboxNoticeText:   style.Hex("#a32547"),
 		GamePlateName:           style.Hex("#274f53"),
 		GamePlateNameTurn:       style.Hex("#274f53"),
 		GamePlateSub:            style.Hex("#274f53"),

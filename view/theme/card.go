@@ -23,6 +23,7 @@ const (
 	PlayerCardWidth      = 274
 	PlayerCardHeight     = 118  // the record alone
 	PlayerCardHeightKeys = 168  // with the keys under it
+	PlayerCardName       = 30   // more, for the whole of a name the plate cuts
 	PlayerCardMost       = 1.16 // how large C is shown at most
 	PlayerCardEdge       = 8    // the least from it to the window's sides
 	PlayerCardAway       = 9    // from the plate to C, which its arrow bridges

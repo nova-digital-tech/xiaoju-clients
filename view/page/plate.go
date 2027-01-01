@@ -99,7 +99,7 @@ type plateForm int
 const (
 	plateShort plateForm = iota // half a row
 	plateLong                   // a whole row
-	plateCard                   // a card in the left panel of a Stacked skin
+	plateCard                   // a card in the left panel of a wide window
 )
 
 // plate is a player's name plate, lit while turn says it is the player's.
@@ -109,8 +109,10 @@ const (
 // zero, is how many of the player's last ten seconds are left: the times are
 // red then. onAvatar, which may be nil, opens the player's card: the avatar,
 // the name and the note are then one button, with a badge that says so, and
-// spot gets where the plate and its avatar are.
-func plate(e Env, form plateForm, turn func() bool, avatar func() *string, name, note func() string, clock func() (main, step string, low int), onAvatar func(), spot *plateSpot) {
+// spot gets where the plate and its avatar are. status, which may be nil, is
+// what a card says of the player's turn, beside its clocks. A name the plate
+// cuts shows whole as the mouse rests on it or a finger holds it (nickname).
+func plate(e Env, form plateForm, turn func() bool, avatar func() *string, name, note func() string, clock func() (main, step string, low int), status func() string, onAvatar func(), spot *plateSpot) {
 	look := func() skin.Plate {
 		k := e.Skin.Get()
 		switch {
@@ -162,7 +164,7 @@ func plate(e Env, form plateForm, turn func() bool, avatar func() *string, name,
 		radius := float32(theme.RadiusMd)
 		switch {
 		case form == plateCard:
-			radius = theme.PlateCardRadius
+			radius = e.Skin.Peek().CardRadius
 		case k.Long:
 			radius = theme.PlateRadiusLong
 		}
@@ -172,7 +174,7 @@ func plate(e Env, form plateForm, turn func() bool, avatar func() *string, name,
 		p.Fill(ui.Rect{X: r.X, Y: r.Y + theme.PlateBaseLong, W: r.W, H: r.H}, k.Base, radius)
 		p.FillGradient(r, k.Face, radius)
 		p.Border(r, k.Edge, 1, radius)
-		if form == plateCard && mainTime() != "" {
+		if form == plateCard {
 			y := r.Y + theme.PlateCardHead
 			p.Line(r.X+theme.Space16, y, r.X+r.W-theme.Space16, y, 1, k.Line)
 		}
@@ -207,7 +209,7 @@ func plate(e Env, form plateForm, turn func() bool, avatar func() *string, name,
 	}
 	// identity is the avatar with names beside it: one button where a press
 	// opens the player's card. It is no wider than what it shows.
-	identity := func(gap float32, names func()) {
+	identity := func(gap float32, names func() nick) {
 		who := ui.Row()
 		if onAvatar != nil {
 			who = component.Pressable(onAvatar).Label(func() string { return locales.PlayerOf(name()) }).Style(s.MinHeight(theme.SideKey), s.Radius(theme.RadiusMd))
@@ -217,7 +219,12 @@ func plate(e Env, form plateForm, turn func() bool, avatar func() *string, name,
 		}
 		who.Style(s.NoShrink(false), s.Shrink(1), s.MinWidth(0), s.Align(s.Center), s.Justify(s.Start), s.Gap(gap)).Children(func() {
 			face()
-			ui.Column().Style(s.Shrink(1), s.MinWidth(0)).Children(names)
+			var n nick
+			ui.Column().Style(s.Shrink(1), s.MinWidth(0)).Children(func() { n = names() })
+			n.tip(who, onAvatar)
+			if spot != nil {
+				spot.cut, spot.name = n.cut, name
+			}
 		})
 	}
 	// stamp marks the turn on a plate that does not light up.
@@ -237,30 +244,31 @@ func plate(e Env, form plateForm, turn func() bool, avatar func() *string, name,
 		}
 		serif := s.Of(component.Font(theme.FamilyVs), s.NoWrap(true))
 		box.Style(s.NoShrink(true), s.Height(theme.PlateCardHeight), s.PaddingX(theme.Space16))
-		label := func(text func() string) {
-			// The times keep their room; in a narrow column this gives way.
-			ui.Text(text).Style(component.TextStyle(theme.Text12), s.SingleLine(true), s.MinWidth(0), s.Shrink(1), s.Dynamic(rank))
-		}
 		own := func() s.Color { return look().Clock.Text }
+		said := func() string {
+			if status == nil {
+				return ""
+			}
+			return status()
+		}
 		box.Children(func() {
-			ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Align(s.Center), s.MarginLeft(-2)).Children(func() {
-				identity(theme.Space12-2, func() {
-					ui.Text(name).Style(of(theme.Text14, theme.PlateNameLong), s.FontWeight(s.Semibold), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Name) }))
+			ui.Row().Style(s.Height(theme.PlateCardHead), s.NoShrink(true), s.MinWidth(0), s.Align(s.Center), s.MarginLeft(-2)).Children(func() {
+				identity(theme.Space12-2, func() nick {
+					n := nickname(e, name, of(theme.Text14, theme.PlateNameLong), s.FontWeight(s.Semibold), s.Dynamic(func() s.Attr { return s.TextColor(look().Name) }))
 					ui.Text(note).Style(component.TextStyle(theme.Text12), s.SingleLine(true), s.Dynamic(rank))
+					return n
 				})
-				ui.Box().Style(s.Grow(1))
-				ui.Show(turn, func() { stamp(theme.PlateCardTurnWidth, theme.PlateCardTurnHeight, theme.Text14) })
 			})
-			ui.Show(func() bool { return mainTime() != "" }, func() {
-				ui.Row().Style(s.NoShrink(true), s.Height(theme.PlateCardHeight-theme.PlateCardHead), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
-					label(locales.GameTime)
-					ui.Text(mainTime).Style(s.NoShrink(true), of(theme.Text14, theme.PlateCardClock), serif, s.FontWeight(s.Bold), ink(own))
-					ui.Box().Style(s.Grow(1))
-					ui.Show(func() bool { return stepTime() != "" }, func() {
-						label(locales.MoveTime)
-						ui.Text(stepTime).Style(s.NoShrink(true), of(theme.Text14, theme.PlateCardStep), serif, s.FontWeight(s.Semibold), ink(own))
-					})
-				})
+			// The turn, the game's time and the move's: the times keep their room.
+			ui.Row().Style(s.Grow(1), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
+				ui.Text(said).Style(component.TextStyle(theme.Text12), s.FontWeight(s.Medium), s.SingleLine(true), s.Grow(1), s.Basis(0), s.MinWidth(0), s.Dynamic(rank))
+				ui.Text(mainTime).Style(s.NoShrink(true), of(theme.Text14, theme.PlateCardClock), serif, s.FontWeight(s.Bold), ink(own))
+				ui.Text(func() string {
+					if step := stepTime(); step != "" {
+						return locales.MoveClock(step)
+					}
+					return ""
+				}).Style(s.NoShrink(true), s.MinWidth(theme.PlateCardStep), s.TextAlign(s.End), of(theme.Text10, 11), s.FontWeight(s.Medium), s.NoWrap(true), ink(own))
 			})
 		})
 		return
@@ -274,9 +282,10 @@ func plate(e Env, form plateForm, turn func() bool, avatar func() *string, name,
 	}))
 	box.Children(func() {
 		ui.Row().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
-			identity(theme.Space8, func() {
-				ui.Text(name).Style(size(theme.Text14, theme.PlateNameLong), s.FontWeight(s.Semibold), s.SingleLine(true), s.Dynamic(func() s.Attr { return s.TextColor(look().Name) }))
+			identity(theme.Space8, func() nick {
+				n := nickname(e, name, size(theme.Text14, theme.PlateNameLong), s.FontWeight(s.Semibold), s.Dynamic(func() s.Attr { return s.TextColor(look().Name) }))
 				ui.Text(note).Style(size(theme.Text10, theme.PlateNoteLong), s.SingleLine(true), s.Dynamic(rank))
+				return n
 			})
 		})
 		ui.Show(func() bool { return large() && look().Turn.Text.A > 0 }, func() { stamp(theme.PlateTurnWidth, theme.PlateTurnHeight, theme.Text14) })

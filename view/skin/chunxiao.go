@@ -44,11 +44,12 @@ func chunxiao() *Skin {
 	turn.Face, turn.Edge, turn.Base = peachClear, theme.GameChunxiaoPlateBorderTurn, s.Color{}
 	turn.Rank, turn.Step, turn.Clock.Text = colors.GamePlateStepTurn, colors.GamePlateStepTurn, colors.GamePlateClockTurn
 	turn.Turn = Label{Face: flat(theme.ChunxiaoCrimsonDeep), Text: porcelain}
+	// The plate of a wide window: one ink for all it says.
 	card, cardTurn := plate, turn
-	card.Base, card.Line = s.Color{}, theme.GameChunxiaoCardLine
-	cardTurn.Face, cardTurn.Edge, cardTurn.Line = peach, theme.GameChunxiaoCardBorderTurn, theme.GameChunxiaoCardLineTurn
-	cardTurn.Rank, cardTurn.Step, cardTurn.Clock.Text = theme.GameChunxiaoCardTextTurn, theme.GameChunxiaoCardTextTurn, theme.GameChunxiaoCardTextTurn
-	cardTurn.Turn.Face = flat(theme.GameChunxiaoCardStamp)
+	card.Base, card.Line = s.Color{}, theme.GameChunxiaoPlateBorder
+	card.Name, card.Rank, card.Step, card.Clock.Text = ink, ink, ink, ink
+	cardTurn.Face, cardTurn.Edge, cardTurn.Line = peach, theme.GameChunxiaoCardBorderTurn, theme.GameChunxiaoCardBorderTurn
+	cardTurn.Name, cardTurn.Rank, cardTurn.Step, cardTurn.Clock.Text = theme.GameChunxiaoCardTextTurn, theme.GameChunxiaoCardTextTurn, theme.GameChunxiaoCardTextTurn, theme.GameChunxiaoCardTextTurn
 
 	outlined := Button{Face: flat(porcelain), Edge: ink, Ink: ink, Radius: theme.OverlayRadius}
 	filled := Button{Face: flat(ink), Edge: ink, Ink: theme.ChunxiaoWhite, Radius: theme.OverlayRadius}
@@ -102,7 +103,8 @@ func chunxiao() *Skin {
 			Action: Button{Face: flat(theme.GameChunxiaoActionBg), Edge: theme.GameChunxiaoActionBorder, Ink: ink, Radius: theme.OverlayRadius},
 			End:    danger},
 		Chat:  chatOf(colors),
-		Plate: plate, PlateTurn: turn, Card: card, CardTurn: cardTurn,
+		Plate: plate, PlateTurn: turn, Card: card, CardTurn: cardTurn, CardRadius: theme.PlateCardRadius,
+		Sandbox: sandboxOf(colors, theme.OverlayRadius),
 		Mine:    Label{Face: flat(colors.GameBubbleBgMe), Edge: colors.GameBubbleBorderMe, Text: colors.GameBubbleTextMe},
 		Theirs:  Label{Face: flat(colors.GameBubbleBg), Edge: colors.GameBubbleBorder, Text: colors.GameBubbleText},
 		Grouped: true,

@@ -23,6 +23,7 @@ type gameFrame struct {
 	status, note   func() string // whose turn it is, and the line under it
 	board          func()
 	tools          func() // the board's own tools (棋盘功能区)
+	trial          *trial // the sandbox on the board; nil for a game without one
 	items          []menuItem
 	menu           *ui.Signal[bool]
 	chat           *gameChat // nil for a game without one
@@ -39,6 +40,19 @@ func gamePage(e Env, layout func() gameLayout, res *ending, parts resultParts, g
 	upright := func() bool { return playing() && !wide() }
 	aside := func() bool { return playing() && wide() }
 	carding := func() bool { return g.chat != nil && g.chat.showing() }
+	// trying is the sandbox on the board: the page around it says so, and the
+	// board, the plates and the scene stay where they are.
+	trying := func() bool { return g.trial != nil && g.trial.on() }
+	// strip is where the sandbox's line lies under the board of an upright
+	// window: at the board's right, where 沙盘 was.
+	strip := func() ui.Rect {
+		l := layout()
+		w, h := max(0, min(theme.TrialStripMost, l.w-2*l.edge()-theme.TrialStripRoom)), float32(theme.TrialStrip)
+		if l.stacked {
+			h = theme.TrialStripLong
+		}
+		return ui.Rect{X: l.w - l.edge() - w, Y: l.tools - h/2, W: w, H: h}
+	}
 	// panel is a place in the left panel of a wide window, in the panel's units.
 	panel := func(x, y, w, h float32) func() (ui.Rect, float32) {
 		return func() (ui.Rect, float32) {
@@ -56,8 +70,11 @@ func gamePage(e Env, layout func() gameLayout, res *ending, parts resultParts, g
 					l, k := layout(), look()
 					z, h, y := l.around(), component.CapturedHeight(k), l.aboveY()
 					w := l.w - 2*l.edge()
-					if mine { // the tools are at its end
+					if mine { // the tools are at its end, or the sandbox's line
 						y, w = l.tools, w-theme.CapturedTools*z
+						if trying() && l.band != bandWide {
+							w = max(0, l.w-2*l.edge()-strip().W-theme.Space8)
+						}
 					}
 					x := l.edge() + theme.CapturedLeft*z
 					if k.Grouped { // which has room of its own at its ends
@@ -73,7 +90,12 @@ func gamePage(e Env, layout func() gameLayout, res *ending, parts resultParts, g
 				l := layout()
 				z := max(l.around(), theme.SideKey/float32(theme.ToolKey)) // no smaller than a finger takes
 				return s.Of(s.Right(l.edge()+(theme.Space4-pad)*z), s.Top(l.tools-theme.ToolKey*z/2), s.Scale(z))
-			})).Children(g.tools)
+			})).Children(func() { ui.Show(func() bool { return !trying() }, g.tools) })
+			ui.Show(func() bool { return trying() && !wide() }, func() {
+				ui.Box().Style(at(strip)).Children(func() {
+					trialStrip(e, func() float32 { return max(1, min(theme.TrialStripText, strip().W/15)) })
+				})
+			})
 		})
 
 		// The left panel lies under the title and the plates.
@@ -118,7 +140,11 @@ func gamePage(e Env, layout func() gameLayout, res *ending, parts resultParts, g
 			}
 			const w = theme.PanelWidth
 			return s.Of(s.Left(x-w/2), s.Top(y-theme.TitleRow*z/2), s.Width(w), s.Scale(z))
-		})).Children(func() { modeLabel(e, g.title, func() bool { return wide() && playing() }) })
+		})).Children(func() {
+			// In an upright window the opponent's move is said where the mode's name is.
+			ui.Show(func() bool { return trying() && upright() && g.trial.notice() }, func() { trialNotice(e) },
+				func() { modeLabel(e, g.title, func() bool { return wide() && playing() }) })
+		})
 		lamps(e, layout, res)
 
 		for _, mine := range []bool{false, true} {
@@ -126,7 +152,7 @@ func gamePage(e Env, layout func() gameLayout, res *ending, parts resultParts, g
 			if mine {
 				side = g.you
 			}
-			ui.Show(func() bool { return aside() && stacked() }, func() {
+			ui.Show(aside, func() {
 				ui.Box().Style(scaled(func() (ui.Rect, float32) {
 					y := float32(70)
 					if mine {
@@ -145,7 +171,7 @@ func gamePage(e Env, layout func() gameLayout, res *ending, parts resultParts, g
 					return ui.Rect{X: (l.w - w) / 2, Y: y, W: w, H: l.plate}
 				})).Children(func() { g.plate(side, plateLong) })
 			})
-			ui.Show(func() bool { return !playing() || !stacked() }, func() {
+			ui.Show(func() bool { return !playing() || !stacked() && !wide() }, func() {
 				const w, h = theme.PlateWidth, theme.PlateHeight
 				ui.Box().Style(scaled(func() (ui.Rect, float32) {
 					l := layout()
@@ -156,14 +182,6 @@ func gamePage(e Env, layout func() gameLayout, res *ending, parts resultParts, g
 							at = r.mine
 						}
 						return ui.Rect{X: r.x + (at.X+2)*r.z, Y: r.y + at.Y*r.z, W: w, H: h}, z
-					}
-					if l.band == bandWide {
-						y := float32(70)
-						if mine {
-							y = 444
-						}
-						v, unit := panel(28, y, w, h)()
-						return v, 1.4 * unit
 					}
 					d := max((w+4)*l.pz, min(310, l.span/2))
 					x := l.w/2 - d
@@ -179,10 +197,16 @@ func gamePage(e Env, layout func() gameLayout, res *ending, parts resultParts, g
 			key := func(x, y float32, glyph *ui.SVG, label func() string, do func()) {
 				ui.Box().Style(scaled(panel(x, y, theme.SideKey, theme.SideKey))).Children(func() { sideKey(e, glyph, label, do) })
 			}
-			key(10, 6, exitIcon, locales.LeaveGame, g.leave)
-			key(238, 6, gearIcon, locales.GameSettings, g.setting)
+			// The sandbox is left by 返回实战 alone, and has the column's middle.
+			ui.Show(func() bool { return !trying() }, func() {
+				key(10, 6, exitIcon, locales.LeaveGame, g.leave)
+				key(238, 6, gearIcon, locales.GameSettings, g.setting)
+			})
+			ui.Show(trying, func() {
+				ui.Box().Style(scaled(panel(16, 226, 260, 150))).Children(func() { trialSide(e, g.trial) })
+			})
 			// The card of a player lies where the status is, and the actions stay.
-			ui.Show(func() bool { return !carding() }, func() {
+			ui.Show(func() bool { return !carding() && !trying() }, func() {
 				ui.Column().Style(scaled(func() (ui.Rect, float32) {
 					if stacked() {
 						return panel(16, 264, 260, 78)()
@@ -190,8 +214,14 @@ func gamePage(e Env, layout func() gameLayout, res *ending, parts resultParts, g
 					return panel(16, 274, 260, 78)()
 				}), s.Align(s.Center), s.Gap(theme.Space4)).Children(func() { sideStatus(e, g.status, g.note) })
 			})
-			ui.Column().Style(scaled(panel(16, 506, 260, 104)), s.Justify(s.End)).Children(func() { actionRow(e, g.items) })
+			ui.Column().Style(scaled(panel(16, 506, 260, 104)), s.Justify(s.End)).Children(func() {
+				ui.Show(trying, func() { trialKeys(e, g.trial) }, func() { actionRow(e, g.items) })
+			})
 		})
+		right := func() (ui.Rect, float32) {
+			l := layout()
+			return ui.Rect{X: l.right, Y: l.panelTop, W: theme.PanelWidth, H: theme.PanelHeight}, l.unit
+		}
 		ui.Show(func() bool { return wide() && g.chat != nil }, func() {
 			c := ui.Current()
 			ui.Column().Style(scaled(func() (ui.Rect, float32) {
@@ -205,7 +235,17 @@ func gamePage(e Env, layout func() gameLayout, res *ending, parts resultParts, g
 				in := c.SafeArea().Get()
 				v.H = min(v.H, (c.Size().Get().Height-in.Top-in.Bottom-v.Y)/unit)
 				return v, unit
-			})).Children(g.chat.panel)
+			}), s.Dynamic(func() s.Attr {
+				// It stays, with what is written in it, under the sandbox's moves.
+				if trying() && playing() {
+					return s.Opacity(0)
+				}
+				return s.Of()
+			})).IgnoreInput(trying).AccessHidden(trying).Children(g.chat.panel)
+		})
+		// The trial moves take the right column, in a game without a chat too.
+		ui.Show(func() bool { return aside() && trying() }, func() {
+			ui.Box().Style(scaled(right)).Children(func() { trialLog(e) })
 		})
 
 		ui.Show(upright, func() {
@@ -220,12 +260,22 @@ func gamePage(e Env, layout func() gameLayout, res *ending, parts resultParts, g
 					return ui.Rect{X: x - d/2, Y: l.keyY - d/2, W: d, H: d}
 				})).Children(make)
 			}
-			key(false, func() { gameMenu(e, g.menu, g.items, 3) })
-			if g.chat != nil {
-				key(true, g.chat.key)
-				g.chat.bubble(g.them)
-				g.chat.bubble(g.you)
-			}
+			// The sandbox has its three keys where the menu and the chat are.
+			ui.Show(func() bool { return !trying() }, func() {
+				key(false, func() { gameMenu(e, g.menu, g.items, 3) })
+				if g.chat != nil {
+					key(true, g.chat.key)
+					g.chat.bubble(g.them)
+					g.chat.bubble(g.you)
+				}
+			})
+			ui.Show(trying, func() {
+				ui.Box().Style(at(func() ui.Rect {
+					l := layout()
+					w := max(0, min(l.span, l.w-2*theme.Space8))
+					return ui.Rect{X: (l.w - w) / 2, Y: min(l.h-theme.SideKey, l.keyY-theme.SideKey/2), W: w, H: theme.SideKey}
+				})).Children(func() { trialKeys(e, g.trial) })
+			})
 		})
 		ui.Show(res.ended, func() { res.panel(e, layout, parts) })
 	})

@@ -251,7 +251,7 @@ func OnlineGame(e Env) {
 		})
 	}
 
-	sandboxKey := sandbox(e, e.Core.OnlineToSandbox, over, nil)
+	try := sandbox(e, e.Core.OnlineToSandbox, over, func() int { return len(game.Get().Moves) })
 	layout := gameRoom(e)
 	var talk *gameChat // nil in Wi-Fi play
 	if !wifi {
@@ -287,7 +287,7 @@ func OnlineGame(e Env) {
 			}
 		}
 		plate(e, form, turn(side), func() *string { a := player().Avatar; return &a }, func() string { return player().Name }, rank,
-			func() (string, string, int) { return clock(side()) }, card, spot)
+			func() (string, string, int) { return clock(side()) }, try.said(turn(side), ui.Untrack(side) == game.Peek().You), card, spot)
 	}
 	// An ask is grey once the game ended or its three are used.
 	askOff := func(kind string) func() string {
@@ -317,7 +317,8 @@ func OnlineGame(e Env) {
 		}, do: func() { asking.Set(online.AskTakeback) }},
 	}, lastItems(setting, over, exit, leave)...)
 	drawBoard := func() {
-		playBoard(e, func() bool { return game.Get().Active }, func() board.Snapshot { return game.Get().Board }, e.Core.OnlineTap, urgent)
+		shown, tap, left := try.board(e, func() board.Snapshot { return game.Get().Board }, e.Core.OnlineTap, urgent)
+		playBoard(e, func() bool { return game.Get().Active }, shown, tap, left)
 		status(e, game, now, leave, func() string {
 			if !away() {
 				return ""
@@ -325,13 +326,13 @@ func OnlineGame(e Env) {
 			return locales.WifiWaiting(int(max(0, (awayUntil()-now()+999)/1000)))
 		}, func() { waiting.Set(true) })
 	}
-	res.keys(e, leave)
+	res.keys(e, leave, try.shut)
 	// 复盘 (product doc §12.2) opens the replay of the finished game.
 	kept := func() int { return e.Record.Get().Online[game.Get().GameID] }
 	canReview := func() bool { return game.Get().Final && kept() != 0 }
 	replayIt := func() { review(e, kept()) }
 	// Jieqi has no sandbox (product doc §11.2).
-	tools := func() { ui.Show(func() bool { return game.Get().Game != online.GameJieqi }, sandboxKey) }
+	tools := func() { ui.Show(func() bool { return game.Get().Game != online.GameJieqi }, try.key) }
 	// Only xiangqi games are kept, once the server sent the whole game.
 	xiangqi := func() bool { return game.Get().Game == online.GameXiangqi }
 	parts := resultParts{board: func() board.Snapshot { return game.Get().Board }, outcome: func() int {
@@ -379,7 +380,7 @@ func OnlineGame(e Env) {
 			}
 			return line
 		},
-		board: drawBoard, tools: tools, items: items, menu: menu, chat: talk})
+		board: drawBoard, tools: tools, trial: try, items: items, menu: menu, chat: talk})
 	boardSettings(e, setting)
 }
 

@@ -20,7 +20,11 @@ import (
 
 // plateSpot is a player's plate as it shows now, and the avatar on it: where
 // the player's card opens from.
-type plateSpot struct{ box, face, key ui.Element }
+type plateSpot struct {
+	box, face, key ui.Element
+	cut            func() bool   // the plate cuts the name
+	name           func() string // the whole of it
+}
 
 // playerCard is the card 棋手资料 while the core has one open: the player's
 // record in this game's kind and, on the opponent's, blocking and, in a
@@ -31,7 +35,8 @@ type plateSpot struct{ box, face, key ui.Element }
 // Nothing is dimmed and the game goes on under it; the game's end closes it. A
 // press outside closes it and reaches nothing, but one on the other player's
 // plate, which shows that player's card in its place. spots are the two plates, the
-// user's second. It returns whether the card is open.
+// user's second. A name its plate cuts is whole at the card's top; one the
+// plate shows whole is not said again. It returns whether the card is open.
 func playerCard(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayout, spots *[2]plateSpot, muteText, reportText func() string, mute, report func()) func() bool {
 	open := ui.NewSignal(false)
 	// card is the open one, and stays while it fades out.
@@ -81,6 +86,23 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayou
 		}
 		return &c.Profile.Ratings.Xiangqi
 	}
+	// named is the player's whole name, while the plate cuts it; else "".
+	named := func() string {
+		spot := spots[0]
+		if mine() {
+			spot = spots[1]
+		}
+		if spot.cut == nil || !spot.cut() {
+			return ""
+		}
+		return spot.name()
+	}
+	head := func() float32 {
+		if named() == "" {
+			return 0
+		}
+		return theme.PlayerCardName
+	}
 	// shape is how the card lies, from the plate as it shows now.
 	c := ui.Current()
 	shape := func() (at ui.Rect, v component.CardShape) {
@@ -94,9 +116,10 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayou
 		}
 		p, face := spot.box.Bounds(), spot.face.Bounds()
 		v.Wide = l.band == bandWide
-		at.H = theme.PlayerCardHeight
+		v.Head = ui.Untrack(head)
+		at.H = theme.PlayerCardHeight + v.Head
 		if !me {
-			at.H = theme.PlayerCardHeightKeys
+			at.H = theme.PlayerCardHeightKeys + v.Head
 		}
 		if v.Wide {
 			// The plate's own width, in the panel's scale.
@@ -117,6 +140,8 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayou
 			at.Y = p.Y + p.H + theme.PlayerCardAway
 			if v.Up {
 				at.Y = p.Y - at.H*v.Scale - theme.PlayerCardAway
+			} else if low := c.Size().Peek().Height - at.H*v.Scale - theme.PlayerCardEdge; low > 0 {
+				at.Y = min(at.Y, low) // with the name's row it is higher: a low window still holds it
 			}
 		}
 		v.Arrow = max(theme.PlayerCardArrowEdge, min(at.W-theme.PlayerCardArrowEdge, (face.X+face.W/2-at.X)/v.Scale))
@@ -128,7 +153,7 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayou
 	swap := ui.NewSignalFunc(ui.Rect{}, func(a, b ui.Rect) bool { return a == b })
 
 	counts := func() {
-		ui.Row().Style(s.Position(s.Absolute), s.Top(theme.PlayerCardCountsTop), s.Left(theme.PlayerCardColumns), s.Right(theme.PlayerCardColumns)).Children(func() {
+		ui.Row().Style(s.Position(s.Absolute), s.Dynamic(func() s.Attr { return s.Top(theme.PlayerCardCountsTop + head()) }), s.Left(theme.PlayerCardColumns), s.Right(theme.PlayerCardColumns)).Children(func() {
 			for _, n := range []struct {
 				label func() string
 				value func(*protocol.PublicRating) int
@@ -167,7 +192,7 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayou
 		key := func(kind component.ButtonKind, label func() string, do func()) ui.Element {
 			return component.SkinButton(face, kind, component.Step, label, do).Style(s.Height(theme.SideKey), s.Grow(1), s.Basis(0), s.MinWidth(0))
 		}
-		ui.Row().Style(s.Position(s.Absolute), s.Top(theme.PlayerCardKeysTop), s.Left(theme.PlayerCardColumns+1), s.Right(theme.PlayerCardColumns+1), s.Gap(theme.Space8)).Children(func() {
+		ui.Row().Style(s.Position(s.Absolute), s.Dynamic(func() s.Attr { return s.Top(theme.PlayerCardKeysTop + head()) }), s.Left(theme.PlayerCardColumns+1), s.Right(theme.PlayerCardColumns+1), s.Gap(theme.Space8)).Children(func() {
 			key(component.Secondary, muteText, mute)
 			ui.Show(func() bool { return e.Chat.Get().CanReport }, func() {
 				key(component.Danger, reportText, func() {
@@ -196,6 +221,7 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayou
 			c.SafeArea().Get()
 			mine()
 			game.Get()
+			head()
 			backdrop.Relayout()
 		})
 		panel.Label(locales.PlayerCard).Style(s.Origin(0, 0), s.Dynamic(func() s.Attr { return s.Scale(lies.Get().Scale) }))
@@ -234,9 +260,9 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayou
 				case c.Preferences().ReduceMotion:
 					return s.Of()
 				case v.Wide:
-					d := float32(theme.PlayerCardHeightKeys)
+					d := theme.PlayerCardHeightKeys + v.Head
 					if mine() {
-						d = theme.PlayerCardHeight
+						d = theme.PlayerCardHeight + v.Head
 					}
 					if !v.Up {
 						d = -d
@@ -292,8 +318,12 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayou
 					return locales.JieqiRecord()
 				}
 				return locales.XiangqiRecord()
-			}).Style(s.Position(s.Absolute), s.Top(theme.PlayerCardTitleTop), s.Left(0), s.Right(0), s.TextAlign(s.Center), component.TextStyle(theme.PlayerCardTitle),
+			}).Style(s.Position(s.Absolute), s.Dynamic(func() s.Attr { return s.Top(theme.PlayerCardTitleTop + head()) }), s.Left(0), s.Right(0), s.TextAlign(s.Center), component.TextStyle(theme.PlayerCardTitle),
 				s.SingleLine(true), ink(func(k skin.PlayerCard) s.Color { return k.Rank }))
+			ui.Show(func() bool { return named() != "" }, func() {
+				ui.Text(named).Style(s.Position(s.Absolute), s.Top(theme.Space8+2), s.Left(theme.PlayerCardClose-theme.Space12), s.Right(theme.PlayerCardClose), s.TextAlign(s.Center),
+					component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), s.SingleLine(true), ink(func(k skin.PlayerCard) s.Color { return k.Text }))
+			})
 			counts()
 			ui.Show(func() bool { return !mine() }, keys)
 		})

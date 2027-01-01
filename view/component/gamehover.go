@@ -56,8 +56,11 @@ func RowLit(look ...s.Attr) {
 
 // GoldEdge makes the feedback of 沙盘 and the like beside the board: a gold
 // edge, and nothing grows.
-func GoldEdge(look ...s.Attr) {
-	gameWash(true, s.Background(theme.Paper.Alpha(theme.GameKeyLight/2)), s.BorderWidth(1.5), s.BorderColor(theme.GameHoverGold), s.Of(look...))
+func GoldEdge(look ...s.Attr) { GlowEdge(s.Of(), look...) }
+
+// GlowEdge is GoldEdge for a key that glows: glow is its light under the mouse.
+func GlowEdge(glow s.Attr, look ...s.Attr) {
+	gameWash(true, s.Background(theme.Paper.Alpha(theme.GameKeyLight/2)), s.BorderWidth(1.5), s.BorderColor(theme.GameHoverGold), glow, s.Of(look...))
 	gameWash(false, pressDark, s.Of(look...))
 }
 

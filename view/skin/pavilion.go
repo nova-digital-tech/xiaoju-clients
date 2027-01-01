@@ -43,8 +43,22 @@ func pavilion() *Skin {
 		Inner: theme.PlaqueText.Alpha(0.3), Ink: theme.PlaqueText,
 	}
 
+	// The plate of a wide window: one ink for all it says.
+	card := Plate{
+		Face: flat(theme.GameShantingCardBg), Edge: theme.GameShantingCardBorder, Line: theme.GameShantingCardBorder,
+		Avatar: plateAvatar(colors), AvatarSize: theme.PlateAvatarLong, AvatarRing: theme.PlateAvatarRingLong,
+		Badge: ui.Rect{X: theme.PlateBadgeLongX, Y: theme.PlateBadgeLongY, W: 2 * theme.PlateBadgeLong, H: 2 * theme.PlateBadgeLong},
+		Name:  theme.GameShantingCardText, Rank: theme.GameShantingCardText, Step: theme.GameShantingCardText,
+		Clock: Label{Text: theme.GameShantingCardText},
+	}
+	cardTurn := card
+	cardTurn.Face = flat(theme.GameShantingCardBgTurn)
+	cardTurn.Name, cardTurn.Rank, cardTurn.Step, cardTurn.Clock.Text = theme.GameShantingCardTextTurn, theme.GameShantingCardTextTurn, theme.GameShantingCardTextTurn, theme.GameShantingCardTextTurn
+
 	return &Skin{
 		SkinColors: colors,
+		Card:       card, CardTurn: cardTurn, CardRadius: theme.PlayerCardRadius,
+		Sandbox: sandboxOf(colors, 6),
 		Scene: Scene{
 			Picture: &Picture{data: assets.ScenePavilion},
 			Preview: &Picture{data: assets.PreviewPavilion},
