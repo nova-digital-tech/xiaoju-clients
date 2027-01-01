@@ -344,7 +344,9 @@ func count(tt *ui.Tester, s string) (n int) {
 // and a click on either opens the card as before. The card says a cut name
 // whole, and a whole one not again.
 func TestNickname(t *testing.T) {
-	long, short, mixed := "一二三四五六七八九十甲乙", "松风", "Xiao橘子Player棋友2027"
+	// The cut names are far too long for any plate, whatever the font: with
+	// one near the plate's width, the fonts of Linux and of macOS disagree.
+	long, short, mixed := "一二三四五六七八九十甲乙丙丁戊己", "松风", "Xiao橘子Player棋友2027 Grandmaster象棋"
 	for _, look := range trialSkins {
 		for _, size := range [][2]float32{{360, 740}, {1280, 800}} {
 			for _, name := range []string{long, short, mixed} {
