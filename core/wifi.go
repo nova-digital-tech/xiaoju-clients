@@ -45,6 +45,7 @@ type wifi struct {
 	joined    bool     // the first handshake is done
 	urls      []string // still to be tried while joining
 	all       []string // all of them, to begin again when wait is set
+	addrs     []string // the host's, as they were given
 	wait      bool     // for a host who is away
 	waiting   bool     // Wifi.Waiting
 	password  string   // of the room, hosted or joined
@@ -115,7 +116,7 @@ func (c *Core) JoinWifi(addrs []string, password string, wait bool) {
 			publish(c, Wifi{Failed: protocol.CodeBadMessage})
 			return
 		}
-		c.startWifi(&wifi{me: lan.GuestID, token: rand.Text(), urls: urls[1:], all: urls, wait: wait, password: password})
+		c.startWifi(&wifi{me: lan.GuestID, token: rand.Text(), urls: urls[1:], all: urls, addrs: addrs, wait: wait, password: password})
 		c.wifiConnect(c.socket, urls[0])
 	})
 }
@@ -254,6 +255,9 @@ func (c *Core) endWifi(failed string) {
 		w.takeBack()
 	}
 	publish(c, Wifi{Failed: failed})
+	if failed == protocol.CodeUnavailable && !w.joined && w.room == nil {
+		c.notThere(w.addrs)
+	}
 	if c.account.Token() != "" {
 		c.connect(c.p.URL, c.account.Token)
 	}

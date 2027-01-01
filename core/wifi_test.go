@@ -698,3 +698,51 @@ func TestWifiSettingsChange(t *testing.T) {
 		t.Errorf("the guest's room has %d", got)
 	}
 }
+
+// A room still announced after it is gone is not listed: its host does not
+// answer. Of the rooms announced at one address one is listed. A room whose
+// host stops answering after it was listed leaves the list when joining fails.
+func TestNearbyRoomsThatAreGone(t *testing.T) {
+	p := newWifiPair(t)
+	rooms := func() []lan.Card { return snapOf[Nearby](p.b).Rooms }
+	card := func(id, at string) map[string]string {
+		c := lan.Card{ID: id, Serial: 1, Host: lan.Profile{Name: "松风", Avatar: "m"}, Settings: xiangqiRoom(), Addrs: []string{at}}
+		return c.Text()
+	}
+	p.net.Announce(lan.Port, card("OLD", "192.168.0.99:17890")) // nobody is there
+	p.b.LookNearby()
+	p.sync()
+	if r := rooms(); len(r) != 0 {
+		t.Fatalf("a room nobody answers for is listed: %+v", r)
+	}
+
+	p.a.HostWifi(xiangqiRoom(), "")
+	p.sync()
+	at := snapOf[Wifi](p.a).Addrs[0]
+	if r := rooms(); len(r) != 1 || r[0].ID == "OLD" {
+		t.Fatalf("%+v", r)
+	}
+	p.net.Announce(lan.Port, card("EARLIER", at)) // what is left of this host's last room
+	p.sync()
+	if r := rooms(); len(r) != 1 {
+		t.Fatalf("two rooms at one address: %+v", r)
+	}
+
+	p.net.SetDown(true) // the host is gone and could not say so
+	p.b.JoinWifi(rooms()[0].Addrs, "", false)
+	p.wait(10 * time.Second)
+	if w := snapOf[Wifi](p.b); w.Failed != protocol.CodeUnavailable {
+		t.Fatalf("%+v", w)
+	}
+	if r := rooms(); len(r) != 0 {
+		t.Fatalf("still listed after nobody answered: %+v", r)
+	}
+	// The next search tries them again.
+	p.net.SetDown(false)
+	p.b.StopNearby()
+	p.b.LookNearby()
+	p.sync()
+	if r := rooms(); len(r) != 1 {
+		t.Fatalf("a new search: %+v", r)
+	}
+}

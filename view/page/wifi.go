@@ -58,6 +58,7 @@ type door struct {
 	password string
 	locked   bool // asks for a password
 	wait     bool // the host is away: try until it is back
+	listed   bool // from the list of rooms nearby, which may still name a room that is gone
 }
 
 // joinWifi is the joining of a Wi-Fi room from the page around it, which shows
@@ -127,7 +128,11 @@ func joinWifi(e Env, content func(try func(door), failed *ui.Signal[string])) {
 		case protocol.CodeRoomFull:
 			failed.Set(locales.CodeRoomFull())
 		default:
-			failed.Set(locales.WifiNotFound())
+			if last.listed {
+				failed.Set(locales.CodeRoomNotFound()) // the core takes it off the list
+			} else {
+				failed.Set(locales.WifiNotFound())
+			}
 		}
 	}, nil)
 	ui.OnCleanup(e.Core.CancelJoinWifi) // does nothing once in the room
@@ -195,7 +200,7 @@ func NearbyRooms(e Env) {
 				ui.Show(func() bool { return len(rooms()) > 0 }, func() {
 					// Keyed by the serial too: a changed room is a new row.
 					ui.For(rooms, func(r lan.Card) string { return fmt.Sprint(r.ID, r.Serial) }, func(r lan.Card) {
-						nearbyRow(r, row, func() { try(door{addrs: r.Addrs, locked: r.Locked, wait: r.Away}) })
+						nearbyRow(r, row, func() { try(door{addrs: r.Addrs, locked: r.Locked, wait: r.Away, listed: true}) })
 					})
 					ui.Box().Style(s.Grow(1))
 				}, func() {

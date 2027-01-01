@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/lan"
+	"github.com/nova-digital-tech/xiaoju-clients/platform"
 )
 
 // cardOverlap is how long a changed card stays beside the new one, which takes a
@@ -60,15 +61,92 @@ func (c *Core) look() {
 		return
 	}
 	n := c.looking
-	show := func(s Nearby) {
+	c.heard, c.there = nil, map[string]bool{}
+	c.stopLooking = c.p.Nearby.Browse(func(texts []map[string]string) {
 		c.post(func() {
 			if c.looking == n {
-				publish(c, s)
+				c.heard = rooms(texts)
+				c.showNearby()
 			}
 		})
+	}, func() {
+		c.post(func() {
+			if c.looking == n {
+				publish(c, Nearby{Can: true, Denied: true})
+			}
+		})
+	})
+}
+
+// showNearby publishes the rooms heard of that are there. A room is announced
+// for long after it is gone when its host could not say so, or was not heard:
+// a device keeps what it heard for over an hour. So each room is tried once a
+// search, and shown once its host has answered; one whose host says it is away
+// is shown untried, as that host does not answer. Of the rooms at one address
+// one is shown: a host has one room, and whoever joins gets that one.
+func (c *Core) showNearby() {
+	if c.stopLooking == nil {
+		return
 	}
-	c.stopLooking = c.p.Nearby.Browse(func(texts []map[string]string) { show(Nearby{Can: true, Rooms: rooms(texts)}) },
-		func() { show(Nearby{Can: true, Denied: true}) })
+	n, at := c.looking, map[string]bool{}
+	list := []lan.Card{}
+	for _, card := range c.heard {
+		there, tried := c.there[card.ID]
+		if !tried && !card.Away {
+			c.there[card.ID] = false
+			c.reach(card.Addrs, func(ok bool) {
+				if c.looking == n && ok {
+					c.there[card.ID] = true
+					c.showNearby()
+				}
+			})
+		}
+		if tried && !there || !tried && !card.Away || len(card.Addrs) > 0 && at[card.Addrs[0]] {
+			continue
+		}
+		if len(card.Addrs) > 0 {
+			at[card.Addrs[0]] = true
+		}
+		list = append(list, card)
+	}
+	// A room more than fits is found by its address; the cap is against a device that floods.
+	publish(c, Nearby{Can: true, Rooms: list[:min(len(list), 50)]})
+}
+
+// reach tells whether a device answers at one of addrs, by opening a connection
+// and closing it.
+func (c *Core) reach(addrs []string, done func(bool)) {
+	for i, a := range addrs {
+		url, ok := lan.URL(a)
+		if !ok {
+			continue
+		}
+		var k platform.Conn
+		opened := false
+		k = c.socket.Open(url, platform.SocketEvents{
+			Opened:  func() { opened = true; k.Close() },
+			Message: func([]byte) {},
+			Closed: func(int) {
+				if opened {
+					done(true)
+				} else {
+					c.reach(addrs[i+1:], done)
+				}
+			},
+		})
+		return
+	}
+	done(false)
+}
+
+// notThere takes the rooms at addrs out of the list: nobody answered there.
+func (c *Core) notThere(addrs []string) {
+	for _, card := range c.heard {
+		if slices.ContainsFunc(card.Addrs, func(a string) bool { return slices.Contains(addrs, a) }) {
+			c.there[card.ID] = false
+		}
+	}
+	c.showNearby()
 }
 
 // rooms reads what was announced: each room once, by its newest card, as a host
@@ -80,11 +158,9 @@ func rooms(texts []map[string]string) []lan.Card {
 			newest[card.ID] = card
 		}
 	}
-	// A room more than fits is found by its address; the cap is against a device that floods.
-	list := slices.SortedFunc(maps.Values(newest), func(a, b lan.Card) int {
+	return slices.SortedFunc(maps.Values(newest), func(a, b lan.Card) int {
 		return cmp.Or(cmp.Compare(a.Host.Name, b.Host.Name), cmp.Compare(a.ID, b.ID))
 	})
-	return list[:min(len(list), 50)]
 }
 
 // announce shows the room hosted here to the devices nearby, anew when its card changed.

@@ -12,6 +12,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/account"
 	"github.com/nova-digital-tech/xiaoju-clients/core/chat"
 	"github.com/nova-digital-tech/xiaoju-clients/core/conn"
+	"github.com/nova-digital-tech/xiaoju-clients/core/lan"
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/match"
 	"github.com/nova-digital-tech/xiaoju-clients/core/mode"
@@ -73,12 +74,14 @@ type Core struct {
 	// resumeRoom: the last handshake found the account in a room, and the
 	// room the server pushes next has not arrived yet.
 	resumeRoom  bool
-	conn        *conn.Conn // to the server, or to the host of the Wi-Fi room
-	wifi        *wifi      // Wi-Fi play under way; nil otherwise
-	wantNearby  bool       // a page shows the nearby rooms
-	stopLooking func()     // ends the search for nearby rooms; nil without one
-	looking     int        // numbers the searches
-	down        bool       // Link.Down as last published
+	conn        *conn.Conn      // to the server, or to the host of the Wi-Fi room
+	wifi        *wifi           // Wi-Fi play under way; nil otherwise
+	wantNearby  bool            // a page shows the nearby rooms
+	stopLooking func()          // ends the search for nearby rooms; nil without one
+	looking     int             // numbers the searches
+	heard       []lan.Card      // the rooms announced, in this search
+	there       map[string]bool // by a room's id: whether its host answered, for those tried in this search
+	down        bool            // Link.Down as last published
 	online      *online.Online
 	onlineLast  online.Snapshot // the online game as last published, for SaveOnlineGame
 	savedReplay string          // the saved game whose replay opens once it arrives (OpenSavedGame)

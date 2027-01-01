@@ -816,3 +816,24 @@ func TestNetworkSettingsOpens(t *testing.T) {
 		}
 	}
 }
+
+// A listed room nobody answers for is said to be gone, in the words for a room
+// that is no more; the core takes it off the list.
+func TestNearbyRoomGone(t *testing.T) {
+	f, a, tt := openFriendLocal(t)
+	send(f, tt, core.Nearby{Can: true})
+	click(t, tt, "加入房间")
+	wantPath(t, a, "/nearby")
+	cards := nearbyCards()
+	cards[0].Locked, cards[0].Away = false, false
+	send(f, tt, core.Nearby{Can: true, Rooms: cards})
+	click(t, tt, "加入松风的房间")
+	send(f, tt, core.Wifi{Active: true, Joining: true})
+	send(f, tt, core.Wifi{Failed: protocol.CodeUnavailable})
+	tt.Advance(time.Second)
+	wantText(t, tt, "房间不存在或已解散")
+	wantNoText(t, tt, "没有找到房间。请确认两台设备连着同一个 Wi-Fi，房间也还开着")
+	send(f, tt, core.Nearby{Can: true, Rooms: cards[1:]})
+	wantNoText(t, tt, "松风")
+	wantPath(t, a, "/nearby")
+}
