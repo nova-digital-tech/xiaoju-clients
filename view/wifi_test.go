@@ -761,7 +761,7 @@ func openDenied(t *testing.T, url string) (*fakeCore, *App, *ui.Tester) {
 // page; back in the app the search starts again, and finds rooms once allowed.
 // The address can be typed all along.
 func TestNearbyDenied(t *testing.T) {
-	const url = "app-settings:"
+	const url = "app-settings://"
 	f, a, tt := openDenied(t, url)
 	wantNoText(t, tt, "请在系统设置里允许使用本地网络")
 	if r, ok := tt.Find("去设置"); !ok || r.Y+r.H > 740 {
@@ -803,4 +803,16 @@ func TestNearbyDeniedNoSettings(t *testing.T) {
 	}
 	click(t, tt, "扫码或输入地址")
 	wantPath(t, a, "/wifi")
+}
+
+// The address of the system's page is one MyGo opens: it refuses a URL with
+// nothing after the colon, and then the key does nothing.
+func TestNetworkSettingsOpens(t *testing.T) {
+	for _, url := range settingsPages {
+		_, _, tt := openDenied(t, url)
+		click(t, tt, "去设置")
+		if got := tt.OpenedURLs(); len(got) != 1 || got[0] != url {
+			t.Errorf("%s: opened %q", url, got)
+		}
+	}
 }

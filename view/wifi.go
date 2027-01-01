@@ -19,10 +19,16 @@ var keepAwake = func() (release func()) { return mygo.Power.KeepAwake(locales.Pa
 // networkSettings is page.Env.NetworkSettings: iOS opens the app's own page of
 // Settings, macOS the list of Local Network; Android asks no such permission, and
 // Windows and Linux do not look for rooms nearby. Tests replace it.
-var networkSettings = map[string]string{
-	"ios":    "app-settings:",
+//
+// The system's own name for the page on iOS is "app-settings:" with nothing
+// after it, which MyGo does not open since beta.20: it wants something after
+// the colon.
+var networkSettings = settingsPages[runtime.GOOS]
+
+var settingsPages = map[string]string{
+	"ios":    "app-settings://",
 	"darwin": "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork",
-}[runtime.GOOS]
+}
 
 // scan is page.Env.Scan. Tests replace it.
 var scan = func(onCode func(string)) (ui.NativeWebView, func(), error) {
