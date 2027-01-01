@@ -278,3 +278,13 @@ func TestOverTheNetwork(t *testing.T) {
 		}
 	}
 }
+
+func TestBroadcast(t *testing.T) {
+	for cidr, want := range map[string]string{"192.168.88.250/24": "192.168.88.255", "10.1.2.3/8": "10.255.255.255", "172.16.5.9/22": "172.16.7.255"} {
+		ip, n, _ := net.ParseCIDR(cidr)
+		n.IP = ip
+		if got := broadcast(n).String(); got != want {
+			t.Errorf("%s: %s, want %s", cidr, got, want)
+		}
+	}
+}

@@ -325,7 +325,10 @@ func browse(l link, t timing, kind string, found func([]map[string]string)) (sto
 				timer.Reset(wait)
 			case m := <-heard:
 				now := time.Now()
-				until := func(ttl uint32) time.Time { return now.Add(time.Duration(ttl) * time.Second) }
+				// Not less than lost: an answer to one asker alone says ten
+				// seconds at most (RFC 6762 §6.7), which is a limit for those
+				// who keep answers and not how long the instance is there.
+				until := func(ttl uint32) time.Time { return now.Add(max(time.Duration(ttl)*time.Second, t.lost)) }
 				var missing []dns.Question
 				records := append(slices.Clone(m.Answer), m.Extra...)
 				for _, rr := range records {
