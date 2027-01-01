@@ -26,6 +26,8 @@ type fakeCore struct {
 	imported protocol.RecordInput // the game last sent by SaveImportedGame
 	l        core.Listener
 	calls    []string
+	asks     int                    // requests for a sandbox, numbered as the core does
+	chatOpen []bool                 // every SetChatOpen, apart from calls
 	counted  int                    // by CountSavedGames, which asks quietly
 	started  []local.Config         // by StartLocalGame
 	remember bool                   // of the last LoginSms
@@ -132,14 +134,14 @@ func (f *fakeCore) StudySave(name string, whole bool, then local.StudyThen) {
 }
 func (f *fakeCore) StudyToSandbox()            { f.calls = append(f.calls, "study sandbox") }
 func (f *fakeCore) CloseStudy()                { f.calls = append(f.calls, "close study") }
-func (f *fakeCore) LocalToSandbox()            { f.calls = append(f.calls, "local sandbox") }
-func (f *fakeCore) OnlineToSandbox()           { f.calls = append(f.calls, "online sandbox") }
+func (f *fakeCore) LocalToSandbox() int        { return f.askSandbox("local sandbox") }
+func (f *fakeCore) OnlineToSandbox() int       { return f.askSandbox("online sandbox") }
 func (f *fakeCore) SandboxTap(sq rules.Square) { f.calls = append(f.calls, "sandbox tap "+sq.String()) }
 func (f *fakeCore) SandboxUndo()               { f.calls = append(f.calls, "sandbox undo") }
 func (f *fakeCore) SandboxJump(n int)          { f.calls = append(f.calls, fmt.Sprintf("sandbox jump %d", n)) }
 func (f *fakeCore) SandboxStep(d int)          { f.calls = append(f.calls, fmt.Sprint("sandbox step ", d)) }
 func (f *fakeCore) SandboxReset()              { f.calls = append(f.calls, "sandbox reset") }
-func (f *fakeCore) CloseSandbox()              { f.calls = append(f.calls, "close sandbox") }
+func (f *fakeCore) CloseSandbox() int          { return f.askSandbox("close sandbox") }
 
 func (f *fakeCore) ShowRecords(n int)   { f.calls = append(f.calls, fmt.Sprint("records ", n)) }
 func (f *fakeCore) ReplayRecord(id int) { f.calls = append(f.calls, fmt.Sprint("replay ", id)) }
@@ -214,7 +216,7 @@ func (f *fakeCore) SendChat(kind, content string) {
 	f.calls = append(f.calls, "chat "+kind+" "+content)
 }
 func (f *fakeCore) MuteChat(on bool)     { f.calls = append(f.calls, fmt.Sprint("mute ", on)) }
-func (f *fakeCore) SetChatOpen(bool)     {}
+func (f *fakeCore) SetChatOpen(on bool)  { f.chatOpen = append(f.chatOpen, on) }
 func (f *fakeCore) ShowPlayer(id string) { f.calls = append(f.calls, "player "+id) }
 func (f *fakeCore) HidePlayer()          { f.calls = append(f.calls, "hide player") }
 func (f *fakeCore) ReportOpponent(reason, note string) {
@@ -427,4 +429,28 @@ func TestNoZoom(t *testing.T) {
 			t.Errorf("window %v wide: page %v wide, zoom %v", width, got.Width, zoom)
 		}
 	}
+}
+
+// askSandbox numbers a request for a sandbox, or a closing, as the core does. The fake core
+// answers none by itself: a test publishes the answer with answer, when it
+// wants it to arrive.
+func (f *fakeCore) askSandbox(call string) int {
+	f.calls = append(f.calls, call)
+	f.asks++
+	return f.asks
+}
+
+// answer publishes sb as the core's answer to the latest request for a
+// sandbox, or closing of one.
+func (f *fakeCore) answer(tt interface{ Frame() }, sb local.SandboxSnapshot) {
+	sb.Ask = f.asks
+	f.l.Snapshot(sb)
+	tt.Frame()
+}
+
+// reply publishes sb as what the core has after the request or closing ask.
+func (f *fakeCore) reply(tt interface{ Frame() }, sb local.SandboxSnapshot, ask int) {
+	sb.Ask = ask
+	f.l.Snapshot(sb)
+	tt.Frame()
 }

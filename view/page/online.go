@@ -251,11 +251,16 @@ func OnlineGame(e Env) {
 		})
 	}
 
-	try := sandbox(e, e.Core.OnlineToSandbox, over, func() int { return len(game.Get().Moves) })
+	try := sandbox(e, e.Core.OnlineToSandbox, over, func() turnNow {
+		g := game.Get()
+		return turnNow{mine: g.Board.Turn == g.You, plies: len(g.Moves)}
+	})
+	// Another game on this page is another board to a press that is held.
+	ui.Watch(func() string { return game.Get().GameID }, func(_, _ string) { try.fresh() })
 	layout := gameRoom(e)
 	var talk *gameChat // nil in Wi-Fi play
 	if !wifi {
-		t := newGameChat(e, game, layout)
+		t := newGameChat(e, game, layout, try.on)
 		talk = &t
 	}
 	title := func() string {
@@ -317,8 +322,8 @@ func OnlineGame(e Env) {
 		}, do: func() { asking.Set(online.AskTakeback) }},
 	}, lastItems(setting, over, exit, leave)...)
 	drawBoard := func() {
-		shown, tap, left := try.board(e, func() board.Snapshot { return game.Get().Board }, e.Core.OnlineTap, urgent)
-		playBoard(e, func() bool { return game.Get().Active }, shown, tap, left)
+		shown, tap, left, idle := try.board(e, func() board.Snapshot { return game.Get().Board }, e.Core.OnlineTap, urgent)
+		playBoard(e, func() bool { return game.Get().Active }, shown, tap, left, idle, try.input)
 		status(e, game, now, leave, func() string {
 			if !away() {
 				return ""

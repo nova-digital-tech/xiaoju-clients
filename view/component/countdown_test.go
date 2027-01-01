@@ -19,7 +19,7 @@ func TestCountdownOnRiver(t *testing.T) {
 	left := ui.NewSignal(7)
 	look := skin.Of(settings.SkinPavilion)
 	tt := ui.NewTester(func() {
-		GameBoard(func() board.Snapshot { return board.Snapshot{} }, func() *skin.Skin { return look }, func() bool { return true }, nil, nil, nil, nil, left.Get)
+		GameBoard(func() board.Snapshot { return board.Snapshot{} }, func() *skin.Skin { return look }, func() bool { return true }, nil, nil, nil, nil, left.Get, nil)
 	}, 360, 400)
 	t.Cleanup(tt.Close)
 	tt.Frame()
@@ -63,7 +63,7 @@ func TestCountdownOverPieces(t *testing.T) {
 		data := ui.NewSignalFunc(snap, nil)
 		var taps []rules.Square
 		tt := ui.NewTester(func() {
-			GameBoard(data.Get, func() *skin.Skin { return look }, func() bool { return true }, func(sq rules.Square) { taps = append(taps, sq) }, nil, nil, nil, func() int { return 8 })
+			GameBoard(data.Get, func() *skin.Skin { return look }, func() bool { return true }, func(sq rules.Square) { taps = append(taps, sq) }, nil, nil, nil, func() int { return 8 }, nil)
 		}, 360, 400)
 		t.Cleanup(tt.Close)
 		tt.Frame()

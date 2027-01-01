@@ -44,8 +44,7 @@ func openTrial(t *testing.T, g online.Snapshot, look string, size [2]float32, sb
 	tt.Frame()
 	tt.Advance(time.Second)
 	click(t, tt, "沙盘")
-	f.l.Snapshot(sb)
-	tt.Frame()
+	f.answer(tt, sb)
 	tt.Advance(time.Second)
 	f.calls = nil
 	return f, tt
@@ -86,8 +85,7 @@ func TestTrialShots(t *testing.T) {
 			tt.MoveTo(ui.Point{X: size[0] / 2, Y: size[1] / 2})
 			tt.Advance(time.Second)
 			click(t, tt, "沙盘")
-			f.l.Snapshot(trialOf(t, "h2e2", "h9g7", "h0g2"))
-			tt.Frame()
+			f.answer(tt, trialOf(t, "h2e2", "h9g7", "h0g2"))
 			tt.Advance(time.Second)
 			shot(tt, name+"-sandbox")
 			g.Moves, g.Board.Turn = append(g.Moves, rules.Move{}), rules.Red
@@ -95,6 +93,31 @@ func TestTrialShots(t *testing.T) {
 			shot(tt, name+"-sandbox-notice")
 			publishChat(f, tt, cardOf(g, "u2", 86))
 			shot(tt, name+"-sandbox-card")
+		}
+		// The sandbox's copy where it has the least room, and in a wide window.
+		for _, lang := range []string{"zh-Hans", "en"} {
+			for _, size := range [][2]float32{{320, 548}, {1280, 800}} {
+				g := onlineGame()
+				g.Board.Turn = rules.Black
+				name := fmt.Sprintf("%s-%.0fx%.0f-%s", look, size[0], size[1], lang)
+				f, _, tt := openOnline(t, g)
+				tt.SetLocale(lang)
+				publishSettings(f, tt, settings.Snapshot{Skin: look, Coordinates: true})
+				tt.Resize(size[0], size[1])
+				tt.Frame()
+				tt.Advance(time.Second)
+				if err := tt.Click(map[string]string{"zh-Hans": "沙盘", "en": "Sandbox"}[lang]); err != nil {
+					t.Fatal(err)
+				}
+				sb := trialOf(t, "h2e2", "h9g7", "h0g2")
+				sb.Ply, sb.Total = 12, 12
+				f.answer(tt, sb)
+				tt.Advance(time.Second)
+				shot(tt, name+"-sandbox")
+				g.Moves, g.Board.Turn = append(g.Moves, rules.Move{}), rules.Red
+				publishOnline(f, tt, g)
+				shot(tt, name+"-sandbox-notice")
+			}
 		}
 	}
 }
@@ -134,8 +157,7 @@ func TestTrialKeepsTheBoard(t *testing.T) {
 				t.Errorf("%s: 沙盘 takes %v, less than a finger", name, key)
 			}
 			click(t, tt, "沙盘")
-			f.l.Snapshot(trialOf(t, "h2e2"))
-			tt.Frame()
+			f.answer(tt, trialOf(t, "h2e2"))
 			tt.Advance(time.Second)
 			f.calls = nil
 			if in := mustFind(t, tt, "棋盘"); in != before {
@@ -177,8 +199,7 @@ func TestTrialKeepsTheBoard(t *testing.T) {
 				t.Errorf("%s: the board is at %v after the changes, was %v", name, in, before)
 			}
 			click(t, tt, "返回实战")
-			f.l.Snapshot(local.SandboxSnapshot{})
-			tt.Frame()
+			f.answer(tt, local.SandboxSnapshot{})
 			tt.Advance(time.Second)
 			if after := mustFind(t, tt, "棋盘"); after != before || !hasLabel(tt, "沙盘") {
 				t.Errorf("%s: after the sandbox the board is at %v, was %v: %q", name, after, before, tt.Texts())
@@ -199,8 +220,7 @@ func TestTrialTapsTheSandbox(t *testing.T) {
 	tt.Advance(time.Second)
 	wantCalls(t, f, "sandbox tap e0")
 	click(t, tt, "返回实战")
-	f.l.Snapshot(local.SandboxSnapshot{})
-	tt.Frame()
+	f.answer(tt, local.SandboxSnapshot{})
 	tt.Advance(time.Second)
 	f.calls = nil
 	tt.ClickAt(king)
@@ -238,8 +258,7 @@ func TestTrialUnderTheGame(t *testing.T) {
 		}
 		click(t, tt, "返回实战")
 		wantCalls(t, f, "close sandbox")
-		f.l.Snapshot(local.SandboxSnapshot{})
-		tt.Frame()
+		f.answer(tt, local.SandboxSnapshot{})
 		tt.Advance(time.Second)
 		if tt.HasText("对手已落子，轮到你走") || hasLabel(tt, "返回实战") {
 			t.Errorf("%v: the sandbox stays: %q", size, tt.Texts())
@@ -272,8 +291,7 @@ func TestTrialEscape(t *testing.T) {
 		tt.Key(0, key)
 		tt.Advance(time.Second)
 		wantCalls(t, f, "close sandbox")
-		f.l.Snapshot(local.SandboxSnapshot{})
-		tt.Frame()
+		f.answer(tt, local.SandboxSnapshot{})
 		tt.Advance(time.Second)
 		if hasLabel(tt, "返回实战") || tt.HasText("确定退出") {
 			t.Fatalf("%v: after the sandbox closed: %q", key, tt.Texts())
@@ -423,12 +441,10 @@ func TestTrialLeavesNothing(t *testing.T) {
 		f, tt := openTrial(t, onlineGame(), settings.SkinChunxiao, size, trialOf(t, "h2e2"))
 		round := func() {
 			click(t, tt, "返回实战")
-			f.l.Snapshot(local.SandboxSnapshot{})
-			tt.Frame()
+			f.answer(tt, local.SandboxSnapshot{})
 			tt.Advance(time.Second)
 			click(t, tt, "沙盘")
-			f.l.Snapshot(trialOf(t, "h2e2"))
-			tt.Frame()
+			f.answer(tt, trialOf(t, "h2e2"))
 			tt.Advance(time.Second)
 		}
 		round()

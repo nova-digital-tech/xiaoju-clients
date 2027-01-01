@@ -150,7 +150,17 @@ func ComputerGame(e Env) {
 	}
 	showEnd(res, over, func() rules.Status { return game.Peek().Board.Status }, save, menu, exit)
 
-	try := sandbox(e, e.Core.LocalToSandbox, over, func() int { return game.Get().Plies })
+	try := sandbox(e, e.Core.LocalToSandbox, over, func() turnNow {
+		g := game.Get()
+		return turnNow{mine: !g.Engine[g.Board.Turn], plies: g.Plies}
+	})
+	// A game begun again, or a move taken back, is another board to a press
+	// that is held.
+	ui.Watch(func() int { return game.Get().Plies }, func(now, was int) {
+		if now < was {
+			try.fresh()
+		}
+	})
 	res.keys(e, leave, try.shut)
 	// 复盘 (product doc §12.2) opens the replay of the finished game.
 	kept := func() bool { return e.Record.Get().Local != 0 }
@@ -183,8 +193,8 @@ func ComputerGame(e Env) {
 		plate(e, form, turn(side), photo, name, note, func() (string, string, int) { return clock(side()) }, try.said(turn(side), ui.Untrack(side) == ui.Untrack(user)), nil, nil)
 	}
 	drawBoard := func() {
-		shown, tap, left := try.board(e, func() board.Snapshot { return game.Get().Board }, e.Core.LocalTap, urgent)
-		playBoard(e, func() bool { return game.Get().Active }, shown, tap, left)
+		shown, tap, left, idle := try.board(e, func() board.Snapshot { return game.Get().Board }, e.Core.LocalTap, urgent)
+		playBoard(e, func() bool { return game.Get().Active }, shown, tap, left, idle, try.input)
 	}
 	items := append([]menuItem{
 		{icon: undoIcon, label: locales.Undo, do: e.Core.LocalUndo, off: func() string {

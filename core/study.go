@@ -141,33 +141,57 @@ func (c *Core) StudySave(name string, whole bool, then local.StudyThen) {
 	})
 }
 
-// LocalToSandbox opens a sandbox on the position the local game shows.
-func (c *Core) LocalToSandbox() {
-	c.post(func() {
+// LocalToSandbox opens a sandbox on the position the local game shows. It
+// returns the request's number, as OnlineToSandbox does.
+func (c *Core) LocalToSandbox() int {
+	return c.askSandbox(func() *local.Sandbox {
 		if c.local == nil {
-			return
+			return nil
 		}
-		if s, err := c.local.Sandbox(); err == nil { // a played position always parses
-			c.setSandbox(s)
+		s, err := c.local.Sandbox() // a played position always parses
+		if err != nil {
+			return nil
 		}
+		return s
 	})
 }
 
 // OnlineToSandbox opens a sandbox on the position of the online xiangqi game;
-// a jieqi game opens none.
-func (c *Core) OnlineToSandbox() {
-	c.post(func() {
+// a jieqi game opens none. It returns the request's number: the next
+// local.SandboxSnapshot with that Ask is the answer, Active when the sandbox
+// opened and not when it did not, so that the UI never waits for one that
+// will not come, nor takes an older sandbox's snapshot for this one's.
+func (c *Core) OnlineToSandbox() int {
+	return c.askSandbox(func() *local.Sandbox {
 		fen, flipped, ok := c.online.Position()
 		if !ok {
+			return nil
+		}
+		s, err := local.NewSandbox(fen) // a played position always parses
+		if err != nil {
+			return nil
+		}
+		if flipped {
+			s.Flip()
+		}
+		return s
+	})
+}
+
+// askSandbox numbers a request for a game's sandbox and answers it on the
+// queue: with the sandbox open makes, or, when it makes none, with the
+// sandbox as it is.
+func (c *Core) askSandbox(open func() *local.Sandbox) int {
+	id := int(c.sandboxAsks.Add(1))
+	c.post(func() {
+		c.sandboxAsk = id
+		if s := open(); s != nil {
+			c.setSandbox(s)
 			return
 		}
-		if s, err := local.NewSandbox(fen); err == nil { // a played position always parses
-			if flipped {
-				s.Flip()
-			}
-			c.setSandbox(s)
-		}
+		c.setSandbox(c.sandbox)
 	})
+	return id
 }
 
 // SandboxTap handles a tap on a square of the sandbox's board.
@@ -194,8 +218,19 @@ func (c *Core) SandboxStep(d int) {
 	c.onSandbox(func(sb *local.Sandbox) { sb.Step(d) })
 }
 
-// CloseSandbox closes the sandbox and discards its trial moves.
-func (c *Core) CloseSandbox() { c.post(func() { c.setSandbox(nil) }) }
+// CloseSandbox closes the sandbox and discards its trial moves. It is numbered
+// in the same series as the requests for a game's sandbox, and returns its
+// number: the core works in order, so a local.SandboxSnapshot whose Ask is
+// that number or more says that this closing is done, also when there was no
+// sandbox yet to close, and that every request before it was answered.
+func (c *Core) CloseSandbox() int {
+	id := int(c.sandboxAsks.Add(1))
+	c.post(func() {
+		c.sandboxAsk = id
+		c.setSandbox(nil)
+	})
+	return id
+}
 
 // OpenReplay opens the game that started at start and played moves, at its
 // start, replacing a replay already open. It returns the errors of
@@ -292,18 +327,23 @@ func (c *Core) onEditor(f func(*local.Editor)) {
 
 func (c *Core) setSandbox(s *local.Sandbox) {
 	c.sandbox = s
-	if s == nil {
-		publish(c, local.SandboxSnapshot{})
-		return
+	c.publishSandbox()
+}
+
+func (c *Core) publishSandbox() {
+	var v local.SandboxSnapshot
+	if c.sandbox != nil {
+		v = c.sandbox.Snapshot()
 	}
-	publish(c, s.Snapshot())
+	v.Ask = c.sandboxAsk
+	publish(c, v)
 }
 
 func (c *Core) onSandbox(f func(*local.Sandbox)) {
 	c.post(func() {
 		if c.sandbox != nil {
 			f(c.sandbox)
-			publish(c, c.sandbox.Snapshot())
+			c.publishSandbox()
 		}
 	})
 }

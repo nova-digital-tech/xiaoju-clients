@@ -136,9 +136,9 @@ func showEnd(res *ending, over func() bool, status func() rules.Status, save *sa
 }
 
 // playBoard is the board of the game while the core has it.
-func playBoard(e Env, active func() bool, shown func() board.Snapshot, tap func(rules.Square), urgent func() int) {
+func playBoard(e Env, active func() bool, shown func() board.Snapshot, tap func(rules.Square), urgent func() int, idle func() bool, input func() int) {
 	ui.Show(active, func() {
-		component.GameBoard(shown, e.Skin.Get, func() bool { return e.Settings.Get().Coordinates }, tap, e.Lifted, e.Landed, e.Refused, urgent)
+		component.GameBoard(shown, e.Skin.Get, func() bool { return e.Settings.Get().Coordinates }, tap, e.Lifted, e.Landed, e.Refused, urgent, input).IgnoreInput(idle)
 		component.BoardGlow(e.Skin.Get, urgent)
 	})
 }

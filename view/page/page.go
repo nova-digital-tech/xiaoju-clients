@@ -92,14 +92,14 @@ type Core interface {
 	StudyToSandbox()
 	CloseStudy()
 
-	LocalToSandbox()
-	OnlineToSandbox()
+	LocalToSandbox() int
+	OnlineToSandbox() int
 	SandboxTap(rules.Square)
 	SandboxUndo()
 	SandboxJump(n int)
 	SandboxStep(d int)
 	SandboxReset()
-	CloseSandbox()
+	CloseSandbox() int
 
 	ShowRecords(n int)
 	ReplayRecord(id int)

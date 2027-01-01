@@ -33,7 +33,7 @@ func BenchmarkBoardMouse(b *testing.B) {
 				core.Update()
 			}
 			snap.Set(core.Snapshot())
-		}, nil, nil, nil)
+		}, nil, nil, nil, nil)
 	}, 460, 560)
 	defer tt.Close()
 	tt.Frame()

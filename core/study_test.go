@@ -123,7 +123,7 @@ func TestLocalGameToSandbox(t *testing.T) {
 	c, _, _ := newTestCore(t)
 	l := &studyLog{}
 	c.Subscribe(l)
-	c.LocalToSandbox() // no game: nothing opens
+	c.LocalToSandbox() // no game: nothing opens, and the request is answered so
 	// The user plays Black, so the board is turned; Black begins, for no wait on the computer.
 	cfg := local.Config{Engine: [2]bool{rules.Red: true}, Level: local.LevelNovice, Start: strings.Replace(rules.StartFEN, " w ", " b ", 1)}
 	if err := c.StartLocalGame(cfg); err != nil {
@@ -133,11 +133,36 @@ func TestLocalGameToSandbox(t *testing.T) {
 	c.LocalTap(m.From)
 	c.LocalTap(m.To)
 	c.Sync()
-	if l.sandbox.Active {
-		t.Fatal("a sandbox opened without a game")
+	if l.sandbox.Active || l.sandbox.Ask != 1 {
+		t.Fatalf("without a game the request was answered with %+v, want no sandbox and Ask 1", l.sandbox)
 	}
 	g := snapOf[local.Snapshot](c)
-	c.LocalToSandbox()
+	if id := c.LocalToSandbox(); id != 2 {
+		t.Fatalf("the second request is numbered %d", id)
+	}
+	c.Sync()
+	if l.sandbox.Ask != 2 {
+		t.Fatalf("the sandbox answers request %d, want 2", l.sandbox.Ask)
+	}
+	// A closing is numbered in the same series, and its number says it is
+	// done: also the closing of a sandbox asked for just before, and one
+	// with nothing to close.
+	c.LocalToSandbox() // 3
+	if id := c.CloseSandbox(); id != 4 {
+		t.Fatalf("the closing is numbered %d, want 4", id)
+	}
+	c.Sync()
+	if l.sandbox.Active || l.sandbox.Ask != 4 {
+		t.Fatalf("after the closing: %+v, want no sandbox and Ask 4", l.sandbox)
+	}
+	if id := c.CloseSandbox(); id != 5 {
+		t.Fatalf("the second closing is numbered %d", id)
+	}
+	c.Sync()
+	if l.sandbox.Active || l.sandbox.Ask != 5 {
+		t.Fatalf("after closing nothing: %+v, want Ask 5", l.sandbox)
+	}
+	c.LocalToSandbox() // 6: the rest of the test is in it
 	c.Sync()
 	if sb := l.sandbox; !sb.Active || sb.Board.Squares != g.Board.Squares || sb.Board.Turn != rules.Red || !sb.Board.Flipped {
 		t.Fatalf("sandbox %+v, want the position shown, turned", sb.Board)

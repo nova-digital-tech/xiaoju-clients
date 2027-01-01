@@ -165,7 +165,7 @@ func (p *study) sandboxKey(place func() (x, y, k float32)) {
 		x, y, _ := place()
 		return ui.Rect{X: x - d/2 - more, Y: y - d/2, W: d + more, H: d}
 	}), s.Dynamic(func() s.Attr { _, _, k := place(); return s.Of(s.Scale(k), s.Origin((more+d/2)/(d+more), 0.5)) })).Children(func() {
-		boardTool(p.e, sandboxIcon, locales.Sandbox, func() bool { return false }, p.e.Core.StudyToSandbox)
+		boardTool(p.e, sandboxIcon, locales.Sandbox, func() bool { return false }, func() { p.turned(); p.e.Core.StudyToSandbox() })
 	})
 }
 

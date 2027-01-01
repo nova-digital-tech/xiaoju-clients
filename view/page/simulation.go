@@ -178,6 +178,7 @@ func (p *study) back() {
 	st := p.s.Peek()
 	switch {
 	case p.e.Sandbox.Peek().Active:
+		p.turned()
 		p.e.Core.CloseSandbox()
 	case st.Unsaved && !st.Kept:
 		p.next.Set(StudySaving{Whole: true, Leave: true})
@@ -281,6 +282,7 @@ func (p *study) at() int {
 
 func (p *study) seek(n int) {
 	p.listing.Set(false)
+	p.turned() // another position under a press that is held
 	if p.e.Sandbox.Peek().Active {
 		p.e.Core.SandboxJump(n)
 	} else {
@@ -290,6 +292,7 @@ func (p *study) seek(n int) {
 
 func (p *study) stepBy(d int) {
 	p.listing.Set(false)
+	p.turned() // another position under a press that is held
 	if p.e.Sandbox.Peek().Active {
 		p.e.Core.SandboxStep(d)
 	} else {

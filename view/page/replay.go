@@ -251,6 +251,7 @@ func (p *replay) stop() {
 
 func (p *replay) seek(n int) {
 	p.listing.Set(false)
+	p.turned() // another position under a press that is held
 	if p.trial.Peek() {
 		p.e.Core.SandboxJump(n)
 		return
@@ -261,6 +262,7 @@ func (p *replay) seek(n int) {
 
 func (p *replay) stepBy(d int) {
 	p.listing.Set(false)
+	p.turned() // another position under a press that is held
 	if p.trial.Peek() {
 		p.e.Core.SandboxStep(d)
 		return
@@ -280,6 +282,7 @@ func (p *replay) faster() {
 // tryFrom is 从这里下: the core's sandbox opens on the position shown.
 func (p *replay) tryFrom() {
 	p.stop()
+	p.turned()
 	p.e.Core.ReplayToSandbox()
 	p.trial.Set(true)
 }
@@ -289,6 +292,7 @@ func (p *replay) endTrial() {
 	if p.trial.Peek() {
 		p.trial.Set(false)
 		p.listing.Set(false)
+		p.turned()
 		p.e.Core.CloseSandbox()
 	}
 }

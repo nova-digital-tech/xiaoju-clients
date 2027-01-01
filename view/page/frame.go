@@ -93,7 +93,7 @@ func gamePage(e Env, layout func() gameLayout, res *ending, parts resultParts, g
 			})).Children(func() { ui.Show(func() bool { return !trying() }, g.tools) })
 			ui.Show(func() bool { return trying() && !wide() }, func() {
 				ui.Box().Style(at(strip)).Children(func() {
-					trialStrip(e, func() float32 { return max(1, min(theme.TrialStripText, strip().W/15)) })
+					trialStrip(e, func() float32 { return strip().W })
 				})
 			})
 		})

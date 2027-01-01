@@ -21,8 +21,7 @@ func TestOnlineGameSandbox(t *testing.T) {
 	f, _, tt := openOnline(t, g)
 	click(t, tt, "沙盘")
 	wantCall(t, f, "online sandbox")
-	f.l.Snapshot(local.SandboxSnapshot{Active: true, Board: startBoard()})
-	tt.Frame()
+	f.answer(tt, local.SandboxSnapshot{Active: true, Board: startBoard()})
 	tt.Advance(time.Second)
 	for _, want := range []string{"撤回", "重置", "返回实战"} {
 		wantText(t, tt, want)
@@ -39,8 +38,7 @@ func TestOnlineGameSandbox(t *testing.T) {
 	click(t, tt, "返回实战")
 	tt.Advance(time.Second)
 	wantCalls(t, f, "close sandbox")
-	f.l.Snapshot(local.SandboxSnapshot{})
-	tt.Frame()
+	f.answer(tt, local.SandboxSnapshot{})
 	tt.Advance(time.Second)
 	if tt.HasText("重置") {
 		t.Fatal("the sandbox is still shown")
@@ -52,8 +50,7 @@ func TestOnlineGameSandbox(t *testing.T) {
 
 	// Open again; the game ends meanwhile.
 	click(t, tt, "沙盘")
-	f.l.Snapshot(local.SandboxSnapshot{Active: true, Board: startBoard()})
-	tt.Frame()
+	f.answer(tt, local.SandboxSnapshot{Active: true, Board: startBoard()})
 	tt.Advance(time.Second)
 	f.calls = nil
 	g.Over, g.Final = true, true

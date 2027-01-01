@@ -40,6 +40,7 @@ type player interface {
 type surface struct {
 	panels
 	src     player
+	input   *ui.Signal[int]    // component.Board's: counts the changes of what the board's taps mean
 	listing *ui.Signal[bool]   // the moves lie over an upright page
 	over    []*ui.Signal[bool] // the dialogs and sheets over the page
 }
@@ -47,7 +48,17 @@ type surface struct {
 // newSurface is the surface of src, whose dialogs' keys have labels of the
 // sizes keyText and keyTextWide.
 func newSurface(e Env, src player, keyText, keyTextWide float32) surface {
-	return surface{panels: newPanels(e, keyText, keyTextWide), src: src, listing: ui.NewSignal(false)}
+	p := surface{panels: newPanels(e, keyText, keyTextWide), src: src, listing: ui.NewSignal(false), input: ui.NewSignal(0)}
+	// The board is the page's own or its sandbox's: a press begun on one is
+	// not let go on the other (component.Board's input).
+	ui.Watch(func() bool { return e.Sandbox.Get().Active }, func(_, _ bool) { p.turned() })
+	return p
+}
+
+// turned says that the board's taps mean something else from now on: the
+// page asks for its sandbox, or leaves it.
+func (p *surface) turned() {
+	p.input.Update(func(n int) int { return n + 1 })
 }
 
 // attend has the keyboard's keys that leave something, and closes the list of
@@ -151,7 +162,7 @@ func (p *surface) ground() {
 func (p *surface) stage(tap func(rules.Square), over, wide, upright func()) {
 	ui.Box().Style(s.Position(s.Absolute), s.Insets(0)).IgnoreInput(p.covered).AccessHidden(p.covered).Children(func() {
 		ui.Box().Style(at(func() ui.Rect { l := p.l(); return boardAt(p.e.Skin.Get(), l.w/2, l.top, l.k) })).Children(func() {
-			component.Board(p.src.board, p.e.Skin.Get, func() bool { return p.e.Settings.Get().Coordinates }, tap, p.e.Lifted, p.e.Landed, p.e.Refused)
+			component.Board(p.src.board, p.e.Skin.Get, func() bool { return p.e.Settings.Get().Coordinates }, tap, p.e.Lifted, p.e.Landed, p.e.Refused, p.input.Get)
 			over()
 		})
 		ui.Show(p.wide, wide, upright)
@@ -233,8 +244,8 @@ func (p *surface) stuck(i int) bool {
 
 // trialKeys are what can be done with the moves tried.
 func (p *surface) trialKeys() {
-	p.plain(locales.SandboxUndo, p.e.Core.SandboxUndo).Style(share(1)).Disabled(func() bool { return !p.e.Sandbox.Get().CanUndo })
-	p.plain(locales.SandboxReset, p.e.Core.SandboxReset).Style(share(1)).Disabled(func() bool { return p.e.Sandbox.Get().Total == 0 })
+	p.plain(locales.SandboxUndo, func() { p.turned(); p.e.Core.SandboxUndo() }).Style(share(1)).Disabled(func() bool { return !p.e.Sandbox.Get().CanUndo })
+	p.plain(locales.SandboxReset, func() { p.turned(); p.e.Core.SandboxReset() }).Style(share(1)).Disabled(func() bool { return p.e.Sandbox.Get().Total == 0 })
 	p.primary(locales.LeaveTrial, p.src.back).Style(share(1.4))
 }
 

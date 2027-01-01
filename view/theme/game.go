@@ -45,6 +45,8 @@ const (
 	TrialStrip        = 30
 	TrialStripLong    = 26 // on a Stacked skin
 	TrialStripText    = 13 // at most: a fifteenth of the strip's width
+	TrialStripLeast   = 10 // and at least, with the short form of the line
+	TrialStripPad     = 6  // from the strip's sides to its line
 	TrialNoticeWidth  = 184
 	TrialNoticeHeight = 22
 	TrialRadius       = 6

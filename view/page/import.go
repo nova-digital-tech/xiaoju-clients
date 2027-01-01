@@ -248,7 +248,7 @@ func preview(e Env, p local.EditorSnapshot, height float32, look func() skin.Ove
 		}
 	})
 	ui.Box().Style(s.Height(height), s.MinHeight(0), s.Shrink(1)).Children(func() {
-		component.Board(func() board.Snapshot { return b }, e.Skin.Get, func() bool { return false }, nil, nil, nil, nil)
+		component.Board(func() board.Snapshot { return b }, e.Skin.Get, func() bool { return false }, nil, nil, nil, nil, nil)
 	})
 }
 

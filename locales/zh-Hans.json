@@ -1111,6 +1111,17 @@
       }
     }
   },
+  "sandboxShort": "沙盘 · {side} · {n}",
+  "@sandboxShort": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "sandboxNote": "实战计时中 · 试走不计入棋局",
   "sandboxOpponentMoved": "对手已落子，轮到你走",
   "sandboxBack": "返回实战",
@@ -1127,6 +1138,7 @@
   },
   "opponentThinking": "对方思考",
   "waitingTurn": "等待中",
+  "plateTurn": "轮到你走",
   "recordsCount": "对局记录 · {n} 场",
   "@recordsCount": {
     "placeholders": {

@@ -66,12 +66,22 @@ type gameChat struct {
 	showing func() bool   // whether a card is open
 }
 
-func newGameChat(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayout) gameChat {
+func newGameChat(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayout, covered func() bool) gameChat {
 	wide := func() bool { return layout().band == bandWide }
 	c := ui.Current()
 	open, reporting := ui.NewSignal(false), ui.NewSignal(false)
-	// In a wide window the chat is in sight all the time, and the sheet is not used.
-	ui.Watch(func() bool { return open.Get() || wide() }, func(now, _ bool) { e.Core.SetChatOpen(now) })
+	// In a wide window the chat is in sight all the time, and the sheet is not
+	// used; but not while something lies over it (covered: the sandbox's
+	// moves). The panel stays then, with what is written in it, and the core
+	// counts what arrives as unread. It also gives up the keyboard, so that
+	// nothing typed or entered goes to a field nobody sees.
+	inSight := ui.NewMemo(func() bool { return open.Get() || wide() && !covered() })
+	ui.Watch(inSight.Get, func(now, _ bool) { e.Core.SetChatOpen(now) })
+	ui.Watch(func() bool { return wide() && covered() }, func(now, _ bool) {
+		if now {
+			c.Blur()
+		}
+	})
 	ui.Watch(wide, func(now, _ bool) {
 		if now {
 			open.Set(false)

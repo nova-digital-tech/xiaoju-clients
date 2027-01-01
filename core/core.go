@@ -8,6 +8,7 @@ package core
 import (
 	"runtime"
 	"sync"
+	"sync/atomic"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/account"
 	"github.com/nova-digital-tech/xiaoju-clients/core/chat"
@@ -93,7 +94,11 @@ type Core struct {
 	local   *local.Game
 	study   *local.Study
 	sandbox *local.Sandbox
-	replay  *local.Replay
+	// sandboxAsks counts the requests for a game's sandbox and the closings
+	// of the sandbox, from any goroutine; sandboxAsk is the last one done.
+	sandboxAsks atomic.Int64
+	sandboxAsk  int
+	replay      *local.Replay
 
 	studyKey    string // where the study's draft goes, "" for a study without one
 	draft       []byte // the draft as last written or read

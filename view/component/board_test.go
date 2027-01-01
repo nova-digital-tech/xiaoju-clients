@@ -32,16 +32,17 @@ type boardTest struct {
 	taps     []rules.Square
 	late     []func() // what the core publishes, when hold is set
 	hold     bool
-	land     int          // how many moves came down
-	mate     rules.Reason // the last one gave checkmate or stalemate
-	refusals int          // how many times the piece picked was refused
-	lifts    []board.Call // the calls of the moves that went up
+	land     int             // how many moves came down
+	mate     rules.Reason    // the last one gave checkmate or stalemate
+	refusals int             // how many times the piece picked was refused
+	lifts    []board.Call    // the calls of the moves that went up
+	input    *ui.Signal[int] // Board's: what the taps mean
 }
 
 func startBoard(t *testing.T, w, h float32, core *board.Board, play func(rules.Move)) *boardTest {
 	t.Helper()
 	b := &boardTest{t: t, w: w, h: h, core: core, play: play,
-		snap: ui.NewSignalFunc(core.Snapshot(), nil), skin: ui.NewSignal(skin.Of(settings.SkinPavilion))}
+		snap: ui.NewSignalFunc(core.Snapshot(), nil), skin: ui.NewSignal(skin.Of(settings.SkinPavilion)), input: ui.NewSignal(0)}
 	b.Tester = ui.NewTester(func() {
 		Board(b.snap.Get, b.skin.Get, func() bool { return true }, func(sq rules.Square) {
 			b.taps = append(b.taps, sq)
@@ -50,7 +51,7 @@ func startBoard(t *testing.T, w, h float32, core *board.Board, play func(rules.M
 				return
 			}
 			b.publish()
-		}, func(c board.Call) { b.lifts = append(b.lifts, c) }, func(_ bool, mate rules.Reason) { b.land, b.mate = b.land+1, mate }, func() { b.refusals++ })
+		}, func(c board.Call) { b.lifts = append(b.lifts, c) }, func(_ bool, mate rules.Reason) { b.land, b.mate = b.land+1, mate }, func() { b.refusals++ }, b.input.Get)
 	}, w, h)
 	t.Cleanup(b.Close)
 	b.SetLocale("zh-Hans")
@@ -735,4 +736,75 @@ func TestBoardStampJump(t *testing.T) {
 	b = startBoard(t, 2*boardWidth, 2*boardHeight, board.NewXiangqi(fen, g, true, true), nil)
 	b.Frame()
 	none("on a board first shown at the end")
+}
+
+// A press belongs to the number of Board's input it began under. Another
+// number ends it with no tap, before a frame has passed or after, though the
+// board shows the very same position; the piece it carried is back on its
+// square; and what is left of the press does nothing. The next press is whole.
+func TestBoardInput(t *testing.T) {
+	for _, framed := range []bool{false, true} {
+		for _, drag := range []bool{false, true} {
+			for _, finger := range []bool{false, true} {
+				at := fmt.Sprintf("framed %v, drag %v, finger %v", framed, drag, finger)
+				b := startXiangqi(t, boardWidth, boardHeight, rules.StartFEN)
+				from, to := b.at("h2"), b.at("e2")
+				if finger {
+					b.FingerDown(from)
+				} else {
+					b.Press(from, 0)
+				}
+				if drag {
+					if finger {
+						b.FingerMove(to)
+					} else {
+						b.MoveTo(to)
+					}
+					b.Frame()
+					if b.piece(from) || !b.piece(to) {
+						t.Fatalf("%s: the piece is not carried", at)
+					}
+				}
+				b.input.Set(1)
+				b.input.Set(2) // twice before the board looks
+				if framed {
+					b.Frame()
+					if drag && (!b.piece(from) || b.piece(to)) {
+						t.Errorf("%s: the piece is still carried after the press ended", at)
+					}
+				}
+				end := to
+				if !drag {
+					end = from
+				}
+				if finger {
+					b.FingerMove(end)
+					b.FingerUp(end)
+				} else {
+					b.MoveTo(end)
+					b.Release(end)
+				}
+				b.Advance(userPace.total())
+				b.wantTaps(at + ": a press from before the number changed")
+				// Under the mouse a piece is drawn lit: only a finger shows it plain.
+				if b.piece(to) || finger && !b.piece(from) {
+					t.Errorf("%s: the piece did not stay on its square", at)
+				}
+				if b.land != 0 || b.refusals != 0 || len(b.lifts) != 0 {
+					t.Errorf("%s: an ended press was heard: %d landings, %d refusals, %d lifts", at, b.land, b.refusals, len(b.lifts))
+				}
+				b.Drag(from, to)
+				b.wantTaps(at+": the next drag", "h2", "e2")
+			}
+		}
+	}
+	// A number that stays leaves a drag alone, whatever else is published.
+	b := startXiangqi(t, boardWidth, boardHeight, rules.StartFEN)
+	b.Press(b.at("h2"), 0)
+	b.MoveTo(b.at("e2"))
+	b.snap.Set(b.core.Snapshot())
+	b.skin.Set(skin.Of(settings.SkinChunxiao))
+	b.Frame()
+	b.Release(b.at("e2"))
+	b.wantTaps("a drag under the same number", "h2", "e2")
 }

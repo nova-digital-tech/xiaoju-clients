@@ -47,8 +47,7 @@ func BenchmarkSandbox(b *testing.B) {
 						if err := tt.Click(step.key); err != nil {
 							b.Fatal(err)
 						}
-						f.l.Snapshot(step.then)
-						tt.Frame()
+						f.answer(tt, step.then)
 						tt.Advance(300 * time.Millisecond)
 					}
 				}

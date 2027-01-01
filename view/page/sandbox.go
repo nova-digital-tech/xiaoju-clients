@@ -22,78 +22,146 @@ var sandboxIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg
 // 3.6.2): while it is on, the board shows the core's sandbox in place of the
 // game and moves it, and the page around the board says so. Nothing else of
 // the page moves, and the game under it goes on.
+//
+// From the press on 沙盘 until the game's board is back the board's taps
+// never reach the game. The core opens and closes the sandbox on its queue,
+// so there is a time before each is done:
+//
+//	game → opening → on → closing → game
+//
+// opening: asked for, the answer not here yet; the board still shows the game
+// and takes nothing. on: the core's sandbox of this request is here; the taps
+// go to it. closing: left, also before the sandbox ever came, and the core has
+// not yet said that this closing is done (Core.CloseSandbox's number); the
+// board shows the game and takes nothing. An answer that opened nothing goes
+// back to the game at once.
 type trial struct {
 	on     func() bool // the board shows the sandbox
-	notice func() bool // the game had a move since it opened
-	key    func()      // 沙盘, which opens it
-	// shut closes it and reports whether it was open: what Escape and Back
-	// do first.
+	held   func() bool // the board's taps do not reach the game: on, or opening, or closing
+	notice func() bool // the opponent moved in the game, and it is the user's turn there
+	// input is component.Board's: it counts whatever changes what the board's
+	// taps mean, so that a press begun before is not let go after. fresh
+	// counts one more.
+	input func() int
+	fresh func()
+	key   func() // 沙盘, which opens it
+	// shut closes it and reports whether it was open, or opening: what Escape
+	// and Back do first.
 	shut func() bool
 }
 
-// sandbox makes the sandbox of a xiangqi game. Its key has toSandbox open the
-// core's sandbox on the position the game shows; both sides are moved there by
-// the rules, with 撤回, 重置 and 返回实战 (product doc §8.3, §11.3). Once the
-// game is over it closes, so that the result shows. Closing it, or leaving the
-// page, discards the copy. plies is how many moves the game has: one more while
-// the sandbox is on is said until it closes.
-func sandbox(e Env, toSandbox func(), over func() bool, plies func() int) *trial {
-	open, notice := ui.NewSignal(false), ui.NewSignal(false)
-	ui.Watch(open.Get, func(now, was bool) {
-		if was && !now {
-			notice.Set(false)
-			e.Core.CloseSandbox()
+// turnNow is where the game under a sandbox is.
+type turnNow struct {
+	mine  bool // it is the user's turn
+	plies int  // how many moves the game has
+}
+
+// sandbox makes the sandbox of a xiangqi game. Its key has toSandbox ask the
+// core for a sandbox on the position the game shows, and returns the request's
+// number; both sides are moved there by the rules, with 撤回, 重置 and 返回实战
+// (product doc §8.3, §11.3). Once the game is over it closes, so that the
+// result shows. Closing it, or leaving the page, discards the copy.
+//
+// now is where the game is. That the opponent moved is said while it is the
+// user's turn in a game with more moves than when it was last the opponent's,
+// or than when the sandbox opened: a move taken back, or a position the
+// server corrects, takes the line away with it.
+func sandbox(e Env, toSandbox func() int, over func() bool, now func() turnNow) *trial {
+	// asked is the request the page waits for or shows, 0 for none.
+	asked := ui.NewSignal(0)
+	on := ui.NewMemo(func() bool {
+		id, sb := asked.Get(), e.Sandbox.Get()
+		return id != 0 && sb.Active && sb.Ask == id
+	})
+	// closed is the number of the page's last closing: until the core has
+	// done it, the sandbox it closes may still come, or still be there.
+	closed := ui.NewSignal(0)
+	closing := func() bool { return e.Sandbox.Get().Ask < closed.Get() }
+	// The core's sandbox alone holds nothing: one that is not this page's, left
+	// by a page the router still keeps, must not lock this board.
+	held := ui.NewMemo(func() bool { return asked.Get() != 0 || closing() })
+	// since is how many moves the game had when it was last not the user's
+	// turn under this sandbox, or when it opened.
+	since := ui.NewSignal(0)
+	// Each step of the sandbox's life is another board to the press that is
+	// held on it: asked for, answered, closed, and the closing done.
+	input := ui.NewSignal(0)
+	fresh := func() { input.Update(func(n int) int { return n + 1 }) }
+	ui.Watch(on.Get, func(_, _ bool) { fresh() })
+	ui.Watch(held.Get, func(_, _ bool) { fresh() })
+	shut := func() bool {
+		if asked.Peek() == 0 {
+			// Still closing: the key that closed it is not one for the game.
+			return ui.Untrack(closing)
+		}
+		asked.Set(0)
+		fresh()
+		closed.Set(e.Core.CloseSandbox())
+		return true
+	}
+	ui.Watch(over, func(ended, _ bool) {
+		fresh() // the board of a game that is over is another, too
+		if ended {
+			shut()
 		}
 	})
-	ui.Watch(over, func(now, _ bool) {
-		if now {
-			open.Set(false)
+	// The answer to the request opened nothing: back to the game.
+	ui.Watch(func() bool {
+		id, sb := asked.Get(), e.Sandbox.Get()
+		return id != 0 && sb.Ask >= id && !sb.Active
+	}, func(refused, _ bool) {
+		if refused {
+			asked.Set(0)
 		}
 	})
-	ui.Watch(plies, func(now, was int) {
-		if now > was && open.Peek() {
-			notice.Set(true)
+	ui.Watch(now, func(g, _ turnNow) {
+		if !g.mine {
+			since.Set(g.plies)
 		}
 	})
-	ui.OnCleanup(func() {
-		if open.Peek() {
-			e.Core.CloseSandbox()
-		}
+	notice := ui.NewMemo(func() bool {
+		g := now()
+		return on.Get() && !over() && g.mine && g.plies > since.Get()
 	})
-	on := ui.NewMemo(func() bool { return open.Get() && e.Sandbox.Get().Active })
-	return &trial{on: on.Get, notice: notice.Get, key: func() {
-		boardTool(e, sandboxIcon, locales.Sandbox, open.Get, func() {
-			toSandbox()
-			open.Set(true)
+	ui.OnCleanup(func() { shut() })
+	return &trial{on: on.Get, held: held.Get, notice: notice.Get, input: input.Get, fresh: fresh, key: func() {
+		boardTool(e, sandboxIcon, locales.Sandbox, func() bool { return asked.Get() != 0 }, func() {
+			// One at a time. Asked for while the last one closes, it is numbered
+			// after that closing, and answered after it.
+			if asked.Peek() != 0 || ui.Untrack(over) {
+				return
+			}
+			since.Set(ui.Untrack(now).plies)
+			fresh()
+			asked.Set(toSandbox())
 		})
-	}, shut: func() bool {
-		was := open.Peek()
-		open.Set(false)
-		return was
-	}}
+	}, shut: shut}
 }
 
 // board is what the game's board shows and does: the game's own, or the
-// sandbox while it is on. The last seconds are the game's, and not counted
-// over a trial.
-func (t *trial) board(e Env, game func() board.Snapshot, tap func(rules.Square), urgent func() int) (shown func() board.Snapshot, press func(rules.Square), left func() int) {
+// sandbox while it is on. While the sandbox opens or closes the board is idle:
+// it shows the game as it is and takes no press, so that no piece is picked or
+// dragged; a tap that reaches press all the same goes nowhere. The last
+// seconds are the game's, and not counted over a trial.
+func (t *trial) board(e Env, game func() board.Snapshot, tap func(rules.Square), urgent func() int) (shown func() board.Snapshot, press func(rules.Square), left func() int, idle func() bool) {
 	return func() board.Snapshot {
 			if t.on() {
 				return e.Sandbox.Get().Board
 			}
 			return game()
 		}, func(sq rules.Square) {
-			if ui.Untrack(t.on) {
+			switch {
+			case ui.Untrack(t.on):
 				e.Core.SandboxTap(sq)
-				return
+			case !ui.Untrack(t.held):
+				tap(sq)
 			}
-			tap(sq)
 		}, func() int {
 			if t.on() {
 				return 0
 			}
 			return urgent()
-		}
+		}, func() bool { return t.held() && !t.on() }
 }
 
 // said is what a card says of the player's turn: while the sandbox is on, that
@@ -103,7 +171,7 @@ func (t *trial) said(turn func() bool, mine bool) func() string {
 		line := locales.WaitingTurn()
 		switch {
 		case turn() && mine:
-			line = locales.YourTurn()
+			line = locales.PlateTurn() // shorter than YourTurn in English: the plate has little room
 		case turn():
 			line = locales.OpponentThinking()
 		}
@@ -120,19 +188,52 @@ func trialInfo(e Env) string {
 	return locales.SandboxTurn(sideName(sb.Board.Turn), sb.Ply)
 }
 
-// trialStrip is the line under the board of an upright window, where 沙盘 was.
-func trialStrip(e Env, size func() float32) {
+// stripLine is what the sandbox's line says in a strip width wide, and how
+// large: all of it (full) where the font's own measure has it fit, else the
+// short form, smaller down to theme.TrialStripLeast where that is still too
+// wide. The size is a fifteenth of the width, as the draft has it, between
+// the least and theme.TrialStripText.
+func stripLine(full, short string, width float32) (line string, size float32) {
+	room := max(0, width-2*theme.TrialStripPad)
+	wide := func(text string, size float32) float32 {
+		t := theme.Text12
+		t.Size = size
+		return ui.ShapeText(text, s.Of(component.TextStyle(t), s.FontWeight(s.Semibold)), 0).Width
+	}
+	size = clamp(width/15, theme.TrialStripLeast, theme.TrialStripText)
+	if wide(full, size) <= room {
+		return full, size
+	}
+	if w := wide(short, size); w > room && w > 0 {
+		size = max(theme.TrialStripLeast, size*room/w)
+	}
+	return short, size
+}
+
+// trialStrip is the line under the board of an upright window, where 沙盘 was,
+// in a strip width wide. What it shows may be the short form; what it is read
+// as is always the whole line.
+func trialStrip(e Env, width func() float32) {
 	look := func() skin.Sandbox { return e.Skin.Get().Sandbox }
 	line := func() string { return locales.SandboxTrial() + " · " + trialInfo(e) }
-	box := ui.Row().Role(ui.RoleStatus).Label(line).Style(s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Justify(s.Center))
+	type fit struct {
+		line string
+		size float32
+	}
+	shown := ui.NewMemo(func() fit {
+		sb := e.Sandbox.Get()
+		l, size := stripLine(line(), locales.SandboxShort(sideName(sb.Board.Turn), sb.Ply), width())
+		return fit{l, size}
+	})
+	box := ui.Row().Role(ui.RoleStatus).Label(line).Style(s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Justify(s.Center), s.PaddingX(theme.TrialStripPad), s.Overflow(s.Clip))
 	paint(box, look, func(p *ui.Painter, r ui.Rect, k skin.Sandbox) {
 		p.Fill(r, k.Accent, theme.TrialRadius)
 		p.Border(r, k.StripEdge, 1, theme.TrialRadius)
 	})
 	box.Children(func() {
-		ui.Text(line).AccessHidden(true).Style(s.NoWrap(true), s.FontWeight(s.Semibold), s.Dynamic(func() s.Attr {
+		ui.Text(func() string { return shown.Get().line }).AccessHidden(true).Style(s.SingleLine(true), s.MinWidth(0), s.Shrink(1), s.FontWeight(s.Semibold), s.Dynamic(func() s.Attr {
 			t := theme.Text12
-			t.Size = size()
+			t.Size = shown.Get().size
 			return s.Of(component.TextStyle(t), s.TextColor(look().AccentText))
 		}))
 	})
@@ -163,8 +264,8 @@ func trialKeys(e Env, t *trial) {
 	noUndo := func() bool { return !e.Sandbox.Get().CanUndo }
 	noReset := func() bool { sb := e.Sandbox.Get(); return !sb.CanUndo && sb.Board.Selected == board.NoSquare }
 	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space8)).Children(func() {
-		key(component.Secondary, 28, locales.SandboxUndo, e.Core.SandboxUndo).Disabled(noUndo)
-		key(component.Secondary, 28, locales.SandboxReset, e.Core.SandboxReset).Disabled(noReset)
+		key(component.Secondary, 28, locales.SandboxUndo, func() { t.fresh(); e.Core.SandboxUndo() }).Disabled(noUndo)
+		key(component.Secondary, 28, locales.SandboxReset, func() { t.fresh(); e.Core.SandboxReset() }).Disabled(noReset)
 		key(component.Primary, 44, locales.SandboxBack, func() { t.shut() })
 	})
 }

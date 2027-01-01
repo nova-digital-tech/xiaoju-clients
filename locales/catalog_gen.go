@@ -7117,6 +7117,18 @@ func (msgs Messages) SandboxTurn(side string, n int) string {
 	return Catalog.Format(msgs.locale, "sandboxTurn", map[string]any{"side": side, "n": n})
 }
 
+// SandboxShort says "沙盘 · {side} · {n}"
+// in the language the app shows.
+func SandboxShort(side string, n int) string {
+	return Catalog.Say("sandboxShort", map[string]any{"side": side, "n": n})
+}
+
+// SandboxShort says "沙盘 · {side} · {n}"
+// in the language of msgs.
+func (msgs Messages) SandboxShort(side string, n int) string {
+	return Catalog.Format(msgs.locale, "sandboxShort", map[string]any{"side": side, "n": n})
+}
+
 // SandboxNote says "实战计时中 · 试走不计入棋局"
 // in the language the app shows.
 func SandboxNote() string {
@@ -7223,6 +7235,18 @@ func WaitingTurn() string {
 // in the language of msgs.
 func (msgs Messages) WaitingTurn() string {
 	return Catalog.Format(msgs.locale, "waitingTurn", nil)
+}
+
+// PlateTurn says "轮到你走"
+// in the language the app shows.
+func PlateTurn() string {
+	return Catalog.Say("plateTurn", nil)
+}
+
+// PlateTurn says "轮到你走"
+// in the language of msgs.
+func (msgs Messages) PlateTurn() string {
+	return Catalog.Format(msgs.locale, "plateTurn", nil)
 }
 
 // RecordsCount says "对局记录 · {n} 场"

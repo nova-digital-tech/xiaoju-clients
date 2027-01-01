@@ -16,6 +16,11 @@ type SandboxSnapshot struct {
 	Ply     int       // how many trial moves the position shown has
 	Total   int       // how many there are
 	Moves   MoveNames // the trial moves, as written
+	// Ask is the last request for a game's sandbox the core has answered,
+	// whether it opened one or not, or the last closing it has done, in one
+	// series of numbers; the core sets it (Core.OnlineToSandbox,
+	// Core.CloseSandbox).
+	Ask int
 }
 
 // Clone returns a copy that shares nothing with s.
