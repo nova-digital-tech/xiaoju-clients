@@ -542,10 +542,16 @@ func (r *Room) request(q *request, typ string, data []byte) {
 			r.removeGuest()
 		case typ == protocol.TypeStartRoom:
 			r.startGame(q)
-		case json.Unmarshal(data, &m) != nil || !r.set(m.Settings):
+		case json.Unmarshal(data, &m) != nil:
 			q.fail(protocol.CodeBadSettings)
 		default:
-			if r.guest != nil {
+			// Only a change of the game takes the guest's ready mark back.
+			same := r.settings.Same(m.Settings)
+			if !r.set(m.Settings) {
+				q.fail(protocol.CodeBadSettings)
+				break
+			}
+			if r.guest != nil && !same {
 				r.guest.ready = false
 			}
 			r.changed(q)

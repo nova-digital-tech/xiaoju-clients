@@ -60,13 +60,6 @@ type door struct {
 	wait     bool // the host is away: try until it is back
 }
 
-// passwordInput is the input of a room's password.
-func passwordInput(value *ui.Signal[string], hint, err func() string, onSubmit func()) *ui.TextInputElement {
-	in := component.TextInput(value, hint, err, onSubmit)
-	in.Keyboard(ui.KeyboardNumber)
-	return in
-}
-
 // joinWifi is the joining of a Wi-Fi room from the page around it, which shows
 // content, or that the host is looked for. try joins a room, and asks for the password
 // when the room does; failed is why the last try did not work. Leaving the page gives up.
@@ -79,7 +72,7 @@ func joinWifi(e Env, content func(try func(door), failed *ui.Signal[string])) {
 	asking := ui.NewSignal(false)
 	ask := func(why string) {
 		password.Set("")
-		wrong.Set(why)
+		ui.Current().Post(func() { wrong.Set(why) }) // after the emptied input has cleared the last reason
 		asking.Set(true)
 	}
 	try := func(d door) {
@@ -107,15 +100,11 @@ func joinWifi(e Env, content func(try func(door), failed *ui.Signal[string])) {
 		last.password = password.Peek()
 		try(last)
 	}
+	ui.Watch(password.Get, func(_, _ string) { wrong.Set("") })
 	component.Sheet(asking, locales.EnterPassword, func() {
-		ui.Column().Style(s.PaddingTop(theme.Space20)).Children(func() {
-			passwordInput(password, locales.EnterPasswordHint, wrong.Get, enter).Label(locales.WifiPassword).OnChange(func() {
-				wrong.Set("")
-				password.Set(digits(password.Peek(), lan.PasswordLen))
-			})
-		})
+		passwordCells(password, locales.EnterPasswordHint, wrong.Get, func() bool { return false }, enter).Input.AutoFocus()
 	}, func() {
-		component.PrimaryButton(component.Normal, locales.Join, enter).KeepFocus().Style(s.MarginTop(theme.Space20))
+		component.PrimaryButton(component.Normal, locales.JoinRoom, enter).KeepFocus().Style(s.MarginTop(theme.Space16))
 	})
 	ui.WatchFunc(e.Wifi.Get, func(now, _ core.Wifi) {
 		if !asked.Peek() || now.Active {
@@ -161,13 +150,15 @@ func joinWifi(e Env, content func(try func(door), failed *ui.Signal[string])) {
 // NearbyRooms is the list of the Wi-Fi rooms open nearby (P15), which fills by
 // itself; a room not in it is joined by scanning or typing its address.
 func NearbyRooms(e Env) {
-	component.Header(locales.PageNearby, e.Router.Back, nil)
+	size := pageRoom()
+	component.Header(locales.PageNearby, e.Router.Back, wayMark(true, func() float32 { return pageSide(size().Width) }))
 	e.Core.LookNearby()
 	ui.OnCleanup(e.Core.StopNearby)
-	create := ui.NewSignal(false)
-	createSheet(e, create, false, true)
+	create := func() { e.Open(core.PageCreateRoom, WifiArg) }
 	rooms := func() []lan.Card { return e.Nearby.Get().Rooms }
 	denied := func() bool { return e.Nearby.Get().Denied }
+	// A row grows with the page, from 74 in one 548 high to 98.
+	row := func() float32 { return min(98, 74+max(0, size().Height-homeLeast)*0.08) }
 	// Back from the system's settings the search starts again: what was refused
 	// may be allowed now. The core's own restart covers a phone that left the app.
 	c, lost := ui.Current(), ui.NewSignal(false) // lost: the settings did not open
@@ -177,51 +168,57 @@ func NearbyRooms(e Env) {
 			e.Core.LookNearby()
 		}
 	})
+	// A phone scans or types; a computer only types.
+	other := locales.TypeRoomAddress
+	if e.Phone() {
+		other = locales.JoinWifiNote
+	}
 	joinWifi(e, func(try func(door), failed *ui.Signal[string]) {
 		scroll(func() {
-			column(func() {
-				// The weak hills under the state of a search that may not look.
-				hills(func(w, u float32) hillsLook {
-					if !denied() || len(rooms()) > 0 {
-						return hillsLook{}
-					}
-					return hillsUnder(w, u, max(54, (u+theme.RoomBar)*0.17)+224-theme.RoomBar, true)
-				})
-				ui.Column().Style(s.Grow(1), s.Padding(theme.Space16, theme.Space20), s.Gap(theme.Space12)).Children(func() {
-					ui.Show(func() bool { return failed.Get() != "" }, func() { text(failed.Get, theme.Text14, theme.Danger) })
-					ui.Show(func() bool { return !denied() && len(rooms()) > 0 }, func() {
-						ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
-							ui.Icon(wifiIcon).AccessHidden(true).Style(s.Size(s.Px(theme.Space16), s.Px(theme.Space16)), s.TextColor(theme.HomeStudyAction))
-							text(locales.NearbyLooking, theme.Text12, theme.InkMuted)
+			// The weak hills under the state of a search that may not look.
+			hills(func(w, u float32) hillsLook {
+				if !denied() || len(rooms()) > 0 {
+					return hillsLook{}
+				}
+				return hillsUnder(w, u, max(54, (u+theme.RoomBar)*0.17)+224-theme.RoomBar, true)
+			})
+			ui.Column().Style(s.Grow(1), s.PaddingY(theme.Space16), s.Gap(11), s.Dynamic(func() s.Attr { return s.PaddingX(pageSide(size().Width)) })).Children(func() {
+				ui.Show(func() bool { return failed.Get() != "" }, func() { text(failed.Get, theme.Text14, theme.Danger) })
+				ui.Show(func() bool { return !denied() && len(rooms()) > 0 }, func() {
+					ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space8), s.Height(18), s.NoShrink(true)).Children(func() {
+						ui.Row().AccessHidden(true).Style(s.Size(s.Px(18), s.Px(18)), s.NoShrink(true), s.Radius(theme.RadiusFull), s.Background(theme.NearSearchHalo), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+							ui.Box().Style(s.Size(s.Px(10), s.Px(10)), s.Radius(theme.RadiusFull), s.Background(theme.NearSearch))
 						})
+						text(locales.NearbyLooking, theme.Text12, theme.InkMuted).Style(s.FontSize(13))
 					})
-					ui.Show(func() bool { return len(rooms()) > 0 }, func() {
-						// Keyed by the serial too: a changed room is a new row.
-						ui.For(rooms, func(r lan.Card) string { return fmt.Sprint(r.ID, r.Serial) }, func(r lan.Card) { nearbyRow(r, func() { try(door{addrs: r.Addrs, locked: r.Locked, wait: r.Away}) }) })
-						ui.Box().Style(s.Grow(1))
+				})
+				ui.Show(func() bool { return len(rooms()) > 0 }, func() {
+					// Keyed by the serial too: a changed room is a new row.
+					ui.For(rooms, func(r lan.Card) string { return fmt.Sprint(r.ID, r.Serial) }, func(r lan.Card) {
+						nearbyRow(r, row, func() { try(door{addrs: r.Addrs, locked: r.Locked, wait: r.Away}) })
+					})
+					ui.Box().Style(s.Grow(1))
+				}, func() {
+					ui.Show(denied, func() {
+						// Where the system has a page for it, a key goes there; elsewhere, and
+						// when the page did not open, a line says where to allow it.
+						state(wifiIcon, theme.Ink, true, locales.NearbyDenied, locales.NearbyDeniedText, func() {
+							ui.Show(func() bool { return e.NetworkSettings != "" && !lost.Get() }, func() {
+								component.PrimaryButton(component.Normal, locales.GoSettings, func() {
+									c.OpenURLThen(e.NetworkSettings, func(err error) { lost.Set(err != nil) })
+								}).Style(s.Width(theme.StateButton), s.MarginTop(theme.Space8))
+							}, func() {
+								text(locales.NearbyDeniedHow, theme.Text14, theme.InkMuted).Style(s.TextAlign(s.Center))
+							})
+						})
 					}, func() {
-						ui.Show(denied, func() {
-							// Where the system has a page for it, a key goes there; elsewhere, and
-							// when the page did not open, a line says where to allow it.
-							state(wifiIcon, theme.Ink, true, locales.NearbyDenied, locales.NearbyDeniedText, func() {
-								ui.Show(func() bool { return e.NetworkSettings != "" && !lost.Get() }, func() {
-									component.PrimaryButton(component.Normal, locales.GoSettings, func() {
-										c.OpenURLThen(e.NetworkSettings, func(err error) { lost.Set(err != nil) })
-									}).Style(s.Width(theme.StateButton), s.MarginTop(theme.Space8))
-								}, func() {
-									text(locales.NearbyDeniedHow, theme.Text14, theme.InkMuted).Style(s.TextAlign(s.Center))
-								})
-							})
-						}, func() {
-							state(wifiIcon, theme.Ink, false, locales.NearbyEmpty, locales.NearbyEmptyText, func() {
-								component.SecondaryButton(component.Normal, locales.NearbyCreate, func() { create.Set(true) }).Style(s.Width(theme.StateButton), s.MarginY(theme.Space8))
-								text(locales.NearbyHotspot, theme.Text12, theme.InkMuted).Style(s.TextAlign(s.Center))
-							})
+						state(wifiIcon, theme.Ink, false, locales.NearbyEmpty, locales.NearbyEmptyText, func() {
+							component.SecondaryButton(component.Normal, locales.NearbyCreate, create).Style(s.Width(theme.StateButton), s.MarginY(theme.Space8))
+							text(locales.NearbyHotspot, theme.Text12, theme.InkMuted).Style(s.TextAlign(s.Center))
 						})
 					})
-					text(locales.NearbyMissing, theme.Text12, theme.InkMuted).Style(s.TextAlign(s.Center))
-					addressKey(byAddress(e), e.Phone(), func() { e.Open(core.PageJoinWifi, "") })
 				})
+				addressKey(other, e.Phone(), func() { e.Open(core.PageJoinWifi, "") })
 			})
 		})
 	})
@@ -242,12 +239,10 @@ func addressKey(label func() string, scans bool, onClick func()) {
 	})
 }
 
-// nearbyRow is a room of the list: its host, its game and 加入, or why not.
-// plaqueLook is the card of a room in the list.
-var plaqueLook = s.Of(s.Padding(theme.Space16), s.Align(s.Center), s.Radius(theme.RadiusMd), s.Background(theme.Paper),
-	s.BorderWidth(theme.RuleWidth), s.BorderColor(theme.LineCard), s.Shadow(theme.ShadowCard))
-
-func nearbyRow(r lan.Card, join func()) {
+// nearbyRow is a room of the list (Design System, WifiPage): its host, whether it
+// asks for a password, its rules, and 加入 or why not. A room with its two
+// players, or with a game on, cannot be joined. The row is high at least.
+func nearbyRow(r lan.Card, high func() float32, join func()) {
 	taken := func() string { return "" }
 	switch {
 	case r.Playing:
@@ -255,50 +250,51 @@ func nearbyRow(r lan.Card, join func()) {
 	case r.Full:
 		taken = locales.NearbyFull
 	}
+	shut := r.Playing || r.Full
 	rules := func() string {
-		parts := []string{roomGameName(r.Settings.Game), minutes(r.Settings.BaseMs), locales.MoveLimitRule(seconds(r.Settings.MoveLimitMs))}
-		if n := len(r.Settings.Handicap); n > 0 {
-			parts = append(parts, locales.RoomHandicap(n))
-		}
-		return strings.Join(parts, " · ")
+		return strings.Join([]string{roomGameName(r.Settings.Game), minutes(r.Settings.BaseMs), locales.MoveLimitRule(seconds(r.Settings.MoveLimitMs))}, " · ")
 	}
-	ink, muted, face := theme.Ink, theme.InkMuted, s.Of()
-	if r.Full {
-		ink, face = theme.InkMuted, s.Of(s.Background(theme.SurfaceSoft), s.Shadow(s.BoxShadow{}))
+	// On a line of their own, so that no rule is cut in two: the pieces given,
+	// and that the host is away.
+	var notes []string
+	if n := len(r.Settings.Handicap); n > 0 {
+		notes = append(notes, locales.RoomHandicap(n))
 	}
-	ui.Row().Style(plaqueLook, s.MinHeight(theme.NearbyRow), s.PaddingY(theme.Space12), s.Gap(theme.Space12), face).Children(func() {
-		who := framedAvatar(theme.NearbyAvatar, theme.NearbyFrame, func() *string {
-			if r.Host.Avatar == "" {
-				return nil
-			}
-			return &r.Host.Avatar
-		})
-		if r.Full {
-			who.Style(s.Opacity(theme.NearbyTaken))
-		}
-		ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(theme.Space4)).Children(func() {
-			text(func() string { return r.Host.Name }, theme.Text16, ink).Style(s.FontWeight(s.Semibold), s.SingleLine(true))
-			text(rules, theme.Text12, muted)
-			var notes []func() string
-			if r.Locked && !r.Full {
-				notes = append(notes, locales.PasswordNeeded)
-			}
-			if r.Away {
-				notes = append(notes, locales.HostStepped)
-			}
-			if len(notes) > 0 {
-				text(func() string {
-					var parts []string
-					for _, n := range notes {
-						parts = append(parts, n())
+	if r.Away && !shut {
+		notes = append(notes, locales.HostStepped())
+	}
+	fade := s.Of()
+	if shut {
+		fade = s.Opacity(theme.NearbyTaken)
+	}
+	ui.Row().Style(s.Dynamic(func() s.Attr { return s.MinHeight(high()) }), s.NoShrink(true), s.Align(s.Center), s.Gap(theme.Space12), s.Padding(theme.Space8, theme.Space12-theme.RuleWidth),
+		s.Radius(theme.RoomCardRadius), s.Background(theme.RoomCard), s.BorderWidth(theme.RuleWidth), s.BorderColor(theme.RoomCardBorder)).Children(func() {
+		ui.Row().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Align(s.Center), s.Gap(theme.Space12), fade).Children(func() {
+			ui.Box().Style(s.Padding(theme.NearbyFrame), s.NoShrink(true), s.Radius(theme.RadiusFull), s.Background(theme.NearAvatarRing)).Children(func() {
+				component.Avatar(theme.NearbyAvatar, func() *string {
+					if r.Host.Avatar == "" {
+						return nil
 					}
-					return strings.Join(parts, " · ")
-				}, theme.Text12, theme.Ink)
+					return &r.Host.Avatar
+				})
+			})
+			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(2)).Children(func() {
+				ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
+					text(func() string { return r.Host.Name }, theme.Text14, theme.Ink).Style(s.FontSize(15), s.FontWeight(s.Semibold), s.SingleLine(true), s.Shrink(1), s.MinWidth(0))
+					if r.Locked {
+						text(locales.PasswordNeeded, theme.Text12, theme.InkMuted).Style(s.NoWrap(true), s.NoShrink(true))
+					}
+				})
+				text(rules, theme.Text12, theme.InkMuted)
+				if len(notes) > 0 {
+					text(func() string { return strings.Join(notes, " · ") }, theme.Text12, theme.InkMuted)
+				}
+			})
+			if shut {
+				text(taken, theme.Text12, theme.InkMuted).Style(s.NoWrap(true), s.NoShrink(true))
 			}
 		})
-		if r.Full {
-			text(taken, theme.Text14, theme.InkMuted)
-		} else {
+		if !shut {
 			component.SecondaryButton(component.Small, locales.Join, join).Label(func() string { return locales.JoinRoomOf(r.Host.Name) })
 		}
 	})

@@ -20,9 +20,8 @@ const (
 	FriendsRowInset     = 15
 	FriendsOff          = 0.52 // the opacity of a way that cannot be taken now
 
-	NearbyRow    = 76
-	NearbyFrame  = 3.5
-	NearbyTaken  = 0.55 // the opacity of the host of a room that cannot be joined
+	NearbyFrame  = 2
+	NearbyTaken  = 0.65 // the opacity of the host of a room that cannot be joined
 	StateDisc    = 68   // the disc of an empty or refused state, and the ring in it
 	StateRing    = 58
 	StateIcon    = 28

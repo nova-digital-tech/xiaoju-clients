@@ -128,6 +128,36 @@ var (
 	FriendsJoin = style.Hex("#f3e4cd")
 	// 好友对战页：「加入房间」图标。
 	FriendsJoinIcon = style.Hex("#905e2b")
+	// 好友对战创建页的设置卡和附近房间的一行：宣纸底，圆角 10。
+	RoomCard = style.Hex("#fbf8ee")
+	// 设置卡、附近房间一行和「让子设置」入口行的 1px 描边。
+	RoomCardBorder = style.Hex("#d6cbb2")
+	// 设置卡里两行之间的分隔线，两端缩进 13。
+	RoomCardLine = style.Hex("#e2dac6")
+	// 设置卡里分段选择的底槽：高 36，圆角 7。
+	RoomSegTrack = style.Hex("#ede8d9")
+	// 设置卡里分段选择的选中项：墨绿底，高 30，圆角 5，字用 paper。
+	RoomSegOn = style.Hex("#28504a")
+	// 创建页房主让子半盘的盘面，圆角 7。
+	RoomHandBoard = style.Hex("#eed4a4")
+	// 让子半盘的 2px 边框。
+	RoomHandBoardBorder = style.Hex("#966d42")
+	// 让子半盘的棋盘线和九宫斜线。
+	RoomHandLine = style.Hex("#916c43")
+	// 分格输入（7 位房间号、4 位密码）一格的底。
+	DigitBg = style.Hex("#fffcf4")
+	// 分格输入一格的 1px 描边。
+	DigitBorder = style.Hex("#c6b899")
+	// 分格输入当前格的底。
+	DigitBgOn = style.Hex("#f2f6ec")
+	// 分格输入当前格的 2px 墨绿描边。
+	DigitBorderOn = style.Hex("#245149")
+	// 附近房间一行里头像外圈，半径 21。
+	NearAvatarRing = style.Hex("#c5a46c")
+	// 「正在寻找附近的房间…」前的圆点，半径 5。
+	NearSearch = style.Hex("#387168")
+	// 寻找圆点外的一圈淡晕，半径 9。
+	NearSearchHalo = style.Hex("#38716822")
 	// 本机资料页：选中头像的描边，宽 2。
 	AvatarPick = style.Hex("#b18a50")
 	// 本机资料页：没选中的头像的 1px 描边。
@@ -332,6 +362,8 @@ var (
 	HoverCardWash = style.Hex("#254d3c09")
 	// 卡片 B：柔影，向下 2、模糊 2（16%）。
 	HoverCardShadow = style.Hex("#37210029")
+	// 房主在好友房间导航栏左侧的「解散房间」：门与向右箭头的线图标（线宽 1.55）和 14 号字重 500 的文字。
+	NavDanger = style.Hex("#993f32")
 	// 功能行 D 里的危险操作按下时叠的朱砂，9% 透明度。
 	HoverDanger = style.Hex("#b8321f")
 	// 鼠标移到图标键上：一个淡黛青圆底（8%），半径最多 18，不超出热区。

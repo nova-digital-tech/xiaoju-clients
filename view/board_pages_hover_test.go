@@ -199,7 +199,7 @@ func TestHandicapHover(t *testing.T) {
 	at := func(file, rank float32) ui.Point {
 		return ui.Point{X: box.X + (sides+file)*pitch, Y: box.Y + (sides+4-rank)*pitch}
 	}
-	tt.MoveTo(ui.Point{X: 1, Y: 1})
+	tt.MoveTo(ui.Point{X: 180, Y: 60}) // the line over the card, which answers nothing
 	tt.Advance(time.Second)
 	rest := tt.Image()
 	tt.MoveTo(at(0, 0))

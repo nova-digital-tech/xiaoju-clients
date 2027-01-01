@@ -211,7 +211,7 @@ func (d *desk) boardSize() windowSize {
 // games. Not the home page, the account's pages or the settings.
 func beforeBoard(path string) bool {
 	for _, p := range []core.Page{core.PageGame, core.PageXiangqi, core.PageJieqi, core.PageFriend, core.PageMode, core.PageRoom,
-		core.PageNearby, core.PageJoinWifi, core.PageRecords, core.PageSavedGames} {
+		core.PageCreateRoom, core.PageJoinRoom, core.PageNearby, core.PageJoinWifi, core.PageRecords, core.PageSavedGames} {
 		if at := pages[p].path; path == at || strings.HasPrefix(path, at+"/") {
 			return true
 		}

@@ -30,40 +30,26 @@ func friendOnline(t *testing.T) (*fakeCore, *App, *ui.Tester) {
 	return f, a, tt
 }
 
-// A way into an online room pressed without an account opens its own panel
-// once the user has logged in, and sends nothing for them; the panel does not
-// come again with the page.
-func TestFriendLogInOpensThePanel(t *testing.T) {
-	open := func(tt *ui.Tester) string { // the panel shown: "" for none
-		switch texts := tt.Texts(); {
-		case slices.Contains(texts, "房间号"):
-			return "加入房间"
-		case slices.Contains(texts, "让子棋盘"):
-			return "创建房间"
-		}
-		return ""
-	}
-	for _, way := range []string{"创建房间", "加入房间"} {
+// A way into an online room pressed without an account opens its own page
+// once the user has logged in, over the friend page, and sends nothing for
+// them; the page does not come again with the friend page.
+func TestFriendLogInOpensThePage(t *testing.T) {
+	for way, path := range map[string]string{"创建房间": "/create", "加入房间": "/join"} {
 		f, a, tt := friendOnline(t)
 		click(t, tt, way)
 		logInHere(t, f, a, tt)
-		wantPath(t, a, "/friend")
-		if got := open(tt); got != way {
-			t.Fatalf("%s: the panel shown is %q", way, got)
-		}
+		wantPath(t, a, path)
 		wantNoText(t, tt, "登录后可联网约战好友")
 		for _, call := range f.calls {
 			if strings.HasPrefix(call, "create") || strings.HasPrefix(call, "join") {
 				t.Errorf("%s: %q was sent for the user", way, call)
 			}
 		}
-		tt.Key(0, ui.KeyEscape)
-		tt.Advance(time.Second)
+		back(t, a, tt, "/friend")
+		wantWay(t, tt, "在线对战")
 		back(t, a, tt, "/home")
 		click(t, tt, "好友对战")
-		if got := open(tt); got != "" {
-			t.Errorf("%s: the page opened again shows the panel %q", way, got)
-		}
+		wantPath(t, a, "/friend")
 	}
 }
 
@@ -78,10 +64,9 @@ func TestFriendLogInNewAccount(t *testing.T) {
 	wantPath(t, a, "/profile-setup")
 	notify(f, tt, core.Navigate{To: core.PageHome})
 	tt.Advance(time.Second)
-	wantPath(t, a, "/friend")
-	if !slices.Contains(tt.Texts(), "房间号") {
-		t.Error("no panel for the room number")
-	}
+	wantPath(t, a, "/join")
+	wantText(t, tt, "输入好友发来的 7 位房间号")
+	back(t, a, tt, "/friend")
 }
 
 // Going back from the log-in keeps the page as it was, and what was asked is

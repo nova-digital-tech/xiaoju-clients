@@ -548,17 +548,17 @@
   "roomGameKinds": "象棋 · 揭棋",
   "roomCode": "房間號",
   "roomCodePlaceholder": "7 位房間號",
-  "roomCodeShort": "請輸入 7 位房間號",
   "join": "加入",
   "roomHandicapHint": "點選你要讓出的棋子，開局時從你這一方拿走",
   "proverbFriend": "棋逢對手，將遇良才",
   "code_room_closed": "房主已解散房間",
+  "code_room_updated": "房間設定已更新，請重新準備",
   "copy": "複製",
   "roomCodeCopied": "房間號已複製",
-  "roomManage": "管理",
-  "roomManageTitle": "房間管理",
   "editRoom": "修改設定",
   "dissolveRoom": "解散房間",
+  "roomDissolveKey": "解散房間",
+  "roomEditKey": "修改設定",
   "dissolveTitle": "解散這個房間？",
   "dissolveText": "房間內的棋手會被移出，房間號隨即失效。",
   "roomHost": "房主",
@@ -566,6 +566,7 @@
   "ready": "準備",
   "cancelReady": "取消準備",
   "waitHost": "等待房主開始",
+  "waitReady": "等待好友準備",
   "waitFriend": "等待好友加入",
   "hostRed": "房主執紅",
   "hostBlack": "房主執黑",
@@ -949,7 +950,6 @@
   "wayOnlineNote": "好友在遠方",
   "wayWifiNote": "好友在身邊",
   "wifiInstead": "暫時無法連線，可切換至 Wi-Fi 對戰",
-  "createWifiRoom": "創建 Wi-Fi 房間",
   "createWifiNote": "選擇象棋或揭棋，等待好友",
   "pageNearby": "附近的房間",
   "joinNearbyNote": "尋找附近房間，或掃碼加入",
@@ -958,7 +958,6 @@
   "nearbyEmptyText": "請好友先創建房間，\n並確認兩台裝置在同一 Wi-Fi 下",
   "nearbyHotspot": "沒有 Wi-Fi，也可以由一方開啟手機熱點",
   "nearbyCreate": "由我創建房間",
-  "nearbyMissing": "沒看到好友的房間？",
   "nearbyPlaying": "對局中",
   "nearbyFull": "已滿",
   "nearbyDenied": "需要「區域網路」權限",
@@ -974,11 +973,11 @@
     }
   },
   "wifiPassword": "密碼",
-  "wifiPasswordOptional": "選填，4 位數字",
+  "wifiPasswordOptional": "可選，4 位數字",
   "wifiPasswordShort": "密碼是 4 位數字",
-  "passwordNeeded": "需要密碼",
-  "enterPassword": "輸入密碼",
-  "enterPasswordHint": "房主設的 4 位數字",
+  "passwordNeeded": "有密碼",
+  "enterPassword": "輸入房間密碼",
+  "enterPasswordHint": "向房主索取 4 位數字密碼",
   "passwordWrong": "密碼不對，請再試一次",
   "passwordLocked": "輸錯次數太多，請 30 秒後再試",
   "passwordIs": "密碼 {name}",
@@ -1144,5 +1143,26 @@
     }
   },
   "seatReady": "已準備",
-  "seatNotReady": "未準備"
+  "seatNotReady": "未準備",
+  "wayOnlineShort": "線上",
+  "wayWifiShort": "Wi-Fi",
+  "createOnlineLead": "—　憑 7 位房間號邀請好友　—",
+  "createWifiLead": "—　同一 Wi-Fi 或手機熱點　—",
+  "jieqiNoHandicap": "揭棋不設讓子",
+  "wifiPasswordSet": "已設定",
+  "setRoomPassword": "設定房間密碼",
+  "setRoomPasswordHint": "4 位數字，留空表示不設密碼",
+  "hostHandicap": "房主讓子",
+  "roomGiven": "已讓 {n} 子",
+  "@roomGiven": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "roomGivenNone": "未讓子",
+  "pasteRoomCode": "貼上房間號",
+  "clipboardNoRoomCode": "剪貼簿裡沒有房間號",
+  "typeRoomAddress": "輸入房間地址"
 }

@@ -430,7 +430,7 @@ func (a *App) toast(code string) {
 		component.ShowToast(a.window, locales.GuideOffline())
 		return
 	}
-	if slices.Contains(page.JoinFailures, code) && a.Router.Path() == pages[core.PageFriend].path {
+	if slices.Contains(page.JoinFailures, code) && a.Router.Path() == pages[core.PageJoinRoom].path {
 		a.env.JoinFailed.Set(code)
 		return
 	}

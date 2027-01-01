@@ -662,3 +662,39 @@ func TestWifiGameSavedAfterLogIn(t *testing.T) {
 		t.Errorf("saved %q, sent %q", r.SavedID, e.http.sent)
 	}
 }
+
+// In a Wi-Fi room the host's settings reach the guest: saved as they were the
+// guest stays ready and hears nothing; a change takes the ready mark back and
+// tells the guest to get ready again.
+func TestWifiSettingsChange(t *testing.T) {
+	p := newWifiPair(t)
+	s := xiangqiRoom()
+	p.a.HostWifi(s, "")
+	p.sync()
+	p.b.JoinWifi(snapOf[Wifi](p.a).Addrs, "", false)
+	p.sync()
+	p.b.SetReady(true)
+	p.sync()
+	ready := func() bool {
+		a, b := snapOf[room.Snapshot](p.a).Room, snapOf[room.Snapshot](p.b).Room
+		if a == nil || b == nil || a.Guest == nil || b.Guest == nil || a.Guest.Ready != b.Guest.Ready || !a.Settings.Same(b.Settings) {
+			t.Fatalf("the rooms differ: %+v, %+v", a, b)
+		}
+		return a.Guest.Ready
+	}
+	told := func() bool { return slices.Contains(notes(p.rb), note(Toast{room.CodeUpdated})) }
+	p.a.UpdateRoom(s)
+	p.sync()
+	if !ready() || told() {
+		t.Fatalf("after saving the settings as they were: ready %v, %q", ready(), notes(p.rb))
+	}
+	s.BaseMs = 300_000
+	p.a.UpdateRoom(s)
+	p.sync()
+	if ready() || !told() || slices.Contains(notes(p.ra), note(Toast{room.CodeUpdated})) {
+		t.Fatalf("after a change: ready %v, guest %q, host %q", ready(), notes(p.rb), notes(p.ra))
+	}
+	if got := snapOf[room.Snapshot](p.b).Room.Settings.BaseMs; got != 300_000 {
+		t.Errorf("the guest's room has %d", got)
+	}
+}

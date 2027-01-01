@@ -41,10 +41,17 @@ const (
 	RoomPavilionH   = 232
 	RoomInvite      = 118 // the second key, from the end of the page
 	RoomKeyTop      = 60  // the main key
-	RoomWaitHost    = 88  // 等待房主开始
-	RoomAvatar      = 23  // a seated player's avatar, its radius; RoomAvatarSmall in a low window
-	RoomAvatarSmall = 19
-	RoomLow         = 600 // a window lower than this is a low one
+	RoomWaitHost    = 88  // 等待房主开始, and the host's 等待好友准备
+	// The host's 解散房间 in the header starts this much left of the page's
+	// margin. The title keeps RoomDissolveRoom free from there on both sides:
+	// the key's icon and words in Chinese, though not the last of its 94, which
+	// the longest title in Latin letters needs in a window 320 wide.
+	RoomDissolveLeft = 8
+	RoomDissolveRoom = 88
+	RoomTitleSide    = 72
+	RoomAvatar       = 23 // a seated player's avatar, its radius; RoomAvatarSmall in a low window
+	RoomAvatarSmall  = 19
+	RoomLow          = 600 // a window lower than this is a low one
 
 	VerseRule     = 136 // the saying's rules, from the middle of the page
 	VerseTracking = 3
@@ -67,9 +74,23 @@ const (
 	RoleLeast    = 10 // the smallest a seat's role and state are set; wider still, the state shows alone
 )
 
-// Wi-Fi play, plain until it is designed.
+// The settings of a room and the ways into one (Design System, RoomForm and
+// DigitInput), at a page 548 high and at one 840 high or more.
 const (
-	NearbyAvatar = 44  // of a host in the list of nearby rooms
+	RoomCardRadius = 10
+	RoomEditRow    = 48  // a line of the card in the panel that changes a room
+	RoomNext       = 14  // the arrow of a line that opens a panel
+	RoomBoardLeast = 276 // the half board on the page is this wide at least; with less room it is in a panel
+	PasswordCells  = 248 // the four cells of a password
+	JoinCells      = 65  // from the cells of a room number to the key that joins
+	JoinSceneLeast = 60  // with less room than this the pavilion is left out
+	JoinPasteLeast = 240 // under the header; with less the key that pastes is left out, and then the hint
+	JoinHintLeast  = 185
+)
+
+// Wi-Fi play.
+const (
+	NearbyAvatar = 38  // of a host in the list of nearby rooms, in a ring NearbyFrame wide
 	QRSize       = 200 // the QR code of a room
 	QRModule     = 16  // pixels of one of its modules in the picture, which is scaled down
 	ScanHeight   = 280 // the camera's picture, at least

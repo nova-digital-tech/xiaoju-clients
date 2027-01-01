@@ -658,9 +658,9 @@ func TestMatchTimers(t *testing.T) {
 }
 
 var roomTexts = map[string]map[string]string{
-	"zh-Hans": {"stateReady": "已准备", "stateUnready": "未准备", "copy": "复制", "host": "房主", "isReady": "棋友 · 已准备", "unready": "棋友 · 未准备", "say": "棋逢对手，将遇良才", "wait": "等待好友加入", "share": "分享邀请", "invite": "邀请好友", "start": "开始对局", "ready": "准备", "cancel": "取消准备", "code": "房间号", "waitHost": "等待房主开始"},
-	"en":      {"stateReady": "Ready", "stateUnready": "Not ready", "copy": "Copy", "host": "Host", "isReady": "Friend · Ready", "unready": "Friend · Not ready", "say": "A worthy opponent makes a fine game", "wait": "Waiting for a friend", "share": "Share the invite", "invite": "Invite a friend", "start": "Start", "ready": "Ready", "cancel": "Not ready", "code": "Room no.", "waitHost": "Waiting for the host to start"},
-	"zh-Hant": {"stateReady": "已準備", "stateUnready": "未準備", "copy": "複製", "host": "房主", "isReady": "棋友 · 已準備", "unready": "棋友 · 未準備", "say": "棋逢對手，將遇良才", "wait": "等待好友加入", "share": "分享邀請", "invite": "邀請好友", "start": "開始對局", "ready": "準備", "cancel": "取消準備", "code": "房間號", "waitHost": "等待房主開始"},
+	"zh-Hans": {"stateReady": "已准备", "stateUnready": "未准备", "copy": "复制", "host": "房主", "isReady": "棋友 · 已准备", "unready": "棋友 · 未准备", "say": "棋逢对手，将遇良才", "wait": "等待好友加入", "share": "分享邀请", "invite": "邀请好友", "start": "开始对局", "ready": "准备", "cancel": "取消准备", "code": "房间号", "waitHost": "等待房主开始", "dissolve": "解散房间", "waitReady": "等待好友准备", "title": "好友房间", "wifiTitle": "Wi-Fi 房间", "edit": "修改设置"},
+	"en":      {"stateReady": "Ready", "stateUnready": "Not ready", "copy": "Copy", "host": "Host", "isReady": "Friend · Ready", "unready": "Friend · Not ready", "say": "A worthy opponent makes a fine game", "wait": "Waiting for a friend", "share": "Share the invite", "invite": "Invite a friend", "start": "Start", "ready": "Ready", "cancel": "Not ready", "code": "Room no.", "waitHost": "Waiting for the host to start", "waitReady": "Waiting for your friend to get ready", "title": "Friend room", "wifiTitle": "Wi-Fi room", "edit": "Settings", "dissolve": "Close"},
+	"zh-Hant": {"stateReady": "已準備", "stateUnready": "未準備", "copy": "複製", "host": "房主", "isReady": "棋友 · 已準備", "unready": "棋友 · 未準備", "say": "棋逢對手，將遇良才", "wait": "等待好友加入", "share": "分享邀請", "invite": "邀請好友", "start": "開始對局", "ready": "準備", "cancel": "取消準備", "code": "房間號", "waitHost": "等待房主開始", "dissolve": "解散房間", "waitReady": "等待好友準備", "title": "好友房間", "wifiTitle": "Wi-Fi 房間", "edit": "修改設定"},
 }
 
 // A room page is whole in every window, in each language and each state of an
@@ -733,14 +733,19 @@ func TestRoomLayout(t *testing.T) {
 						if c.key == "cancel" {
 							lines = append(lines, say["waitHost"])
 						}
+						if g := c.snap.Room.Guest; c.snap.Host && !g.Ready {
+							lines = append(lines, say["waitReady"])
+						}
 						lines = append(lines, say[c.key])
 						wantNoText(t, tt, say["wait"], say["share"], say["invite"])
 					}
+					header(t, tt, where, z, say, c.snap.Host, wifi)
 					below(t, tt, where, lines...)
 					if key.Y+key.H/2+22 > z[1]+z[2]+0.5 {
 						t.Errorf("%s: the key at %v ends under the page", where, key)
 					}
-					// The saying and the main key stay where the first state had them.
+					// The saying and the main key stay where the first state had them,
+					// on the host's page and on the guest's.
 					id := fmt.Sprint(lang, z)
 					now := place{saying, ui.Rect{Y: key.Y + key.H/2}}
 					if was, ok := fixed[id]; !ok {
@@ -1044,5 +1049,45 @@ func TestPavilionMistPaintsItself(t *testing.T) {
 			t.Errorf("%s: %d bindings ran in %d frames", name, n, frames)
 		}
 		t.Logf("%s: %d frames, painted %d, reused %d, bindings %d", name, frames, got.Painted-before.Painted, got.Reused-before.Reused, got.Bindings-before.Bindings)
+	}
+}
+
+// header checks a room's header: on the host's page 解散房间 in the back
+// button's place and 修改设置 on the right, neither over the title, which is
+// whole and in the window's middle; on the guest's page neither of the two.
+func header(t *testing.T, tt *ui.Tester, where string, z [4]float32, say map[string]string, host, wifi bool) {
+	t.Helper()
+	name := say["title"]
+	if wifi {
+		name = say["wifiTitle"]
+	}
+	// The page is named by its title too: the title's own box is the smallest so named.
+	var title ui.Rect
+	for _, a := range tt.AccessAll() {
+		if a.Name == name && (title.W == 0 || a.Bounds.W*a.Bounds.H < title.W*title.H) {
+			title = a.Bounds
+		}
+	}
+	if title.W == 0 || title.H > 44 {
+		t.Errorf("%s: no title %q in the header: %v", where, name, title)
+		return
+	}
+	if full := natural(name, theme.Title18, s.LetterSpacing(1)); title.W+0.5 < full {
+		t.Errorf("%s: the title %q is cut: %v wide, it needs %v", where, name, title.W, full)
+	}
+	if mid := title.X + title.W/2; mid < z[0]/2-0.75 || mid > z[0]/2+0.75 {
+		t.Errorf("%s: the title's middle is at %v, the window's at %v", where, mid, z[0]/2)
+	}
+	if !host {
+		wantNoText(t, tt, say["dissolve"], say["edit"], say["waitReady"])
+		return
+	}
+	out, _ := tt.Find(say["dissolve"])
+	edit, _ := tt.Find(say["edit"])
+	if out.W == 0 || edit.W == 0 || out.X+out.W > title.X-4 || title.X+title.W > edit.X-4 {
+		t.Errorf("%s: the header has %q at %v, the title at %v, %q at %v", where, say["dissolve"], out, title, say["edit"], edit)
+	}
+	if out.Y < z[2]-0.5 || out.Y+out.H > z[2]+44.5 || out.X < 0 {
+		t.Errorf("%s: %q at %v is out of the header", where, say["dissolve"], out)
 	}
 }

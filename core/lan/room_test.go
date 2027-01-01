@@ -227,3 +227,39 @@ func TestInvited(t *testing.T) {
 		t.Error("an invitation without an address")
 	}
 }
+
+// The host's settings take the guest's ready mark back only when they change
+// the game: saved as they were, the guest stays ready.
+func TestUpdateKeepsReady(t *testing.T) {
+	clock := mock.NewClock(time.Unix(1000, 0))
+	r, ok := New(clock, Profile{Name: "甲"}, protocol.RoomSettings{Game: "xiangqi", HostSide: "red", BaseMs: 600_000, Handicap: []string{"b0", "h0"}})
+	if !ok {
+		t.Fatal("no room")
+	}
+	host, guest := &player{t: t}, &player{t: t}
+	host.c = r.Open("", host.events())
+	guest.c = end(r.Accept(end(guest.events().Message)).Message)
+	const hello = `"type":"hello","v":1,"wifi":1,"token":%q,"player":{"name":"乙","avatar":"f"}`
+	update := func(base int, given string) string {
+		return fmt.Sprintf(`"type":"update-room","settings":{"game":"xiangqi","hostSide":"red","baseMs":%d,"moveLimitMs":0,"handicap":[%s]}`, base, given)
+	}
+	for _, c := range []struct {
+		p          *player
+		body, want string
+		ready      bool
+	}{
+		{host, fmt.Sprintf(hello, ""), "hello-ok", false},
+		{guest, fmt.Sprintf(hello, "secret"), "hello-ok", false},
+		{guest, `"type":"ready","ready":true`, "room", true},
+		{host, update(600_000, `"h0","b0"`), "room", true}, // the same game, the pieces in another order
+		{host, update(0, `"b0","h0"`), "bad-settings", true},
+		{host, update(300_000, `"b0","h0"`), "room", false},
+		{guest, `"type":"ready","ready":true`, "room", true},
+		{host, update(300_000, `"b0"`), "room", false},
+	} {
+		got := c.p.ask(c.body)
+		if ready := r.guest != nil && r.guest.ready; got != c.want || ready != c.ready {
+			t.Fatalf("%s: %s, ready %v; want %s, ready %v", c.body, got, ready, c.want, c.ready)
+		}
+	}
+}

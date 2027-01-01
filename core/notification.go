@@ -38,4 +38,6 @@ const (
 	PageSavedGames                   // saved games
 	PageNearby                       // the Wi-Fi rooms open nearby
 	PageJoinWifi                     // joining a Wi-Fi room: scanning or typing the host's address
+	PageCreateRoom                   // the settings of a new friend room, online or with the argument "wifi" over Wi-Fi
+	PageJoinRoom                     // joining an online room by its number
 )

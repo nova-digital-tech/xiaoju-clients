@@ -15,9 +15,10 @@ import (
 
 // Room is the friend room (P16): the room number with 复制, or in a Wi-Fi room,
 // whose code is lan.RoomCode, how it stands with 邀请; the rules, the two
-// seats, and the guest's 准备 or the host's 开始对局. The host changes the
-// settings or dissolves the room from 管理; Back leaves the guest's seat and
-// asks the host whether to dissolve the room. The core moves to the game, or
+// seats, and the guest's 准备 or the host's 开始对局. The host's header has
+// 解散房间 in the back button's place and 修改设置 on the right; the guest's
+// has the back button alone. Dissolving asks first, from the key or from the
+// system's Back; Back leaves the guest's seat. The core moves to the game, or
 // back to the friend page, as the server answers.
 func Room(e Env, code string) {
 	wifi := code == lan.RoomCode
@@ -31,7 +32,7 @@ func Room(e Env, code string) {
 		}
 		return nil
 	}
-	manage, edit, dissolve := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false)
+	edit, dissolve := ui.NewSignal(false), ui.NewSignal(false)
 	back := func() {
 		switch {
 		case ui.Untrack(room.Get) == nil:
@@ -44,19 +45,7 @@ func Room(e Env, code string) {
 	}
 	backKeys(back)
 
-	createSheet(e, edit, true, wifi)
-	component.Sheet(manage, locales.RoomManageTitle, func() {
-		ui.Column().Style(s.PaddingTop(theme.Space8)).Children(func() {
-			component.ListRow(component.Row{Label: locales.EditRoom, Arrow: true}, func() {
-				manage.Set(false)
-				edit.Set(true)
-			})
-			component.ListRow(component.Row{Label: locales.DissolveRoom, Danger: true}, func() {
-				manage.Set(false)
-				dissolve.Set(true)
-			})
-		})
-	})
+	editSheet(e, edit, wifi)
 	component.ConfirmDialog(dissolve, component.Confirm{Title: locales.DissolveTitle, Text: dissolveText(wifi),
 		Cancel: locales.Cancel, Confirm: locales.DissolveRoom, Danger: true, OnConfirm: e.Core.CloseRoom})
 
@@ -79,9 +68,24 @@ func Room(e Env, code string) {
 		}
 	})
 	hills(func(w, u float32) hillsLook { return matchHills(w, u, true) })
-	component.Header(title, back, func() {
+	// The host's key starts 8 left of the page's margin, and the title keeps
+	// clear of it on both sides so that it stays in the window's middle.
+	width := pageRoom()
+	keyLeft := func() float32 { return max(0, pageSide(width().Width)-theme.RoomDissolveLeft) }
+	component.HeaderWith(title, func() float32 {
+		if host() {
+			return keyLeft() + theme.RoomDissolveRoom
+		}
+		return theme.RoomTitleSide
+	}, func() {
 		ui.Show(host, func() {
-			component.HeaderAction(locales.RoomManage, func() { manage.Set(true) }).Disabled(busy)
+			ui.Box().Style(s.Dynamic(func() s.Attr { return s.Width(keyLeft()) }), s.NoShrink(true))
+			// The header's words are short where a language's are long; the key's name is whole.
+			component.HeaderRisk(locales.RoomDissolveKey, func() { dissolve.Set(true) }).Label(locales.DissolveRoom).Disabled(busy)
+		}, func() { component.HeaderBack(back) })
+	}, func() {
+		ui.Show(host, func() {
+			component.HeaderAction(locales.RoomEditKey, func() { edit.Set(true) }).Label(locales.EditRoom).Disabled(busy)
 		})
 	})
 	ui.Show(func() bool { return room.Get() != nil }, func() {
@@ -204,6 +208,10 @@ func Room(e Env, code string) {
 			})
 			ui.Show(func() bool { return !host() && ready() }, func() {
 				lineAt(locales.WaitHost, theme.Text14, theme.InkMuted, y(func(l roomLayout) float32 { return l.u - theme.RoomWaitHost }))
+			})
+			// Why the host cannot start yet.
+			ui.Show(func() bool { return host() && joined() && !ready() }, func() {
+				lineAt(locales.WaitReady, theme.Text14, theme.InkMuted, y(func(l roomLayout) float32 { return l.u - theme.RoomWaitHost }))
 			})
 			ui.Column().Style(key(theme.RoomKeyTop)).Children(func() {
 				// The server starts a room once its guest is ready (start-room); the host has no ready of its own.

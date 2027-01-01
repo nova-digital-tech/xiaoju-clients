@@ -98,36 +98,72 @@ func TestFriendWays(t *testing.T) {
 	wantNoText(t, tt, "暂时无法连接")
 	f.calls = nil
 	click(t, tt, "创建房间")
-	wantText(t, tt, "创建 Wi-Fi 房间")
+	wantPath(t, a, "/create/wifi")
+	wantOrder(t, tt, "Wi-Fi", "—　同一 Wi-Fi 或手机热点　—", "密码")
+	back(t, a, tt, "/friend")
+	wantWay(t, tt, "Wi-Fi 对战") // the way chosen is kept
 }
 
 // A Wi-Fi room needs neither account nor server, and has the client's own times.
 func TestWifiCreate(t *testing.T) {
-	f, _, tt := openFriendLocal(t)
+	f, a, tt := openFriendLocal(t)
 	click(t, tt, "创建房间")
-	for _, text := range []string{"5 分钟", "15 分钟", "60 秒", "让子设置"} {
+	wantPath(t, a, "/create/wifi")
+	for _, text := range []string{"5 分钟", "15 分钟", "60 秒", "让子设置", "可选，4 位数字"} {
 		wantText(t, tt, text)
 	}
 	click(t, tt, "10 分钟")
 	click(t, tt, "30 秒")
 	tapHalf(t, tt, "b0")
 	f.calls = nil
-	line, _ := tt.Find("密码") // the word beside the input
-	tt.ClickAt(ui.Point{X: line.X + 200, Y: line.Y + line.H/2})
-	tt.Type("a12")
-	tt.Frame()
-	click(t, tt, "创建房间")
+	// The password is set in a panel of four cells: four digits or none.
+	click(t, tt, "设置房间密码")
+	wantText(t, tt, "4 位数字，留空表示不设密码")
+	typeIn(t, tt, "密码", "a12")
+	clickKey(t, tt, "完成")
 	wantText(t, tt, "密码是 4 位数字")
-	wantCalls(t, f)
-	tt.ClickAt(ui.Point{X: line.X + 200, Y: line.Y + line.H/2})
-	tt.Key(0, ui.KeyEnd)
-	tt.Type("34")
+	tt.Type("345")
 	tt.Frame()
 	wantNoText(t, tt, "密码是 4 位数字")
-	click(t, tt, "创建房间")
+	if box, _ := tt.AccessNamed("密码"); tt.HasText("1234") || strings.Contains(box.Value, "1234") {
+		t.Errorf("the password shows, or is read out: %q", box.Value)
+	}
+	clickKey(t, tt, "完成")
+	wantText(t, tt, "已设置")
+	wantNoText(t, tt, "可选，4 位数字")
+	// Closed any other way, the panel changes nothing.
+	click(t, tt, "设置房间密码")
+	if err := tt.Focus("密码"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Key(0, ui.KeyBackspace)
+	tt.Key(0, ui.KeyEscape)
+	tt.Advance(time.Second)
+	wantText(t, tt, "已设置")
+	wantCalls(t, f)
+	clickKey(t, tt, "创建房间")
 	wantCalls(t, f, "host wifi xiangqi red 600000 30000 [b0] 1234")
 	send(f, tt, core.Wifi{Failed: protocol.CodeUnavailable})
 	wantText(t, tt, "暂时无法创建房间，请稍后再试")
+	wantPath(t, a, "/create/wifi") // with what was chosen
+	if !tt.Checked("10 分钟") {
+		t.Error("a failure lost the settings")
+	}
+
+	// A jieqi room carries no piece chosen for xiangqi, and no password once it is taken away.
+	tt.Advance(5 * time.Second) // the toast is gone
+	click(t, tt, "揭棋")
+	click(t, tt, "设置房间密码")
+	if err := tt.Focus("密码"); err != nil {
+		t.Fatal(err)
+	}
+	for range 4 {
+		tt.Key(0, ui.KeyBackspace)
+	}
+	clickKey(t, tt, "完成")
+	f.calls = nil
+	clickKey(t, tt, "创建房间")
+	wantCalls(t, f, "host wifi jieqi red 600000 30000 []")
 }
 
 // On a computer the address is typed; what is none is refused at the input, and
@@ -455,7 +491,8 @@ func newWifiPlay(t *testing.T) *wifiPlay {
 func (p *wifiPlay) begin(scanned bool) {
 	p.t.Helper()
 	p.click(0, "创建房间")
-	p.click(0, "创建房间")
+	clickKey(p.t, p.sides[0].tt, "创建房间")
+	p.wait(time.Second)
 	p.want(0, "/room/wifi", "等待好友加入")
 	p.click(0, "邀请好友")
 	img, err := qr.Decode(p.sides[0].tt.Image())
@@ -571,7 +608,7 @@ func TestWifiLayout(t *testing.T) {
 				check("friend")
 				click(t, tt, map[string]string{"zh-Hans": "创建房间", "zh-Hant": "創建房間", "en": "Create a room"}[lang])
 				check("create")
-				tt.Key(0, ui.KeyEscape)
+				tt.Key(0, ui.KeyBack)
 				tt.Advance(time.Second)
 				a.env.Open(core.PageNearby, "")
 				check("nearby-none")
@@ -645,22 +682,34 @@ func TestNearbyRooms(t *testing.T) {
 	wantText(t, tt, "需要「本地网络」权限")
 	send(f, tt, core.Nearby{Can: true, Rooms: nearbyCards()})
 	wantNoText(t, tt, "附近还没有房间")
-	wantText(t, tt, "象棋 · 10 分钟 · 步时 60 秒 · 让 2 子")
-	wantText(t, tt, "需要密码 · 房主暂时离开")
+	wantText(t, tt, "象棋 · 10 分钟 · 步时 60 秒")
+	wantOrder(t, tt, "松风", "有密码", "象棋 · 10 分钟 · 步时 60 秒", "让 2 子 · 房主暂时离开")
 	wantText(t, tt, "已满")
 	wantText(t, tt, "对局中")
-	if hasLabel(tt, "加入山月的房间") {
-		t.Error("a taken room can be joined")
+	if hasLabel(tt, "加入山月的房间") || hasLabel(tt, "加入阿七的房间") {
+		t.Error("a room that is full, or whose game is on, can be joined")
 	}
 	f.calls = nil
 	click(t, tt, "加入松风的房间") // asks for the password first
-	wantText(t, tt, "输入密码")
+	wantText(t, tt, "输入房间密码")
+	wantText(t, tt, "向房主索取 4 位数字密码")
 	wantCalls(t, f)
 	typeIn(t, tt, "密码", "12")
-	click(t, tt, "加入")
+	clickKey(t, tt, "加入房间")
 	wantText(t, tt, "密码是 4 位数字")
-	typeIn(t, tt, "密码", "3456")
-	click(t, tt, "加入")
+	wantCalls(t, f)
+	tt.Type("3456")
+	if tt.HasText("1234") {
+		t.Error("the password shows in the cells")
+	}
+	// Closing the panel gives up, on the page as it was; the room asks again.
+	tt.Key(0, ui.KeyEscape)
+	tt.Advance(time.Second)
+	wantCalls(t, f)
+	wantPath(t, a, "/nearby")
+	click(t, tt, "加入松风的房间")
+	typeIn(t, tt, "密码", "1234")
+	clickKey(t, tt, "加入房间")
 	wantCalls(t, f, "join wifi ["+wifiAddr+"] 1234 wait")
 	send(f, tt, core.Wifi{Active: true, Joining: true, Waiting: true})
 	wantText(t, tt, "等房主回来…")
@@ -669,8 +718,9 @@ func TestNearbyRooms(t *testing.T) {
 		tt.Advance(time.Second)
 		wantText(t, tt, c[1])
 		typeIn(t, tt, "密码", "9999")
+		tt.Frame()
 		wantNoText(t, tt, c[1])
-		click(t, tt, "加入")
+		clickKey(t, tt, "加入房间")
 	}
 	send(f, tt, core.Wifi{Active: true, Joining: true})
 	wantText(t, tt, "正在连接房主的设备…")
@@ -690,7 +740,11 @@ func TestNearbyRooms(t *testing.T) {
 	}
 	send(f, tt, core.Nearby{Can: true})
 	click(t, tt, "由我创建房间")
-	click(t, tt, "创建房间")
+	wantPath(t, a, "/create/wifi")
+	if !slices.Contains(f.calls, "stop nearby") {
+		t.Errorf("still looking under the page that creates: %q", f.calls)
+	}
+	clickKey(t, tt, "创建房间")
 	if got := f.calls[len(f.calls)-1]; !strings.HasPrefix(got, "host wifi ") {
 		t.Errorf("calls %q", f.calls)
 	}

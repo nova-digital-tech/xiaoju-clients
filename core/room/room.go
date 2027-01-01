@@ -31,6 +31,10 @@ func (s Snapshot) Clone() Snapshot {
 	return s
 }
 
+// CodeUpdated is the Toast a guest gets when the host changed the settings;
+// it is the client's own, no status code of the server's.
+const CodeUpdated = "room-updated"
+
 // Events are the module's callbacks to the core.
 type Events struct {
 	// Entered follows a room created or joined.
@@ -98,8 +102,13 @@ func (r *Room) Ready(ready bool) {
 	r.send(&protocol.Ready{Head: protocol.Head{Type: protocol.TypeReady}, Ready: ready})
 }
 
-// Update changes the settings; the host's. The guest must get ready again.
+// Update changes the settings; the host's. The guest must get ready again,
+// so settings that change nothing are not sent: saving them as they were
+// leaves the guest ready.
 func (r *Room) Update(s protocol.RoomSettings) {
+	if r.room != nil && r.room.Settings.Same(s) {
+		return
+	}
 	r.send(&protocol.UpdateRoom{Head: protocol.Head{Type: protocol.TypeUpdateRoom}, Settings: s})
 }
 
@@ -123,8 +132,13 @@ func (r *Room) Pushed(room protocol.Room) (entered bool) {
 		return false
 	}
 	entered = r.room == nil
+	// The guest is told when the host changed the game: it must get ready again.
+	changed := !entered && r.room.Code == room.Code && !r.Host() && !r.room.Settings.Same(room.Settings)
 	r.room = &room
 	r.publish()
+	if changed {
+		r.cfg.Events.Toast(CodeUpdated)
+	}
 	return entered
 }
 

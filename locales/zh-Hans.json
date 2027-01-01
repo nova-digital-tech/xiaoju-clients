@@ -702,17 +702,17 @@
   "roomGameKinds": "象棋 · 揭棋",
   "roomCode": "房间号",
   "roomCodePlaceholder": "7 位房间号",
-  "roomCodeShort": "请输入 7 位房间号",
   "join": "加入",
   "roomHandicapHint": "点选你要让出的棋子，开局时从你这一方拿走",
   "proverbFriend": "棋逢对手，将遇良才",
   "code_room_closed": "房主已解散房间",
+  "code_room_updated": "房间设置已更新，请重新准备",
   "copy": "复制",
   "roomCodeCopied": "房间号已复制",
-  "roomManage": "管理",
-  "roomManageTitle": "房间管理",
   "editRoom": "修改设置",
   "dissolveRoom": "解散房间",
+  "roomDissolveKey": "解散房间",
+  "roomEditKey": "修改设置",
   "dissolveTitle": "解散这个房间？",
   "dissolveText": "房间内的棋手会被移出，房间号随即失效。",
   "roomHost": "房主",
@@ -720,6 +720,7 @@
   "ready": "准备",
   "cancelReady": "取消准备",
   "waitHost": "等待房主开始",
+  "waitReady": "等待好友准备",
   "waitFriend": "等待好友加入",
   "hostRed": "房主执红",
   "hostBlack": "房主执黑",
@@ -1652,7 +1653,6 @@
   "wayOnlineNote": "好友在远方",
   "wayWifiNote": "好友在身边",
   "wifiInstead": "暂时无法连接，可切换至 Wi-Fi 对战",
-  "createWifiRoom": "创建 Wi-Fi 房间",
   "createWifiNote": "选择象棋或揭棋，等待好友",
   "pageNearby": "附近的房间",
   "joinNearbyNote": "查找附近房间，或扫码加入",
@@ -1661,7 +1661,6 @@
   "nearbyEmptyText": "请好友先创建房间，\n并确认两台设备在同一 Wi-Fi 下",
   "nearbyHotspot": "没有 Wi-Fi，也可以由一方开启手机热点",
   "nearbyCreate": "由我创建房间",
-  "nearbyMissing": "没看到好友的房间？",
   "nearbyPlaying": "对局中",
   "nearbyFull": "已满",
   "nearbyDenied": "需要「本地网络」权限",
@@ -1677,11 +1676,11 @@
     }
   },
   "wifiPassword": "密码",
-  "wifiPasswordOptional": "选填，4 位数字",
+  "wifiPasswordOptional": "可选，4 位数字",
   "wifiPasswordShort": "密码是 4 位数字",
-  "passwordNeeded": "需要密码",
-  "enterPassword": "输入密码",
-  "enterPasswordHint": "房主设的 4 位数字",
+  "passwordNeeded": "有密码",
+  "enterPassword": "输入房间密码",
+  "enterPasswordHint": "向房主索取 4 位数字密码",
   "passwordWrong": "密码不对，请再试一次",
   "passwordLocked": "输错次数太多，请 30 秒后再试",
   "passwordIs": "密码 {name}",
@@ -1847,5 +1846,26 @@
     }
   },
   "seatReady": "已准备",
-  "seatNotReady": "未准备"
+  "seatNotReady": "未准备",
+  "wayOnlineShort": "在线",
+  "wayWifiShort": "Wi-Fi",
+  "createOnlineLead": "—　凭 7 位房间号邀请好友　—",
+  "createWifiLead": "—　同一 Wi-Fi 或手机热点　—",
+  "jieqiNoHandicap": "揭棋不设让子",
+  "wifiPasswordSet": "已设置",
+  "setRoomPassword": "设置房间密码",
+  "setRoomPasswordHint": "4 位数字，留空表示不设密码",
+  "hostHandicap": "房主让子",
+  "roomGiven": "已让 {n} 子",
+  "@roomGiven": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "roomGivenNone": "未让子",
+  "pasteRoomCode": "粘贴房间号",
+  "clipboardNoRoomCode": "剪贴板里没有房间号",
+  "typeRoomAddress": "输入房间地址"
 }

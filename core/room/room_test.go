@@ -3,6 +3,7 @@ package room
 import (
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/conn"
@@ -131,5 +132,66 @@ func TestLeaveOffline(t *testing.T) {
 	e.r.Stay() // its game has started
 	if !e.r.Pushed(still) || len(e.done) != 1 {
 		t.Error("left after its game")
+	}
+}
+
+// Saving the settings as they are asks the server nothing, so the guest stays
+// ready; the pieces given are the same set in any order.
+func TestUpdateThatChangesNothing(t *testing.T) {
+	e := newEnv()
+	e.r.Create(protocol.RoomSettings{Game: "xiangqi"})
+	e.done[0]([]byte(strings.Replace(hosted, `["b0"]`, `["b0","h0"]`, 1)), nil)
+	same := protocol.RoomSettings{Game: "xiangqi", HostSide: "red", BaseMs: 1, Handicap: []string{"h0", "b0"}}
+	e.r.Update(same)
+	if len(e.done) != 1 || e.last().Busy {
+		t.Fatalf("requests %d, snapshot %+v", len(e.done), e.last())
+	}
+	for _, change := range []func(*protocol.RoomSettings){
+		func(s *protocol.RoomSettings) { s.Game = "jieqi" },
+		func(s *protocol.RoomSettings) { s.HostSide = "black" },
+		func(s *protocol.RoomSettings) { s.BaseMs = 2 },
+		func(s *protocol.RoomSettings) { s.MoveLimitMs = 30000 },
+		func(s *protocol.RoomSettings) { s.Handicap = []string{"b0"} },
+	} {
+		s := same
+		change(&s)
+		n := len(e.done)
+		e.r.Update(s)
+		if len(e.done) != n+1 {
+			t.Fatalf("%+v was not sent", s)
+		}
+		e.done[n]([]byte(strings.Replace(hosted, `["b0"]`, `["b0","h0"]`, 1)), nil)
+	}
+}
+
+// The guest is told when the host changed the settings, and only then: not
+// when it sat down, got ready, or the same room came again.
+func TestGuestToldOfNewSettings(t *testing.T) {
+	room := func(base int64, ready bool) protocol.Room {
+		return protocol.Room{Code: "4827105", Phase: protocol.PhaseWaiting,
+			Settings: protocol.RoomSettings{Game: "xiangqi", HostSide: "red", BaseMs: base, Handicap: []string{}},
+			Host:     protocol.RoomHost{Player: protocol.Player{ID: "u_2"}},
+			Guest:    &protocol.RoomGuest{Player: protocol.Player{ID: "u_1"}, Ready: ready}}
+	}
+	e := newEnv()
+	e.r.Pushed(room(1, false))
+	e.r.Pushed(room(1, true))
+	e.r.Pushed(room(1, true))
+	if len(e.events) != 0 {
+		t.Fatalf("events %q", e.events)
+	}
+	e.r.Pushed(room(2, false))
+	if !reflect.DeepEqual(e.events, []string{"toast " + CodeUpdated}) || e.last().Room.Settings.BaseMs != 2 {
+		t.Fatalf("events %q, room %+v", e.events, e.last().Room)
+	}
+	// The host is not told of its own change.
+	h := newEnv()
+	mine := room(1, true)
+	mine.Host.Player.ID, mine.Guest.Player.ID = "u_1", "u_2"
+	h.r.Pushed(mine)
+	mine.Settings.BaseMs = 2
+	h.r.Pushed(mine)
+	if len(h.events) != 0 {
+		t.Errorf("the host's events %q", h.events)
 	}
 }

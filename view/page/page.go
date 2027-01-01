@@ -179,7 +179,7 @@ type Env struct {
 	// page, until the code is edited.
 	WrongCode *ui.Signal[bool]
 	// JoinFailed is the status code of JoinFailures the server answered the
-	// last room number with on the friend page, "" for none.
+	// last room number with on the page that joins a room, "" for none.
 	JoinFailed *ui.Signal[string]
 
 	// SetLanguage chooses the interface's language, at once, and keeps it.
@@ -271,9 +271,7 @@ type Pending struct {
 }
 
 const (
-	pendingCreate = "create" // the settings of a new room
-	pendingJoin   = "join"   // the input of a room number
-	pendingSave   = "save"   // 录入棋谱
+	pendingSave = "save" // 录入棋谱
 )
 
 // goOn has the page opened next open the panel name.

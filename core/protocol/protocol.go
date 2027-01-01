@@ -215,6 +215,13 @@ type RoomSettings struct {
 	Handicap    []string `json:"handicap"`
 }
 
+// Same reports whether the two settings make the same game: the pieces given
+// are a set, whatever order they are listed in.
+func (s RoomSettings) Same(o RoomSettings) bool {
+	a, b := slices.Sorted(slices.Values(s.Handicap)), slices.Sorted(slices.Values(o.Handicap))
+	return s.Game == o.Game && s.HostSide == o.HostSide && s.BaseMs == o.BaseMs && s.MoveLimitMs == o.MoveLimitMs && slices.Equal(a, b)
+}
+
 type Room struct {
 	Code     string       `json:"code"`
 	Phase    string       `json:"phase"`

@@ -68,12 +68,11 @@ func TestFriendLogIn(t *testing.T) {
 	wantText(t, tt, "登录后可联网约战好友")
 	wantCalls(t, f)
 	logInHere(t, f, a, tt)
-	wantPath(t, a, "/friend")
+	wantPath(t, a, "/create") // the page that asked for the log-in
+	wantText(t, tt, "让子设置")
+	back(t, a, tt, "/friend")
 	wantNoText(t, tt, "登录后可联网约战好友")
 	wantWay(t, tt, "在线对战")
-	wantText(t, tt, "让子设置") // the panel that asked for the log-in
-	tt.Key(0, ui.KeyEscape)
-	tt.Advance(time.Second)
 	back(t, a, tt, "/home")
 }
 

@@ -1,17 +1,12 @@
 package page
 
 import (
-	"slices"
-
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core"
-	"github.com/nova-digital-tech/xiaoju-clients/core/account"
-	"github.com/nova-digital-tech/xiaoju-clients/core/lan"
-	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
 	"github.com/nova-digital-tech/xiaoju-clients/view/component"
@@ -33,54 +28,29 @@ var joinFailureText = map[string]func() string{
 }
 
 // Friend is the friend page (P13): a scene with the choice between playing online
-// and over Wi-Fi, and the two ways into a room. Online they open, in place, the
-// settings of a new room (P14) and the input of a room number (P15), and need an
-// account, asked for when one is pressed; over Wi-Fi they open the settings and
-// the list of nearby rooms, and need neither account nor server. Changing the
+// and over Wi-Fi, and the two ways into a room, each a page of its own. Online
+// they are the settings of a new room (P14) and the input of a room number
+// (P15), and need an account, asked for when one is pressed; over Wi-Fi they are
+// the settings and the list of nearby rooms, and need neither account nor server. Changing the
 // choice asks for nothing. The core opens the room once it is created or joined.
 func Friend(e Env) {
-	// Each visit starts from what the user can do: the choice is not kept.
+	// The way shown first is what the user can do; the page stays under the
+	// pages it opens, so the way chosen is the one come back to.
 	wifi := ui.NewSignal(e.Account.Peek().Me == nil)
-	create, createWifi, join := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false)
-	// Entering the room leaves this page below it; the sheets are shut for the
-	// way back.
-	ui.WatchFunc(func() bool { return e.Room.Get().Room != nil }, func(in, _ bool) {
-		if in {
-			create.Set(false)
-			createWifi.Set(false)
-			join.Set(false)
-		}
-	}, nil)
-	createSheet(e, create, false, false)
-	createSheet(e, createWifi, false, true)
-	joinSheet(e, join)
 	login := ui.NewSignal(false)
-	// After the log-in the page comes again with the panel that asked for it.
-	wanted := ""
+	// After the log-in the page comes again, under the page that asked for it.
+	wanted := core.PageCreateRoom
 	loginSheet(login, nil, locales.LoginFriendTitle, locales.LoginFriendText, func() {
 		e.LogIn(func() {
-			e.goOn(wanted, 0)
 			e.Open(core.PageFriend, "")
+			e.Open(wanted, "")
 		})
 	})
-	openCreate := func() { create.Set(true) }
-	openJoin := func() {
-		e.JoinFailed.Set("")
-		join.Set(true)
-	}
-	account := func(name string, open func()) func() {
-		do := e.online(login, open)
+	account := func(to core.Page) func() {
+		do := e.online(login, func() { e.Open(to, "") })
 		return func() {
-			wanted = name
+			wanted = to
 			do()
-		}
-	}
-	if e.Account.Peek().Me != nil {
-		switch {
-		case e.goesOn(pendingCreate, 0):
-			openCreate()
-		case e.goesOn(pendingJoin, 0):
-			openJoin()
 		}
 	}
 	// off: the way chosen needs the server, which cannot be reached.
@@ -150,10 +120,10 @@ func Friend(e Env) {
 				friendScene(wifi, by(func(f float32) s.Attr { return s.Height(170 + 100*f) }))
 				ui.Column().Style(s.NoShrink(true), s.Radius(theme.FriendsCardRadius), s.Background(theme.FriendsCard), s.BorderWidth(theme.RuleWidth), s.BorderColor(theme.FriendsCardBorder)).Children(func() {
 					way(homeIcon, theme.FriendsCreate, theme.FriendsCreateIcon, locales.CreateRoom, either(e.orDown(locales.CreateRoomNote), locales.CreateWifiNote),
-						press(account(pendingCreate, openCreate), func() { createWifi.Set(true) }))
+						press(account(core.PageCreateRoom), func() { e.Open(core.PageCreateRoom, WifiArg) }))
 					ui.Box().Style(s.Height(theme.RuleWidth), s.MarginX(theme.FriendsRowInset), s.Background(theme.FriendsCardLine))
 					way(enterIcon, theme.FriendsJoin, theme.FriendsJoinIcon, locales.JoinRoom, either(e.orDown(locales.JoinRoomNote), joinNote),
-						press(account(pendingJoin, openJoin), openNearby))
+						press(account(core.PageJoinRoom), openNearby))
 				})
 				// While the server cannot be reached the line under the ways is the way to the other.
 				ui.Show(off, func() {
@@ -266,169 +236,6 @@ func roomGameName(g string) string {
 		return locales.PageJieqi()
 	}
 	return locales.PageXiangqi()
-}
-
-// createSheet is the settings of a new room (P14): the game, the side, the
-// base time and the move limit from the choices of the modes, and for xiangqi
-// the pieces the host gives, on the host's half. With edit it changes the
-// settings of the room the host is in, starting from them (P16). A wifi room takes its
-// times from the client's own lists: there is no server to ask. It may have a password.
-func createSheet(e Env, open *ui.Signal[bool], edit, wifi bool) {
-	game := ui.NewSignal(roomGames[0])
-	chosen := ui.NewSignal(sideRed)
-	base, step := ui.NewSignal(int64(0)), ui.NewSignal(int64(0))
-	given := ui.NewSignal(component.Handicap{})
-	password, short := ui.NewSignal(""), ui.NewSignal(false) // short: sent with too few digits
-	friend := func() protocol.FriendOptions {
-		if wifi {
-			return protocol.FriendOptions{BaseMs: local.BaseMs[:], MoveLimitMs: local.MoveLimitMs[:]}
-		}
-		return e.Mode.Get().Friend
-	}
-	// The choices come with the modes, read once at sign-in; when that failed,
-	// opening the settings reads them again.
-	ui.Watch(open.Get, func(now, _ bool) {
-		if r := e.Room.Peek().Room; now && edit && r != nil {
-			game.Set(r.Settings.Game)
-			chosen.Set(sideOf(r.Settings.HostSide))
-			base.Set(r.Settings.BaseMs)
-			step.Set(r.Settings.MoveLimitMs)
-			given.Set(handicapOf(r.Settings.Handicap))
-			password.Set(e.Wifi.Peek().Password)
-			short.Set(false)
-		}
-		if now && !wifi && !e.Mode.Peek().Loaded && e.Account.Peek().State == account.SignedIn {
-			e.Core.LoadModes()
-		}
-	})
-	// A choice not offered (none yet, or the modes read again) becomes the first.
-	ui.WatchFunc(friend, func(f, _ protocol.FriendOptions) {
-		if len(f.BaseMs) > 0 && !slices.Contains(f.BaseMs, base.Peek()) {
-			base.Set(f.BaseMs[0])
-		}
-		if len(f.MoveLimitMs) > 0 && !slices.Contains(f.MoveLimitMs, step.Peek()) {
-			step.Set(f.MoveLimitMs[0])
-		}
-	}, nil)
-	ready := func() bool {
-		return len(friend().BaseMs) > 0 && len(friend().MoveLimitMs) > 0 && !e.Room.Get().Busy && (edit || !e.Wifi.Get().Active)
-	}
-	title, label := locales.CreateRoom, locales.CreateRoom
-	send := e.Core.CreateRoom
-	if wifi {
-		title = locales.CreateWifiRoom
-		send = func(rs protocol.RoomSettings) { e.Core.HostWifi(rs, password.Peek()) }
-	}
-	if edit {
-		title, label = locales.EditRoom, locales.Save
-	}
-	submit := func() {
-		if !open.Peek() || !ui.Untrack(ready) {
-			return
-		}
-		if n := len(password.Peek()); wifi && n != 0 && n != lan.PasswordLen {
-			short.Set(true)
-			return
-		}
-		rs := roomSettings(game.Peek(), chosen.Peek(), base.Peek(), step.Peek(), given.Peek())
-		if edit {
-			// The room shows the change once the server has made it.
-			open.Set(false)
-			if wifi && password.Peek() != e.Wifi.Peek().Password {
-				e.Core.SetWifiPassword(password.Peek())
-			}
-			e.Core.UpdateRoom(rs)
-			return
-		}
-		send(rs)
-	}
-	component.Sheet(open, title, func() {
-		ui.Column().Style(s.PaddingTop(theme.Space8)).Children(func() {
-			setupLine(locales.RoomGameKind, func() { component.Segmented(locales.RoomGameKind, game, roomGames, roomGameName) })
-			setupLine(locales.ComputerSide, func() { component.Segmented(locales.ComputerSide, chosen, sides, side.String) })
-			ui.Show(func() bool { return len(friend().BaseMs) > 0 }, func() {
-				setupLine(locales.GameTime, func() {
-					component.Segmented(locales.GameTime, base, ui.Untrack(friend).BaseMs, minutes)
-				})
-			})
-			ui.Show(func() bool { return len(friend().MoveLimitMs) > 0 }, func() {
-				setupLine(locales.MoveTime, func() {
-					component.Segmented(locales.MoveTime, step, ui.Untrack(friend).MoveLimitMs, seconds)
-				})
-			})
-			if wifi {
-				setupLine(locales.WifiPassword, func() {
-					passwordInput(password, locales.WifiPasswordOptional, nil, submit).Label(locales.WifiPassword).OnChange(func() {
-						short.Set(false)
-						password.Set(digits(password.Peek(), lan.PasswordLen))
-					})
-				})
-				ui.Show(short.Get, func() { text(locales.WifiPasswordShort, theme.Text12, theme.Danger) })
-			}
-			// A jieqi room gives no pieces (ws.md 4.1).
-			ui.Show(func() bool { return game.Get() == "xiangqi" }, func() {
-				// The host's pieces in the host's colour; Red's while the side
-				// is left to chance, as the squares are named.
-				host := func() rules.Color {
-					if chosen.Get() == sideBlack {
-						return rules.Black
-					}
-					return rules.Red
-				}
-				handicapField(given, locales.RoomHandicapHint, host, e.Skin.Get)
-			})
-		})
-	}, func() {
-		component.PrimaryButton(component.Normal, label, submit).Disabled(func() bool { return !ready() }).Style(s.MarginTop(theme.Space16))
-	})
-}
-
-// joinSheet is the input of a room number (P15). The server's answer to a
-// wrong number, a full room or a closed one shows below the input, which keeps
-// what was typed until it is edited.
-func joinSheet(e Env, open *ui.Signal[bool]) {
-	code := ui.NewSignal("")
-	short := ui.NewSignal(false) // 加入 was pressed with fewer digits
-	// sent is the number last sent: a refusal is about it, and shows only
-	// while the input still holds it, however late the reply.
-	sent := ui.NewSignal("")
-	failure := func() string {
-		if short.Get() {
-			return locales.RoomCodeShort()
-		}
-		if code.Get() != sent.Get() {
-			return ""
-		}
-		if f := joinFailureText[e.JoinFailed.Get()]; f != nil {
-			return f()
-		}
-		return ""
-	}
-	submit := func() {
-		if !open.Peek() || e.Room.Peek().Busy {
-			return
-		}
-		if len(code.Peek()) != roomCodeLen {
-			short.Set(true)
-			return
-		}
-		e.JoinFailed.Set("")
-		sent.Set(code.Peek())
-		e.Core.JoinRoom(code.Peek())
-	}
-	component.Sheet(open, locales.JoinRoom, func() {
-		ui.Column().Style(s.PaddingTop(theme.Space20)).Children(func() {
-			in := component.TextInput(code, locales.RoomCodePlaceholder, failure, submit)
-			in.Label(locales.RoomCode)
-			in.Keyboard(ui.KeyboardNumber).OnChange(func() {
-				short.Set(false)
-				e.JoinFailed.Set("")
-				code.Set(digits(code.Peek(), roomCodeLen))
-			})
-		})
-	}, func() {
-		component.PrimaryButton(component.Normal, locales.Join, submit).KeepFocus().Style(s.MarginTop(theme.Space20)).Disabled(func() bool { return e.Room.Get().Busy })
-	})
 }
 
 var (

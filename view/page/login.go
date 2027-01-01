@@ -66,17 +66,6 @@ func (c *country) spaced(number string) string {
 	return out
 }
 
-// digits keeps the digits of what was typed or pasted, n at most.
-func digits(v string, n int) string {
-	v = strings.Map(func(r rune) rune {
-		if r < '0' || r > '9' {
-			return -1
-		}
-		return r
-	}, v)
-	return v[:min(len(v), n)]
-}
-
 // Phone is log-in by phone number and SMS code (P03).
 func Phone(e Env) {
 	c := ui.Current()
@@ -119,7 +108,7 @@ func Phone(e Env) {
 				component.ListRow(component.Row{Label: o.name, Checked: func() bool { return from.Get() == o }}, func() {
 					if from.Peek() != o {
 						from.Set(o)
-						typed = digits(phone.Peek(), o.len)
+						typed = component.OnlyDigits(phone.Peek(), o.len)
 						phone.Set(typed)
 						changed()
 					}
@@ -144,7 +133,7 @@ func Phone(e Env) {
 							v = rest
 						}
 					}
-					typed = digits(v, from.Peek().len)
+					typed = component.OnlyDigits(v, from.Peek().len)
 					phone.Set(typed)
 					if typed != was {
 						changed()
@@ -170,7 +159,7 @@ func Phone(e Env) {
 					in := component.TextInput(code, locales.SmsCode, wrong, logIn)
 					in.Keyboard(ui.KeyboardNumber).Autofill(ui.AutofillOneTimeCode).OnChange(func() {
 						e.WrongCode.Set(false)
-						code.Set(digits(code.Peek(), codeLen))
+						code.Set(component.OnlyDigits(code.Peek(), codeLen))
 						logIn() // once the code is whole
 					})
 				})

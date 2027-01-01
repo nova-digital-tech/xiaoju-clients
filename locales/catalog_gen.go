@@ -4861,18 +4861,6 @@ func (msgs Messages) RoomCodePlaceholder() string {
 	return Catalog.Format(msgs.locale, "roomCodePlaceholder", nil)
 }
 
-// RoomCodeShort says "请输入 7 位房间号"
-// in the language the app shows.
-func RoomCodeShort() string {
-	return Catalog.Say("roomCodeShort", nil)
-}
-
-// RoomCodeShort says "请输入 7 位房间号"
-// in the language of msgs.
-func (msgs Messages) RoomCodeShort() string {
-	return Catalog.Format(msgs.locale, "roomCodeShort", nil)
-}
-
 // Join says "加入"
 // in the language the app shows.
 func Join() string {
@@ -4921,6 +4909,18 @@ func (msgs Messages) CodeRoomClosed() string {
 	return Catalog.Format(msgs.locale, "code_room_closed", nil)
 }
 
+// CodeRoomUpdated says "房间设置已更新，请重新准备"
+// in the language the app shows.
+func CodeRoomUpdated() string {
+	return Catalog.Say("code_room_updated", nil)
+}
+
+// CodeRoomUpdated says "房间设置已更新，请重新准备"
+// in the language of msgs.
+func (msgs Messages) CodeRoomUpdated() string {
+	return Catalog.Format(msgs.locale, "code_room_updated", nil)
+}
+
 // Copy says "复制"
 // in the language the app shows.
 func Copy() string {
@@ -4945,30 +4945,6 @@ func (msgs Messages) RoomCodeCopied() string {
 	return Catalog.Format(msgs.locale, "roomCodeCopied", nil)
 }
 
-// RoomManage says "管理"
-// in the language the app shows.
-func RoomManage() string {
-	return Catalog.Say("roomManage", nil)
-}
-
-// RoomManage says "管理"
-// in the language of msgs.
-func (msgs Messages) RoomManage() string {
-	return Catalog.Format(msgs.locale, "roomManage", nil)
-}
-
-// RoomManageTitle says "房间管理"
-// in the language the app shows.
-func RoomManageTitle() string {
-	return Catalog.Say("roomManageTitle", nil)
-}
-
-// RoomManageTitle says "房间管理"
-// in the language of msgs.
-func (msgs Messages) RoomManageTitle() string {
-	return Catalog.Format(msgs.locale, "roomManageTitle", nil)
-}
-
 // EditRoom says "修改设置"
 // in the language the app shows.
 func EditRoom() string {
@@ -4991,6 +4967,30 @@ func DissolveRoom() string {
 // in the language of msgs.
 func (msgs Messages) DissolveRoom() string {
 	return Catalog.Format(msgs.locale, "dissolveRoom", nil)
+}
+
+// RoomDissolveKey says "解散房间"
+// in the language the app shows.
+func RoomDissolveKey() string {
+	return Catalog.Say("roomDissolveKey", nil)
+}
+
+// RoomDissolveKey says "解散房间"
+// in the language of msgs.
+func (msgs Messages) RoomDissolveKey() string {
+	return Catalog.Format(msgs.locale, "roomDissolveKey", nil)
+}
+
+// RoomEditKey says "修改设置"
+// in the language the app shows.
+func RoomEditKey() string {
+	return Catalog.Say("roomEditKey", nil)
+}
+
+// RoomEditKey says "修改设置"
+// in the language of msgs.
+func (msgs Messages) RoomEditKey() string {
+	return Catalog.Format(msgs.locale, "roomEditKey", nil)
 }
 
 // DissolveTitle says "解散这个房间？"
@@ -5075,6 +5075,18 @@ func WaitHost() string {
 // in the language of msgs.
 func (msgs Messages) WaitHost() string {
 	return Catalog.Format(msgs.locale, "waitHost", nil)
+}
+
+// WaitReady says "等待好友准备"
+// in the language the app shows.
+func WaitReady() string {
+	return Catalog.Say("waitReady", nil)
+}
+
+// WaitReady says "等待好友准备"
+// in the language of msgs.
+func (msgs Messages) WaitReady() string {
+	return Catalog.Format(msgs.locale, "waitReady", nil)
 }
 
 // WaitFriend says "等待好友加入"
@@ -9085,18 +9097,6 @@ func (msgs Messages) WifiInstead() string {
 	return Catalog.Format(msgs.locale, "wifiInstead", nil)
 }
 
-// CreateWifiRoom says "创建 Wi-Fi 房间"
-// in the language the app shows.
-func CreateWifiRoom() string {
-	return Catalog.Say("createWifiRoom", nil)
-}
-
-// CreateWifiRoom says "创建 Wi-Fi 房间"
-// in the language of msgs.
-func (msgs Messages) CreateWifiRoom() string {
-	return Catalog.Format(msgs.locale, "createWifiRoom", nil)
-}
-
 // CreateWifiNote says "选择象棋或揭棋，等待好友"
 // in the language the app shows.
 func CreateWifiNote() string {
@@ -9191,18 +9191,6 @@ func NearbyCreate() string {
 // in the language of msgs.
 func (msgs Messages) NearbyCreate() string {
 	return Catalog.Format(msgs.locale, "nearbyCreate", nil)
-}
-
-// NearbyMissing says "没看到好友的房间？"
-// in the language the app shows.
-func NearbyMissing() string {
-	return Catalog.Say("nearbyMissing", nil)
-}
-
-// NearbyMissing says "没看到好友的房间？"
-// in the language of msgs.
-func (msgs Messages) NearbyMissing() string {
-	return Catalog.Format(msgs.locale, "nearbyMissing", nil)
 }
 
 // NearbyPlaying says "对局中"
@@ -9301,13 +9289,13 @@ func (msgs Messages) WifiPassword() string {
 	return Catalog.Format(msgs.locale, "wifiPassword", nil)
 }
 
-// WifiPasswordOptional says "选填，4 位数字"
+// WifiPasswordOptional says "可选，4 位数字"
 // in the language the app shows.
 func WifiPasswordOptional() string {
 	return Catalog.Say("wifiPasswordOptional", nil)
 }
 
-// WifiPasswordOptional says "选填，4 位数字"
+// WifiPasswordOptional says "可选，4 位数字"
 // in the language of msgs.
 func (msgs Messages) WifiPasswordOptional() string {
 	return Catalog.Format(msgs.locale, "wifiPasswordOptional", nil)
@@ -9325,37 +9313,37 @@ func (msgs Messages) WifiPasswordShort() string {
 	return Catalog.Format(msgs.locale, "wifiPasswordShort", nil)
 }
 
-// PasswordNeeded says "需要密码"
+// PasswordNeeded says "有密码"
 // in the language the app shows.
 func PasswordNeeded() string {
 	return Catalog.Say("passwordNeeded", nil)
 }
 
-// PasswordNeeded says "需要密码"
+// PasswordNeeded says "有密码"
 // in the language of msgs.
 func (msgs Messages) PasswordNeeded() string {
 	return Catalog.Format(msgs.locale, "passwordNeeded", nil)
 }
 
-// EnterPassword says "输入密码"
+// EnterPassword says "输入房间密码"
 // in the language the app shows.
 func EnterPassword() string {
 	return Catalog.Say("enterPassword", nil)
 }
 
-// EnterPassword says "输入密码"
+// EnterPassword says "输入房间密码"
 // in the language of msgs.
 func (msgs Messages) EnterPassword() string {
 	return Catalog.Format(msgs.locale, "enterPassword", nil)
 }
 
-// EnterPasswordHint says "房主设的 4 位数字"
+// EnterPasswordHint says "向房主索取 4 位数字密码"
 // in the language the app shows.
 func EnterPasswordHint() string {
 	return Catalog.Say("enterPasswordHint", nil)
 }
 
-// EnterPasswordHint says "房主设的 4 位数字"
+// EnterPasswordHint says "向房主索取 4 位数字密码"
 // in the language of msgs.
 func (msgs Messages) EnterPasswordHint() string {
 	return Catalog.Format(msgs.locale, "enterPasswordHint", nil)
@@ -10391,4 +10379,172 @@ func SeatNotReady() string {
 // in the language of msgs.
 func (msgs Messages) SeatNotReady() string {
 	return Catalog.Format(msgs.locale, "seatNotReady", nil)
+}
+
+// WayOnlineShort says "在线"
+// in the language the app shows.
+func WayOnlineShort() string {
+	return Catalog.Say("wayOnlineShort", nil)
+}
+
+// WayOnlineShort says "在线"
+// in the language of msgs.
+func (msgs Messages) WayOnlineShort() string {
+	return Catalog.Format(msgs.locale, "wayOnlineShort", nil)
+}
+
+// WayWifiShort says "Wi-Fi"
+// in the language the app shows.
+func WayWifiShort() string {
+	return Catalog.Say("wayWifiShort", nil)
+}
+
+// WayWifiShort says "Wi-Fi"
+// in the language of msgs.
+func (msgs Messages) WayWifiShort() string {
+	return Catalog.Format(msgs.locale, "wayWifiShort", nil)
+}
+
+// CreateOnlineLead says "—\u3000凭 7 位房间号邀请好友\u3000—"
+// in the language the app shows.
+func CreateOnlineLead() string {
+	return Catalog.Say("createOnlineLead", nil)
+}
+
+// CreateOnlineLead says "—\u3000凭 7 位房间号邀请好友\u3000—"
+// in the language of msgs.
+func (msgs Messages) CreateOnlineLead() string {
+	return Catalog.Format(msgs.locale, "createOnlineLead", nil)
+}
+
+// CreateWifiLead says "—\u3000同一 Wi-Fi 或手机热点\u3000—"
+// in the language the app shows.
+func CreateWifiLead() string {
+	return Catalog.Say("createWifiLead", nil)
+}
+
+// CreateWifiLead says "—\u3000同一 Wi-Fi 或手机热点\u3000—"
+// in the language of msgs.
+func (msgs Messages) CreateWifiLead() string {
+	return Catalog.Format(msgs.locale, "createWifiLead", nil)
+}
+
+// JieqiNoHandicap says "揭棋不设让子"
+// in the language the app shows.
+func JieqiNoHandicap() string {
+	return Catalog.Say("jieqiNoHandicap", nil)
+}
+
+// JieqiNoHandicap says "揭棋不设让子"
+// in the language of msgs.
+func (msgs Messages) JieqiNoHandicap() string {
+	return Catalog.Format(msgs.locale, "jieqiNoHandicap", nil)
+}
+
+// WifiPasswordSet says "已设置"
+// in the language the app shows.
+func WifiPasswordSet() string {
+	return Catalog.Say("wifiPasswordSet", nil)
+}
+
+// WifiPasswordSet says "已设置"
+// in the language of msgs.
+func (msgs Messages) WifiPasswordSet() string {
+	return Catalog.Format(msgs.locale, "wifiPasswordSet", nil)
+}
+
+// SetRoomPassword says "设置房间密码"
+// in the language the app shows.
+func SetRoomPassword() string {
+	return Catalog.Say("setRoomPassword", nil)
+}
+
+// SetRoomPassword says "设置房间密码"
+// in the language of msgs.
+func (msgs Messages) SetRoomPassword() string {
+	return Catalog.Format(msgs.locale, "setRoomPassword", nil)
+}
+
+// SetRoomPasswordHint says "4 位数字，留空表示不设密码"
+// in the language the app shows.
+func SetRoomPasswordHint() string {
+	return Catalog.Say("setRoomPasswordHint", nil)
+}
+
+// SetRoomPasswordHint says "4 位数字，留空表示不设密码"
+// in the language of msgs.
+func (msgs Messages) SetRoomPasswordHint() string {
+	return Catalog.Format(msgs.locale, "setRoomPasswordHint", nil)
+}
+
+// HostHandicap says "房主让子"
+// in the language the app shows.
+func HostHandicap() string {
+	return Catalog.Say("hostHandicap", nil)
+}
+
+// HostHandicap says "房主让子"
+// in the language of msgs.
+func (msgs Messages) HostHandicap() string {
+	return Catalog.Format(msgs.locale, "hostHandicap", nil)
+}
+
+// RoomGiven says "已让 {n} 子"
+// in the language the app shows.
+func RoomGiven(n int) string {
+	return Catalog.Say("roomGiven", map[string]any{"n": n})
+}
+
+// RoomGiven says "已让 {n} 子"
+// in the language of msgs.
+func (msgs Messages) RoomGiven(n int) string {
+	return Catalog.Format(msgs.locale, "roomGiven", map[string]any{"n": n})
+}
+
+// RoomGivenNone says "未让子"
+// in the language the app shows.
+func RoomGivenNone() string {
+	return Catalog.Say("roomGivenNone", nil)
+}
+
+// RoomGivenNone says "未让子"
+// in the language of msgs.
+func (msgs Messages) RoomGivenNone() string {
+	return Catalog.Format(msgs.locale, "roomGivenNone", nil)
+}
+
+// PasteRoomCode says "粘贴房间号"
+// in the language the app shows.
+func PasteRoomCode() string {
+	return Catalog.Say("pasteRoomCode", nil)
+}
+
+// PasteRoomCode says "粘贴房间号"
+// in the language of msgs.
+func (msgs Messages) PasteRoomCode() string {
+	return Catalog.Format(msgs.locale, "pasteRoomCode", nil)
+}
+
+// ClipboardNoRoomCode says "剪贴板里没有房间号"
+// in the language the app shows.
+func ClipboardNoRoomCode() string {
+	return Catalog.Say("clipboardNoRoomCode", nil)
+}
+
+// ClipboardNoRoomCode says "剪贴板里没有房间号"
+// in the language of msgs.
+func (msgs Messages) ClipboardNoRoomCode() string {
+	return Catalog.Format(msgs.locale, "clipboardNoRoomCode", nil)
+}
+
+// TypeRoomAddress says "输入房间地址"
+// in the language the app shows.
+func TypeRoomAddress() string {
+	return Catalog.Say("typeRoomAddress", nil)
+}
+
+// TypeRoomAddress says "输入房间地址"
+// in the language of msgs.
+func (msgs Messages) TypeRoomAddress() string {
+	return Catalog.Format(msgs.locale, "typeRoomAddress", nil)
 }

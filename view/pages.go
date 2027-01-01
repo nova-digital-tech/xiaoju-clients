@@ -39,6 +39,8 @@ var pages = map[core.Page]entry{
 	core.PageFriend:       {"/friend", 1, locales.PageFriend, func(a *App, _ string) { page.Friend(a.env) }},
 	core.PageRecords:      {"/records", 1, locales.PageRecords, func(a *App, arg string) { page.Records(a.env, arg) }},
 	core.PageSavedGames:   {"/saved-games", 1, locales.PageSavedGames, func(a *App, arg string) { page.SavedGames(a.env, arg) }},
+	core.PageCreateRoom:   {"/create", 2, locales.CreateRoom, func(a *App, arg string) { page.CreateRoom(a.env, arg) }},
+	core.PageJoinRoom:     {"/join", 2, locales.JoinRoom, func(a *App, _ string) { page.JoinRoom(a.env) }},
 	core.PageNearby:       {"/nearby", 2, locales.PageNearby, func(a *App, _ string) { page.NearbyRooms(a.env) }},
 	core.PageJoinWifi:     {"/wifi", 3, locales.JoinRoom, func(a *App, _ string) { page.JoinWifi(a.env) }},
 	core.PageMode:         {"/mode", 2, locales.PageMode, func(a *App, arg string) { page.Mode(a.env, arg) }},

@@ -308,7 +308,14 @@ func TestRoomAsHost(t *testing.T) {
 	if s := snapOf[room.Snapshot](c); s.Room.Guest == nil || !s.Room.Guest.Ready {
 		t.Errorf("after the guest got ready: %+v", s.Room)
 	}
+	// The settings the room has already are not sent again (room.Update).
 	c.UpdateRoom(testSettings)
+	if s := snapOf[room.Snapshot](c); !s.Room.Guest.Ready || s.Busy {
+		t.Errorf("after saving the settings as they were: %+v", s)
+	}
+	changed := testSettings
+	changed.MoveLimitMs = 30000
+	c.UpdateRoom(changed)
 	wantNotes("seats and settings change in place")
 	if s := snapOf[room.Snapshot](c); s.Room.Guest.Ready {
 		t.Error("ready mark kept after a settings change")
