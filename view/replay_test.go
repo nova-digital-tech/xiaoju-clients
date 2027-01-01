@@ -2,9 +2,6 @@ package view
 
 import (
 	"fmt"
-	"image/png"
-	"os"
-	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -25,22 +22,6 @@ import (
 var longGame = []string{
 	"h2e2", "h9g7", "h0g2", "c6c5", "i0h0", "b9c7", "g3g4", "i9h9", "b0c2", "g6g5", "h0h4", "d9e8",
 	"c3c4", "c5c4", "h4h6", "c4c3", "c2e1", "c9e7", "a0a1", "a9b9", "a1c1", "b7b5", "c1c3", "h7i7",
-}
-
-// shot saves the window as name.png in REPLAY_SHOTS, for a look by eye.
-func (g *computerGame) shot(name string) {
-	dir := os.Getenv("REPLAY_SHOTS")
-	if dir == "" {
-		return
-	}
-	f, err := os.Create(filepath.Join(dir, name+".png"))
-	if err != nil {
-		g.t.Fatal(err)
-	}
-	defer f.Close()
-	if err := png.Encode(f, g.Image()); err != nil {
-		g.t.Fatal(err)
-	}
 }
 
 // replayPage opens the replay of moves from start at a size, over the list of
@@ -585,12 +566,9 @@ func TestReplayLayouts(t *testing.T) {
 						}
 						at = append(at, r)
 					}
-					name := fmt.Sprintf("%s-%vx%v-%s", id, size[0], size[1], lang)
-					g.shot(name)
 					if size[0] < 1000 {
 						g.press(say("着法", "Moves"))
 						g.pass(500 * time.Millisecond)
-						g.shot(name + "-list")
 					}
 					// The list has come to the move shown.
 					_, notes := g.a.Replay.Peek(), g.a.Replay.Peek().Moves[rules.Simplified]
@@ -601,59 +579,12 @@ func TestReplayLayouts(t *testing.T) {
 					g.press(say("选择步数 · 119 / 130 步", "Go to move · 119 / 130"))
 					g.pass(500 * time.Millisecond)
 					in(say("播放到此", "Play to it"))
-					g.shot(name + "-target")
 					g.Key(0, ui.KeyEscape)
 					g.press(say("从这里下", "Play from here"))
 					g.pass(time.Second)
 					in(say("退出沙盘", "Leave the sandbox"))
-					g.shot(name + "-trial")
 				})
 			}
-		}
-	}
-}
-
-// The pictures for the delivery: a target set and a trial, in both skins.
-func TestReplayPictures(t *testing.T) {
-	if os.Getenv("REPLAY_SHOTS") == "" {
-		t.Skip("REPLAY_SHOTS names no directory")
-	}
-	for _, id := range []string{"pavilion", "chunxiao"} {
-		for _, wide := range []bool{false, true} {
-			name, w, h := id+"-portrait", float32(360), float32(700)
-			if wide {
-				name, w, h = id+"-wide", 1280, 800
-			}
-			g := replayPage(t, w, h, rules.StartFEN, longGame...)
-			g.a.Skin.Set(skin.Of(id))
-			g.core.ReplayJump(8)
-			g.pass(time.Second)
-			g.shot(name)
-			if !wide {
-				g.press("着法")
-				g.pass(time.Second)
-				g.shot(name + "-list")
-				g.press("着法")
-			}
-			g.press("选择步数 · 8 / 24 步")
-			g.pass(time.Second)
-			g.shot(name + "-target")
-			g.press("取消")
-			g.pick("18", "播放到此")
-			g.pass(3100 * time.Millisecond)
-			g.shot(name + "-playing")
-			g.press("末步")
-			g.pick("18", "直接跳转")
-			g.press("从这里下")
-			for _, sq := range []string{"a0", "a1", "a9", "b9", "g2"} {
-				s, err := rules.ParseSquare(sq)
-				if err != nil {
-					t.Fatal(err)
-				}
-				g.core.SandboxTap(s)
-				g.pass(time.Second)
-			}
-			g.shot(name + "-trial")
 		}
 	}
 }
@@ -703,11 +634,9 @@ func TestSavedGameFits(t *testing.T) {
 					}
 				}
 				in("棋盘", "返回", "棋谱管理", "从这里下")
-				g.shot(at)
 				g.press("棋谱管理")
 				g.pass(time.Second)
 				in("修改名称", "导出棋谱 PGN", "局面推演", "删除棋谱", "取消")
-				g.shot(at + "-manage")
 				g.press("修改名称")
 				g.pass(time.Second)
 				g.SetInsets(0, 0, size[1]*.45, 0) // the keyboard
@@ -716,7 +645,6 @@ func TestSavedGameFits(t *testing.T) {
 				if r, _ := g.Find("保存"); r.Y+r.H > size[1]*.55 {
 					t.Errorf("%s: the keyboard covers 保存 at %v", at, r)
 				}
-				g.shot(at + "-rename")
 			}
 		}
 	}

@@ -71,7 +71,6 @@ func TestResearchKeysAnswer(t *testing.T) {
 			publishSettings(f, tt, settings.Snapshot{Skin: look, Coordinates: true})
 			tt.Resize(size[0], size[1])
 			everyKeyAnswers(t, tt, what+" simulation")
-			gameShot(t, tt, fmt.Sprintf("study-%s-%v", look, size[0]))
 
 			f, _, tt = start(t)
 			notify(f, tt, core.Navigate{To: core.PageHome})
@@ -145,7 +144,6 @@ func TestResearchKeysAnswer(t *testing.T) {
 			if tt.Cursor() != s.CursorPointer || string(tt.Image().Pix) == string(picked.Pix) {
 				t.Errorf("%s: an empty point does not answer with a piece picked", what)
 			}
-			gameShot(t, tt, fmt.Sprintf("editor-%s-%v", look, size[0]))
 			f.calls = nil
 			tt.MoveTo(point(3, 4.5))
 			tt.MoveTo(point(5, 5.5))

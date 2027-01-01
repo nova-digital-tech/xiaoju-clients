@@ -3,9 +3,6 @@ package view
 import (
 	"fmt"
 	"image"
-	"image/png"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -23,22 +20,6 @@ import (
 )
 
 var cardWindows = [][2]float32{{360, 700}, {640, 820}, {1280, 800}}
-
-// cardShot saves the window as name.png in CARD_SHOTS, for a look by eye.
-func cardShot(t *testing.T, tt *ui.Tester, name string) {
-	dir := os.Getenv("CARD_SHOTS")
-	if dir == "" {
-		return
-	}
-	f, err := os.Create(filepath.Join(dir, name+".png"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer f.Close()
-	if err := png.Encode(f, tt.Image()); err != nil {
-		t.Fatal(err)
-	}
-}
 
 // cardGame is a rated game with the clocks running.
 func cardGame() online.Snapshot {
@@ -99,14 +80,10 @@ func TestPlayerCardPlace(t *testing.T) {
 				f, tt := openCard(t, g, look, size[0], size[1])
 				kind := map[float32]string{360: "phone", 640: "medium", 1280: "wide"}[size[0]]
 				name := strings.Join([]string{look, map[string]string{"u1": "me", "u2": "opp"}[id], kind}, "-")
-				if id == "u2" {
-					cardShot(t, tt, look+"-game-"+kind)
-				}
 				them, me, board := mustFind(t, tt, "松风"), mustFind(t, tt, "小橘 轮到走棋"), mustFind(t, tt, "棋盘")
 				clocks := len(findAll(tt, "10:00"))
 				publishChat(f, tt, cardOf(g, id, 86))
 				tt.Advance(time.Second)
-				cardShot(t, tt, name)
 				card := mustFind(t, tt, "棋手资料")
 				wantText(t, tt, "象棋战绩")
 				wide, mine := size[0] == 1280, id == "u1"
@@ -241,7 +218,6 @@ func TestPlayerCardUncovers(t *testing.T) {
 			tt.Frame()
 			tt.Advance(32 * time.Millisecond)
 			half("coming")
-			cardShot(t, tt, "uncover-"+look+"-"+id)
 
 			tt.Advance(time.Second)
 			tt.Key(0, ui.KeyEscape)
@@ -545,7 +521,6 @@ func TestPlayerCardStates(t *testing.T) {
 				publishSettings(f, tt, settings.Snapshot{Skin: look, Coordinates: true})
 				tt.Resize(size[0], size[1])
 				publishChat(f, tt, cardOf(g, "u2", 98764))
-				cardShot(t, tt, strings.Join([]string{look, lang, map[float32]string{320: "low", 360: "phone", 640: "medium", 1280: "wide"}[size[0]]}, "-"))
 				title := map[string]string{"zh-Hans": "棋手资料", "zh-Hant": "棋手資料", "en": "Player"}[lang]
 				card := mustFind(t, tt, title)
 				if !within(card, ui.Rect{W: size[0], H: size[1]}) {

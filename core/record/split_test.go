@@ -100,7 +100,6 @@ func TestImportLarge(t *testing.T) {
 			t.Fatal(err)
 		}
 		took := time.Since(from)
-		t.Logf("%s: %d games in %v", name, len(games), took)
 		if took > 20*time.Second || name == "games" && slices.ContainsFunc(games, func(g *Imported) bool { return g.Err != nil }) {
 			t.Errorf("%s: %d games in %v", name, len(games), took)
 		}

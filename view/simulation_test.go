@@ -328,7 +328,7 @@ func TestSimulationPlay(t *testing.T) {
 	if g.editor().Squares != setUp || !g.HasText("继续上次的模拟？") {
 		t.Fatalf("the draft is not back: %q", g.Texts())
 	}
-	wantNoNewReads(t, g.Tester)
+	wantClean(t, g.Tester)
 }
 
 // Another move from an earlier position asks before it replaces the later
@@ -555,7 +555,6 @@ func TestSimulationLeaveAndResume(t *testing.T) {
 	leave()
 	wantText(t, g.Tester, "进度已保留，下次可继续")
 	enter()
-	g.shot("study-ask-setup")
 	answer("继续")
 	if g.study().Playing || g.editor().Squares != setUp {
 		t.Fatal("the position set up is not back")
@@ -591,7 +590,6 @@ func TestSimulationLeaveAndResume(t *testing.T) {
 	wantText(t, g.Tester, "继续上次的模拟？")
 	wantText(t, g.Tester, "上次的模拟共 2 步，停在第 1 步")
 	wantText(t, g.Tester, "重新摆棋后，未保存的走法将丢失。")
-	g.shot("study-ask-resume")
 	click(t, g.Tester, "继续")
 	g.sync()
 	if s := g.study(); s.Ply != 1 || s.Total != 2 || g.HasText("继续上次的模拟？") {
@@ -612,7 +610,7 @@ func TestSimulationLeaveAndResume(t *testing.T) {
 	if s := g.study(); s.Playing || s.Total != 0 || s.Editor.Squares != setUp {
 		t.Fatalf("not back at the position set up: %+v", s)
 	}
-	wantNoNewReads(t, g.Tester)
+	wantClean(t, g.Tester)
 }
 
 // A study no draft keeps asks before its moves are lost, saves the whole line
@@ -742,7 +740,7 @@ func TestSimulationSave(t *testing.T) {
 
 // In both skins, three languages and each layout the board keeps its place
 // through every state, the keys are in the window, and nothing lies over the
-// board but 沙盘's corner. REPLAY_SHOTS keeps the pictures.
+// board but 沙盘's corner.
 func TestStudyLayout(t *testing.T) {
 	words := map[string][]string{
 		"zh-Hans": {"开始模拟", "结束模拟", "沙盘", "退出沙盘", "菜单", "着法", "末步"},
@@ -768,7 +766,6 @@ func TestStudyLayout(t *testing.T) {
 				var board ui.Rect
 				check := func(state string, labels ...string) {
 					t.Helper()
-					g.shot(at + "-" + state)
 					b := component.BoardGrid(skin.Of(id), g.mustFind(t, map[string]string{"zh-Hans": "棋盘", "zh-Hant": "棋盤", "en": "Board"}[lang]))
 					if board == (ui.Rect{}) {
 						board = b
@@ -803,7 +800,6 @@ func TestStudyLayout(t *testing.T) {
 				if w < 800 {
 					click(t, g.Tester, l[5])
 					g.sync()
-					g.shot(at + "-moves")
 					click(t, g.Tester, l[5])
 					g.sync()
 				}
@@ -814,15 +810,12 @@ func TestStudyLayout(t *testing.T) {
 				g.sync()
 				click(t, g.Tester, l[4])
 				g.sync()
-				g.shot(at + "-menu")
 				g.Key(0, ui.KeyEscape)
 				g.sync()
 				click(t, g.Tester, l[1])
 				g.sync()
-				g.shot(at + "-finish")
 				click(t, g.Tester, map[string]string{"zh-Hans": "保存并结束", "zh-Hant": "儲存並結束", "en": "Save and finish"}[lang])
 				g.sync()
-				g.shot(at + "-save")
 				g.Key(0, ui.KeyEscape)
 				g.sync()
 				g.Key(0, ui.KeyEscape)
@@ -831,7 +824,6 @@ func TestStudyLayout(t *testing.T) {
 				g.core.StudyTap(sq(1, 0))
 				g.core.StudyTap(sq(0, 2))
 				g.sync()
-				g.shot(at + "-branch")
 				g.core.StudyBranch(false)
 				g.core.StudyEnd()
 				g.sync()
@@ -876,7 +868,7 @@ func TestStudyBandChange(t *testing.T) {
 		if now := g.study(); now.Ply != before.Ply || now.Total != before.Total || now.Playing != before.Playing {
 			t.Fatalf("%vx%v: the study went from %+v to %+v", w, h, before, now)
 		}
-		wantNoNewReads(t, g.Tester)
+		wantClean(t, g.Tester)
 	}
 	resize(1280, 800)
 	wantText(t, g.Tester, "着法记录") // the right panel

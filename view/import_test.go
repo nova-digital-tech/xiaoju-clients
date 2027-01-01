@@ -2,8 +2,6 @@ package view
 
 import (
 	"errors"
-	"fmt"
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -119,7 +117,7 @@ func TestImportGame(t *testing.T) {
 	if slices.ContainsFunc(tt.Texts(), func(s string) bool { return strings.Contains(s, "1月1日") }) {
 		t.Errorf("a date nobody gave: %q", tt.Texts())
 	}
-	wantNoNewReads(t, tt)
+	wantClean(t, tt)
 }
 
 // The name offered can be too long, and is then the user's to shorten; a name of
@@ -268,14 +266,12 @@ func TestEditorPaste(t *testing.T) {
 		t.Errorf("set up %s, flipped %v", ed.FEN(), ed.Flipped)
 	}
 	wantPath(t, g.a, "/game/editor")
-	wantNoNewReads(t, g.Tester)
+	wantClean(t, g.Tester)
 }
 
 // The panels in both skins, three languages and the sizes of the design note:
-// what the user types and presses is inside the window. REPLAY_SHOTS keeps the
-// pictures.
+// what the user types and presses is inside the window.
 func TestImportLayout(t *testing.T) {
-	keep := os.Getenv("REPLAY_SHOTS") != ""
 	inside := func(g *computerGame, w, h float32, labels ...string) {
 		t.Helper()
 		for _, l := range labels {
@@ -288,7 +284,6 @@ func TestImportLayout(t *testing.T) {
 	for _, id := range []string{"pavilion", "chunxiao"} {
 		for i, size := range [][2]float32{{320, 568}, {360, 700}, {390, 844}, {640, 820}, {1088, 680}, {1280, 800}} {
 			w, h := size[0], size[1]
-			name := fmt.Sprintf("%s-%vx%v", id, w, h)
 			g := bookPage(t, w, h, id, "甲", "h2e2")
 			g.a.navigate(core.Navigate{To: core.PageSavedGames})
 			g.a.Skin.Set(skin.Of(id))
@@ -298,16 +293,10 @@ func TestImportLayout(t *testing.T) {
 			g.Advance(time.Second)
 			pickFile(t, g.Tester, "导入", "", "春季赛第三轮红方主场对局完整版记录文件.pgn", importPGN, nil)
 			inside(g, w, h, map[string][]string{"zh-Hans": {"棋谱名称", "保存到我的棋谱"}, "zh-Hant": {"棋譜名稱", "儲存到我的棋譜"}, "en": {"Game name", "Save to my games"}}[lang]...)
-			if keep {
-				g.shot("import-" + name)
-			}
 			if w < 640 {
 				g.SetInsets(20, 0, 280, 0) // the keyboard
 				g.Advance(time.Second)
 				inside(g, w, h-280, map[string][]string{"zh-Hans": {"棋谱名称", "保存到我的棋谱"}, "zh-Hant": {"棋譜名稱", "儲存到我的棋譜"}, "en": {"Game name", "Save to my games"}}[lang]...)
-				if keep {
-					g.shot("keyboard-" + name)
-				}
 			}
 
 			e := startEditor(t)
@@ -315,17 +304,11 @@ func TestImportLayout(t *testing.T) {
 			e.a.Skin.Set(skin.Of(id))
 			e.sync()
 			click(t, e.Tester, "菜单")
-			if keep {
-				e.shot("menu-" + name)
-			}
 			e.SetClipboard(strings.Replace(rules.StartFEN, " w ", []string{" w ", " b "}[i%2], 1))
 			click(t, e.Tester, "粘贴局面")
 			e.SetLocale(lang)
 			e.Advance(time.Second)
 			inside(e, w, h, map[string]string{"zh-Hans": "替换当前局面", "zh-Hant": "替換目前局面", "en": "Replace the position"}[lang])
-			if keep {
-				e.shot("paste-" + name)
-			}
 		}
 	}
 }

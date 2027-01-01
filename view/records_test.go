@@ -280,7 +280,6 @@ func TestReplayToEditorExits(t *testing.T) {
 	g.play("b0c2")
 	click(t, g.Tester, "返回")
 	g.sync()
-	g.shot("study-ask-quit")
 	wantPath(t, g.a, "/game/editor")
 	click(t, g.Tester, "直接返回")
 	g.sync()

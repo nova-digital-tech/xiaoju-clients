@@ -2,9 +2,6 @@ package view
 
 import (
 	"fmt"
-	"image/png"
-	"os"
-	"path/filepath"
 	"slices"
 	"testing"
 	"time"
@@ -136,30 +133,14 @@ func TestInvite(t *testing.T) {
 	wantNoText(t, tt, invite)
 }
 
-// The new pages fit their windows in every language. LOCAL_SHOTS keeps the
-// pictures.
+// The new pages fit their windows in every language.
 func TestLocalUserLayout(t *testing.T) {
-	shot := func(tt *ui.Tester, name string) {
-		dir := os.Getenv("LOCAL_SHOTS")
-		if dir == "" {
-			return
-		}
-		w, err := os.Create(filepath.Join(dir, name+".png"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer w.Close()
-		if err := png.Encode(w, tt.Image()); err != nil {
-			t.Fatal(err)
-		}
-	}
 	for _, lang := range []string{"zh-Hans", "zh-Hant", "en"} {
 		for _, size := range [][2]float32{{320, 568}, {390, 844}, {430, 836}} {
 			w, h := size[0], size[1]
 			at := fmt.Sprintf("%s-%v", lang, w)
 			check := func(tt *ui.Tester, state string) {
 				t.Helper()
-				shot(tt, at+"-"+state)
 				for _, label := range tt.Texts() {
 					if r, ok := tt.Find(label); ok && (r.X < 0 || r.X+r.W > w+0.5) {
 						t.Errorf("%s %s: %q at %v is out of the window", at, state, label, r)

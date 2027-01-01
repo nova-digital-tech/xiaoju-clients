@@ -3,9 +3,6 @@ package view
 import (
 	"fmt"
 	"image"
-	"image/png"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -68,22 +65,6 @@ func TestHandOnEveryKey(t *testing.T) {
 	}
 }
 
-// gameShot saves the window as name.png in GAME_SHOTS, for a look by eye.
-func gameShot(t *testing.T, tt *ui.Tester, name string) {
-	dir := os.Getenv("GAME_SHOTS")
-	if dir == "" {
-		return
-	}
-	f, err := os.Create(filepath.Join(dir, name+".png"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer f.Close()
-	if err := png.Encode(f, tt.Image()); err != nil {
-		t.Fatal(err)
-	}
-}
-
 // gameSizes are the windows the game pages are checked in: five phones, a
 // widened upright window, a wide one and a full screen.
 var gameSizes = [][2]float32{{320, 548}, {360, 640}, {390, 760}, {412, 800}, {430, 840}, {640, 900}, {1280, 800}, {1920, 1080}}
@@ -115,9 +96,6 @@ func TestGameKeysAnswer(t *testing.T) {
 				tt.Advance(400 * time.Millisecond)
 				if string(tt.Image().Pix) == string(rest.Pix) {
 					t.Errorf("%s: %q does not answer the mouse", what, a.Name)
-				}
-				if a.Name == "认输" {
-					gameShot(t, tt, fmt.Sprintf("resign-hover-%s-%v", look, size[0]))
 				}
 			}
 			tt.MoveTo(ui.Point{X: 1, Y: 1})
@@ -209,7 +187,6 @@ func TestChatEntry(t *testing.T) {
 		if got := tt.Cursor(); got != s.CursorText {
 			t.Errorf("%s: cursor %v on the chat's field", look, got)
 		}
-		gameShot(t, tt, "chat-"+look)
 		if err := tt.Focus("聊天输入"); err != nil {
 			t.Fatal(err)
 		}

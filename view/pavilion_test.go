@@ -1,12 +1,7 @@
 package view
 
 import (
-	"bytes"
-	"errors"
 	"fmt"
-	"image/png"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -17,7 +12,6 @@ import (
 
 	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/core/account"
-	"github.com/nova-digital-tech/xiaoju-clients/core/lan"
 	"github.com/nova-digital-tech/xiaoju-clients/core/match"
 	"github.com/nova-digital-tech/xiaoju-clients/core/online"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
@@ -31,113 +25,12 @@ import (
 // system's bars, and the bars at the top and the bottom.
 var pavilionSizes = [][4]float32{{320, 548, 20, 0}, {360, 640, 28, 16}, {390, 760, 47, 34}, {412, 800, 32, 24}, {430, 840, 59, 34}, {430, 836, 0, 0}}
 
-// sized gives the window a page of size between bars; for the pictures, in
-// the language PAVILION_LANG names.
+// sized gives the window a page of size between bars.
 func sized(tt *ui.Tester, z [4]float32) {
-	if lang := os.Getenv("PAVILION_LANG"); lang != "" && os.Getenv("PAVILION_SHOTS") != "" {
-		tt.SetLocale(lang)
-	}
 	tt.SetInsets(z[2], 0, z[3], 0)
 	tt.Resize(z[0], z[1]+z[2]+z[3])
 	tt.Advance(time.Second)
 	tt.Frame() // what follows a size measured in the last frame is placed in this one
-}
-
-// shot saves the window's picture where PAVILION_SHOTS says, for a look at it
-// beside the draft's.
-func shot(t *testing.T, tt *ui.Tester, name string, z [4]float32) {
-	t.Helper()
-	dir := os.Getenv("PAVILION_SHOTS")
-	if dir == "" {
-		return
-	}
-	var b bytes.Buffer
-	if err := errors.Join(png.Encode(&b, tt.Image()), os.WriteFile(filepath.Join(dir, fmt.Sprintf("%s-%vx%v.png", name, z[0], z[1])), b.Bytes(), 0o600)); err != nil {
-		t.Fatal(err)
-	}
-}
-
-// TestPavilionShots saves the pages of 一亭候友 with the draft's own sample at
-// the draft's sizes, the mist and the arrival at rest as in the draft's pictures.
-func TestPavilionShots(t *testing.T) {
-	if os.Getenv("PAVILION_SHOTS") == "" {
-		t.Skip("PAVILION_SHOTS is not set")
-	}
-	me := &protocol.Me{ID: "u1", Number: "XJ10826", Name: "小橘", Avatar: ptr("f")}
-	other := protocol.Player{ID: "u2", Name: "松风", Avatar: ptr("m")}
-	aRoom := func(g *protocol.RoomGuest, code string) *protocol.Room {
-		return &protocol.Room{Code: code, Phase: protocol.PhaseWaiting, Host: protocol.RoomHost{Player: protocol.Player{ID: me.ID, Name: me.Name, Avatar: me.Avatar}, Online: true},
-			Guest: g, Settings: protocol.RoomSettings{Game: "xiangqi", HostSide: "red", BaseMs: 600000}}
-	}
-	ready := &protocol.RoomGuest{Player: other, Online: true, Ready: true}
-	long := protocol.Player{ID: "u2", Name: "春风又绿江南岸Player20261227", Avatar: ptr("m")}
-	// This account as the guest of a host with a long nickname who plays Black.
-	asGuest := func(isReady bool, code string) room.Snapshot {
-		r := aRoom(&protocol.RoomGuest{Player: protocol.Player{ID: me.ID, Name: "明月松间照Guest2026", Avatar: me.Avatar}, Online: true, Ready: isReady}, code)
-		r.Host.Player, r.Settings.HostSide = long, "black"
-		return room.Snapshot{Room: r}
-	}
-	for _, z := range pavilionSizes {
-		for name, waited := range map[string]time.Duration{"match": 12, "matchWide": 24, "matchLong": 65, "matchCancel": 12, "matchFound": 12, "matchFoundLong": 12} {
-			f, a, tt := start(t)
-			tt.SetReduceMotion(true)
-			if strings.HasPrefix(name, "matchFound") {
-				found := page.MatchFound{Opponent: other, Red: true}
-				if name == "matchFoundLong" {
-					found = page.MatchFound{Opponent: long}
-				}
-				var at time.Time // three seconds from the picture
-				a.env.Found = func() *page.MatchFound {
-					if at.IsZero() {
-						at = a.window.Now().Add(3 * time.Second)
-					}
-					found.StartAt = at
-					return &found
-				}
-			}
-			publish(f, tt, account.Snapshot{State: account.SignedIn, Me: me})
-			f.l.Snapshot(modes)
-			notify(f, tt, core.Navigate{To: core.PageHome})
-			notify(f, tt, core.Navigate{To: core.PageMode, Arg: "xiangqi/rated"})
-			sized(tt, z)
-			s := match.Snapshot{State: match.Queued, Game: "xiangqi", Mode: "rated", Since: a.window.Now().Add(-waited * time.Second)}
-			if name == "matchCancel" {
-				s.State = match.Cancelling
-			}
-			sendMatch(f, tt, s)
-			tt.Frame()
-			shot(t, tt, name, z)
-		}
-		for name, s := range map[string]room.Snapshot{
-			"room":           {Room: aRoom(nil, "5821047"), Host: true},
-			"roomParty":      {Room: aRoom(ready, "5821047"), Host: true},
-			"wifiRoom":       {Room: aRoom(nil, lan.RoomCode), Host: true},
-			"wifiReady":      {Room: aRoom(ready, lan.RoomCode), Host: true},
-			"roomGuestLong":  asGuest(false, "5821047"),
-			"roomGuestReady": asGuest(true, "5821047"),
-			"wifiGuestLong":  asGuest(true, lan.RoomCode),
-			"friends":        {},
-			"wifiTab":        {},
-		} {
-			f, _, tt := start(t)
-			tt.SetReduceMotion(true)
-			publish(f, tt, account.Snapshot{State: account.SignedIn, Me: me})
-			send(f, tt, friendTimes)
-			send(f, tt, core.Nearby{Can: true})
-			notify(f, tt, core.Navigate{To: core.PageHome})
-			notify(f, tt, core.Navigate{To: core.PageFriend})
-			if name == "wifiTab" {
-				click(t, tt, "Wi-Fi 对战")
-			}
-			if s.Room != nil {
-				send(f, tt, s)
-				send(f, tt, core.Wifi{Active: s.Room.Code == lan.RoomCode})
-				notify(f, tt, core.Navigate{To: core.PageRoom, Arg: s.Room.Code})
-			}
-			sized(tt, z)
-			shot(t, tt, name, z)
-		}
-	}
 }
 
 // windowsOf are the draft's windows with the widths between them, the two
@@ -1048,7 +941,6 @@ func TestPavilionMistPaintsItself(t *testing.T) {
 		if n := got.Bindings - before.Bindings; n > frames {
 			t.Errorf("%s: %d bindings ran in %d frames", name, n, frames)
 		}
-		t.Logf("%s: %d frames, painted %d, reused %d, bindings %d", name, frames, got.Painted-before.Painted, got.Reused-before.Reused, got.Bindings-before.Bindings)
 	}
 }
 

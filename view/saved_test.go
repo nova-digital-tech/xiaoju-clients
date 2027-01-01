@@ -35,16 +35,6 @@ func answer(f *fakeCore, tt *ui.Tester, s record.Snapshot) {
 	publishRecords(f, tt, s)
 }
 
-func wantNoNewReads(t *testing.T, tt *ui.Tester) {
-	t.Helper()
-	if u := tt.Untracked(); len(u) > 0 {
-		t.Errorf("untracked reads: %v", u)
-	}
-	if d := tt.DisposedMemos(); len(d) > 0 {
-		t.Errorf("disposed memos: %v", d)
-	}
-}
-
 // 录入棋谱 in the result of a xiangqi game offers a name, keeps what was typed
 // after a failure, and once saved shows 已录入 and the toast.
 func TestSaveFromOnlineResult(t *testing.T) {
@@ -78,7 +68,7 @@ func TestSaveFromOnlineResult(t *testing.T) {
 	if len(f.calls) > 0 || tt.HasText("请输入棋谱名称") {
 		t.Errorf("a saved game saves again: %q", f.calls)
 	}
-	wantNoNewReads(t, tt)
+	wantClean(t, tt)
 }
 
 // A jieqi game cannot be kept.
@@ -127,7 +117,7 @@ func TestSaveFromReplay(t *testing.T) {
 				recordGame(3, protocol.SourceFriend, "red", "red", protocol.BySide[string]{Red: "小橘", Black: "山月"}, "h2e2"),
 			}, SavedID: "r9"})
 			wantText(t, tt, "已录入 ✓")
-			wantNoNewReads(t, tt)
+			wantClean(t, tt)
 		})
 	}
 }
@@ -167,7 +157,7 @@ func TestSavedGamesList(t *testing.T) {
 	publishRecords(f, tt, record.Snapshot{Saved: games})
 	wantText(t, tt, "12")
 	wantText(t, tt, "份棋谱")
-	wantNoNewReads(t, tt)
+	wantClean(t, tt)
 }
 
 // Without saved games the page says so, and only an import can be started.
@@ -207,7 +197,7 @@ func TestSavedGamesListFailed(t *testing.T) {
 	if tt.HasText("棋谱没有加载出来") {
 		t.Error("the failure stays")
 	}
-	wantNoNewReads(t, tt)
+	wantClean(t, tt)
 }
 
 // openDetail opens the saved game r1 from the list, as the server answers.
@@ -308,7 +298,7 @@ func TestSavedGameDetail(t *testing.T) {
 	wantPath(t, a, "/saved-games")
 	wantCall(t, f, "close replay")
 	wantText(t, tt, "暂无棋谱")
-	wantNoNewReads(t, tt)
+	wantClean(t, tt)
 }
 
 // The file exported holds the whole game; saving, canceling and failing are
@@ -415,7 +405,7 @@ func TestSavedGameLoading(t *testing.T) {
 	wantText(t, tt, "红方先行，可从此局面开始试走")
 	click(t, tt, "返回")
 	wantPath(t, a, "/saved-games")
-	wantNoNewReads(t, tt)
+	wantClean(t, tt)
 }
 
 // The trial and 局面推演 go to copies, not to the saved game.
@@ -452,7 +442,7 @@ func TestSavedGamesListAfterSave(t *testing.T) {
 			savedSummary("r2", "车兵残局", protocol.SourceFree), savedSummary("r1", "马炮残局", protocol.SourceFree)}})
 		wantText(t, tt, "车兵残局")
 		wantText(t, tt, "马炮残局")
-		wantNoNewReads(t, tt)
+		wantClean(t, tt)
 	}
 }
 

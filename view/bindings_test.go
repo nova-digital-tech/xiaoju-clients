@@ -1,8 +1,6 @@
 package view
 
 import (
-	"os"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -137,9 +135,6 @@ func TestBindingsPhoneFollowsAccount(t *testing.T) {
 func TestBindingsPhoneLayout(t *testing.T) {
 	for _, z := range windowsOf() {
 		for lang, words := range phoneRow {
-			if only := os.Getenv("PAVILION_LANG"); os.Getenv("PAVILION_SHOTS") != "" && only != "" && only != lang {
-				continue // sized shows the pictures' language
-			}
 			for name, s := range map[string]account.Snapshot{
 				"security":         phoneOf("u1", "138****5678", protocol.MethodPhone, "wechat"),
 				"securitySG":       phoneOf("u1", "+65 ****5678", protocol.MethodPhone, "wechat"),
@@ -174,9 +169,6 @@ func TestBindingsPhoneLayout(t *testing.T) {
 					t.Errorf("%s %v: the value ends at %v, the row above at %v", where, z, value.X+value.W, other.X+other.W)
 				}
 				inWindow(t, tt, z, where)
-				if slices.Contains(pavilionSizes, z) {
-					shot(t, tt, name, z)
-				}
 			}
 		}
 	}

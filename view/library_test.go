@@ -83,7 +83,7 @@ func TestLibraryMonthsAndSearch(t *testing.T) {
 	click(t, tt, "车兵残局")
 	wantCalls(t, f, "saved open c")
 	wantPath(t, a, "/saved-games/c")
-	wantNoNewReads(t, tt)
+	wantClean(t, tt)
 }
 
 // A long press starts choosing with that game. The choice outlives a search,
@@ -136,7 +136,7 @@ func TestLibraryChoose(t *testing.T) {
 	wantNoText(t, tt, "已选 1 份", "导出棋谱（1）")
 	tt.Key(0, ui.KeyEscape)
 	wantPath(t, a, "/home")
-	wantNoNewReads(t, tt)
+	wantClean(t, tt)
 }
 
 // 导出全部 needs every page; the choice stays after a failure and after the
@@ -218,7 +218,7 @@ func TestLibraryExport(t *testing.T) {
 	if got := save(true, nil, "确认导出", "已导出 1 份棋谱"); got != "Final.pgn" {
 		t.Errorf("one is saved as %s", got)
 	}
-	wantNoNewReads(t, tt)
+	wantClean(t, tt)
 }
 
 // An export stopped, or left with the page, hands over no file.
@@ -346,7 +346,7 @@ func TestBatchImport(t *testing.T) {
 	tt.Advance(time.Second)
 	wantCall(t, f, "saved list")
 	wantText(t, tt, "我的棋谱")
-	wantNoNewReads(t, tt)
+	wantClean(t, tt)
 }
 
 // A stop keeps what was saved and says what was not; a duplicate is saved
@@ -369,7 +369,7 @@ func TestBatchImportStop(t *testing.T) {
 	tt.Advance(time.Second)
 	wantText(t, tt, "已导入")
 	wantText(t, tt, "导入选中（2）")
-	wantNoNewReads(t, tt)
+	wantClean(t, tt)
 }
 
 // Without the check nothing can be imported; it is asked again. Leaving gives
@@ -411,7 +411,7 @@ func TestBatchImportLook(t *testing.T) {
 }
 
 // The pages at the sizes of the design note, in three languages: the keys are
-// inside the window and rows keep their height. REPLAY_SHOTS keeps pictures.
+// inside the window and rows keep their height.
 func TestLibraryLayout(t *testing.T) {
 	for i, size := range [][2]float32{{320, 568}, {360, 700}, {430, 860}, {640, 820}} {
 		lang := []string{"zh-Hans", "en", "zh-Hant", "zh-Hans"}[i]
@@ -441,7 +441,6 @@ func TestLibraryLayout(t *testing.T) {
 		}
 		answer(f, tt, record.Snapshot{})
 		in(say("导入棋谱", "匯入棋譜", "Import a game"))
-		g.shot("library-empty-" + at)
 
 		s := shelf()
 		s.Saved[0].Name = "二〇二六年冬月与老友对局之车马兵残局完整版记录"
@@ -453,29 +452,23 @@ func TestLibraryLayout(t *testing.T) {
 		if b.Y-a.Y != 64 {
 			t.Errorf("%s: rows %v apart", at, b.Y-a.Y)
 		}
-		g.shot("library-" + at)
 		press(say("搜索", "搜尋", "Search"))
 		tt.Type("春季赛")
 		g.Advance(time.Second)
 		cancel := say("取消", "取消", "Cancel")
 		in(cancel, "春季赛 乙")
-		g.shot("library-search-" + at)
 		press(cancel)
 		publishRecords(f, tt, func() record.Snapshot { s := s; s.More, s.MoreFailed = true, true; return s }())
 		in(say("没有加载完，点此重试", "沒有載入完，點此重試", "Not all loaded. Try again"))
-		g.shot("library-more-" + at)
 		publishRecords(f, tt, s)
 		press(more)
 		in(say("导入棋谱", "匯入棋譜", "Import a game"), say("导出全部", "匯出全部", "Export all"))
-		g.shot("library-menu-" + at)
 		press(say("多选棋谱", "多選棋譜", "Select games"))
 		press("Final")
 		press("春季赛 乙")
 		in(say("取消", "取消", "Cancel"), say("全选", "全選", "All"), picked)
-		g.shot("library-select-" + at)
 		press(picked)
 		in(say("确认导出", "確認匯出", "Export"))
-		g.shot("library-export-" + at)
 		tt.Key(0, ui.KeyEscape)
 		g.Advance(time.Second)
 		tt.Key(0, ui.KeyEscape)
@@ -485,25 +478,21 @@ func TestLibraryLayout(t *testing.T) {
 		jobDone(f, tt, s, record.Job{Kind: record.JobCheck, Duplicate: []bool{true, false, false}})
 		send := say("导入选中（2）", "匯入選中（2）", "Import (2)")
 		in(send, say("已存在", "已存在", "Saved already"), say("格式异常", "格式異常", "Error"))
-		g.shot("batch-" + at)
 		r, _ := g.Find(say("已存在", "已存在", "Saved already"))
 		g.ClickAt(ui.Point{X: r.X - 30, Y: r.Y + 5})
 		g.Advance(time.Second)
 		in(say("选中这份棋谱", "選中這份棋譜", "Select this game"))
-		g.shot("batch-look-" + at)
 		tt.Key(0, ui.KeyEscape)
 		g.Advance(time.Second)
 		press(send)
 		yes := say("确认导入（2）", "確認匯入（2）", "Import (2)")
 		in(yes)
-		g.shot("batch-confirm-" + at)
 		if lang == "en" {
 			continue // the key under the panel has the same words
 		}
 		press(yes)
 		jobDone(f, tt, s, record.Job{Kind: record.JobImport, Done: 2, Total: 2, Saved: []bool{true, true}})
 		in(say("完成", "完成", ""), say("异常原因", "異常原因", ""))
-		g.shot("batch-result-" + at)
 	}
 }
 

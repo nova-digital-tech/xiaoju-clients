@@ -1,12 +1,7 @@
 package view
 
 import (
-	"bytes"
-	"errors"
 	"fmt"
-	"image/png"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -572,7 +567,7 @@ func TestWifiLeaveWhileAway(t *testing.T) {
 	wantNoText(t, p.sides[1].tt, "本局作废")
 }
 
-// The pages fit their windows in every language. WIFI_SHOTS keeps the pictures.
+// The pages fit their windows in every language.
 func TestWifiLayout(t *testing.T) {
 	for _, lang := range []string{"zh-Hans", "zh-Hant", "en"} {
 		for _, size := range [][2]float32{{320, 568}, {390, 844}} {
@@ -587,13 +582,6 @@ func TestWifiLayout(t *testing.T) {
 					for _, label := range tt.Texts() {
 						if r, ok := tt.Find(label); ok && (r.X < 0 || r.X+r.W > size[0]+0.5) {
 							t.Errorf("%s: %q at %v is out of the window", state, label, r)
-						}
-					}
-					if dir := os.Getenv("WIFI_SHOTS"); dir != "" {
-						var b bytes.Buffer
-						if err := errors.Join(png.Encode(&b, tt.Image()),
-							os.WriteFile(filepath.Join(dir, fmt.Sprintf("%s-%v-%s.png", lang, size[0], state)), b.Bytes(), 0o600)); err != nil {
-							t.Fatal(err)
 						}
 					}
 				}
