@@ -18,15 +18,21 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
+// plateSpot is a player's plate as it shows now, and the avatar on it: where
+// the player's card opens from.
+type plateSpot struct{ box, face, key ui.Element }
+
 // playerCard is the card 棋手资料 while the core has one open: the player's
-// avatar, nickname, rank with its badge, and the record in
-// this game's kind; on the opponent's card, blocking and, in a matched game,
-// reporting (product doc §11.1). It lies in the middle of the window, or in a
-// wide one between the plates of the left panel and in its scale, with nothing
-// dimmed. The game goes on under it, and its end closes it. A press outside
-// closes it and reaches nothing. It returns whether the card is open.
-func playerCard(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayout, muteText, reportText func() string, mute, report func()) func() bool {
-	wide := func() bool { return layout().band == bandWide }
+// record in this game's kind and, on the opponent's, blocking and, in a
+// matched game, reporting (product doc §11.1, visual spec 3.16). It opens from
+// the player's plate, which with its clocks stays as it is: in a wide window
+// the plate's edge goes on around it, over the middle of the left column (B);
+// in an upright one it is a card of its own that points at the avatar (C).
+// Nothing is dimmed and the game goes on under it; the game's end closes it. A
+// press outside closes it and reaches nothing, but one on the other player's
+// plate, which shows that player's card in its place. spots are the two plates, the
+// user's second. It returns whether the card is open.
+func playerCard(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayout, spots *[2]plateSpot, muteText, reportText func() string, mute, report func()) func() bool {
 	open := ui.NewSignal(false)
 	// card is the open one, and stays while it fades out.
 	card := ui.NewSignal[*chat.Card](nil)
@@ -57,13 +63,6 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayou
 	ink := func(of func(skin.PlayerCard) s.Color) s.Attr {
 		return s.Dynamic(func() s.Attr { return s.TextColor(of(look())) })
 	}
-	stacked := func() bool { return wide() && e.Skin.Get().Stacked }
-	c := ui.Current()
-	safe := c.SafeArea()
-	// In a low window the card is smaller, and then scrolls.
-	low := func() bool {
-		return !wide() && layout().h < theme.PlayerCardLow
-	}
 	who := func() rules.Color {
 		g := game.Get()
 		if c := card.Get(); c != nil && g.Players[rules.Black].ID == c.ID {
@@ -71,8 +70,6 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayou
 		}
 		return rules.Red
 	}
-	// The game's picture of the player shows until the profile came.
-	player := func() online.Player { return game.Get().Players[who()] }
 	mine := func() bool { return who() == game.Get().You }
 	rating := func() *protocol.PublicRating {
 		c := card.Get()
@@ -84,61 +81,54 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayou
 		}
 		return &c.Profile.Ratings.Xiangqi
 	}
-	frame := func() float32 {
-		if low() {
-			return theme.PlayerCardFrameLow
+	// shape is how the card lies, from the plate as it shows now.
+	c := ui.Current()
+	shape := func() (at ui.Rect, v component.CardShape) {
+		l, me := ui.Untrack(layout), ui.Untrack(mine)
+		spot := spots[0]
+		if me {
+			spot = spots[1]
 		}
-		return theme.PlayerCardFrame
-	}
-	gap := func(high, less float32) {
-		ui.Box().Style(s.NoShrink(true), s.Dynamic(func() s.Attr {
-			if low() {
-				return s.Height(less)
+		if !spot.box.Valid() {
+			return at, v
+		}
+		p, face := spot.box.Bounds(), spot.face.Bounds()
+		v.Wide = l.band == bandWide
+		at.H = theme.PlayerCardHeight
+		if !me {
+			at.H = theme.PlayerCardHeightKeys
+		}
+		if v.Wide {
+			// The plate's own width, in the panel's scale.
+			v.Scale, v.Up = l.unit, me
+			at.W, at.X = p.W/v.Scale, p.X
+			at.Y = p.Y + p.H - theme.PlayerCardJoin
+			if v.Up {
+				at.Y = p.Y - at.H*v.Scale + theme.PlayerCardJoin
 			}
-			return s.Height(high)
-		}))
+		} else {
+			w := c.Size().Peek().Width
+			v.Scale, v.Up = min(theme.PlayerCardMost, (w-2*theme.PlayerCardEdge)/theme.PlayerCardWidth), me && l.stacked
+			at.W, at.X = theme.PlayerCardWidth, p.X
+			if me && !l.stacked {
+				at.X = p.X + p.W - at.W*v.Scale
+			}
+			at.X = max(theme.PlayerCardEdge, min(w-at.W*v.Scale-theme.PlayerCardEdge, at.X))
+			at.Y = p.Y + p.H + theme.PlayerCardAway
+			if v.Up {
+				at.Y = p.Y - at.H*v.Scale - theme.PlayerCardAway
+			}
+		}
+		v.Arrow = max(theme.PlayerCardArrowEdge, min(at.W-theme.PlayerCardArrowEdge, (face.X+face.W/2-at.X)/v.Scale))
+		return at, v
 	}
+	// lies is shape as the card was last placed: what it is drawn by.
+	lies := ui.NewSignalFunc(component.CardShape{Scale: 1}, func(a, b component.CardShape) bool { return a == b })
+	// swap is where the other player's button is, in the card's own measure.
+	swap := ui.NewSignalFunc(ui.Rect{}, func(a, b ui.Rect) bool { return a == b })
 
-	avatar := func() {
-		row := ui.Row().Style(s.NoShrink(true), s.Justify(s.Center), s.Align(s.Center), s.Dynamic(func() s.Attr { return s.Height(frame()) }))
-		paint(row, func() skin.PlayerCard { frame(); return look() }, func(p *ui.Painter, r ui.Rect, k skin.PlayerCard) {
-			component.DrawCardAvatar(p, r.X+r.W/2, r.Y+r.H/2, r.H/2, k)
-		})
-		row.Children(func() {
-			ui.Box().Children(func() {
-				component.AvatarSized(func() float32 { return frame() - 2*theme.PlayerCardRim }, func() *string { a := player().Avatar; return &a })
-				paint(ui.Box().AccessHidden(true).Style(s.Position(s.Absolute), s.Insets(0)), look, component.DrawCardRing)
-			})
-		})
-	}
-	rank := func() {
-		ui.Row().Style(s.NoShrink(true), s.Height(theme.PlayerCardRank), s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space4)).Children(func() {
-			say := func(what func() string) {
-				ui.Text(what).Style(component.TextStyle(theme.PlayerCardRankText), s.SingleLine(true), ink(func(k skin.PlayerCard) s.Color { return k.Rank }))
-			}
-			component.RankBadge(ui.Untrack(func() string { return game.Get().Game }), func() *int {
-				if l := player().Level; l > 0 {
-					return &l
-				}
-				return nil
-			}, theme.PlayerCardBadge)
-			say(func() string {
-				if l := player().Level; l > 0 {
-					return rankName(game.Get().Game, l)
-				}
-				return locales.Unrated()
-			})
-		})
-	}
 	counts := func() {
-		row := ui.Row().Style(s.NoShrink(true), s.Height(theme.PlayerCardCounts), s.PaddingX(theme.PlayerCardColumns))
-		paint(row, look, func(p *ui.Painter, r ui.Rect, k skin.PlayerCard) {
-			for i := 1; i < 4; i++ {
-				x := r.X + theme.PlayerCardColumns + (r.W-2*theme.PlayerCardColumns)*float32(i)/4
-				p.Line(x, r.Y+theme.Space4, x, r.Y+theme.Space4+theme.PlayerCardCountRule, 1, k.Line)
-			}
-		})
-		row.Children(func() {
+		ui.Row().Style(s.Position(s.Absolute), s.Top(theme.PlayerCardCountsTop), s.Left(theme.PlayerCardColumns), s.Right(theme.PlayerCardColumns)).Children(func() {
 			for _, n := range []struct {
 				label func() string
 				value func(*protocol.PublicRating) int
@@ -162,7 +152,7 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayou
 						}
 						return component.TextStyle(theme.PlayerCardCount)
 					}))
-					ui.Text(n.label).Style(component.TextStyle(theme.Text12), s.NoWrap(true), ink(func(k skin.PlayerCard) s.Color { return k.Sub }))
+					ui.Text(n.label).Style(component.TextStyle(theme.Text12), s.FontWeight(s.Medium), s.NoWrap(true), ink(func(k skin.PlayerCard) s.Color { return k.Sub }))
 				})
 			}
 		})
@@ -170,15 +160,14 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayou
 	keys := func() {
 		face := func() skin.Overlay {
 			k := look()
-			key := func(face, edge, ink s.Color) skin.Button {
-				return skin.Button{Face: ui.LinearGradient{From: face, To: face}, Edge: edge, Ink: ink, Radius: k.ButtonRadius}
-			}
-			return skin.Overlay{Own: true, Secondary: key(k.Mute, k.MuteEdge, k.Text), Danger: key(k.Report, k.ReportEdge, k.ReportInk)}
+			o := skin.Overlay{Own: true, Keys: e.keys(), Secondary: skin.Button{Face: ui.LinearGradient{From: k.Mute, To: k.Mute}, Edge: k.Edge, Ink: k.Text, Radius: theme.PlayerCardKeyRadius}}
+			o.Danger, o.Keys.RiskEdge = skin.Button{Radius: theme.PlayerCardKeyRadius}, k.ReportEdge
+			return o
 		}
 		key := func(kind component.ButtonKind, label func() string, do func()) ui.Element {
 			return component.SkinButton(face, kind, component.Step, label, do).Style(s.Height(theme.SideKey), s.Grow(1), s.Basis(0), s.MinWidth(0))
 		}
-		ui.Row().Style(s.NoShrink(true), s.Gap(theme.PlayerCardEdge), s.PaddingX(theme.PlayerCardInset)).Children(func() {
+		ui.Row().Style(s.Position(s.Absolute), s.Top(theme.PlayerCardKeysTop), s.Left(theme.PlayerCardColumns+1), s.Right(theme.PlayerCardColumns+1), s.Gap(theme.Space8)).Children(func() {
 			key(component.Secondary, muteText, mute)
 			ui.Show(func() bool { return e.Chat.Get().CanReport }, func() {
 				key(component.Danger, reportText, func() {
@@ -191,107 +180,168 @@ func playerCard(e Env, game *ui.Signal[online.Snapshot], layout func() gameLayou
 		})
 	}
 
-	fade := ui.Animate(&ui.Transition{Opacity: true, Pose: true, Animation: ui.Animation{Duration: 180 * time.Millisecond}})
+	moved := func(d time.Duration) s.Attr {
+		return ui.Animate(&ui.Transition{Opacity: true, Pose: true, Animation: ui.Animation{Duration: d}})
+	}
+	comes, goes := moved(theme.PlayerCardIn), moved(theme.PlayerCardOut)
 	ui.DialogBase(open, func(backdrop, panel ui.Element) {
-		backdrop.Placer(cardPlace{panel: panel, layout: layout, safe: safe.Peek}).
-			Style(fade, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)), s.Dynamic(func() s.Attr {
-				if wide() {
-					return s.Of()
-				}
-				return s.Background(look().Scrim)
-			}))
+		backdrop.Placer(cardPlace{panel: panel, shape: shape, lies: lies, swap: swap, other: func() ui.Element {
+			if ui.Untrack(mine) {
+				return spots[0].key
+			}
+			return spots[1].key
+		}})
 		ui.Effect(func() {
 			layout()
-			safe.Get()
-			low()
+			c.SafeArea().Get()
 			mine()
 			game.Get()
 			backdrop.Relayout()
 		})
-		panel.Label(locales.PlayerCard).Style(s.Shadow(theme.ShadowPlayerCard), s.Dynamic(func() s.Attr { return s.Radius(look().Radius) }),
-			s.Origin(0, 0), s.Dynamic(func() s.Attr { return s.Scale(cardScale(layout())) }), fade, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)))
-		paint(panel, look, component.DrawPlayerCard)
-		// The first to have the focus, so that Enter held or pressed again blocks nobody.
-		component.Pressable(func() { open.Set(false) }).Label(locales.Close).Style(s.Position(s.Absolute), s.Top(3), s.Right(3), s.ZIndex(1),
-			s.Size(s.Px(theme.SideKey), s.Px(theme.SideKey)), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-			const d = 2 * theme.PlayerCardClose
-			key := ui.Row().Style(component.Sink, s.Size(s.Px(d), s.Px(d)), s.Align(s.Center), s.Justify(s.Center))
-			paint(key, look, func(p *ui.Painter, r ui.Rect, k skin.PlayerCard) { p.Border(r, k.Close, 1, r.H/2) })
-			key.Children(func() {
-				ui.Icon(closeIcon).Style(s.Size(s.Px(18), s.Px(18)), ink(func(k skin.PlayerCard) s.Color { return k.Sub }))
-			})
+		panel.Label(locales.PlayerCard).Style(s.Origin(0, 0), s.Dynamic(func() s.Attr { return s.Scale(lies.Get().Scale) }))
+		// B is uncovered from the edge it shares with the plate: a window that
+		// clips comes from over the plate while the card inside it goes the other
+		// way as far, and so stays where it is. C fades in, growing from its
+		// arrow. With less motion asked for the card is there at once. MyGo
+		// plays s.Enter on the panel alone, so what is inside follows phase, and a window that turns while the card
+		// shows leaves it as it opened.
+		// phase is where the card's own motion is: coming until a frame has
+		// shown it, going once it is closed.
+		shown := ui.NewSignal(false)
+		ui.AfterFrame(func() { shown.Set(true) })
+		phase := func() int {
+			switch {
+			case !open.Get():
+				return cardGoes
+			case !shown.Get():
+				return cardComes
+			}
+			return cardShows
+		}
+		// Which way it moves follows the card as it lies, so that another
+		// player's card shown in its place goes its own way.
+		wide := ui.Untrack(layout).band == bandWide
+		timed := s.Dynamic(func() s.Attr {
+			if phase() == cardGoes {
+				return goes
+			}
+			return comes
 		})
-		ui.ScrollView().Style(s.Shrink(1), s.MinHeight(0)).Children(func() {
-			ui.Column().Children(func() {
-				long := func() bool { return stacked() && !mine() }
-				ui.Box().Style(s.NoShrink(true), s.Dynamic(func() s.Attr {
-					switch {
-					case low():
-						return s.Height(theme.Space12)
-					case long():
-						return s.Height(theme.PlayerCardTop - 7)
+		moves := func(way float32) s.Attr {
+			return s.Of(timed, s.Dynamic(func() s.Attr {
+				v, now := lies.Get(), phase()
+				switch {
+				case c.Preferences().ReduceMotion:
+					return s.Of()
+				case v.Wide:
+					d := float32(theme.PlayerCardHeightKeys)
+					if mine() {
+						d = theme.PlayerCardHeight
 					}
-					return s.Height(theme.PlayerCardTop)
-				}))
-				avatar()
-				gap(theme.Space8, theme.Space4)
-				ui.Text(func() string { return player().Name }).Style(component.TextStyle(theme.PlayerCardNameText), s.NoShrink(true), s.SingleLine(true), s.TextAlign(s.Center),
-					s.MarginX(theme.PlayerCardInset), ink(func(k skin.PlayerCard) s.Color { return k.Text }))
-				rank()
-				gap(5, 0)
-				paint(ui.Box().AccessHidden(true).Style(s.NoShrink(true), s.Height(theme.PlayerCardRule), s.MarginX(theme.PlayerCardInset)), look, component.DrawCardRule)
-				gap(theme.Space8, theme.Space4)
-				counts()
-				ui.Show(func() bool { return !mine() }, func() {
-					ui.Box().Style(s.NoShrink(true), s.Dynamic(func() s.Attr {
-						if low() || long() {
-							return s.Height(theme.PlayerCardGapLong)
-						}
-						return s.Height(theme.PlayerCardGap)
-					}))
-					keys()
-				})
-				gap(theme.PlayerCardFoot, theme.Space12)
-			})
+					if !v.Up {
+						d = -d
+					}
+					if now == cardShows {
+						d = 0
+					}
+					return s.Y(way * d)
+				case way > 0:
+					return s.Of()
+				}
+				k, to := float32(1), float32(0)
+				switch now {
+				case cardComes:
+					k = theme.PlayerCardFrom
+				case cardGoes:
+					k = theme.PlayerCardTo
+				}
+				if v.Up {
+					to = 1
+				}
+				return s.Of(s.Origin(v.Arrow/theme.PlayerCardWidth, to), s.Scale(k))
+			}))
+		}
+		window, inner := moves(1), moves(-1)
+		switch {
+		case ui.Untrack(func() bool { return c.Preferences().ReduceMotion }):
+		case wide:
+			// The panel only waits for the card inside it to go.
+			panel.Style(goes, s.Exit(s.Opacity(theme.PlayerCardStays)))
+			window = s.Of(s.Overflow(s.Clip), window)
+		default:
+			panel.Style(comes, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0), goes))
+		}
+		var body ui.Element
+		ui.Box().Style(s.Size(s.Fill, s.Fill), window).Children(func() {
+			body = ui.Box().Style(s.Size(s.Fill, s.Fill), inner)
 		})
+		type face struct {
+			skin.PlayerCard
+			component.CardShape
+		}
+		paint(body, func() face { return face{look(), lies.Get()} }, func(p *ui.Painter, r ui.Rect, f face) { component.DrawPlayerCard(p, r, f.PlayerCard, f.CardShape) })
+		body.Children(func() {
+			// The first to have the focus, so that Enter held or pressed again blocks nobody.
+			component.Pressable(func() { open.Set(false) }).Label(locales.Close).Style(s.Position(s.Absolute), s.Top(1), s.Right(0), s.ZIndex(1),
+				s.Size(s.Px(theme.PlayerCardClose), s.Px(theme.PlayerCardClose)), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+				component.IconLit(s.Insets(7))
+				ui.Icon(closeIcon).Style(component.Dip(), s.Size(s.Px(18), s.Px(18)), ink(func(k skin.PlayerCard) s.Color { return k.Sub }))
+			})
+			ui.Text(func() string {
+				if game.Get().Game == online.GameJieqi {
+					return locales.JieqiRecord()
+				}
+				return locales.XiangqiRecord()
+			}).Style(s.Position(s.Absolute), s.Top(theme.PlayerCardTitleTop), s.Left(0), s.Right(0), s.TextAlign(s.Center), component.TextStyle(theme.PlayerCardTitle),
+				s.SingleLine(true), ink(func(k skin.PlayerCard) s.Color { return k.Rank }))
+			counts()
+			ui.Show(func() bool { return !mine() }, keys)
+		})
+		// Over the other player's plate, where a press shows that player's card
+		// in this one's place.
+		other := func() online.Player {
+			g := game.Get()
+			if who() == rules.Red {
+				return g.Players[rules.Black]
+			}
+			return g.Players[rules.Red]
+		}
+		component.Pressable(func() { e.Core.ShowPlayer(other().ID) }).Label(func() string { return locales.PlayerOf(other().Name) }).
+			Style(s.Position(s.Absolute), s.Dynamic(func() s.Attr {
+				r := swap.Get()
+				return s.Of(s.Left(r.X), s.Top(r.Y), s.Width(r.W), s.Height(r.H))
+			}))
 	})
 	return open.Get
 }
 
-// cardScale is the scale of the card: the left panel's in a wide window.
-func cardScale(l gameLayout) float32 {
-	if l.band == bandWide {
-		return l.unit
-	}
-	return 1
-}
+const (
+	cardComes = iota
+	cardShows
+	cardGoes
+)
 
-// cardPlace places the player card on its backdrop, as high as it is or as
-// the room there is allows.
+// cardPlace places the player card on its backdrop, by the plate it opens
+// from.
 type cardPlace struct {
-	panel  ui.Element
-	layout func() gameLayout
-	safe   func() ui.Insets
+	panel ui.Element
+	shape func() (ui.Rect, component.CardShape)
+	lies  *ui.Signal[component.CardShape]
+	swap  *ui.Signal[ui.Rect]
+	other func() ui.Element
 }
 
 func (l cardPlace) ContentSize() (w, h float32) { return 0, 0 }
 
 func (l cardPlace) Place(w, h float32) {
-	in, v := l.safe(), ui.Untrack(l.layout)
-	const edge = theme.PlayerCardEdge
-	room := ui.Rect{X: in.Left + edge, Y: in.Top + edge, W: w - in.Left - in.Right - 2*edge, H: h - in.Top - in.Bottom - 2*edge}
-	most, k := float32(theme.PlayerCardWidth), cardScale(v)
-	if v.band == bandWide {
-		most = theme.PlayerCardWide
-		if v.stacked {
-			most = theme.PlayerCardWideLong
-		}
-		// Its middle is the draft's, 309 down the panel.
-		const high = theme.PlayerCardRoom
-		room = ui.Rect{X: in.Left + v.left, Y: in.Top + v.panelTop + (309-high/2)*k, W: theme.PanelWidth * k, H: high * k}
+	at, v := l.shape()
+	if v.Scale == 0 {
+		return
 	}
-	cw := min(most, room.W/k)
-	_, ch := l.panel.MeasureWithin(cw, 1e30)
-	ch = min(ch, room.H/k)
-	l.panel.Place(room.X+(room.W-cw*k)/2, room.Y+(room.H-ch*k)/2, cw, ch)
+	l.lies.Set(v)
+	if k := l.other(); k.Valid() {
+		b := k.Bounds()
+		l.swap.Set(ui.Rect{X: (b.X - at.X) / v.Scale, Y: (b.Y - at.Y) / v.Scale, W: b.W / v.Scale, H: b.H / v.Scale})
+	}
+	l.panel.Place(at.X, at.Y, at.W, at.H)
 }

@@ -288,6 +288,19 @@ func (e Env) goesOn(name string, at int64) bool {
 	return true
 }
 
+// keys are the skin's faces of a key under the mouse.
+func (e Env) keys() skin.Keys { return e.Skin.Get().Keys }
+
+// keyRound is the radius of a key in the look k.
+func keyRound(k func() skin.Button) s.Attr {
+	return s.Dynamic(func() s.Attr {
+		if r := k().Radius; r > 0 {
+			return s.Radius(r)
+		}
+		return s.Radius(theme.RadiusSm)
+	})
+}
+
 // overlay is the skin's look of the panels over a game.
 func (e Env) overlay() skin.Overlay {
 	o := e.Skin.Get().Overlay

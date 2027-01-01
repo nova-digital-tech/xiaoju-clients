@@ -342,6 +342,40 @@ var (
 	HoverOptionWashOnInk = style.Hex("#fff8df22")
 	// 鼠标移到危险的小选项上：叠一层淡朱砂（8%）。
 	HoverOptionWashDanger = style.Hex("#b8321f14")
+	// 棋盘页面鼠标反馈（视觉规范 3.6.2）：危险按钮上的浅色字和图标。
+	GameRiskText = style.Hex("#fff5e6")
+	// 棋盘页面鼠标反馈（视觉规范 3.6.2）：图标键（菜单、聊天、设置、关闭等）和整行（着法、菜单行）移上时，热区里的一层淡金底，圆角 8。
+	GameHoverWash = style.Hex("#cb9d5130")
+	// 棋盘页面鼠标反馈（视觉规范 3.6.2）：图标键移上时的一圈柔光（模糊 3），同时亮度 112%。
+	GameHoverGlow = style.Hex("#e8ba6799")
+	// 棋盘页面鼠标反馈（视觉规范 3.6.2）：普通按钮移上时的柔影（下 1、模糊 1），同时亮度 113%。
+	GameHoverShadow = style.Hex("#77492338")
+	// 棋盘页面鼠标反馈（视觉规范 3.6.2）：沙盘键、试走键移上时的金边（模糊 1），同时亮度 108%，不放大。
+	GameHoverGold = style.Hex("#c9943e")
+	// 棋盘页面鼠标反馈（视觉规范 3.6.2）：摆棋时还有余量的备选子移上时的柔光（下 1、模糊 2），同时亮度 109%。
+	GameHoverTray = style.Hex("#dcab60a0")
+	// 棋盘页面鼠标反馈（视觉规范 3.6.2）：鼠标或拖动的棋子移到可走的空点上：墨青点下面的青玉圆底，半径 8u，透明度 26%；墨青点同时放到 130%。
+	MarkMoveBed = style.Hex("#469e88")
+	// 棋盘页面鼠标反馈（视觉规范 3.6.2）：摆棋时选好来源后，鼠标移到可以放的空位上的圆底，半径是格距的 36%。
+	MarkPlace = style.Hex("#68c4ad4d")
+	// 棋盘页面鼠标反馈（视觉规范 3.6.2）：摆棋时可放空位圆底的边。
+	MarkPlaceEdge = style.Hex("#245d55")
+	// 聊天输入框的底。
+	GameChatField = style.Hex("#88856813")
+	// 聊天输入框的边。
+	GameChatFieldEdge = style.Hex("#958c747f")
+	// 聊天输入框，鼠标移上或有焦点时的金褐细边。
+	GameChatFieldHover = style.Hex("#c39e5c")
+	// 聊天输入框，鼠标移上或有焦点时外面的一圈（宽 1）。
+	GameChatFieldRing = style.Hex("#c39e5c70")
+	// 聊天输入超过 50 字时，计数的颜色。
+	GameChatOver = style.Hex("#d74a42")
+	// 横屏右栏聊天：发送键的底。移上亮度 121%，按下 88%；不能发送时透明度 42%。
+	GameChatSend = style.Hex("#215750")
+	// 横屏右栏聊天：发送键的字。
+	GameChatSendText = style.Hex("#fff8dd")
+	// 棋手名片：竖版 C 卡片的投影（下 5、模糊 5）。横版 B 没有投影。
+	PlayerCardShadow = style.Hex("#08161245")
 	// 山亭夜弈对局页：深漆名牌、模式牌、菜单键和聊天键的金色细边。
 	PlaqueGold = style.Hex("#d9b56a")
 	// 山亭夜弈对局页：深漆名牌上的昵称和文字。只用在深漆底上。
@@ -506,13 +540,13 @@ var (
 	ChunxiaoSheetBorder = style.Hex("#80b4ae")
 	// 海棠春晓：底部弹层标题下的细线。
 	ChunxiaoSheetLine = style.Hex("#bed9cf")
-	// 海棠春晓：棋手名片头像两侧花枝的枝。
+	// 海棠春晓：棋手名片头像两侧花枝的枝。（2027-01-01 起棋手名片改为从名牌展开，Design System 不再用；客户端改完以前保留。）
 	PlayerCardChunxiaoBranch = style.Hex("#bc9676")
-	// 海棠春晓：棋手名片花枝的叶。
+	// 海棠春晓：棋手名片花枝的叶。（2027-01-01 起棋手名片改为从名牌展开，Design System 不再用；客户端改完以前保留。）
 	PlayerCardChunxiaoLeaf = style.Hex("#91bab0")
-	// 海棠春晓：棋手名片花枝上的大花。
+	// 海棠春晓：棋手名片花枝上的大花。（2027-01-01 起棋手名片改为从名牌展开，Design System 不再用；客户端改完以前保留。）
 	PlayerCardChunxiaoPetal = style.Hex("#dc8994")
-	// 海棠春晓：棋手名片花枝上的小花。
+	// 海棠春晓：棋手名片花枝上的小花。（2027-01-01 起棋手名片改为从名牌展开，Design System 不再用；客户端改完以前保留。）
 	PlayerCardChunxiaoPetalLight = style.Hex("#ebb4a7")
 	// 等级徽章第 1 档底色：麻褐（童生 / 士卒）。只用在徽章里。
 	Rank1 = style.Hex("#a08a6a")
@@ -570,6 +604,36 @@ type SkinColors struct {
 	GameMarkDotEdge style.Color
 	// 选中后可吃的子：目标棋面外的朱砂四角。
 	MarkCapture style.Color
+	// 棋盘页面鼠标反馈（视觉规范 3.6.2）：危险按钮（认输、退出、举报、结束模拟、删除等）的底。优先于通用按钮的颜色；禁用时颜色不变，透明度 42%。
+	GameRisk style.Color
+	// 棋盘页面鼠标反馈（视觉规范 3.6.2）：危险按钮，鼠标移上时的底。
+	GameRiskHover style.Color
+	// 棋盘页面鼠标反馈（视觉规范 3.6.2）：危险按钮，按下时的底。
+	GameRiskPressed style.Color
+	// 棋盘页面鼠标反馈（视觉规范 3.6.2）：危险按钮的边；按下时同色。
+	GameRiskEdge style.Color
+	// 棋盘页面鼠标反馈（视觉规范 3.6.2）：危险按钮鼠标移上时的细边；也是求和、悔棋、快捷语移上时的细边。
+	GameRiskEdgeHover style.Color
+	// 棋盘页面鼠标反馈（视觉规范 3.6.2）：求和、悔棋、重新开始、快捷语，鼠标移上时的底。
+	GameActionHover style.Color
+	// 棋盘页面鼠标反馈（视觉规范 3.6.2）：求和、悔棋、重新开始、快捷语，按下时的底。
+	GameActionPressed style.Color
+	// 横屏右栏聊天：标题、快捷语的字。
+	GameChatText style.Color
+	// 横屏右栏聊天：分隔线、快捷语和发送键的边。
+	GameChatEdge style.Color
+	// 横屏右栏聊天：快捷语的底。移上、按下用 game-action-hover、game-action-pressed。
+	GameChatQuick style.Color
+	// 聊天记录里对方消息的底（横屏右栏；竖版面板发送后的记录）。
+	GameChatTheirs style.Color
+	// 聊天记录里对方消息的字；也是输入框里的字。
+	GameChatTheirsText style.Color
+	// 聊天记录里自己消息的底。
+	GameChatMine style.Color
+	// 聊天记录里自己消息的字。
+	GameChatMineText style.Color
+	// 棋手名片：展开部分的底（横版 B 从名牌延伸，竖版 C 是贴着头像的卡片）。
+	PlayerCardBg style.Color
 	// 对局页名牌：昵称。山亭夜弈写在深漆牌上；海棠春晓写在浅色瓷牌上。
 	GamePlateName style.Color
 	// 对局页名牌：轮到这一方时的昵称。山亭夜弈的牌面变亮，字改深色；海棠春晓不变。
@@ -712,15 +776,15 @@ type SkinColors struct {
 	ResearchRedIdle style.Color
 	// 自由摆棋、模拟棋局、对局回放、棋谱详情：竖版棋盘下面错开 4 的一层影子。
 	ResearchBoardShadow style.Color
-	// 棋手名片：竖版和中档窗口里名片后面的遮罩；横屏三栏没有遮罩。
+	// 棋手名片：竖版和中档窗口里名片后面的遮罩；横屏三栏没有遮罩。（2027-01-01 起棋手名片改为从名牌展开，Design System 不再用；客户端改完以前保留。）
 	PlayerCardScrim style.Color
-	// 棋手名片：牌面渐变的上端。
+	// 棋手名片：牌面渐变的上端。（2027-01-01 起棋手名片改为从名牌展开，Design System 不再用；客户端改完以前保留。）
 	PlayerCardTop style.Color
-	// 棋手名片：牌面渐变的下端。
+	// 棋手名片：牌面渐变的下端。（2027-01-01 起棋手名片改为从名牌展开，Design System 不再用；客户端改完以前保留。）
 	PlayerCardBottom style.Color
 	// 棋手名片：外圈的线、回纹和头像两侧的饰线、分隔线中间的菱形。
 	PlayerCardEdge style.Color
-	// 棋手名片：里面的一圈细线。
+	// 棋手名片：里面的一圈细线。（2027-01-01 起棋手名片改为从名牌展开，Design System 不再用；客户端改完以前保留。）
 	PlayerCardInner style.Color
 	// 棋手名片：昵称、总局数、屏蔽键的字。
 	PlayerCardText style.Color
@@ -734,21 +798,21 @@ type SkinColors struct {
 	PlayerCardWon style.Color
 	// 棋手名片：和的数字。
 	PlayerCardDrawn style.Color
-	// 棋手名片：头像外框的底。
+	// 棋手名片：头像外框的底。（2027-01-01 起棋手名片改为从名牌展开，Design System 不再用；客户端改完以前保留。）
 	PlayerCardFrame style.Color
-	// 棋手名片：头像照片边上的圈。
+	// 棋手名片：头像照片边上的圈。（2027-01-01 起棋手名片改为从名牌展开，Design System 不再用；客户端改完以前保留。）
 	PlayerCardRing style.Color
-	// 棋手名片：关闭键的圆圈。
+	// 棋手名片：关闭键的圆圈。（2027-01-01 起棋手名片改为从名牌展开，Design System 不再用；客户端改完以前保留。）
 	PlayerCardClose style.Color
 	// 棋手名片：屏蔽键的底。
 	PlayerCardMute style.Color
-	// 棋手名片：屏蔽键的边。
+	// 棋手名片：屏蔽键的边。（2027-01-01 起棋手名片改为从名牌展开，Design System 不再用；客户端改完以前保留。）
 	PlayerCardMuteEdge style.Color
-	// 棋手名片：举报键的底，红底白字。
+	// 棋手名片：举报键的底，红底白字。（2027-01-01 起棋手名片改为从名牌展开，Design System 不再用；客户端改完以前保留。）
 	PlayerCardReport style.Color
-	// 棋手名片：举报键的边。
+	// 棋手名片：举报键的边。底和字用 game-risk、game-risk-text。
 	PlayerCardReportEdge style.Color
-	// 棋手名片：举报键的字。
+	// 棋手名片：举报键的字。（2027-01-01 起棋手名片改为从名牌展开，Design System 不再用；客户端改完以前保留。）
 	PlayerCardReportText style.Color
 }
 
@@ -772,6 +836,21 @@ var Skins = map[string]SkinColors{
 		GameMarkDot:             style.Hex("#233e3a"),
 		GameMarkDotEdge:         style.Hex("#ffe9b8"),
 		MarkCapture:             style.Hex("#b53720"),
+		GameRisk:                style.Hex("#b33929"),
+		GameRiskHover:           style.Hex("#c94835"),
+		GameRiskPressed:         style.Hex("#922b21"),
+		GameRiskEdge:            style.Hex("#922922"),
+		GameRiskEdgeHover:       style.Hex("#f3d58e"),
+		GameActionHover:         style.Hex("#355954"),
+		GameActionPressed:       style.Hex("#16332e"),
+		GameChatText:            style.Hex("#f6e7c1"),
+		GameChatEdge:            style.Hex("#a38f64"),
+		GameChatQuick:           style.Hex("#233e3a"),
+		GameChatTheirs:          style.Hex("#44382b"),
+		GameChatTheirsText:      style.Hex("#fff0d1"),
+		GameChatMine:            style.Hex("#f6dfae"),
+		GameChatMineText:        style.Hex("#382615"),
+		PlayerCardBg:            style.Hex("#193431"),
 		GamePlateName:           style.Hex("#f6e7c1"),
 		GamePlateNameTurn:       style.Hex("#10241f"),
 		GamePlateSub:            style.Hex("#a9b8a8"),
@@ -860,7 +939,7 @@ var Skins = map[string]SkinColors{
 		PlayerCardMute:          style.Hex("#233e3a"),
 		PlayerCardMuteEdge:      style.Hex("#819a89"),
 		PlayerCardReport:        style.Hex("#b23a2e"),
-		PlayerCardReportEdge:    style.Hex("#7e231b"),
+		PlayerCardReportEdge:    style.Hex("#872c20"),
 		PlayerCardReportText:    style.Hex("#f8efdc"),
 	},
 	// 海棠春晓
@@ -881,6 +960,21 @@ var Skins = map[string]SkinColors{
 		GameMarkDot:             style.Hex("#00716e"),
 		GameMarkDotEdge:         style.Hex("#f8f0dc"),
 		MarkCapture:             style.Hex("#a5264c"),
+		GameRisk:                style.Hex("#a32547"),
+		GameRiskHover:           style.Hex("#b93659"),
+		GameRiskPressed:         style.Hex("#851b38"),
+		GameRiskEdge:            style.Hex("#851b38"),
+		GameRiskEdgeHover:       style.Hex("#f0a5b7"),
+		GameActionHover:         style.Hex("#c4e8df"),
+		GameActionPressed:       style.Hex("#acd8ce"),
+		GameChatText:            style.Hex("#26302d"),
+		GameChatEdge:            style.Hex("#82b8ad"),
+		GameChatQuick:           style.Hex("#e2f4ef"),
+		GameChatTheirs:          style.Hex("#d3eee9"),
+		GameChatTheirsText:      style.Hex("#214a4c"),
+		GameChatMine:            style.Hex("#ffdad4"),
+		GameChatMineText:        style.Hex("#812541"),
+		PlayerCardBg:            style.Hex("#fffdf6"),
 		GamePlateName:           style.Hex("#274f53"),
 		GamePlateNameTurn:       style.Hex("#274f53"),
 		GamePlateSub:            style.Hex("#274f53"),
@@ -969,7 +1063,7 @@ var Skins = map[string]SkinColors{
 		PlayerCardMute:          style.Hex("#edf6ef"),
 		PlayerCardMuteEdge:      style.Hex("#8dbbb4"),
 		PlayerCardReport:        style.Hex("#a32547"),
-		PlayerCardReportEdge:    style.Hex("#8a2415"),
+		PlayerCardReportEdge:    style.Hex("#872c20"),
 		PlayerCardReportText:    style.Hex("#f7f2e4"),
 	},
 }

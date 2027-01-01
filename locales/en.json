@@ -589,6 +589,24 @@
   "roomNoHandicap": "No handicap",
   "chat": "Chat",
   "chatUnread": "Chat, unread messages",
+  "chatFriend": "Friend · {name}",
+  "@chatFriend": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatOpponent": "Opponent · {name}",
+  "@chatOpponent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMore": "More chat actions",
+  "chatHint": "Enter to send, Shift + Enter for a new line",
   "chatTitle": "Chat · {name}",
   "@chatTitle": {
     "placeholders": {
@@ -628,6 +646,8 @@
       }
     }
   },
+  "xiangqiRecord": "Xiangqi record",
+  "jieqiRecord": "Jieqi record",
   "cardGames": "Games",
   "cardWins": "Wins",
   "cardDraws": "Draws",

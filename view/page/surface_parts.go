@@ -129,6 +129,7 @@ type workKey struct {
 	alone bool           // the glyph has no label beside it
 	after *ui.SVG        // a small one after the label
 	face  func(theme.ResearchColors) keyFace
+	risk  bool           // it ends or destroys: the skin's red face, whatever face gives but its radius
 	size  func() float32 // of the letters; nil for the page's
 	do    func()
 }
@@ -145,7 +146,13 @@ func (p *surface) fs() float32 {
 
 // key makes a key as large as its place, whose face leaves 2 over and under it.
 func (p *surface) key(k workKey) ui.Element {
-	look := func() keyFace { return k.face(p.skin().ResearchColors) }
+	look := func() keyFace {
+		v := k.face(p.skin().ResearchColors)
+		if k.risk {
+			v.ink = theme.GameRiskText
+		}
+		return v
+	}
 	size := k.size
 	if size == nil {
 		size = p.fs
@@ -163,6 +170,15 @@ func (p *surface) key(k workKey) ui.Element {
 				}
 				return s.Of(s.Background(v.back), s.BorderWidth(1), s.BorderColor(v.edge), s.Radius(v.radius), s.TextColor(v.ink))
 			})).Children(func() {
+			radius := s.Dynamic(func() s.Attr { return s.Radius(look().radius) })
+			switch {
+			case k.risk:
+				component.RiskLit(p.e.keys, radius)
+			case ui.Untrack(look).back.IsSet(): // which keys have a face does not change
+				component.KeyLit(radius)
+			default:
+				component.IconLit()
+			}
 			if k.glyph != nil {
 				d := float32(theme.ResearchIcon)
 				if k.alone {

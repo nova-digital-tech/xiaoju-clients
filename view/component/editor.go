@@ -62,6 +62,12 @@ type Editor struct {
 	lifted *ui.Signal[rules.Square] // the square whose piece is dragged, NoSquare for none
 	drag   *editorPress
 	draw   *boardView // draws the dragged piece
+
+	// Under the mouse (visual spec 3.6.2): a tray's piece that is left, a
+	// piece of the board, or an empty point while something is picked.
+	hot   *ui.Signal[pick]
+	rise  rise // the piece of the board the mouse lifts
+	shape *ui.Signal[s.CursorShape]
 }
 
 // NewEditor makes an Editor of the position data. data and look read signals.
@@ -71,6 +77,9 @@ func NewEditor(data func() Setup, look func() *skin.Skin, act EditorActions) *Ed
 		picked: ui.NewSignal(nothing),
 		lifted: ui.NewSignal(board.NoSquare),
 		draw:   &boardView{names: names{}},
+		hot:    ui.NewSignal(nothing),
+		rise:   rise{sq: board.NoSquare, old: board.NoSquare},
+		shape:  ui.NewSignal(s.CursorDefault),
 	}
 	// A pick goes when its piece does: the last of its kind placed, or the
 	// board changed under it.
@@ -105,7 +114,65 @@ func (v *Editor) Drop() {
 // the position is set up.
 func (v *Editor) Cover() {
 	v.board = ui.Box().AccessHidden(true).FocusRing(false).Style(s.Position(s.Absolute), s.Insets(0)).OnPointer(v.pointer)
+	v.listen(v.board)
 	ui.OnCleanup(v.Drop)
+}
+
+// listen has el tell what the mouse is over while no button is down.
+func (v *Editor) listen(el ui.Element) {
+	active := ui.Current().WindowActive()
+	el.Style(s.Cursor(v.shape))
+	el.OnPointerMove(func(x, y float32) {
+		if !active.Peek() {
+			return
+		}
+		r := el.Bounds()
+		v.point(ui.Point{X: r.X + x, Y: r.Y + y})
+	})
+	el.OnHover(func(in bool) {
+		if !in {
+			v.aim(nothing)
+		}
+	})
+	ui.Effect(func() {
+		if !active.Get() {
+			v.aim(nothing)
+		}
+	})
+}
+
+// point takes what answers the mouse at pt in the window: a tray's piece that
+// is left, a piece of the board, and with something picked an empty point.
+func (v *Editor) point(pt ui.Point) {
+	sq, tray, _ := v.at(pt)
+	h := nothing
+	switch {
+	case tray.Kind != rules.NoKind:
+		h.tray = tray
+	case !sq.Valid():
+	case v.data().Squares[sq].Kind != rules.NoKind:
+		h.sq = sq
+	default:
+		if p := v.picked.Peek(); p.sq.Valid() || p.tray.Kind != rules.NoKind {
+			h.sq = sq
+		}
+	}
+	v.aim(h)
+}
+
+func (v *Editor) aim(h pick) {
+	if h == v.hot.Peek() {
+		return
+	}
+	v.hot.Set(h)
+	shape := s.CursorDefault
+	if h != nothing {
+		shape = s.CursorPointer
+	}
+	v.shape.Set(shape)
+	if v.over.Valid() {
+		v.over.Repaint()
+	}
 }
 
 // Carried draws the piece dragged, over all of its parent and taking no
@@ -167,6 +234,7 @@ func (v *Editor) Tray(c rules.Color, across int, most float32) {
 		side = locales.SideBlack
 	}
 	v.across[c] = across
+	defer func() { v.listen(v.trays[c]) }()
 	v.trays[c] = ui.Column().Style(s.Size(s.Fill, s.Fill)).OnPointer(v.pointer).Children(func() {
 		for i := 0; i < len(trayKinds); i += across {
 			ui.Row().Style(s.Grow(1), s.Basis(0), s.Align(s.Stretch)).Children(func() {
@@ -182,7 +250,7 @@ func (v *Editor) piece(p rules.Piece, side func() string, most float32) {
 	left := func() int { return v.data().Remaining[p.Color][p.Kind] }
 	name := func() string { return side() + string(pieceNames[p.Color][p.Kind-rules.King]) }
 	draw := &boardView{names: names{}}
-	var picked bool
+	var picked, hot bool
 	var n int
 	slot := ui.Box().Label(func() string {
 		if left() == 0 {
@@ -195,6 +263,8 @@ func (v *Editor) piece(p rules.Piece, side func() string, most float32) {
 			back := ui.Rect{X: r.X + 2, Y: r.Y + 1, W: r.W - 4, H: r.H - 2}
 			pt.Fill(back, k.Wash, theme.TrayPickR)
 			pt.Border(back, k.Accent, 1, theme.TrayPickR)
+		} else if hot {
+			pt.Border(ui.Rect{X: r.X + 2, Y: r.Y + 1, W: r.W - 4, H: r.H - 2}, theme.GameHoverTray, 1, theme.TrayPickR)
 		}
 		x, y, z := r.X+r.W/2, r.Y+r.H/2, min(r.H*0.76, r.W*0.77, most)/theme.TrayUnit
 		if z != draw.nameScale {
@@ -208,7 +278,7 @@ func (v *Editor) piece(p rules.Piece, side func() string, most float32) {
 		pt.Text(l, x-l.Width/2, y-l.Height/2, k.OnPrimary)
 	})
 	ui.Effect(func() {
-		draw.skin, picked, n = v.look(), v.picked.Get().tray == p, left()
+		draw.skin, picked, n, hot = v.look(), v.picked.Get().tray == p, left(), v.hot.Get().tray == p
 		slot.Repaint()
 	})
 }
@@ -246,6 +316,7 @@ func (v *Editor) pointer(ev ui.PointerEvent) {
 	pt := ev.Window
 	if ev.Kind == ui.PointerPress {
 		sq, tray, _ := v.at(pt)
+		v.aim(nothing) // a press is its own answer, and a finger leaves nothing
 		v.drag = &editorPress{tray: tray, sq: sq, start: pt, at: pt, finger: ev.Pointer == ui.PointerTouch}
 		return
 	}
@@ -332,6 +403,34 @@ func (v *Editor) drawOver(p *ui.Painter, _ ui.Rect) {
 	}
 	d := v.drag
 	if d == nil || !d.dragging {
+		// The mouse alone: a piece of the board rises, an empty point that
+		// takes what is picked shows where it would go.
+		h := v.hot.Peek()
+		if d != nil {
+			h = nothing
+		}
+		up := board.NoSquare // the piece of the board under the mouse
+		if h.sq.Valid() && v.now.Squares[h.sq].Kind != rules.NoKind && v.picked.Peek().sq != h.sq {
+			up = h.sq
+		}
+		v.rise.to(up)
+		v.rise.step(p)
+		if !p.ReduceMotion() {
+			m := standOf(v.draw.skin, theme.BoardPitch*k)
+			for _, sq := range [...]rules.Square{v.rise.old, v.rise.sq} {
+				lv := v.rise.of(sq)
+				if lv > 0 && sq.Valid() && v.now.Squares[sq].Kind != rules.NoKind {
+					x, y := point(sq)
+					v.draw.drawMan(p, m.r/theme.PieceRadius, m.letter, x, y-m.depth/2-theme.HoverPieceUp*k*lv, 0, false, board.Cell{Piece: v.now.Squares[sq]})
+				}
+			}
+		}
+		if h.sq.Valid() && v.now.Squares[h.sq].Kind == rules.NoKind {
+			x, y := point(h.sq)
+			z := theme.HoverPlace * theme.BoardPitch * k
+			p.Fill(disc(x, y, z), theme.MarkPlace, z)
+			p.Border(disc(x, y, z), theme.MarkPlaceEdge, 1, z)
+		}
 		return
 	}
 	piece := d.tray

@@ -158,7 +158,8 @@ func TestBoardPick(t *testing.T) {
 		if changed(bare, b.Image(), at, pitch*0.49) {
 			t.Errorf("%s: something of the first piece picked is left", id)
 		}
-		b.ClickAt(b.at("c3")) // put back
+		b.ClickAt(b.at("c3"))          // put back
+		b.MoveTo(ui.Point{X: 1, Y: 1}) // off the piece, which would rise under the mouse
 		b.Advance(time.Second)
 		if b.snap.Peek().Selected.Valid() {
 			t.Fatalf("%s: the piece is still picked", id)

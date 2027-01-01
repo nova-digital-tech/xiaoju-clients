@@ -2,12 +2,14 @@ package component
 
 import (
 	"image"
+	"image/color"
 	"testing"
 	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
@@ -342,45 +344,74 @@ func TestFeedbackByKind(t *testing.T) {
 	}
 }
 
-// On a game's panels the shared components answer the mouse in no way.
-func TestStillOnGamePanels(t *testing.T) {
-	look := func() skin.Overlay { return skin.Of("").Overlay }
-	open := ui.NewSignal(true)
-	tt := start(t, func() {
-		ui.Column().Style(s.Padding(theme.Space20), s.Gap(theme.Space12)).Children(func() {
-			Pressable(func() {}).Label("键").Children(func() { ui.Text("键") })
-			SkinButton(look, Primary, Normal, text("主"), func() {})
-			SkinButton(look, Secondary, Normal, text("次"), func() {})
-			SkinSwitch(text("开关"), func() bool { return true }, text("开"), text("关"), func(bool) {})
-			TextInput(ui.NewSignal(""), "输入", nil, nil).Label("输入").Style(StillInput)
-			ListRow(Row{Label: text("行"), Arrow: true, Still: true}, func() {})
-			ChoiceCard(Choice{Picture: func() { ui.Box().Style(s.Size(s.Px(120), s.Px(65))) }, Title: text("卡"), Text: text("说明"), Note: text("使用"), Selected: func() bool { return false }, Still: true}, func() {})
+// On a game's panels everything that takes a press answers the mouse (visual
+// spec 3.6.2): the hand, and a look that differs; a key that ends or destroys
+// is in the skin's red, lighter under the mouse and darker while pressed,
+// whatever the skin; a disabled one answers nothing.
+func TestGamePanelsAnswer(t *testing.T) {
+	for _, id := range []string{settings.SkinPavilion, settings.SkinChunxiao} {
+		look := func() skin.Overlay { return skin.Of(id).Overlay }
+		keys := skin.Of(id).Keys
+		tt := start(t, func() {
+			ui.Column().Style(s.Padding(theme.Space20), s.Gap(theme.Space12)).Children(func() {
+				SkinButton(look, Primary, Normal, text("主"), func() {})
+				SkinButton(look, Secondary, Normal, text("次"), func() {})
+				SkinButton(look, Danger, Normal, text("险"), func() {})
+				SkinButton(look, Danger, Normal, text("禁"), func() {}).Disabled(true)
+				Switch(text("开关"), func() bool { return true }, text("开"), text("关"), func(bool) {})
+				ListRow(Row{Label: text("行"), Arrow: true}, func() {})
+			})
 		})
-	})
-	settle(tt)
-	rest := tt.Image()
-	for _, l := range []string{"键", "主", "次", "开", "关", "输入", "行", "卡"} {
-		tt.MoveTo(named(t, tt, l))
 		settle(tt)
-		if tt.Cursor() == s.CursorPointer {
-			t.Errorf("%s: the hand on a game's panel", l)
+		rest := tt.Image()
+		for _, l := range []string{"主", "次", "险", "关", "行"} {
+			tt.MoveTo(named(t, tt, l))
+			settle(tt)
+			wantCursor(t, tt, id+" "+l, s.CursorPointer)
+			if equal(tt.Image(), rest) {
+				t.Errorf("%s: %s does not answer the mouse on a game's panel", id, l)
+			}
 		}
-		if !equal(tt.Image(), rest) {
-			t.Errorf("%s answers the mouse on a game's panel", l)
+		risk := named(t, tt, "险")
+		at := func() color.RGBA { return tt.Image().RGBAAt(int(risk.X)-40, int(risk.Y)) }
+		same := func(what string, want s.Color) {
+			t.Helper()
+			if got := at(); got.R != want.R || got.G != want.G || got.B != want.B {
+				t.Errorf("%s: the key that ends is %v %s, want %v", id, got, what, want)
+			}
+		}
+		tt.MoveTo(away)
+		settle(tt)
+		same("at rest", keys.Risk)
+		tt.MoveTo(risk)
+		settle(tt)
+		same("under the mouse", keys.RiskHover)
+		tt.Press(risk, 0)
+		settle(tt)
+		same("pressed", keys.RiskPressed)
+		tt.Release(away)
+		tt.MoveTo(away)
+		settle(tt)
+		rest = tt.Image()
+		tt.MoveTo(named(t, tt, "禁"))
+		settle(tt)
+		if tt.Cursor() == s.CursorPointer || !equal(tt.Image(), rest) {
+			t.Errorf("%s: a disabled key answers the mouse", id)
 		}
 	}
-	tt.MoveTo(away)
 
 	// A sheet and a dialog over a game.
+	look := func() skin.Overlay { return skin.Of("").Overlay }
+	open := ui.NewSignal(true)
 	sheet := start(t, func() {
 		FixedSheet(open, look, text("面板"), func() { ui.Box().Style(s.Height(80)) })
 	})
 	sheet.Advance(time.Second)
-	rest = sheet.Image()
+	rest := sheet.Image()
 	sheet.MoveTo(named(t, sheet, "关闭"))
 	settle(sheet)
-	if sheet.Cursor() == s.CursorPointer || !equal(sheet.Image(), rest) {
-		t.Error("the close key of a game's sheet answers the mouse")
+	if sheet.Cursor() != s.CursorPointer || equal(sheet.Image(), rest) {
+		t.Error("the close key of a game's sheet does not answer the mouse")
 	}
 	dialog := start(t, func() {
 		ConfirmDialog(open, Confirm{Title: text("确定吗"), Cancel: text("取消"), Confirm: text("确定"), Look: look})
@@ -390,8 +421,8 @@ func TestStillOnGamePanels(t *testing.T) {
 	for _, l := range []string{"取消", "确定"} {
 		dialog.MoveTo(named(t, dialog, l))
 		settle(dialog)
-		if dialog.Cursor() == s.CursorPointer || !equal(dialog.Image(), rest) {
-			t.Errorf("%s of a game's dialog answers the mouse", l)
+		if dialog.Cursor() != s.CursorPointer || equal(dialog.Image(), rest) {
+			t.Errorf("%s of a game's dialog does not answer the mouse", l)
 		}
 	}
 }
@@ -423,14 +454,14 @@ func TestFeedbackRests(t *testing.T) {
 }
 
 // BenchmarkHover is the mouse going down a list, a row a step, each fading in
-// and the one left fading out; still is the same list without the feedback.
+// and the one left fading out.
 func BenchmarkHover(b *testing.B) {
-	for name, still := range map[string]bool{"feedback": false, "still": true} {
+	for _, name := range []string{"feedback"} {
 		b.Run(name, func(b *testing.B) {
 			tt := ui.NewTester(func() {
 				ui.Column().Style(s.Size(s.Fill, s.Fill), s.Background(theme.Page)).Children(func() {
 					for range 12 {
-						ListRow(Row{Label: text("行"), Value: text("值"), Arrow: true, Still: still}, func() {})
+						ListRow(Row{Label: text("行"), Value: text("值"), Arrow: true}, func() {})
 					}
 				})
 			}, 360, 700)
@@ -554,7 +585,6 @@ func TestInputEdgeByWindow(t *testing.T) {
 			TextInput(ui.NewSignal(""), "输入", nil, nil).Label("输入")
 			TextInput(ui.NewSignal(""), "错", bad.Get, nil).Label("错")
 			TextInput(ui.NewSignal(""), "禁", nil, nil).Label("禁").Disabled(true)
-			TextInput(ui.NewSignal(""), "盘", nil, nil).Label("盘").Style(StillInput)
 		})
 	})
 	edge := func(what, label string, want s.Color) {
@@ -591,7 +621,4 @@ func TestInputEdgeByWindow(t *testing.T) {
 	tt.MoveTo(named(t, tt, "禁"))
 	settle(tt)
 	edge("disabled", "禁", theme.Line)
-	tt.MoveTo(named(t, tt, "盘"))
-	settle(tt)
-	edge("on a game's panel", "盘", theme.Line)
 }

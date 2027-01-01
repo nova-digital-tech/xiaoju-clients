@@ -14,8 +14,6 @@ type Choice struct {
 	Text     func() string
 	Note     func() string // at the right, such as 「使用中」
 	Selected func() bool
-	// Still leaves the mouse's feedback out: a card on a game's panel.
-	Still bool
 }
 
 // ChoiceCard is one of a few cards to choose from, as wide as its parent.
@@ -23,13 +21,9 @@ type Choice struct {
 // Disabled is set on the element it returns.
 func ChoiceCard(c Choice, onClick func()) ui.Element {
 	off := s.Disabled(s.TextColor(theme.BtnSecondaryDisabledText))
-	key, lift, sink := Key, CardLift, Dip
-	if c.Still {
-		key, lift, sink = Pressable, func(...s.BoxShadow) s.Attr { return s.Of() }, func() s.Attr { return Sink }
-	}
-	return key(onClick).Role(ui.RoleRadio).Checked(c.Selected).Label(c.Title).Description(c.Text).
+	return Key(onClick).Role(ui.RoleRadio).Checked(c.Selected).Label(c.Title).Description(c.Text).
 		Style(s.Width(s.Fill), s.Height(theme.ChoiceHeight), s.NoShrink(true)).Children(func() {
-		ui.Row().Style(sink(), s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Gap(theme.Space16), s.Radius(theme.RadiusMd), s.Background(theme.Paper), lift(),
+		ui.Row().Style(Dip(), s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Gap(theme.Space16), s.Radius(theme.RadiusMd), s.Background(theme.Paper), CardLift(),
 			s.Dynamic(func() s.Attr {
 				width, colour := float32(theme.ChoiceBorder), theme.Line
 				if c.Selected() {
@@ -48,10 +42,8 @@ func ChoiceCard(c Choice, onClick func()) ui.Element {
 				}
 				return s.TextColor(theme.InkMuted)
 			}), off)
-			if !c.Still {
-				// The border's width changes with the choice; the edge covers the wider.
-				CardEdge(theme.ChoiceBorderSelected, theme.RadiusMd, nil)
-			}
+			// The border's width changes with the choice; the edge covers the wider.
+			CardEdge(theme.ChoiceBorderSelected, theme.RadiusMd, nil)
 		})
 	})
 }

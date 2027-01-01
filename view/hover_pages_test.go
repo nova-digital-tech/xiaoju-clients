@@ -1,7 +1,12 @@
 package view
 
 import (
+	"fmt"
 	"image"
+	"image/png"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -10,6 +15,7 @@ import (
 
 	"github.com/nova-digital-tech/xiaoju-clients/core"
 	"github.com/nova-digital-tech/xiaoju-clients/core/account"
+	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
@@ -62,21 +68,220 @@ func TestHandOnEveryKey(t *testing.T) {
 	}
 }
 
-// On a game's page the mouse changes nothing of what shows.
-func TestMouseLeavesTheGameAlone(t *testing.T) {
+// gameShot saves the window as name.png in GAME_SHOTS, for a look by eye.
+func gameShot(t *testing.T, tt *ui.Tester, name string) {
+	dir := os.Getenv("GAME_SHOTS")
+	if dir == "" {
+		return
+	}
+	f, err := os.Create(filepath.Join(dir, name+".png"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if err := png.Encode(f, tt.Image()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// gameSizes are the windows the game pages are checked in: five phones, a
+// widened upright window, a wide one and a full screen.
+var gameSizes = [][2]float32{{320, 548}, {360, 640}, {390, 760}, {412, 800}, {430, 840}, {640, 900}, {1280, 800}, {1920, 1080}}
+
+// On a game's page every key that can be pressed shows the hand and answers
+// the mouse (visual spec 3.6.2), in both skins and every size; a key that is
+// off, the clocks and the status answer nothing, and nothing of a hover is
+// left once the mouse is away.
+func TestGameKeysAnswer(t *testing.T) {
+	for _, look := range []string{settings.SkinPavilion, settings.SkinChunxiao} {
+		for _, size := range gameSizes {
+			g := cardGame()
+			f, tt := openCard(t, g, look, size[0], size[1])
+			what := fmt.Sprintf("%s %vx%v", look, size[0], size[1])
+			tt.MoveTo(ui.Point{X: 1, Y: 1})
+			tt.Advance(2 * time.Second)
+			prepared(t, tt)
+			rest := tt.Image()
+			found := keys(tt)
+			if len(found) < 3 {
+				t.Fatalf("%s: the game page has %d keys", what, len(found))
+			}
+			for _, a := range found {
+				at := middle(a.Bounds)
+				tt.MoveTo(at)
+				if got := tt.Cursor(); got != s.CursorPointer {
+					t.Errorf("%s: cursor %v on %q", what, got, a.Name)
+				}
+				tt.Advance(400 * time.Millisecond)
+				if string(tt.Image().Pix) == string(rest.Pix) {
+					t.Errorf("%s: %q does not answer the mouse", what, a.Name)
+				}
+				if a.Name == "认输" {
+					gameShot(t, tt, fmt.Sprintf("resign-hover-%s-%v", look, size[0]))
+				}
+			}
+			tt.MoveTo(ui.Point{X: 1, Y: 1})
+			tt.Advance(400 * time.Millisecond)
+			if string(tt.Image().Pix) != string(rest.Pix) {
+				t.Errorf("%s: something of a hover is left", what)
+			}
+			// The clocks take no press and answer nothing.
+			clock := mustFind(t, tt, "10:00")
+			tt.MoveTo(middle(clock))
+			tt.Advance(400 * time.Millisecond)
+			if tt.Cursor() != s.CursorDefault || string(tt.Image().Pix) != string(rest.Pix) {
+				t.Errorf("%s: a clock answers the mouse", what)
+			}
+			// The opponent's turn: the board answers nothing, the keys still do.
+			g.Board.CanMove = false
+			publishOnline(f, tt, g)
+			tt.Advance(time.Second)
+			board := mustFind(t, tt, "棋盘")
+			waiting := tt.Image()
+			tt.MoveTo(ui.Point{X: board.X + board.W/2, Y: board.Y + board.H*0.87})
+			tt.Advance(400 * time.Millisecond)
+			if tt.Cursor() != s.CursorDefault || string(tt.Image().Pix) != string(waiting.Pix) {
+				t.Errorf("%s: the board answers the mouse while the opponent is to move", what)
+			}
+			if u := tt.Untracked(); len(u) > 0 {
+				t.Errorf("%s: signals read untracked: %v", what, u)
+			}
+		}
+	}
+
+	// A key that is off: no hand, no change.
 	_, _, tt := openGame(t, userGame())
 	tt.Resize(1280, 800)
+	tt.MoveTo(ui.Point{X: 1, Y: 1})
 	tt.Advance(2 * time.Second)
+	prepared(t, tt)
 	rest := tt.Image()
-	found := keys(tt)
-	if len(found) < 3 {
-		t.Fatalf("the game page has %d keys", len(found))
-	}
-	for _, a := range found {
-		tt.MoveTo(ui.Point{X: a.Bounds.X + a.Bounds.W/2, Y: a.Bounds.Y + a.Bounds.H/2})
+	off := false
+	for _, a := range tt.AccessAll() {
+		if a.Role != ui.RoleButton || !a.Disabled || a.Bounds.W == 0 {
+			continue
+		}
+		off = true
+		tt.MoveTo(middle(a.Bounds))
 		tt.Advance(400 * time.Millisecond)
-		if string(tt.Image().Pix) != string(rest.Pix) {
-			t.Errorf("the mouse on %q changes the game page", a.Name)
+		if tt.Cursor() == s.CursorPointer || string(tt.Image().Pix) != string(rest.Pix) {
+			t.Errorf("%q is off and answers the mouse", a.Name)
+		}
+	}
+	if !off {
+		t.Error("no key of a new game against the computer is off")
+	}
+}
+
+// The chat of a wide window in a friend game: Enter sends, Shift+Enter breaks
+// the line, and Enter while an input method composes is the method's own; a
+// blank text and one past 50 characters are not sent, and the send key is off
+// then. A matched game has the quick phrases alone.
+func TestChatEntry(t *testing.T) {
+	for _, look := range []string{settings.SkinPavilion, settings.SkinChunxiao} {
+		g := onlineGame()
+		g.Mode = "friend"
+		f, tt := openCard(t, g, look, 1280, 800)
+		sent := func() (out []string) {
+			for _, c := range f.calls {
+				if strings.HasPrefix(c, "chat ") {
+					out = append(out, c)
+				}
+			}
+			return out
+		}
+		sendOff := func() bool {
+			for _, a := range tt.AccessAll() {
+				if a.Name == "发送" {
+					return a.Disabled
+				}
+			}
+			t.Fatalf("%s: no send key: %q", look, tt.Texts())
+			return false
+		}
+		wantText(t, tt, "好友 · 松风")
+		wantText(t, tt, "Enter 发送，Shift + Enter 换行")
+		if !sendOff() {
+			t.Errorf("%s: the send key is on with nothing written", look)
+		}
+		field := mustFind(t, tt, "聊天输入")
+		tt.MoveTo(middle(field))
+		if got := tt.Cursor(); got != s.CursorText {
+			t.Errorf("%s: cursor %v on the chat's field", look, got)
+		}
+		gameShot(t, tt, "chat-"+look)
+		if err := tt.Focus("聊天输入"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Type("   ")
+		tt.Key(0, ui.KeyEnter)
+		if got := sent(); len(got) != 0 || !sendOff() {
+			t.Errorf("%s: a blank text: sent %q, send key off %v", look, got, sendOff())
+		}
+		for range 3 {
+			tt.Key(0, ui.KeyBackspace)
+		}
+		tt.Type("第一行")
+		tt.Key(ui.Shift, ui.KeyEnter)
+		tt.Type("第二行")
+		tt.Frame()
+		if got := sent(); len(got) != 0 {
+			t.Errorf("%s: Shift+Enter sent %q", look, got)
+		}
+		tt.Compose("ni", 2)
+		tt.Key(0, ui.KeyEnter)
+		if got := sent(); len(got) != 0 {
+			t.Errorf("%s: Enter while composing sent %q", look, got)
+		}
+		tt.Compose("", 0)
+		if sendOff() {
+			t.Errorf("%s: the send key is off with a text written", look)
+		}
+		tt.Key(0, ui.KeyEnter)
+		if got := sent(); len(got) != 1 || got[0] != "chat text 第一行\n第二行" {
+			t.Errorf("%s: Enter sent %q", look, got)
+		}
+		f.calls = nil
+		tt.Type(strings.Repeat("好", 51))
+		tt.Frame()
+		wantText(t, tt, "51/50")
+		tt.Key(0, ui.KeyEnter)
+		if got := sent(); len(got) != 0 || !sendOff() {
+			t.Errorf("%s: 51 characters: sent %q, send key off %v", look, got, sendOff())
+		}
+		tt.Key(0, ui.KeyBackspace)
+		tt.Frame()
+		if sendOff() {
+			t.Errorf("%s: the send key is off at 50 characters", look)
+		}
+		click(t, tt, "发送")
+		if got := sent(); len(got) != 1 {
+			t.Errorf("%s: the send key sent %q", look, got)
+		}
+		// The key at the title opens the sheet that blocks and reports.
+		click(t, tt, "更多聊天操作")
+		wantText(t, tt, "聊天 · 松风")
+		tt.Key(0, ui.KeyEscape)
+		tt.Advance(time.Second)
+		if u := tt.Untracked(); len(u) > 0 {
+			t.Errorf("%s: signals read untracked: %v", look, u)
+		}
+
+		rated := cardGame()
+		_, tt = openCard(t, rated, look, 1280, 800)
+		wantText(t, tt, "对手 · 松风")
+		if hasLabel(tt, "聊天输入") || tt.HasText("发送") {
+			t.Errorf("%s: a matched game takes text: %q", look, tt.Texts())
+		}
+		phrase := mustFind(t, tt, "好棋！")
+		tt.MoveTo(ui.Point{X: 1, Y: 1})
+		tt.Advance(time.Second)
+		prepared(t, tt)
+		rest := tt.Image()
+		tt.MoveTo(middle(phrase))
+		tt.Advance(400 * time.Millisecond)
+		if tt.Cursor() != s.CursorPointer || string(tt.Image().Pix) == string(rest.Pix) {
+			t.Errorf("%s: a quick phrase does not answer the mouse", look)
 		}
 	}
 }

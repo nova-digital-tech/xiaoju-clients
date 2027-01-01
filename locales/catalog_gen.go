@@ -5185,6 +5185,54 @@ func (msgs Messages) ChatUnread() string {
 	return Catalog.Format(msgs.locale, "chatUnread", nil)
 }
 
+// ChatFriend says "好友 · {name}"
+// in the language the app shows.
+func ChatFriend(name string) string {
+	return Catalog.Say("chatFriend", map[string]any{"name": name})
+}
+
+// ChatFriend says "好友 · {name}"
+// in the language of msgs.
+func (msgs Messages) ChatFriend(name string) string {
+	return Catalog.Format(msgs.locale, "chatFriend", map[string]any{"name": name})
+}
+
+// ChatOpponent says "对手 · {name}"
+// in the language the app shows.
+func ChatOpponent(name string) string {
+	return Catalog.Say("chatOpponent", map[string]any{"name": name})
+}
+
+// ChatOpponent says "对手 · {name}"
+// in the language of msgs.
+func (msgs Messages) ChatOpponent(name string) string {
+	return Catalog.Format(msgs.locale, "chatOpponent", map[string]any{"name": name})
+}
+
+// ChatMore says "更多聊天操作"
+// in the language the app shows.
+func ChatMore() string {
+	return Catalog.Say("chatMore", nil)
+}
+
+// ChatMore says "更多聊天操作"
+// in the language of msgs.
+func (msgs Messages) ChatMore() string {
+	return Catalog.Format(msgs.locale, "chatMore", nil)
+}
+
+// ChatHint says "Enter 发送，Shift + Enter 换行"
+// in the language the app shows.
+func ChatHint() string {
+	return Catalog.Say("chatHint", nil)
+}
+
+// ChatHint says "Enter 发送，Shift + Enter 换行"
+// in the language of msgs.
+func (msgs Messages) ChatHint() string {
+	return Catalog.Format(msgs.locale, "chatHint", nil)
+}
+
 // ChatTitle says "聊天 · {name}"
 // in the language the app shows.
 func ChatTitle(name string) string {
@@ -5399,6 +5447,30 @@ func PlayerOf(name string) string {
 // in the language of msgs.
 func (msgs Messages) PlayerOf(name string) string {
 	return Catalog.Format(msgs.locale, "playerOf", map[string]any{"name": name})
+}
+
+// XiangqiRecord says "象棋战绩"
+// in the language the app shows.
+func XiangqiRecord() string {
+	return Catalog.Say("xiangqiRecord", nil)
+}
+
+// XiangqiRecord says "象棋战绩"
+// in the language of msgs.
+func (msgs Messages) XiangqiRecord() string {
+	return Catalog.Format(msgs.locale, "xiangqiRecord", nil)
+}
+
+// JieqiRecord says "揭棋战绩"
+// in the language the app shows.
+func JieqiRecord() string {
+	return Catalog.Say("jieqiRecord", nil)
+}
+
+// JieqiRecord says "揭棋战绩"
+// in the language of msgs.
+func (msgs Messages) JieqiRecord() string {
+	return Catalog.Format(msgs.locale, "jieqiRecord", nil)
 }
 
 // CardGames says "总局"

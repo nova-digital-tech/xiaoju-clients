@@ -99,7 +99,6 @@ func newSaveGame(e Env, def, summary func() string, save func(name string), logi
 				return ""
 			}, submit)
 			in.MaxLength(maxSavedName).ReturnKey(ui.ReturnDone).Disabled(func() bool { return e.Record.Get().Busy })
-			in.Style(component.StillInput)
 			ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
 				text(summary, theme.Text12, theme.InkMuted).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.SingleLine(true)).
 					Hidden(g.failed.Get)

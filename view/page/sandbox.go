@@ -79,6 +79,7 @@ func boardTool(e Env, glyph *ui.SVG, label func() string, on func() bool, onClic
 		}))
 		paint(face, look, drawKey)
 		face.Children(func() {
+			component.GoldEdge(keyRound(look))
 			ui.Icon(glyph).Style(s.Dynamic(func() s.Attr {
 				size := s.Px(theme.ToolKeyIcon)
 				if small() {
@@ -115,6 +116,7 @@ func sandboxPanel(e Env, open *ui.Signal[bool]) {
 		ui.Row().Style(s.Height(theme.ToolKey), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			text(locales.Sandbox, theme.Title18, theme.Ink).Style(s.Grow(1), ink)
 			component.Pressable(shut).Label(locales.Close).Style(s.Size(s.Px(theme.ToolHeight), s.Px(theme.ToolHeight)), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+				component.IconLit()
 				ui.Icon(closeIcon).Style(component.Sink, s.Size(s.Px(theme.ToolKeyIcon), s.Px(theme.ToolKeyIcon)), ink)
 			})
 		})

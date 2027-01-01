@@ -60,6 +60,28 @@ type Skin struct {
 	Seal  s.Color // its character and inner frame
 
 	PlayerCard PlayerCard
+	Keys       Keys
+}
+
+// Keys are the faces a skin's keys take under the mouse and while pressed
+// (visual spec 3.6.2): of a key that ends or destroys, which has them whatever
+// its own look, and of 求和, 悔棋 and a quick phrase.
+type Keys struct {
+	Risk, RiskHover, RiskPressed s.Color
+	RiskEdge, RiskEdgeHover      s.Color
+	ActionHover, ActionPressed   s.Color
+}
+
+// chatOf is the chat of a wide window's right column (visual spec 3.6.2).
+func chatOf(c theme.SkinColors) Chat {
+	return Chat{Text: c.GameChatText, Sub: c.PlayerCardSub, Line: c.GameChatEdge,
+		Theirs: c.GameChatTheirs, TheirsText: c.GameChatTheirsText, Mine: c.GameChatMine, MineText: c.GameChatMineText,
+		Phrase: c.GameChatQuick, PhraseEdge: c.GameChatEdge}
+}
+
+func keysOf(c theme.SkinColors) Keys {
+	return Keys{Risk: c.GameRisk, RiskHover: c.GameRiskHover, RiskPressed: c.GameRiskPressed, RiskEdge: c.GameRiskEdge, RiskEdgeHover: c.GameRiskEdgeHover,
+		ActionHover: c.GameActionHover, ActionPressed: c.GameActionPressed}
 }
 
 // ToolMenu is the column of tool keys that rises from the menu key (工具键菜单,
@@ -104,9 +126,9 @@ type Side struct {
 
 // Chat is the chat in a wide window's right column, on the Side panel.
 type Chat struct {
-	Text, Sub          s.Color // the title and the messages' ink; the smaller notes
-	Line               s.Color // the rule above the quick phrases
-	Theirs             s.Color // the opponent's bubble; its ink is Text
+	Text, Sub          s.Color // the title and the phrases' ink; the smaller notes
+	Line               s.Color // the rules under the title and above the quick phrases
+	Theirs, TheirsText s.Color // the opponent's bubble
 	Mine, MineText     s.Color // the user's bubble
 	Phrase, PhraseEdge s.Color // a quick phrase; its ink is Text
 }
@@ -331,6 +353,7 @@ type Overlay struct {
 	SheetRadius                float32
 	Primary, Secondary, Danger Button
 	Won, Drawn, Lost           s.Color // the player card's record
+	Keys                       Keys
 }
 
 // Of gives the look of the skin with the id the core gives. An id without one,
@@ -343,8 +366,14 @@ func Of(id string) *Skin {
 }
 
 var skins = map[string]*Skin{
-	settings.SkinPavilion: pavilion(),
-	settings.SkinChunxiao: chunxiao(),
+	settings.SkinPavilion: keyed(pavilion()),
+	settings.SkinChunxiao: keyed(chunxiao()),
+}
+
+func keyed(k *Skin) *Skin {
+	k.Keys = keysOf(k.SkinColors)
+	k.Overlay.Keys = k.Keys
+	return k
 }
 
 // resultDanger is 退出 in a result: light on the red of the skin's danger buttons.
@@ -379,20 +408,15 @@ type PlateAvatar struct {
 	Badge, BadgeEdge, BadgeInk       s.Color
 }
 
-// PlayerCard is the player card over a game. Branch, Leaf, Petal, PetalLight
-// and Eye are the crab apple beside the avatar; a skin without them has frets
-// there, in the colour of Edge.
+// PlayerCard is the player card over a game (visual spec 3.16). Rank is the
+// ink of its title, Line its thin lines; the key that reports has the skin's
+// Keys but for its edge.
 type PlayerCard struct {
-	Scrim                           s.Color
-	From, To, Edge, Inner           s.Color // the face, and its two lines
-	Text, Sub, Rank, Line           s.Color
-	Won, Drawn                      s.Color
-	Frame, Ring, Close              s.Color // behind and around the avatar; the close key's ring
-	Mute, MuteEdge                  s.Color
-	Report, ReportEdge, ReportInk   s.Color
-	Branch, Leaf, Petal, PetalLight s.Color
-	Eye                             s.Color
-	Radius, ButtonRadius            float32
+	Bg, Edge, Line   s.Color
+	Text, Sub, Rank  s.Color
+	Won, Drawn       s.Color
+	Mute, ReportEdge s.Color
+	Radius           float32
 }
 
 func plateAvatar(c theme.SkinColors) PlateAvatar {
@@ -402,15 +426,12 @@ func plateAvatar(c theme.SkinColors) PlateAvatar {
 	}
 }
 
-func playerCard(c theme.SkinColors, radius, buttonRadius float32) PlayerCard {
+func playerCard(c theme.SkinColors, radius float32) PlayerCard {
 	return PlayerCard{
-		Scrim: c.PlayerCardScrim,
-		From:  c.PlayerCardTop, To: c.PlayerCardBottom, Edge: c.PlayerCardEdge, Inner: c.PlayerCardInner,
-		Text: c.PlayerCardText, Sub: c.PlayerCardSub, Rank: c.PlayerCardRank, Line: c.PlayerCardLine,
+		Bg: c.PlayerCardBg, Edge: c.PlayerCardEdge, Line: c.PlayerCardLine,
+		Text: c.PlayerCardText, Sub: c.PlayerCardSub, Rank: c.PlayerCardRank,
 		Won: c.PlayerCardWon, Drawn: c.PlayerCardDrawn,
-		Frame: c.PlayerCardFrame, Ring: c.PlayerCardRing, Close: c.PlayerCardClose,
-		Mute: c.PlayerCardMute, MuteEdge: c.PlayerCardMuteEdge,
-		Report: c.PlayerCardReport, ReportEdge: c.PlayerCardReportEdge, ReportInk: c.PlayerCardReportText,
-		Radius: radius, ButtonRadius: buttonRadius,
+		Mute: c.PlayerCardMute, ReportEdge: c.PlayerCardReportEdge,
+		Radius: radius,
 	}
 }

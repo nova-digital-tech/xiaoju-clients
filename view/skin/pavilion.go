@@ -53,9 +53,7 @@ func pavilion() *Skin {
 			Fade:    theme.GameShantingSceneFade, Lamp: theme.GameShantingSceneLamp,
 		},
 		Side: Side{Face: theme.GameShantingTableSide.Alpha(0.86), Edge: theme.PlaqueGold, Text: theme.PlaqueText, Sub: colors.GamePlateSub, Radius: theme.RadiusMd},
-		Chat: Chat{Text: theme.PlaqueText, Sub: colors.GamePlateSub, Line: theme.PlaqueGold.Alpha(0.3),
-			Theirs: theme.GameShantingTableApronFace, Mine: colors.GameBubbleBorder, MineText: theme.GameShantingTableSide,
-			Phrase: theme.GameShantingTableSide.Alpha(0), PhraseEdge: theme.PlaqueGold.Alpha(0.8)},
+		Chat: chatOf(colors),
 		Table: Table{
 			Top: down(theme.GameShantingTableTopEdge, theme.GameShantingTableTopMid, theme.GameShantingTableTopEdge),
 			Light: ui.RadialGradient{Center: ui.Point{X: 0.5, Y: 0.42}, Stops: []ui.GradientStop{
@@ -146,6 +144,6 @@ func pavilion() *Skin {
 		Seals: [3]s.Color{theme.SealRed, theme.Ink, colors.Azure},
 		Seal:  theme.Paper,
 
-		PlayerCard: playerCard(colors, theme.PlayerCardRadius, theme.PlayerCardButtonRadius),
+		PlayerCard: playerCard(colors, theme.PlayerCardRadius),
 	}
 }

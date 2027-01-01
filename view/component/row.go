@@ -29,8 +29,6 @@ type Row struct {
 	// Checked, when set, makes the line one option of a list to choose from,
 	// with a check mark at the right while it is chosen.
 	Checked func() bool
-	// Still leaves the mouse's feedback out: a line on a game's panel.
-	Still bool
 }
 
 // ListRow is a line of a list (列表行), as wide as its parent, with a thin line
@@ -44,10 +42,7 @@ func ListRow(r Row, onClick func()) ui.Element {
 	off := s.Disabled(s.TextColor(theme.BtnSecondaryDisabledText))
 	line := ui.Box()
 	arrow, sink := s.Of(), Sink
-	switch {
-	case onClick != nil && r.Still:
-		line = Pressable(onClick)
-	case onClick != nil:
+	if onClick != nil {
 		line = Key(onClick).Children(func() { RowWash(r.Danger) })
 		arrow, sink = NextShift(), s.Of() // the ink alone says the row is pressed
 	}

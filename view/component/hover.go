@@ -11,16 +11,16 @@ import (
 
 // The mouse's feedback off the game pages (visual spec 3.6.1): a hand on what
 // takes a press, and a look by what it is: a list row, an option, an icon, a
-// card, an avatar, a button. A game's pages and panels keep Pressable and get
-// none of it. Everything here is a style of the Pressable's group: MyGo tells
+// card, an avatar, a button. A game's pages and panels have their own, in
+// gamehover.go. Everything here is a style of the Pressable's group: MyGo tells
 // a mouse from a finger, drops the hover under a dialog and as the mouse
 // leaves, and draws again only while a look changes.
 
 // Hand is the mouse's shape on what takes a press.
 var Hand = s.Of(s.Cursor(s.CursorPointer), s.Disabled(s.Cursor(s.CursorDefault)))
 
-// Key is a Pressable off the game pages.
-func Key(onClick func()) ui.Element { return Pressable(onClick).Style(Hand) }
+// Key is a Pressable: the name the pages off the game use.
+func Key(onClick func()) ui.Element { return Pressable(onClick) }
 
 // Dip is Sink off the game pages: with less motion asked for, what is inside
 // stays where it is. A list row takes neither: its ink says it is pressed.
@@ -49,6 +49,10 @@ var (
 // window that is not the active one shows no hover. With less motion asked for
 // nothing fades, and what moves (moves true) stays where it is.
 func Feedback(moves bool, over, pressed s.Attr) s.Attr {
+	return feedback(fadeIn, fadeOut, moves, over, pressed)
+}
+
+func feedback(fadeIn, fadeOut s.Attr, moves bool, over, pressed s.Attr) s.Attr {
 	c := ui.Current()
 	active := c.WindowActive()
 	return s.Dynamic(func() s.Attr {

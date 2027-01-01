@@ -1,6 +1,8 @@
 package view
 
 import (
+	"fmt"
+	"image"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -9,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/nova-digital-tech/xiaoju-core/rules"
@@ -82,63 +85,101 @@ func apart(a, b ui.Rect) bool {
 	return a.X+a.W <= b.X+0.5 || b.X+b.W <= a.X+0.5 || a.Y+a.H <= b.Y+0.5 || b.Y+b.H <= a.Y+0.5
 }
 
-// The card in both skins and every layout: its draft size, in the middle of
-// the window, or in the left column between the two plates, whose clocks stay
-// in sight; the board does not move, and after it closes nor has a plate.
+// The card in both skins and every layout (visual spec 3.16). In an upright
+// window it is a card of its own by the plate it opens from, pointing at the
+// avatar, inside the window (C); in a wide one it is as wide as the plate and
+// goes on from its edge, in the left column (B). The plates with their clocks
+// and the board stay where they are, and the wide window's actions stay in
+// sight.
 func TestPlayerCardPlace(t *testing.T) {
 	for _, look := range []string{settings.SkinPavilion, settings.SkinChunxiao} {
 		for _, size := range cardWindows {
 			for _, id := range []string{"u2", "u1"} {
 				g := cardGame()
 				f, tt := openCard(t, g, look, size[0], size[1])
-				name := strings.Join([]string{look, map[string]string{"u1": "me", "u2": "opp"}[id], map[float32]string{360: "phone", 640: "medium", 1280: "wide"}[size[0]]}, "-")
+				kind := map[float32]string{360: "phone", 640: "medium", 1280: "wide"}[size[0]]
+				name := strings.Join([]string{look, map[string]string{"u1": "me", "u2": "opp"}[id], kind}, "-")
 				if id == "u2" {
-					cardShot(t, tt, look+"-game-"+map[float32]string{360: "phone", 640: "medium", 1280: "wide"}[size[0]])
+					cardShot(t, tt, look+"-game-"+kind)
 				}
 				them, me, board := mustFind(t, tt, "松风"), mustFind(t, tt, "小橘 轮到走棋"), mustFind(t, tt, "棋盘")
+				clocks := len(findAll(tt, "10:00"))
 				publishChat(f, tt, cardOf(g, id, 86))
+				tt.Advance(time.Second)
 				cardShot(t, tt, name)
 				card := mustFind(t, tt, "棋手资料")
-				wide, spring := size[0] == 1280, look == settings.SkinChunxiao
-				w, h := float32(288), float32(314)
+				wantText(t, tt, "象棋战绩")
+				wide, mine := size[0] == 1280, id == "u1"
+				plate := them
+				if mine {
+					plate = me
+				}
+				high := float32(168)
+				if mine {
+					high = 118
+				}
 				if wide {
-					w = 244
-					if spring {
-						w, h = 260, 294
+					if d := card.W - plate.W; d > 1 || d < -1 {
+						t.Errorf("%s: the card is %v wide, its plate %v", name, card.W, plate.W)
+					}
+					if d := card.X - plate.X; d > 1 || d < -1 {
+						t.Errorf("%s: the card %v does not go on from its plate %v", name, card, plate)
+					}
+					gap := card.Y - (plate.Y + plate.H)
+					if mine {
+						gap = plate.Y - (card.Y + card.H)
+					}
+					if gap > 0.5 || gap < -2 {
+						t.Errorf("%s: the card %v is %v from its plate %v", name, card, gap, plate)
+					}
+					if !apart(card, board) {
+						t.Errorf("%s: the card %v is over the board %v", name, card, board)
+					}
+					for _, key := range []string{"求和", "认输"} {
+						if r := mustFind(t, tt, key); !apart(card, r) {
+							t.Errorf("%s: the card %v is over %s %v", name, card, key, r)
+						}
+					}
+				} else {
+					z := min(1.16, (size[0]-16)/274)
+					if d := card.W - 274*z; d > 1 || d < -1 {
+						t.Errorf("%s: %v wide, want %v", name, card.W, 274*z)
+					}
+					if d := card.H - high*z; d > 1.5 || d < -1.5 {
+						t.Errorf("%s: %v high, want %v", name, card.H, high*z)
+					}
+					if !within(card, ui.Rect{X: 8, W: size[0] - 16, H: size[1]}) {
+						t.Errorf("%s: the card %v leaves the window", name, card)
+					}
+					up := mine && look == settings.SkinChunxiao
+					gap := card.Y - (plate.Y + plate.H)
+					if up {
+						gap = plate.Y - (card.Y + card.H)
+					}
+					if gap < 7 || gap > 11 {
+						t.Errorf("%s: the card %v is %v from its plate %v", name, card, gap, plate)
 					}
 				}
-				if id == "u1" {
-					h = 252
-				}
-				if d := card.W - w; d > 1 || d < -1 {
-					t.Errorf("%s: %v wide, want %v", name, card.W, w)
-				}
-				if d := card.H - h; d > 1.5 || d < -1.5 {
-					t.Errorf("%s: %v high, want %v", name, card.H, h)
+				for _, p := range []ui.Rect{them, me} {
+					if !apart(card, p) && !wide {
+						t.Errorf("%s: the card %v is over the plate %v", name, card, p)
+					}
 				}
 				if now := mustFind(t, tt, "棋盘"); now != board {
 					t.Errorf("%s: the board moves from %v to %v", name, board, now)
 				}
-				if wide {
-					if !apart(card, board) {
-						t.Errorf("%s: the card %v is over the board %v", name, card, board)
-					}
-					for _, plate := range []string{"松风 资料", "小橘 资料"} {
-						if r := mustFind(t, tt, plate); !apart(card, r) {
-							t.Errorf("%s: the card %v is over %s %v", name, card, plate, r)
-						}
-					}
-				} else if d := card.X + card.W/2 - size[0]/2; d > 1 || d < -1 {
-					t.Errorf("%s: %v is not in the middle", name, card)
+				if a, b := mustFind(t, tt, "松风"), mustFind(t, tt, "小橘 轮到走棋"); a != them || b != me {
+					t.Errorf("%s: the plates move to %v and %v from %v and %v", name, a, b, them, me)
+				}
+				if n := len(findAll(tt, "10:00")); n != clocks {
+					t.Errorf("%s: %d clocks show, %d before the card", name, n, clocks)
 				}
 				tt.Key(0, ui.KeyEscape)
 				wantCall(t, f, "hide player")
 				publishChat(f, tt, chatOf(g))
+				tt.Advance(time.Second)
 				if hasLabel(tt, "棋手资料") {
 					t.Errorf("%s: Escape leaves the card", name)
-				}
-				if a, b := mustFind(t, tt, "松风"), mustFind(t, tt, "小橘 轮到走棋"); a != them || b != me {
-					t.Errorf("%s: the plates come back at %v and %v, not %v and %v", name, a, b, them, me)
 				}
 				if u := tt.Untracked(); len(u) > 0 {
 					t.Errorf("signals read untracked: %v", u)
@@ -146,6 +187,127 @@ func TestPlayerCardPlace(t *testing.T) {
 			}
 		}
 	}
+}
+
+// In a wide window the card is uncovered from the edge it shares with the
+// plate: on the way, the part by the plate shows as it will stay and the far
+// part not yet; going, the same backwards. With less motion asked for it is
+// there at once.
+func TestPlayerCardUncovers(t *testing.T) {
+	for _, look := range []string{settings.SkinPavilion, settings.SkinChunxiao} {
+		for _, id := range []string{"u2", "u1"} {
+			what := look + " " + id
+			g := cardGame()
+			f, tt := openCard(t, g, look, 1280, 800)
+			tt.MoveTo(ui.Point{X: 1, Y: 1})
+			tt.Advance(time.Second)
+			prepared(t, tt)
+			shut := tt.Image()
+			publishChat(f, tt, cardOf(g, id, 86))
+			tt.Advance(time.Second)
+			open := tt.Image()
+			card := mustFind(t, tt, "棋手资料")
+			// The sixth of the card by the plate and the sixth farthest from it,
+			// at its left edge: the status of the game, hidden meanwhile, is in the
+			// middle. What moves is not compared to the pixel.
+			near := ui.Rect{X: card.X, Y: card.Y + 4, W: 24, H: card.H / 6}
+			far := ui.Rect{X: card.X, Y: card.Y + card.H*5/6 - 4, W: 24, H: card.H / 6}
+			if id == "u1" { // it opens upwards
+				near, far = far, near
+			}
+			part := func(im *image.RGBA, r ui.Rect) string {
+				return cut(im, r)
+			}
+			half := func(when string) {
+				t.Helper()
+				im := tt.Image()
+				if part(im, near) == part(shut, near) {
+					t.Errorf("%s, %s: the part by the plate does not show", what, when)
+				}
+				if part(im, far) != part(shut, far) {
+					t.Errorf("%s, %s: the far part shows already", what, when)
+				}
+			}
+			tt.Key(0, ui.KeyEscape)
+			f.l.Snapshot(chatOf(g))
+			tt.Frame()
+			tt.Advance(32 * time.Millisecond)
+			half("going")
+			tt.Advance(time.Second)
+			if string(tt.Image().Pix) != string(shut.Pix) {
+				t.Errorf("%s: something of the card is left", what)
+			}
+			f.l.Snapshot(cardOf(g, id, 86))
+			tt.Frame()
+			tt.Advance(32 * time.Millisecond)
+			half("coming")
+			cardShot(t, tt, "uncover-"+look+"-"+id)
+
+			tt.Advance(time.Second)
+			tt.Key(0, ui.KeyEscape)
+			publishChat(f, tt, chatOf(g))
+			tt.Advance(time.Second)
+			tt.SetPreferences(ui.Preferences{ReduceMotion: true})
+			tt.Frame()
+			f.l.Snapshot(cardOf(g, id, 86))
+			tt.Frame()
+			tt.Frame()
+			if part(tt.Image(), far) != part(open, far) {
+				t.Errorf("%s: with less motion the card is not there at once", what)
+			}
+		}
+	}
+}
+
+// In an upright window the card grows in from its arrow and goes out again:
+// on the way it shows, and not yet, or no longer, as it stays.
+func TestPlayerCardGrows(t *testing.T) {
+	for _, look := range []string{settings.SkinPavilion, settings.SkinChunxiao} {
+		g := cardGame()
+		f, tt := openCard(t, g, look, 390, 760)
+		tt.MoveTo(ui.Point{X: 1, Y: 1})
+		tt.Advance(time.Second)
+		prepared(t, tt)
+		shut := string(tt.Image().Pix)
+		f.l.Snapshot(cardOf(g, "u2", 86))
+		tt.Frame()
+		tt.Advance(32 * time.Millisecond)
+		coming := string(tt.Image().Pix)
+		tt.Advance(time.Second)
+		open := string(tt.Image().Pix)
+		if coming == shut || coming == open {
+			t.Errorf("%s: the card does not grow in", look)
+		}
+		tt.Key(0, ui.KeyEscape)
+		f.l.Snapshot(chatOf(g))
+		tt.Frame()
+		tt.Advance(32 * time.Millisecond)
+		if going := string(tt.Image().Pix); going == shut || going == open {
+			t.Errorf("%s: the card does not go out", look)
+		}
+		if tt.Advance(time.Second); string(tt.Image().Pix) != shut {
+			t.Errorf("%s: something of the card is left", look)
+		}
+	}
+}
+
+// cut is the pixels of im inside r, row by row.
+func cut(im *image.RGBA, r ui.Rect) string {
+	var b strings.Builder
+	for y := int(r.Y); y < int(r.Y+r.H); y++ {
+		b.Write(im.Pix[im.PixOffset(int(r.X), y):im.PixOffset(int(r.X+r.W), y)])
+	}
+	return b.String()
+}
+
+// findAll is every text of the window that is label.
+func findAll(tt *ui.Tester, label string) (out []string) {
+	for _, text := range tt.Texts() {
+		if text == label {
+			out = append(out, text)
+		}
+	}
+	return out
 }
 
 // The avatar, the name and the rank are one button, at least 44 each way,
@@ -228,6 +390,54 @@ func TestPlayerCardPressOutside(t *testing.T) {
 				if hasLabel(tt, "棋手资料") {
 					t.Errorf("%s %v: the card stays", look, size)
 				}
+			}
+		}
+	}
+}
+
+// A press on the other player's plate shows that player's card in this one's
+// place: it asks for that card and closes nothing, one card shows, by the
+// plate pressed. A press on the plate the card came from closes it.
+func TestPlayerCardSwitch(t *testing.T) {
+	for _, look := range []string{settings.SkinPavilion, settings.SkinChunxiao} {
+		for _, size := range cardWindows {
+			what := fmt.Sprintf("%s %v", look, size)
+			g := cardGame()
+			f, tt := openCard(t, g, look, size[0], size[1])
+			keys := map[string]ui.Rect{"u2": mustFind(t, tt, "松风 资料"), "u1": mustFind(t, tt, "小橘 资料")}
+			plates := map[string]ui.Rect{"u2": mustFind(t, tt, "松风"), "u1": mustFind(t, tt, "小橘 轮到走棋")}
+			publishChat(f, tt, cardOf(g, "u2", 86))
+			for _, id := range []string{"u1", "u2", "u1"} {
+				f.calls = nil
+				tt.MoveTo(middle(keys[id]))
+				if got := tt.Cursor(); got != s.CursorPointer {
+					t.Errorf("%s: cursor %v on the other player's plate", what, got)
+				}
+				tt.ClickAt(middle(keys[id]))
+				tt.Frame()
+				if !slices.Equal(f.calls, []string{"player " + id}) {
+					t.Fatalf("%s: a press on the plate of %s calls %q", what, id, f.calls)
+				}
+				publishChat(f, tt, cardOf(g, id, 12))
+				card, plate := mustFind(t, tt, "棋手资料"), plates[id]
+				near := card.Y+card.H <= plate.Y+2 && card.Y+card.H >= plate.Y-12 || card.Y >= plate.Y+plate.H-2 && card.Y <= plate.Y+plate.H+12
+				if !near {
+					t.Errorf("%s: the card %v is not by the plate of %s %v", what, card, id, plate)
+				}
+				wantText(t, tt, "12")
+				if got := hasLabel(tt, "屏蔽消息"); got != (id == "u2") {
+					t.Errorf("%s: the card of %s offers blocking: %v", what, id, got)
+				}
+				if u := tt.Untracked(); len(u) > 0 {
+					t.Errorf("%s: signals read untracked: %v", what, u)
+				}
+			}
+			// The same plate again closes it.
+			f.calls = nil
+			tt.ClickAt(middle(keys["u1"]))
+			tt.Advance(time.Second)
+			if !slices.Equal(f.calls, []string{"hide player"}) {
+				t.Errorf("%s: a press on the card's own plate calls %q", what, f.calls)
 			}
 		}
 	}

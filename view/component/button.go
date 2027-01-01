@@ -38,6 +38,10 @@ type buttonLook struct {
 	// under the mouse: a button off the game pages (visual spec 3.6.1).
 	ground s.Color
 	lit    float32
+	// keys, when not nil, makes it a button of a game's page (visual spec
+	// 3.6.2); risk says it ends or destroys.
+	keys func() skin.Keys
+	risk bool
 }
 
 // ButtonKind says which of the three buttons SkinButton makes.
@@ -95,7 +99,8 @@ func SkinButton[T ui.StringValue](look func() skin.Overlay, kind ButtonKind, siz
 		return button(looks[kind], size, label, onClick)
 	}
 	base := looks[kind]
-	base.lit = 0 // a game's page has no mouse feedback
+	base.lit = 0 // a game's page has its own mouse feedback
+	base.keys, base.risk = func() skin.Keys { return look().Keys }, kind == Danger
 	base.skin = func() (skin.Button, bool) {
 		o := look()
 		return [...]skin.Button{Primary: o.Primary, Secondary: o.Secondary, Danger: o.Danger}[kind], o.Own
@@ -121,14 +126,8 @@ func button[T ui.StringValue](look buttonLook, size ButtonSize, label T, onClick
 		spacing, pad = 0, theme.Space4
 	}
 	key := Pressable(onClick)
-	if look.lit != 0 {
-		key.Style(Hand)
-	}
 	return key.Style(s.Height(height)).Children(func() {
-		sink := Sink
-		if look.lit != 0 {
-			sink = Dip()
-		}
+		sink := Dip()
 		face := ui.Row().Style(look.face, sink, s.Grow(1), s.Height(s.Fill), s.PaddingX(pad),
 			s.Align(s.Center), s.Justify(s.Center), s.Radius(theme.RadiusSm))
 		if look.lit != 0 {
@@ -154,8 +153,29 @@ func button[T ui.StringValue](look buttonLook, size ButtonSize, label T, onClick
 			})
 		}
 		face.Children(func() {
+			if look.keys != nil {
+				round := s.Dynamic(func() s.Attr {
+					if b, ok := look.skin(); ok && b.Radius != 0 {
+						return s.Radius(b.Radius)
+					}
+					return s.Radius(theme.RadiusSm)
+				})
+				if look.risk {
+					RiskLit(look.keys, round)
+				} else {
+					KeyLit(round)
+				}
+			}
 			ui.Text(label).Style(TextStyle(text), s.FontWeight(s.Semibold), s.LetterSpacing(spacing), s.SingleLine(true))
 		})
+		if look.risk {
+			face.Style(RiskOff, s.Dynamic(func() s.Attr {
+				if _, own := look.skin(); own {
+					return s.Of() // flat, as the skin's other keys
+				}
+				return edge(look.keys().RiskEdge)
+			}))
+		}
 	})
 }
 
@@ -182,10 +202,10 @@ func UnreadyButton[T ui.StringValue](label T) ui.Element {
 	})
 }
 
-// Pressable is a button without a look. It stays in place while what is inside
+// Pressable is a button without a look, under the mouse's hand. It stays in place while what is inside
 // it sinks, so that a press at its very edge still ends on it.
 func Pressable(onClick func()) ui.Element {
-	return ui.ButtonBase().Group().DimDisabled(false).OnClick(onClick).OnKey(onePress)
+	return ui.ButtonBase().Group().DimDisabled(false).OnClick(onClick).OnKey(onePress).Style(Hand)
 }
 
 // onePress takes the repeats of Enter held down: that is still one press.

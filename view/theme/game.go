@@ -147,6 +147,11 @@ const (
 	ChatBubbleTools  = 52 // from the board's edge to the user's, clear of the tools
 	ChatMessage      = 30 // a message in the chat
 	ChatList         = 168
+	ChatHead         = 42 // the title's row in the chat of a wide window
+	ChatKeyRadius    = 7  // of a quick phrase, the field and the send key there
+	ChatEntry        = 64
+	ChatSendWidth    = 68
+	ChatSendHeight   = 36
 	ChatUnreadDot    = 9
 	ChatCount        = 50  // the width of the 0/50 count
 	ChatRefused      = 0.6 // the opacity of a text that was not sent

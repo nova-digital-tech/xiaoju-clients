@@ -181,7 +181,7 @@ func ComputerGame(e Env) {
 		if ui.Untrack(side) == ui.Untrack(user) { // the user's place stays theirs in every game
 			photo, name, note = func() *string { return e.me().Avatar }, func() string { return e.me().Name }, func() string { return sideName(user()) }
 		}
-		plate(e, form, nil, turn(side), photo, name, note, func() (string, string, int) { return clock(side()) }, nil)
+		plate(e, form, turn(side), photo, name, note, func() (string, string, int) { return clock(side()) }, nil, nil)
 	}
 	drawBoard := func() {
 		playBoard(e, func() bool { return game.Get().Active }, func() board.Snapshot { return game.Get().Board }, e.Core.LocalTap, urgent)

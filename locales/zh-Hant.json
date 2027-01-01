@@ -589,6 +589,24 @@
   "roomNoHandicap": "不讓子",
   "chat": "聊天",
   "chatUnread": "聊天，有未讀訊息",
+  "chatFriend": "好友 · {name}",
+  "@chatFriend": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatOpponent": "對手 · {name}",
+  "@chatOpponent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMore": "更多聊天操作",
+  "chatHint": "Enter 傳送，Shift + Enter 換行",
   "chatTitle": "聊天 · {name}",
   "@chatTitle": {
     "placeholders": {
@@ -628,6 +646,8 @@
       }
     }
   },
+  "xiangqiRecord": "象棋戰績",
+  "jieqiRecord": "揭棋戰績",
   "cardGames": "總局",
   "cardWins": "勝",
   "cardDraws": "和",

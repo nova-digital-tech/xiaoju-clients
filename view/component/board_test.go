@@ -399,8 +399,8 @@ func TestBoardDropWaits(t *testing.T) {
 			}
 			b.ClickAt(b.at("h2"))
 			b.late[2]()
-			b.Frame()
-			b.Frame()
+			b.MoveTo(ui.Point{X: 1, Y: 1}) // off the piece, which would rise under the mouse
+			b.Advance(time.Second)
 		}
 		if !b.piece(b.at(c.lands)) || b.FrameRequested() {
 			t.Errorf("%s: the piece is not on %s", c.name, c.lands)

@@ -306,8 +306,8 @@ func TestChunxiaoWide(t *testing.T) {
 					}
 				}
 			}
-			want("the opponent's plate", top, ui.Rect{X: 39.4, Y: 173, W: 260, H: 118})
-			want("the user's plate", bottom, ui.Rect{X: 39.4, Y: 440, W: 260, H: 118})
+			want("the opponent's plate", top, ui.Rect{X: 39.4, Y: 152, W: 260, H: 118})
+			want("the user's plate", bottom, ui.Rect{X: 39.4, Y: 490, W: 260, H: 118})
 			leave := find(map[string]string{"zh-Hans": "退出棋局", "en": "Leave the game", "zh-Hant": "退出棋局"}[lang])
 			want("the arrow", leave, ui.Rect{X: 33.4, Y: 88, W: 44, H: 44})
 			b := find(map[string]string{"zh-Hans": "棋盘", "en": "Board", "zh-Hant": "棋盤"}[lang])

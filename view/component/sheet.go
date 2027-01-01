@@ -40,10 +40,9 @@ func SkinSheet(open *ui.Signal[bool], look func() skin.Overlay, title func() str
 // FixedSheet is a SkinSheet whose body does not scroll as a whole: it gives
 // way itself where the window is low.
 func FixedSheet(open *ui.Signal[bool], look func() skin.Overlay, title func() string, body func()) {
-	key, wash, sink := Pressable, s.Of(), Sink
-	if look == nil { // the app's own: with the mouse's feedback
-		look, key = AppOverlay, Key
-		wash, sink = Feedback(false, s.Background(theme.HoverIconWash), s.Background(theme.HoverIconWash)), Dip()
+	key, wash, sink := Key, Feedback(false, s.Background(theme.HoverIconWash), s.Background(theme.HoverIconWash)), Dip()
+	if look == nil {
+		look = AppOverlay
 	}
 	// in is c, or in a skin with its own look what of picks.
 	in := func(c s.Color, of func(skin.Overlay) s.Color) s.Color {

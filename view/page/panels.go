@@ -94,6 +94,7 @@ func (p panels) choice(label func() string, main bool, onClick func()) ui.Elemen
 				}
 				return s.Of(s.Background(k.Wash), s.TextColor(k.Text), s.BorderWidth(1), s.BorderColor(k.Edge))
 			})).Children(func() {
+			component.KeyLit(s.Radius(theme.ReplayKeyRadius))
 			ui.Text(label).AccessHidden(true).Style(component.TextStyle(theme.ReplayLabel), s.NoWrap(true), s.Dynamic(func() s.Attr {
 				if p.wide() {
 					return s.FontSize(p.keyTextWide)
@@ -107,7 +108,10 @@ func (p panels) choice(label func() string, main bool, onClick func()) ui.Elemen
 // plainKey is a key without a face, of what content makes.
 func (p panels) plainKey(label func() string, width float32, onClick func(), content func()) ui.Element {
 	return component.Pressable(onClick).Label(label).Style(s.NoShrink(true), p.high(theme.ReplayKey), s.MinWidth(width)).Children(func() {
-		ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space4), s.Disabled(s.Opacity(theme.ReplayOff))).Children(content)
+		ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space4), s.Disabled(s.Opacity(theme.ReplayOff))).Children(func() {
+			component.IconLit()
+			content()
+		})
 	})
 }
 
@@ -139,7 +143,6 @@ func (p panels) heading(label func() string) {
 func (p panels) nameField(name *ui.Signal[string], problem func() string, edited func(), busy func() bool, enter func()) {
 	in := component.TextInput(name, locales.SavedName, nil, enter)
 	in.Label(locales.SavedName).Error(problem)
-	in.Style(component.StillInput)
 	in.MaxLength(maxSavedName).ReturnKey(ui.ReturnDone).OnChange(edited).Disabled(busy)
 	in.AutoFocus()
 	ui.Text(problem).AccessHidden(true).Style(component.TextStyle(theme.Text12), s.Height(theme.Space32), s.PaddingY(theme.Space8), s.TextAlign(s.Center), s.FontWeight(s.Semibold),

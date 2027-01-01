@@ -50,6 +50,7 @@ func (p *study) menuPanel(paste func()) {
 				ink = inkRed
 			}
 			component.Pressable(once(p.menu, do)).Label(label).Style(s.NoShrink(true), p.high(theme.StudyMenuRow), s.PaddingX(17)).Children(func() {
+				component.RowLit()
 				ui.Box().AccessHidden(true).Style(s.Position(s.Absolute), s.Insets(0, 17), s.Bottom(s.Auto), s.Height(1), s.Dynamic(func() s.Attr { return s.Background(p.look().Edge) }))
 				ui.Row().Style(component.Sink, s.Grow(1), s.PaddingX(2), s.Align(s.Center), s.Gap(14)).Children(func() {
 					ui.Icon(glyph).Style(s.NoShrink(true), s.Size(s.Px(theme.StudyMenuIcon), s.Px(theme.StudyMenuIcon)), p.ink(ink))

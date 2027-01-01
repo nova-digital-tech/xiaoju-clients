@@ -192,11 +192,11 @@ func (p *study) firstSide(r func() ui.Rect) {
 	})
 }
 
-// endKey is 结束模拟, in the colours of 退出 in a result.
+// endKey is 结束模拟, in the red of a key that ends or destroys.
 func (p *study) endKey() ui.Element {
-	return p.key(workKey{label: locales.EndSimulation, face: func(theme.ResearchColors) keyFace {
-		k := p.e.Skin.Get().Result.Danger
-		return keyFace{k.Face.From, k.Edge, k.Ink, theme.ResearchMain}
+	return p.key(workKey{label: locales.EndSimulation, risk: true, face: func(theme.ResearchColors) keyFace {
+		k := p.e.keys()
+		return keyFace{k.Risk, k.RiskEdge, theme.GameRiskText, theme.ResearchMain}
 	}, do: func() { p.finish(local.StudyEnd) }})
 }
 

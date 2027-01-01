@@ -323,10 +323,10 @@ func (r *ending) panel(e Env, layout func() gameLayout, p resultParts) {
 				})
 			})
 			ui.Column().Style(s.Gap(theme.Space8)).Children(func() {
-				r.key(look, p.first, true)
+				r.key(e.keys, look, p.first, true)
 				ui.Row().Style(s.Gap(theme.Space8)).Children(func() {
 					for _, k := range p.rest {
-						make := func() { r.key(look, k, false).Style(s.Grow(1), s.Basis(0), s.MinWidth(0)) }
+						make := func() { r.key(e.keys, look, k, false).Style(s.Grow(1), s.Basis(0), s.MinWidth(0)) }
 						if k.show == nil {
 							make()
 						} else {
@@ -348,12 +348,14 @@ func (r *ending) invite(e Env, logIn func()) {
 	main := func(l skin.Result) s.Color { return l.Text }
 	ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space4)).Children(func() {
 		component.Pressable(r.do(logIn)).Label(func() string { return locales.InviteTitle() + " " + locales.InviteText() }).Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
+			component.RowLit(s.Insets(-theme.Space4), s.Radius(theme.RadiusSm))
 			ui.Column().Style(component.Sink, s.Grow(1), s.MinWidth(0)).Children(func() {
 				ui.Text(locales.InviteTitle).Style(component.TextStyle(theme.Text14), s.FontWeight(s.Semibold), ink(main))
 				ui.Text(locales.InviteText).Style(component.TextStyle(theme.Text12), ink(main))
 			})
 		})
 		component.Pressable(r.do(e.Core.CloseInvite)).Label(locales.Close).Style(s.Size(s.Px(44), s.Px(44)), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+			component.IconLit(s.Insets(6))
 			ui.Icon(crossIcon).Style(s.Size(s.Px(16), s.Px(16)), ink(main))
 		})
 	})
@@ -382,7 +384,7 @@ func ornament(look func() skin.Result, right bool) {
 }
 
 // key is a key of the result in the skin's look.
-func (r *ending) key(look func() skin.Result, k resultKey, first bool) ui.Element {
+func (r *ending) key(keys func() skin.Keys, look func() skin.Result, k resultKey, first bool) ui.Element {
 	type face struct {
 		skin.Button
 		radius float32
@@ -411,8 +413,23 @@ func (r *ending) key(look func() skin.Result, k resultKey, first bool) ui.Elemen
 			p.FillGradient(r, f.Face, f.radius)
 			p.Border(r, f.Edge, 1, f.radius)
 		})
+		radius := s.Dynamic(func() s.Attr { return s.Radius(of().radius) })
+		risk := k.danger && !first
+		if risk {
+			box.Style(component.RiskOff)
+		}
 		box.Children(func() {
-			ui.Text(k.label).Style(component.TextStyle(size), s.FontWeight(s.Semibold), s.SingleLine(true), s.MinWidth(0), s.Dynamic(func() s.Attr { return s.TextColor(of().Ink) }))
+			if risk {
+				component.RiskLit(keys, radius)
+			} else {
+				component.KeyLit(radius)
+			}
+			ui.Text(k.label).Style(component.TextStyle(size), s.FontWeight(s.Semibold), s.SingleLine(true), s.MinWidth(0), s.Dynamic(func() s.Attr {
+				if risk {
+					return s.TextColor(theme.GameRiskText)
+				}
+				return s.TextColor(of().Ink)
+			}))
 		})
 	})
 }

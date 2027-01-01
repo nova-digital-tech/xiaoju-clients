@@ -128,16 +128,11 @@ func gamePage(e Env, layout func() gameLayout, res *ending, parts resultParts, g
 			}
 			ui.Show(func() bool { return aside() && stacked() }, func() {
 				ui.Box().Style(scaled(func() (ui.Rect, float32) {
-					y, h := float32(91), float32(theme.PlateCardHeight)
-					switch {
-					case carding() && mine:
-						y, h = 459, theme.PlateTight
-					case carding():
-						y, h = 67, theme.PlateTight
-					case mine:
-						y = 358
+					y := float32(70)
+					if mine {
+						y = 408
 					}
-					return panel(16, y, 260, h)()
+					return panel(16, y, 260, theme.PlateCardHeight)()
 				})).Children(func() { g.plate(side, plateCard) })
 			})
 			ui.Show(func() bool { return upright() && stacked() }, func() {
@@ -163,9 +158,9 @@ func gamePage(e Env, layout func() gameLayout, res *ending, parts resultParts, g
 						return ui.Rect{X: r.x + (at.X+2)*r.z, Y: r.y + at.Y*r.z, W: w, H: h}, z
 					}
 					if l.band == bandWide {
-						y := float32(68)
+						y := float32(70)
 						if mine {
-							y = 526
+							y = 444
 						}
 						v, unit := panel(28, y, w, h)()
 						return v, 1.4 * unit
@@ -186,6 +181,7 @@ func gamePage(e Env, layout func() gameLayout, res *ending, parts resultParts, g
 			}
 			key(10, 6, exitIcon, locales.LeaveGame, g.leave)
 			key(238, 6, gearIcon, locales.GameSettings, g.setting)
+			// The card of a player lies where the status is, and the actions stay.
 			ui.Show(func() bool { return !carding() }, func() {
 				ui.Column().Style(scaled(func() (ui.Rect, float32) {
 					if stacked() {
@@ -193,13 +189,8 @@ func gamePage(e Env, layout func() gameLayout, res *ending, parts resultParts, g
 					}
 					return panel(16, 274, 260, 78)()
 				}), s.Align(s.Center), s.Gap(theme.Space4)).Children(func() { sideStatus(e, g.status, g.note) })
-				ui.Column().Style(scaled(func() (ui.Rect, float32) {
-					if stacked() {
-						return panel(16, 552, 260, 60)()
-					}
-					return panel(16, 404, 260, 104)()
-				}), s.Justify(s.End)).Children(func() { actionRow(e, g.items) })
 			})
+			ui.Column().Style(scaled(panel(16, 506, 260, 104)), s.Justify(s.End)).Children(func() { actionRow(e, g.items) })
 		})
 		ui.Show(func() bool { return wide() && g.chat != nil }, func() {
 			c := ui.Current()
@@ -282,6 +273,7 @@ func sideKey(e Env, glyph *ui.SVG, label func() string, onClick func()) {
 		text := func() s.Color { return e.Skin.Get().Side.Text }
 		paint(face, text, func(p *ui.Painter, r ui.Rect, c s.Color) { p.Border(r, c.Alpha(0.55), 1, r.H/2) })
 		face.Children(func() {
+			component.IconLit(s.Radius(theme.RadiusFull))
 			ui.Icon(glyph).Style(s.Size(s.Px(theme.MenuKeyIcon), s.Px(theme.MenuKeyIcon)), s.Dynamic(func() s.Attr { return s.TextColor(text()) }))
 		})
 	})

@@ -59,6 +59,8 @@ func HandicapBoard(colour func() rules.Color, marked func() Handicap, look func(
 		c     rules.Color
 		marks Handicap
 		b     = &boardView{names: names{}}
+		hot   = rise{sq: board.NoSquare, old: board.NoSquare} // the givable piece under the mouse
+		shape = ui.NewSignal(s.CursorDefault)
 	)
 	el := ui.Box().Label(locales.HandicapBoard).Style(s.Width(w), s.MaxWidth(s.Percent(100)), s.AspectRatio(float32(w)/h), s.NoShrink(true), s.AlignSelf(s.Center))
 	el.Draw(func(p *ui.Painter, r ui.Rect) {
@@ -89,6 +91,7 @@ func HandicapBoard(colour func() rules.Color, marked func() Handicap, look func(
 		p.StrokePolyline([][2]float32{{r.X + side + 3*d, r.Y + side + 2*d}, {r.X + side + 5*d, r.Y + bottom}}, theme.BoardLineWidth, look.BoardLine)
 		p.StrokePolyline([][2]float32{{r.X + side + 5*d, r.Y + side + 2*d}, {r.X + side + 3*d, r.Y + bottom}}, theme.BoardLineWidth, look.BoardLine)
 
+		hot.step(p)
 		m := standOf(look, pitch) // the board's pieces
 		z := m.r
 		for i := range handicapRanks * rules.Files {
@@ -99,6 +102,9 @@ func HandicapBoard(colour func() rules.Color, marked func() Handicap, look func(
 			}
 			piece.Color = c
 			x, y := r.X+side+float32(sq.File())*d, r.Y+side+float32(handicapRanks-1-sq.Rank())*d-m.depth/2
+			if !p.ReduceMotion() {
+				y -= theme.HoverPieceUp * k * hot.of(sq)
+			}
 			b.drawMan(p, z/theme.PieceRadius, m.letter, x, y, 0, true, board.Cell{Piece: piece})
 			if !marks[sq] {
 				continue
@@ -111,17 +117,47 @@ func HandicapBoard(colour func() rules.Color, marked func() Handicap, look func(
 			p.Text(l, bx-l.Width/2, by-l.Height/2, mark)
 		}
 	})
+	at := func(x, y float32) rules.Square {
+		side := theme.BoardSides * pitch / theme.BoardPitch
+		col := int(math.Round(float64((x - side) / pitch)))
+		row := int(math.Round(float64((y - side) / pitch)))
+		if col < 0 || col >= rules.Files || row < 0 || row >= handicapRanks {
+			return board.NoSquare
+		}
+		if sq := rules.NewSquare(col, handicapRanks-1-row); givable(sq) {
+			return sq
+		}
+		return board.NoSquare
+	}
+	// Under the mouse a piece that can be given rises (visual spec 3.6.2).
+	aim := func(sq rules.Square) {
+		if sq == hot.sq {
+			return
+		}
+		hot.to(sq)
+		shape.Set(map[bool]s.CursorShape{false: s.CursorDefault, true: s.CursorPointer}[sq.Valid()])
+		el.Repaint()
+	}
+	active := ui.Current().WindowActive()
+	el.Style(s.Cursor(shape))
+	el.OnPointerMove(func(x, y float32) {
+		if active.Peek() {
+			aim(at(x, y))
+		}
+	})
+	el.OnHover(func(in bool) {
+		if !in {
+			aim(board.NoSquare)
+		}
+	})
 	el.OnPointer(func(ev ui.PointerEvent) {
+		if ev.Pointer == ui.PointerTouch {
+			aim(board.NoSquare)
+		}
 		if ev.Kind != ui.PointerRelease {
 			return
 		}
-		side := theme.BoardSides * pitch / theme.BoardPitch
-		col := int(math.Round(float64((ev.X - side) / pitch)))
-		row := int(math.Round(float64((ev.Y - side) / pitch)))
-		if col < 0 || col >= rules.Files || row < 0 || row >= handicapRanks {
-			return
-		}
-		if sq := rules.NewSquare(col, handicapRanks-1-row); givable(sq) {
+		if sq := at(ev.X, ev.Y); sq.Valid() {
 			onTap(sq)
 		}
 	})

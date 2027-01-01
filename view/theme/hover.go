@@ -28,6 +28,30 @@ const (
 	HoverIconDisc = 36 // the round base under an icon, at most
 	HoverOption   = 5  // the corners of the wash under an option
 
+	// The mouse on a board (visual spec 3.6.2). A piece that can be picked
+	// rises, its shadow lower and darker; a point the picked piece can go to
+	// grows over a jade bed; a piece it can take has its corners closer, darker
+	// and thicker. Lengths are in the board's unit.
+	HoverPieceTime     = 95 * time.Millisecond
+	HoverPieceUp       = 1.25
+	HoverShadowDown    = 1
+	HoverShadowOpacity = 0.6
+	HoverTargetGrow    = 1.3
+	HoverBed           = 8
+	HoverBedOpacity    = 0.26
+	HoverCaptureShrink = 0.96
+	HoverCaptureDark   = 0.8
+	HoverCaptureWidth  = 2.7
+	HoverPlace         = 0.36 // of the pitch: the ring on a point that takes the editor's piece
+	HoverStillLight    = 0.07 // with less motion asked for: lighter in place of moving
+
+	// The keys of a game's pages (visual spec 3.6.2).
+	GameHoverTime  = 100 * time.Millisecond
+	GameKeyLight   = 0.13 // lighter under the mouse
+	GameKeyDark    = 0.1  // darker while pressed
+	GameKeyOff     = 0.42 // a key that ends or destroys, disabled
+	GameIconRadius = 8
+
 	// How much lighter a button's face is under the mouse, and while pressed.
 	LitPrimary   = 1.09
 	LitSecondary = 0.96

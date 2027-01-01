@@ -135,6 +135,7 @@ func (b *savedBook) manageDialog() {
 				p.line()
 			}
 			component.Pressable(once(b.managing, do)).Label(func() string { return strings.TrimSpace(label() + " " + note) }).Style(s.NoShrink(true), p.high(theme.ManageRow+1)).Children(func() {
+				component.RowLit(s.Radius(theme.RadiusSm))
 				ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.PaddingX(theme.Space12), s.Gap(14), s.Align(s.Center)).Children(func() {
 					ui.Icon(glyph).Style(s.NoShrink(true), s.Size(s.Px(theme.ManageIcon), s.Px(theme.ManageIcon)), p.ink(mark))
 					p.text(label, theme.Text14, ink).AccessHidden(true).Style(s.Grow(1), s.Basis(0), s.FontWeight(s.Medium), s.Dynamic(func() s.Attr {
@@ -164,6 +165,7 @@ func (b *savedBook) manageDialog() {
 		row(binIcon, locales.DeleteSavedGame, "", true, func() { b.deleting.Set(true) })
 		p.line()
 		component.Pressable(func() { b.managing.Set(false) }).Label(locales.Cancel).Style(s.NoShrink(true), p.high(theme.ManageRow)).Children(func() {
+			component.RowLit(s.Radius(theme.RadiusSm))
 			ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 				p.text(locales.Cancel, theme.Text14, inkSub).AccessHidden(true)
 			})

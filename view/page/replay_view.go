@@ -318,7 +318,6 @@ func (p *replay) targetDialog() {
 		p.text(func() string { return locales.PickStepNote(r.Ply, r.Total) }, theme.ReplayNote, inkSub).Style(s.TextAlign(s.Center), s.MarginBottom(theme.Space12))
 		in := component.TextInput(value, locales.TargetStep, nil, jump)
 		in.Label(locales.TargetStep).Error(problem.Get)
-		in.Style(component.StillInput)
 		in.Keyboard(ui.KeyboardNumber).MaxLength(5).ReturnKey(ui.ReturnGo).OnChange(func() { problem.Set("") })
 		in.SetTextSelection(0, len(value.Peek()))
 		in.AutoFocus()

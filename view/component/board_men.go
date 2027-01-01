@@ -87,6 +87,8 @@ func (b *boardView) drawMen(p *ui.Painter, r ui.Rect) {
 	if g.k != b.nameScale {
 		b.names, b.nameScale = names{}, g.k
 	}
+	b.ease(p, g)
+	still := p.ReduceMotion()
 	k, snap, marks := g.k, &b.snap, b.skin.Marks
 	pitch := theme.BoardPitch * k
 	m := standOf(b.skin, pitch)
@@ -145,8 +147,16 @@ func (b *boardView) drawMen(p *ui.Painter, r ui.Rect) {
 				theme.PieceShadowHeldBlur*u, 0, marks.Shadow.Alpha(theme.PieceShadowHeldOpacity))
 			continue
 		}
-		p.Shadow(ui.Rect{X: x - m.r, Y: y - half, W: 2 * m.r, H: 2 * half}, m.r, theme.PieceShadowX*u, m.depth+theme.PieceShadowY*u,
-			theme.PieceShadowBlur*u, 0, marks.Shadow.Alpha(b.skin.Hold.Shade))
+		// Under the mouse its shadow is lower and darker.
+		down, shade := float32(0), b.skin.Hold.Shade
+		if lv := b.lifted(sq); lv > 0 {
+			shade += (theme.HoverShadowOpacity - shade) * lv
+			if !still {
+				down = lv * theme.HoverShadowDown * u
+			}
+		}
+		p.Shadow(ui.Rect{X: x - m.r, Y: y - half, W: 2 * m.r, H: 2 * half}, m.r, theme.PieceShadowX*u, m.depth+theme.PieceShadowY*u+down,
+			theme.PieceShadowBlur*u, 0, marks.Shadow.Alpha(shade))
 	}
 	if selected {
 		x, y := at(snap.Selected)
@@ -164,7 +174,15 @@ func (b *boardView) drawMen(p *ui.Painter, r ui.Rect) {
 			continue
 		}
 		x, y := at(sq)
-		b.drawMan(p, kp, m.letter, x, y-m.depth/2, 0, false, c)
+		y -= m.depth / 2
+		lv := b.lifted(sq)
+		if !still {
+			y -= lv * theme.HoverPieceUp * u
+		}
+		b.drawMan(p, kp, m.letter, x, y, 0, false, c)
+		if still && lv > 0 {
+			p.Fill(disc(x, y, m.r), theme.Paper.Alpha(theme.HoverStillLight*lv), m.r)
+		}
 	}
 	if selected {
 		if c, ok := standing(snap.Selected); ok {
@@ -177,19 +195,35 @@ func (b *boardView) drawMen(p *ui.Painter, r ui.Rect) {
 	if selected {
 		for _, sq := range snap.Targets {
 			x, y := at(sq)
+			// Under the mouse, or under the piece carried, the mark is stronger.
+			lv := b.hover.level[sq]
+			grown := lv
+			if still {
+				grown = 0
+			}
 			if snap.Squares[sq].Empty() {
 				const r, edge = theme.MarkTargetRadius, theme.MarkTargetEdge / 2
-				p.Fill(disc(x, y, (r+edge)*u), marks.TargetEdge, (r+edge)*u)
-				p.Fill(disc(x, y, (r-edge)*u), marks.Target, (r-edge)*u)
+				if lv > 0 {
+					p.Fill(disc(x, y, theme.HoverBed*u), theme.MarkMoveBed.Alpha(theme.HoverBedOpacity*lv), theme.HoverBed*u)
+				}
+				z := u * (1 + (theme.HoverTargetGrow-1)*grown)
+				p.Fill(disc(x, y, (r+edge)*z), marks.TargetEdge, (r+edge)*z)
+				p.Fill(disc(x, y, (r-edge)*z), marks.Target, (r-edge)*z)
 				continue
 			}
 			// Four corners around the face of a piece that can be taken.
 			y -= m.depth / 2
 			z := m.scale * u
+			wide, ink := theme.MarkCaptureWidth*z, marks.Capture
+			if lv > 0 {
+				wide += (theme.HoverCaptureWidth - theme.MarkCaptureWidth) * lv * z
+				ink = theme.Lit(ink, 1-(1-theme.HoverCaptureDark)*lv)
+				z *= 1 - (1-theme.HoverCaptureShrink)*grown
+			}
 			const q, l = theme.MarkCaptureReach, theme.MarkCaptureReach - theme.MarkCaptureLength
 			for _, dx := range []float32{-1, 1} {
 				for _, dy := range []float32{-1, 1} {
-					p.StrokePolyline([][2]float32{{x + dx*q*z, y + dy*l*z}, {x + dx*q*z, y + dy*q*z}, {x + dx*l*z, y + dy*q*z}}, theme.MarkCaptureWidth*z, marks.Capture)
+					p.StrokePolyline([][2]float32{{x + dx*q*z, y + dy*l*z}, {x + dx*q*z, y + dy*q*z}, {x + dx*l*z, y + dy*q*z}}, wide, ink)
 				}
 			}
 		}

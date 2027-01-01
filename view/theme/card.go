@@ -1,5 +1,7 @@
 package theme
 
+import "time"
+
 // The avatar of a player's plate and the player card over a game (P18, P19),
 // from the visual spec (3.16). Their colours are in the tokens.
 const (
@@ -8,8 +10,6 @@ const (
 	PlateAvatarIn   = 2.5  // from the outer edge to the inner ring
 	PlateAvatarArc  = 1.75 // and to the middle of the light on it
 	PlateAvatarDrop = 2    // the shadow below
-	PlateAvatarHint = 0.12 // the light over it under a pointer
-	PlateAvatarDown = 0.96 // its size while pressed
 
 	// The badge with an i at its lower right, on the plate of a player whose
 	// card can be opened: how far from the avatar's middle, and its radius.
@@ -18,49 +18,40 @@ const (
 	PlateBadgeLongX, PlateBadgeLongY = 15, 14
 	PlateBadgeLong                   = 7
 
-	// The plates of the wide panel while a card is open between them.
-	PlateTight       = 70
-	PlateTightClock  = 19
-	PlateTightStep   = 16
-	PlateTightClocks = 95 // the width of the times with their labels
-	PlateTightTurn   = 20
-	PlateTightRow    = 21
+	// The player card (visual spec 3.16), in its own units: 274 wide as a card
+	// of its own (C), as wide as the plate where it goes on from it (B).
+	PlayerCardWidth      = 274
+	PlayerCardHeight     = 118  // the record alone
+	PlayerCardHeightKeys = 168  // with the keys under it
+	PlayerCardMost       = 1.16 // how large C is shown at most
+	PlayerCardEdge       = 8    // the least from it to the window's sides
+	PlayerCardAway       = 9    // from the plate to C, which its arrow bridges
+	PlayerCardJoin       = 1    // how far B reaches into the plate's edge
+	PlayerCardJoined     = 13   // the height of B's square end at the plate
+	PlayerCardArrow      = 8
+	PlayerCardArrowEdge  = 18 // the arrow's middle from the card's sides, at least
+	PlayerCardRadius     = 10
+	PlayerCardRadiusLong = 15 // that of 海棠春晓
+	PlayerCardKeyRadius  = 8
+	PlayerCardClose      = 42 // the close key
+	PlayerCardTitleTop   = 16
+	PlayerCardHead       = 43 // the line under the title
+	PlayerCardCountsTop  = 56
+	PlayerCardColumns    = 12 // from its sides to the four counts
+	PlayerCardKeysTop    = 111
+	PlayerCardLongCount  = 4 // a count of more digits is written smaller
 
-	PlayerCardWidth     = 288
-	PlayerCardWide      = 244 // in a wide window's left column
-	PlayerCardWideLong  = 260 // that of 海棠春晓
-	PlayerCardEdge      = 10  // the least from it to the window's edges
-	PlayerCardTop       = 24  // down to the avatar
-	PlayerCardInset     = 20
-	PlayerCardColumns   = 13 // from its sides to the four counts
-	PlayerCardFrame     = 80 // the avatar with its frame, and in a low window
-	PlayerCardFrameLow  = 56
-	PlayerCardRim       = 4 // the frame's width
-	PlayerCardName      = 28
-	PlayerCardRank      = 30
-	PlayerCardRule      = 8
-	PlayerCardCounts    = 43
-	PlayerCardCountRule = 31
-	PlayerCardFoot      = 18
-	PlayerCardGap       = 19 // over the keys, and in the wide panel of 海棠春晓
-	PlayerCardGapLong   = 6
-	PlayerCardClose     = 12.5 // the radius of the ring of the close key
-	PlayerCardLow       = 340  // a window with less height for it is a low one
-	PlayerCardRoom      = 316  // the most it has between the plates of a wide window
-	PlayerCardBadge     = 28
-	PlayerCardLongCount = 4 // a count of more digits is written smaller
-
-	PlayerCardRadius           = 12
-	PlayerCardRadiusLong       = 16 // those of 海棠春晓
-	PlayerCardInnerInset       = 4  // the inner line's corner is this much less
-	PlayerCardButtonRadius     = 7
-	PlayerCardButtonRadiusLong = 11
+	// It comes in 205 ms and goes in 150: B out of the plate, C from its arrow.
+	PlayerCardIn    = 205 * time.Millisecond
+	PlayerCardOut   = 150 * time.Millisecond
+	PlayerCardFrom  = 0.84
+	PlayerCardStays = 0.999 // the panel's opacity as it leaves: it only waits for the card
+	PlayerCardTo    = 0.86
 )
 
 // The text of the player card between the steps of the type scale.
 var (
-	PlayerCardNameText  = TextStyle{Family: Text14.Family, Size: 22, LineHeight: PlayerCardName, Weight: 600}
-	PlayerCardRankText  = TextStyle{Family: Text14.Family, Size: 14, LineHeight: 22, Weight: 600}
+	PlayerCardTitle     = TextStyle{Family: Text14.Family, Size: 15, LineHeight: 20, Weight: 600}
 	PlayerCardCount     = TextStyle{Family: FamilyVs, Size: 22, LineHeight: 26, Weight: 600}
 	PlayerCardCountLong = TextStyle{Family: FamilyVs, Size: 14, LineHeight: 26, Weight: 600}
 )

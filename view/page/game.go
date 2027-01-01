@@ -144,7 +144,7 @@ func gameMenu(e Env, open *ui.Signal[bool], items []menuItem, end int) {
 							p.Line(r.X+1, r.Y+r.H/2, r.X+r.W-1, r.Y+r.H/2, 1, k.Line)
 						})
 					}
-					toolKey(look, it, func() {
+					toolKey(look, e.keys, it, func() {
 						if open.Peek() { // a menu fading out takes no second press
 							shut()
 							it.do()
@@ -167,6 +167,7 @@ func menuKey(e Env, k func() skin.Button, glyph *ui.SVG, label func() string, on
 		face := ui.Row().Style(component.Sink, s.Size(s.Fill, s.Fill), s.Align(s.Center), s.Justify(s.Center))
 		paint(face, k, drawKey)
 		face.Children(func() {
+			component.IconLit(keyRound(k))
 			ui.Icon(glyph).Style(s.Size(s.Px(theme.MenuKeyIcon), s.Px(theme.MenuKeyIcon)), s.Dynamic(func() s.Attr { return s.TextColor(k().Ink) }))
 		})
 	})
@@ -191,7 +192,7 @@ func drawKey(p *ui.Painter, r ui.Rect, k skin.Button) {
 
 // toolKey is a key of the menu: its icon above its label. A key that cannot
 // be used is grey, with its reason on a tag at its top right.
-func toolKey(look func() skin.ToolMenu, it menuItem, onClick func()) ui.Element {
+func toolKey(look func() skin.ToolMenu, keys func() skin.Keys, it menuItem, onClick func()) ui.Element {
 	off := func() bool { return it.off != nil && it.off() != "" }
 	k := func() skin.Button {
 		if off() {
@@ -199,9 +200,10 @@ func toolKey(look func() skin.ToolMenu, it menuItem, onClick func()) ui.Element 
 		}
 		return look().Key
 	}
+	// A key that ends the game has the skin's red face, fainter while off.
 	ink := func() s.Color {
-		if it.danger && !off() {
-			return look().Danger
+		if it.danger {
+			return theme.GameRiskText
 		}
 		return k().Ink
 	}
@@ -212,7 +214,15 @@ func toolKey(look func() skin.ToolMenu, it menuItem, onClick func()) ui.Element 
 	return key.Children(func() {
 		face := ui.Column().Style(component.Sink, s.Size(s.Fill, s.Fill), s.PaddingX(theme.ToolTrayPadding), s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space4))
 		paint(face, k, drawKey)
+		if it.danger {
+			face.Style(component.RiskOff)
+		}
 		face.Children(func() {
+			if it.danger {
+				component.RiskLit(keys, keyRound(k))
+			} else {
+				component.KeyLit(keyRound(k))
+			}
 			ui.Icon(it.icon).Style(s.Size(s.Px(theme.ToolKeyIcon), s.Px(theme.ToolKeyIcon)), s.Dynamic(func() s.Attr { return s.TextColor(ink()) }))
 			ui.Text(it.label).AccessHidden(true).Style(component.TextStyle(theme.Text10), s.FontWeight(s.Semibold), s.NoWrap(true), s.Dynamic(func() s.Attr { return s.TextColor(ink()) }))
 		})
@@ -233,35 +243,30 @@ func toolKey(look func() skin.ToolMenu, it menuItem, onClick func()) ui.Element 
 
 // boardPrefs are the board's settings, shared by the settings page and the
 // settings inside a game: the move sound, the piece voice, on a phone the
-// vibration, the coordinates and the skin. Over a game (game true) they have
-// no mouse feedback.
-func boardPrefs(e Env, game bool) {
-	toggle := component.Switch
-	if game {
-		toggle = component.SkinSwitch
-	}
+// vibration, the coordinates and the skin.
+func boardPrefs(e Env) {
 	pref(locales.MoveSound, func() ui.Element {
-		return toggle(locales.MoveSound, func() bool { return e.Settings.Get().MoveSound }, locales.SwitchOn, locales.SwitchOff, e.Core.SetMoveSound)
+		return component.Switch(locales.MoveSound, func() bool { return e.Settings.Get().MoveSound }, locales.SwitchOn, locales.SwitchOff, e.Core.SetMoveSound)
 	})
 	pref(locales.PieceVoice, func() ui.Element {
-		return toggle(locales.PieceVoice, func() bool { return e.Settings.Get().PieceVoice }, locales.SwitchOn, locales.SwitchOff, e.Core.SetPieceVoice)
+		return component.Switch(locales.PieceVoice, func() bool { return e.Settings.Get().PieceVoice }, locales.SwitchOn, locales.SwitchOff, e.Core.SetPieceVoice)
 	})
 	if e.Phone() { // only a phone vibrates
 		pref(locales.Vibrate, func() ui.Element {
-			return toggle(locales.Vibrate, func() bool { return e.Settings.Get().Vibrate }, locales.SwitchOn, locales.SwitchOff, e.Core.SetVibrate)
+			return component.Switch(locales.Vibrate, func() bool { return e.Settings.Get().Vibrate }, locales.SwitchOn, locales.SwitchOff, e.Core.SetVibrate)
 		})
 	}
 	pref(locales.Coordinates, func() ui.Element {
-		return toggle(locales.Coordinates, func() bool { return e.Settings.Get().Coordinates }, locales.Show, locales.Hide, e.Core.SetCoordinates)
+		return component.Switch(locales.Coordinates, func() bool { return e.Settings.Get().Coordinates }, locales.Show, locales.Hide, e.Core.SetCoordinates)
 	})
-	skins(e, game)
+	skins(e)
 }
 
 // boardSettings is the sheet 棋盘设置 over a game while open. A change shows at
 // once, and the game goes on below it.
 func boardSettings(e Env, open *ui.Signal[bool]) {
 	component.SkinSheet(open, e.overlay, locales.BoardSettings, func() {
-		ui.Column().Children(func() { boardPrefs(e, true) })
+		ui.Column().Children(func() { boardPrefs(e) })
 	})
 }
 

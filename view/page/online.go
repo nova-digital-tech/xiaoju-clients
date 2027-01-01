@@ -254,7 +254,6 @@ func OnlineGame(e Env) {
 	sandboxKey := sandbox(e, e.Core.OnlineToSandbox, over, nil)
 	layout := gameRoom(e)
 	var talk *gameChat // nil in Wi-Fi play
-	carding := func() bool { return talk != nil && talk.showing() }
 	if !wifi {
 		t := newGameChat(e, game, layout)
 		talk = &t
@@ -271,9 +270,6 @@ func OnlineGame(e Env) {
 		rank := note(side)
 		if form == plateCard && !wifi { // it has the room to say of which kind the rank is
 			rank = func() string {
-				if carding() {
-					return note(side)()
-				}
 				kind := "象"
 				if game.Get().Game == online.GameJieqi {
 					kind = "揭"
@@ -282,11 +278,16 @@ func OnlineGame(e Env) {
 			}
 		}
 		var card func()
+		var spot *plateSpot
 		if talk != nil {
 			card = func() { talk.card(side()) }
+			spot = &talk.spots[0]
+			if ui.Untrack(side) == game.Peek().You {
+				spot = &talk.spots[1]
+			}
 		}
-		plate(e, form, carding, turn(side), func() *string { a := player().Avatar; return &a }, func() string { return player().Name }, rank,
-			func() (string, string, int) { return clock(side()) }, card)
+		plate(e, form, turn(side), func() *string { a := player().Avatar; return &a }, func() string { return player().Name }, rank,
+			func() (string, string, int) { return clock(side()) }, card, spot)
 	}
 	// An ask is grey once the game ended or its three are used.
 	askOff := func(kind string) func() string {
@@ -474,6 +475,7 @@ func status(e Env, game *ui.Signal[online.Snapshot], now func() int64, quit func
 		component.Pressable(reopen).Role(ui.RoleStatus).Label(line).Style(s.Position(s.Absolute), s.Top(0), s.Left(theme.Space8), s.Right(theme.Space8)).Children(func() {
 			ui.Row().Style(component.Sink, s.Width(s.Fill), s.Padding(theme.Space8, theme.Space12), s.Align(s.Center), s.Radius(theme.RadiusMd), s.BorderWidth(1), s.Shadow(theme.ShadowDialog),
 				s.Dynamic(func() s.Attr { return s.Of(s.Background(o().Face), s.BorderColor(o().Edge)) })).Children(func() {
+				component.KeyLit(s.Radius(theme.RadiusMd))
 				ui.Text(line).AccessHidden(true).Style(component.TextStyle(theme.Text14), s.Grow(1), s.Basis(0), s.MinWidth(0), s.Dynamic(func() s.Attr { return s.TextColor(o().Text) }))
 			})
 		})

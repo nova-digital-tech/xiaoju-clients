@@ -21,9 +21,6 @@ var inputLook = s.Of(
 // inputOver is the gold edge of an input under the mouse.
 var inputOver = s.Hover(s.BorderColor(theme.HoverEdge))
 
-// StillInput leaves the mouse's edge out of a TextInput on a game's panel.
-var StillInput = s.Of(s.Hover(s.BorderColor(theme.Line)), s.Focused(s.BorderColor(theme.Ink)), s.Invalid(s.BorderColor(theme.Danger)))
-
 func inputBorder(width float32, c s.Color) s.Attr {
 	return s.Of(s.BorderWidth(width), s.BorderColor(c), s.PaddingX(theme.Space12-width))
 }

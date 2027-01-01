@@ -47,6 +47,7 @@ func Board(data func() board.Snapshot, look func() *skin.Skin, coordinates func(
 // zero, the user's last seconds, it stands on the river, over the pieces.
 func GameBoard(data func() board.Snapshot, look func() *skin.Skin, coordinates func() bool, onTap func(rules.Square), onLift func(board.Call), onLand func(check bool, mate rules.Reason), onRefuse func(), left func() int) ui.Element {
 	b := &boardView{onTap: onTap, onLift: onLift, onLand: onLand, onRefuse: onRefuse}
+	b.hover.at = board.NoSquare
 	counting := false
 	fill := s.Of(s.Position(s.Absolute), s.Insets(0))
 	// The board lies in an element of its own, which a drag does not repaint.
@@ -65,6 +66,7 @@ func GameBoard(data func() board.Snapshot, look func() *skin.Skin, coordinates f
 		men := ui.Box().Ref(&b.men).Label(locales.Board).FocusRing(false).Style(fill).Draw(b.drawMen)
 		if onTap != nil {
 			men.OnPointer(b.pointer)
+			b.listen(men)
 		}
 		// Over the pieces, and only painted: taps go through to them.
 		if left != nil {
@@ -113,6 +115,7 @@ type boardView struct {
 	stamp   *stamp
 	refusal *refusal
 	pick    *picking
+	hover   hover
 	shown   bool // the first board data came
 
 	glow   []ui.GradientStop // of the piece picked, at glowAt of its opacity in glowOf
@@ -228,6 +231,11 @@ func (b *boardView) show(n board.Snapshot) {
 			b.flight.goHome()
 		}
 	}
+	// What the mouse is over may answer differently now, or be another square.
+	if n.Flipped != old.Flipped {
+		b.hover.at = board.NoSquare
+	}
+	b.aimed(b.hover.at)
 }
 
 // refusal is what the board shows when the piece picked was told to go where
@@ -341,8 +349,14 @@ func (b *boardView) pointer(ev ui.PointerEvent) {
 	g := fit(b.skin, ui.Rect{W: box.W, H: box.H})
 	x, y := g.place(ev.X, ev.Y)
 	at := board.FromView(int(math.Round(float64(x))), int(math.Round(float64(y))), b.snap.Flipped)
+	// A finger leaves nothing of the mouse's behind, and shows none of it.
+	over := at
+	if ev.Pointer == ui.PointerTouch || ev.Kind == ui.PointerCancel {
+		over = board.NoSquare
+	}
 	if ev.Kind == ui.PointerPress {
 		b.press = &press{square: at, startX: ev.X, startY: ev.Y, x: x, y: y}
+		b.point(over)
 		return
 	}
 	h := b.press
@@ -358,12 +372,14 @@ func (b *boardView) pointer(ev ui.PointerEvent) {
 				b.land()
 				b.flight = nil // picked up again on its way
 			}
+			b.carried(over)
 			b.men.Repaint()
 		}
 		return
 	}
 
 	b.press = nil
+	b.carried(over)
 	if h.dragging {
 		b.land() // a move still on its way comes down before the dragged piece takes its place
 		b.flight = &flight{to: h.square, pace: userPace, lift: 1, dragged: true, held: ev.Kind == ui.PointerRelease && at.Valid() && at != h.square,

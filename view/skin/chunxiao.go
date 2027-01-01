@@ -59,9 +59,7 @@ func chunxiao() *Skin {
 	keyOn := key
 	keyOn.Face, keyOn.Ink = flat(colors.GameKeyBgOpen), colors.GameKeyIconOpen
 
-	profile := playerCard(colors, theme.PlayerCardRadiusLong, theme.PlayerCardButtonRadiusLong)
-	profile.Branch, profile.Leaf = theme.PlayerCardChunxiaoBranch, theme.PlayerCardChunxiaoLeaf
-	profile.Petal, profile.PetalLight, profile.Eye = theme.PlayerCardChunxiaoPetal, theme.PlayerCardChunxiaoPetalLight, theme.BoardChunxiaoBlossomEye
+	profile := playerCard(colors, theme.PlayerCardRadiusLong)
 	return &Skin{
 		SkinColors: colors,
 		Stacked:    true,
@@ -103,9 +101,7 @@ func chunxiao() *Skin {
 			Line: theme.GameChunxiaoSideLine, Rule: theme.GameChunxiaoSideRule,
 			Action: Button{Face: flat(theme.GameChunxiaoActionBg), Edge: theme.GameChunxiaoActionBorder, Ink: ink, Radius: theme.OverlayRadius},
 			End:    danger},
-		Chat: Chat{Text: theme.GameChunxiaoChatText, Sub: theme.ChunxiaoInkMuted, Line: theme.GameChunxiaoChatAccent.Alpha(0.35),
-			Theirs: theme.GameChunxiaoChatTheirs, Mine: theme.GameChunxiaoPlateRightTurn, MineText: theme.GameChunxiaoChatMineText,
-			Phrase: porcelain.Alpha(0), PhraseEdge: theme.GameChunxiaoChatAccent.Alpha(0.8)},
+		Chat:  chatOf(colors),
 		Plate: plate, PlateTurn: turn, Card: card, CardTurn: cardTurn,
 		Mine:    Label{Face: flat(colors.GameBubbleBgMe), Edge: colors.GameBubbleBorderMe, Text: colors.GameBubbleTextMe},
 		Theirs:  Label{Face: flat(colors.GameBubbleBg), Edge: colors.GameBubbleBorder, Text: colors.GameBubbleText},

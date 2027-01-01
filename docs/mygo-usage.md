@@ -76,8 +76,7 @@ Points to note:
 | To make | Use |
 |---|---|
 | A button | `component.PrimaryButton(component.Normal, text, onClick)`, `SecondaryButton`; the size is `Normal` (44) or `Small` (36). Width and disabling are set on the returned element |
-| A clickable area with its own appearance, off the game pages | `component.Key(onClick)`: a `Pressable` with the hand cursor. Give it the mouse feedback of what it is (see "Mouse feedback" below); add `component.Dip()` to the content inside (it sinks when pressed, and stays with less motion asked for; `component.Sink`, which always sinks, is for a game's pages). A list row takes neither |
-| A clickable area on a game's page or panel (game, simulation, sandbox, replay, saved game detail) | `component.Pressable(onClick)`: no hand, no mouse feedback |
+| A clickable area with its own appearance | `component.Key(onClick)`, which is `component.Pressable(onClick)`: a press with the hand cursor. Give it the mouse feedback of what it is ("Mouse feedback" below; on a game's page "Mouse feedback on the game pages"); add `component.Dip()` to the content inside (it sinks when pressed, and stays with less motion asked for). A list row takes neither. A backdrop that takes a press and shows nothing is a `ui.ButtonBase` of its own |
 | A text input | `component.TextInput(value signal, placeholder text, error text function or nil, onSubmit or nil)`; on the returned element set `.Keyboard(ui.KeyboardPhone)`, `.Autofill(…)`, `.OnChange(f)` |
 | A page header | `component.Header(title, onBack or nil, action on the right or nil)`; use `component.HeaderAction` for the right side |
 | A confirm dialog | `component.ConfirmDialog(open signal, component.Confirm{…})` |
@@ -109,7 +108,7 @@ Points to note:
 
 ### Mouse feedback (visual spec 3.6.1)
 
-Only the pages without a board answer the mouse. All of it is in `view/component/hover.go`, and its numbers in `view/theme/hover.go`; the colours are the tokens `hover-*`. A page never writes its own hover style.
+This is for the pages without a board; those with one have their own, below. All of it is in `view/component/hover.go`, and its numbers in `view/theme/hover.go`; the colours are the tokens `hover-*`. A page never writes its own hover style.
 
 | What the key is | Inside `component.Key(onClick).Children(func() { … })` |
 |---|---|
@@ -121,7 +120,7 @@ Only the pages without a board answer the mouse. All of it is in `view/component
 | A key that looks like a button | `component.FaceLit(ground colour, theme.LitSecondary)` on the face; `PrimaryButton` and `SecondaryButton` have it |
 | Anything else that changes | `component.Feedback(moves, style under the mouse, style while pressed)` |
 
-- The shared components answer the mouse by default. On a game's panel use the still form: `component.SkinButton(look, …)`, `component.SkinSwitch`, `component.SkinSheet`/`FixedSheet` with a look, `component.Confirm{Look: …}`, `component.Row{Still: true}`, `component.Choice{Still: true}`, `.Style(component.StillInput)` on a `TextInput`. A nil look (`component.Sheet`, a `Confirm` without `Look`, `SkinButton(nil, …)`) is the app's own, with feedback.
+- The shared components answer the mouse everywhere, on a game's panel too: there is no still form. On a game's panel give them the skin's look (`component.SkinButton(look, …)`, `component.SkinSheet`/`FixedSheet` with a look, `component.Confirm{Look: …}`); a `SkinButton` of the danger kind then takes the skin's risk colours by itself. A nil look (`component.Sheet`, a `Confirm` without `Look`, `SkinButton(nil, …)`) is the app's own.
 - `Feedback` is `s.GroupHover` and `s.GroupPressed` with a transition each way (120 ms in, 150 ms out, 70 ms pressed): `s.GroupHover(attrs, ui.Animate(in))` over a base `ui.Animate(out)` gives the two times. It reads `c.WindowActive()` and `c.Preferences().ReduceMotion` in one `s.Dynamic`: no hover in a window that is not the active one, no fade and no movement with less motion.
 - An element's own `s.Hover` does not know the window: `TextInput` adds its gold edge in an `s.Dynamic` on `c.WindowActive()`. The order of the states is MyGo's (`Hover`, `Focused`, `Disabled`, `Invalid`), whatever the order of the attributes.
 - A tip shown under the mouse (the rank's name over a badge on the profile page) is made inside the `Key`, absolute, with opacity 0, `Feedback(false, shown, shown)` and `AccessHidden(true)`; a press keeps it with an `s.Dynamic` before the `Feedback`. `.IgnoreInput(true)` lets the pointer through it and through its text (`HitTest` and `PassThrough` leave what is inside it in the pointer's way), so the mouse on the tip is not on the key.
@@ -129,6 +128,26 @@ Only the pages without a board answer the mouse. All of it is in `view/component
 - `Children` may be called more than once and adds to what is there: a constructor puts its wash in first and the caller's content comes over it. A layer that must lie over later content takes `s.ZIndex(1)`.
 - MyGo has no brightness filter: a face lighter or darker by k is `theme.Lit(colour, k)` as its background.
 - After a page opens, the key under a mouse that has not moved is hovered at once. A test that looks at pixels after `tt.Click` moves the mouse off first (`tt.MoveTo`); `tt.SetWindowActive(false)` and `tt.SetPreferences(ui.Preferences{ReduceMotion: true})` set the other two conditions.
+
+### Mouse feedback on the game pages (visual spec 3.6.2)
+
+The pages with a board (game, simulation, sandbox, replay, saved game detail) and their panels. The parts are in `view/component/gamehover.go` and, for the board itself, `view/component/board_hover.go`; the numbers are in `view/theme/hover.go`, the colours the tokens `game-risk*`, `game-action-*`, `game-hover-*`, `mark-move-bed`, `mark-place*`, `game-chat-*`, which a page reads as `e.keys()` (`skin.Keys`). A page never writes its own hover style. What shows only, is disabled, or lies under a dialog answers nothing: no hand, no light, no sinking.
+
+| What the key is | Inside `component.Key(onClick).Children(func() { … })` |
+|---|---|
+| A key with a face of its own (a drawn key, a button of a panel) | `component.KeyLit(radius)` as the last thing inside the face: lighter under the mouse, darker while pressed. `SkinButton`, `panels.choice` and the work keys have it |
+| A key that is an icon alone (menu, chat, settings, close, back) | `component.IconLit(radius)` inside the face |
+| A row (a menu's line, a move of the list, a line of 棋谱管理) | `component.RowLit()` first inside the key |
+| 沙盘 and the like beside the board | `component.GoldEdge(radius)` inside the face: a gold edge, no growing |
+| A quick phrase of the wide chat panel | `component.ActionLit(e.keys, radius)` inside the face: the skin's `game-action-hover` and `game-action-pressed`, with the light edge. 求和, 悔棋 and 重新开始 are keys with a face of their own (`KeyLit`) |
+| What ends or destroys (认输, 退出, 举报, 结束模拟, 删除, a danger confirm) | `component.RiskLit(e.keys, radius)` inside the face, with `component.RiskOff()` on the face for when it is disabled and `theme.GameRiskText` for its ink: the skin's `game-risk*`, whatever the button's own colours. 返回原局 and 退出推演 destroy nothing and are plain keys |
+| A player's avatar that opens the card | `component.AvatarFace(func() { the avatar })`, the one of the other pages: the warm light around it, smaller while pressed. The clocks stay outside the key |
+
+- What is inside a key sinks with `component.Dip()`; colours change in 100 ms (`GameFeedback`, which is `Feedback` with the game pages' time). As off the game pages: no hover in a window that is not the active one, none from a finger, and with less motion nothing moves while the colours still change.
+- **The board** (`component.Board`) answers the mouse by itself where it takes taps (a nil `onTap` shows only): a piece that can be picked rises (`theme.HoverPieceUp`, its shadow lower and darker) and the mouse is a hand; with a piece picked, a point it can go to grows over a jade bed and a piece it can take has its corners closer, darker and thicker. Which squares answer comes from the board data alone (`CanMove`, `Turn`, `Selected`, `Targets`): nothing is asked of the rules as the mouse moves, a move within one square draws nothing, and only the pieces' layer is drawn again. The selected piece, a flight and a drag come first. A drag lights only the points the picked piece can go to, and the mouse is the grabbing hand. New board data, a finger, the mouse leaving, and the window losing the keyboard clear what no longer holds.
+- The editor (`component.NewEditor`) lights a piece of the box that is left, a piece that can be moved, and, with one picked, the empty points (what the core then places or refuses is unchanged); the half board of the handicap lights the pieces that can be given.
+- The player card (`view/page/playercard.go`) opens from the plate: in a wide window it is as wide as the plate and goes on from its edge (B), in an upright one a card of its own points at the avatar (C). It is a `ui.DialogBase` without a scrim, placed by a `Placer` from the plate's `Bounds()`, so a press outside closes it and reaches nothing, and the plates with their clocks stay where they are. A key of the panel laid over the other player's plate (its `Bounds()`, from the same `Placer`) shows that player's card in its place. MyGo plays `s.Enter`/`s.Exit` on the dialog's panel only, with constants: what moves inside the panel follows a signal set in `ui.AfterFrame` (coming) and when `open` turns false (going), with a plain `ui.Animate` transition, and the panel's own `s.Exit` keeps it until that is over. B is uncovered so: a clipping box moves one way and the card inside it as far the other way.
+- In tests: `tt.MoveTo(point)` is the mouse, `tt.Cursor()` its shape; `tt.FingerDown`/`tt.FingerUp` a finger; `tt.SetWindowActive(false)` and `tt.SetPreferences(ui.Preferences{ReduceMotion: true})` the other two conditions; `tt.Compose(text, caret)` an input method composing. Compare pictures (after `prepared(t, tt)` on a page with a scene), or `tt.Stats().Painted` for "nothing is drawn again" (`BenchmarkBoardMouse`).
 
 The names of the low-level parts without an appearance end in `Base` (`ui.ButtonBase`, `ui.TextInputBase`, `ui.CheckboxBase`, `ui.DialogBase`, `ui.ToastViewportBase`). Every appearance in this application is built from them; MyGo's finished parts that come with an appearance are not used.
 
