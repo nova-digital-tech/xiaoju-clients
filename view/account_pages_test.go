@@ -588,3 +588,29 @@ func TestRandomNickname(t *testing.T) {
 	wantNoText(t, tt, "阿七")
 	wantCalls(t, f)
 }
+
+// After a log-out on a device without a nickname of its own the guide comes
+// again, agreed already; 免注册使用 offers the account's nickname, and its avatar
+// when that is one of the presets.
+func TestGuideAfterLogout(t *testing.T) {
+	for avatar, want := range map[string]string{"f": "女", "https://example.com/a.png": "男"} {
+		f, a, tt := start(t)
+		publish(f, tt, account.Snapshot{State: account.SignedIn, Local: account.Local{Agreed: true}, Me: &protocol.Me{ID: "u1", Name: "小橘", Avatar: &avatar}})
+		wantPath(t, a, "/home")
+		publish(f, tt, account.Snapshot{Local: account.Local{Agreed: true, WasName: "小橘", WasAvatar: avatar}})
+		notify(f, tt, core.Navigate{To: core.PageGuide})
+		wantPath(t, a, "/guide")
+		if ui.Untrack(a.Router.CanGoBack) {
+			t.Error("a page of the account lies below the guide")
+		}
+		f.calls = nil
+		click(t, tt, "免注册使用")
+		wantPath(t, a, "/profile-setup")
+		wantNoText(t, tt, "请先阅读并同意")
+		if !tt.Checked(want) {
+			t.Errorf("avatar %q: %s is not the one offered", avatar, want)
+		}
+		click(t, tt, "进入首页")
+		wantCalls(t, f, "local profile 小橘 "+map[string]string{"女": "f", "男": "m"}[want])
+	}
+}

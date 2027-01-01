@@ -37,6 +37,10 @@ type Local struct {
 	// until the user confirmed them.
 	Name   string `json:"name"`
 	Avatar string `json:"avatar"`
+	// WasName and WasAvatar are those of the account last logged out of, while
+	// the device has none of its own: they are offered for these.
+	WasName   string `json:"wasName,omitempty"`
+	WasAvatar string `json:"wasAvatar,omitempty"`
 	// Games counts the finished games against the computer without an account,
 	// up to one more than InviteAfter.
 	Games int `json:"games"`
@@ -181,7 +185,7 @@ func (a *Account) Agreed() bool { return a.local.Agreed || a.state == SignedIn }
 // SetLocalProfile keeps the nickname and the preset avatar used without an
 // account.
 func (a *Account) SetLocalProfile(name, avatar string) {
-	a.setLocal(func(l *Local) { l.Name, l.Avatar = name, avatar })
+	a.setLocal(func(l *Local) { l.Name, l.Avatar, l.WasName, l.WasAvatar = name, avatar, "", "" })
 }
 
 // ComputerGameEnded counts a finished game against the computer without an
@@ -309,6 +313,13 @@ func (a *Account) Invalidate() bool {
 }
 
 func (a *Account) end() {
+	if a.local.Name == "" {
+		avatar := ""
+		if a.me.Avatar != nil {
+			avatar = *a.me.Avatar
+		}
+		a.setLocal(func(l *Local) { l.WasName, l.WasAvatar = a.me.Name, avatar })
+	}
 	if a.cfg.Secure.Delete(KeySession) != nil {
 		_ = a.cfg.Secure.Save(KeySession, []byte("{}")) // no session either, to Start
 	}

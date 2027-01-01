@@ -80,9 +80,10 @@ func (c *Core) signedIn(id string, isNew, restored bool) {
 	c.mode.Load()
 }
 
-// signedOut goes on without an account: home, or first to the nickname and the
-// avatar when this device has none yet. The account's records and drafts stay
-// on the device for its next log-in.
+// signedOut goes on without an account: home, or, when this device has no
+// nickname and avatar of its own, the guide, as at the first start: who logs
+// out mostly logs in again, as another or for another. The account's records
+// and drafts stay on the device for its next log-in.
 func (c *Core) signedOut() {
 	c.endWifi("")
 	c.setStudy(nil, "")
@@ -98,7 +99,7 @@ func (c *Core) signedOut() {
 	}
 	c.setDown(false)
 	if c.account.Name() == "" {
-		c.notify(Navigate{To: PageProfileSetup})
+		c.notify(Navigate{To: PageGuide})
 	} else {
 		c.notify(Navigate{To: PageHome})
 	}

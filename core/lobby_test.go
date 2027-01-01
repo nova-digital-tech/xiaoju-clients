@@ -443,7 +443,7 @@ func TestLogoutResetsLobby(t *testing.T) {
 	c.StartMatch("xiangqi", "free")
 	c.Logout()
 	c.Sync()
-	if got := notes(rec); !slices.Equal(got, []string{toProfile}) {
+	if got := notes(rec); !slices.Equal(got, []string{toGuide}) {
 		t.Errorf("notes %q", got)
 	}
 	if r, m := snapOf[room.Snapshot](c), snapOf[match.Snapshot](c); r.Room != nil || m.State != match.Idle {

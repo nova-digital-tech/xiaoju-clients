@@ -572,3 +572,32 @@ func TestMaskedPhoneLateReply(t *testing.T) {
 		t.Errorf("stored session holds the late number: %s", data)
 	}
 }
+
+// A log-out from a device without a nickname of its own keeps the account's to
+// offer, also after a restart, until the device has one; a device that has one
+// keeps nothing of the account.
+func TestLogoutKeepsTheNameToOffer(t *testing.T) {
+	f := newFixture(mock.NewSecureStorage())
+	f.a.Start()
+	f.srv.replies["POST /v1/auth/sms/login"] = session("tok", false)
+	f.srv.replies["POST /v1/auth/logout"] = ""
+	f.a.LoginSms("1", "2")
+	f.a.Logout()
+	if l := f.last.Local; l.WasName != "棋友1001" || l.Name != "" {
+		t.Fatalf("after the log-out %+v", l)
+	}
+	g := newFixture(mock.NewSecureStorage())
+	g.a.cfg.Storage = f.a.cfg.Storage
+	g.a.Start()
+	if g.last.Local.WasName != "棋友1001" {
+		t.Fatalf("after a restart %+v", g.last.Local)
+	}
+	g.a.SetLocalProfile("老棋", "k")
+	g.srv.replies["POST /v1/auth/sms/login"] = session("tok", false)
+	g.srv.replies["POST /v1/auth/logout"] = ""
+	g.a.LoginSms("1", "2")
+	g.a.Logout()
+	if l := g.last.Local; l.WasName != "" || l.WasAvatar != "" || l.Name != "老棋" {
+		t.Fatalf("with a nickname of the device's own %+v", l)
+	}
+}

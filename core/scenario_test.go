@@ -435,8 +435,8 @@ func TestScenarioInvalidTokenBackToLogin(t *testing.T) {
 	c.Sync()
 	step(c, e.clock, 2*conn.RetryFirst)
 
-	if got := notes(rec); len(got) == 0 || got[0] != toProfile {
-		t.Fatalf("notes %q, want %s first", got, toProfile)
+	if got := notes(rec); len(got) == 0 || got[0] != toGuide {
+		t.Fatalf("notes %q, want %s first", got, toGuide)
 	}
 	if _, err := e.secure.Load(account.KeySession); err != platform.ErrNotFound {
 		t.Fatalf("token still in secure storage: %v", err)

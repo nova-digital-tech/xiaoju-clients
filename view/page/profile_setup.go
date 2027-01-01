@@ -16,6 +16,14 @@ func ProfileSetup(e Env) {
 	a, me := e.Account.Peek(), ui.Untrack(e.me)
 	home := func() { e.Go(core.PageHome, "") }
 	if a.Me == nil {
+		// After a log-out the account's own are offered, the avatar when it is
+		// one of the presets.
+		if l := a.Local; l.Name == "" && l.WasName != "" {
+			me.Name = l.WasName
+			if preset(l.WasAvatar) {
+				me.Avatar = &l.WasAvatar
+			}
+		}
 		if ui.Untrack(e.Router.CanGoBack) {
 			component.Header("", e.Router.Back, nil)
 		}

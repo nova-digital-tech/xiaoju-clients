@@ -170,6 +170,7 @@ func notes(rec *recorder) (out []string) {
 var (
 	toHome    = fmt.Sprintf("note %#v", Navigate{To: PageHome})
 	toProfile = fmt.Sprintf("note %#v", Navigate{To: PageProfileSetup})
+	toGuide   = fmt.Sprintf("note %#v", Navigate{To: PageGuide})
 )
 
 // helloToken is the token the newest connection said hello with.
@@ -250,8 +251,8 @@ func signedInCore(t *testing.T) (*Core, *recorder, *accountEnv) {
 func checkSignedOut(t *testing.T, c *Core, rec *recorder, e *accountEnv) {
 	t.Helper()
 	if rec != nil {
-		if got := notes(rec); len(got) == 0 || got[0] != toProfile {
-			t.Errorf("notes %q, want %s first", got, toProfile)
+		if got := notes(rec); len(got) == 0 || got[0] != toGuide {
+			t.Errorf("notes %q, want %s first", got, toGuide)
 		}
 	}
 	if _, err := e.secure.Load(account.KeySession); !errors.Is(err, platform.ErrNotFound) {
