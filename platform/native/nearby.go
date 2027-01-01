@@ -4,8 +4,10 @@ import (
 	"crypto/rand"
 	"errors"
 	"log"
+	"strings"
 
 	"github.com/nova-digital-tech/xiaoju-clients/platform"
+	"github.com/nova-digital-tech/xiaoju-clients/platform/native/mdns"
 	"github.com/nova-digital-tech/xiaoju-clients/platform/native/nearby"
 )
 
@@ -15,17 +17,42 @@ const roomKind = "_xiaoju._tcp"
 
 type finder struct{ d nearby.Discovery }
 
-// NewNearby is nil where rooms cannot be announced or found.
-// shortcut: not on Windows and Linux; until a package is chosen for them a room there is joined by its address.
+// NewNearby finds rooms with what the system offers for it (Apple's systems,
+// Android) and, where it offers nothing (Windows, Linux), by mDNS spoken here.
+// It is nil where neither can be had.
 func NewNearby() platform.Nearby {
 	d, err := nearby.NewDiscovery()
-	if err != nil {
-		if !errors.Is(err, errors.ErrUnsupported) {
-			log.Printf("no nearby rooms: %v", err)
-		}
-		return nil
+	switch {
+	case err == nil:
+		return finder{d}
+	case errors.Is(err, errors.ErrUnsupported):
+		return spoken{}
 	}
-	return finder{d}
+	log.Printf("no nearby rooms: %v", err)
+	return nil
+}
+
+// spoken is Nearby over the package mdns. A network it cannot speak on shows
+// no rooms, and a room there is joined by its address.
+type spoken struct{}
+
+func (spoken) Announce(port int, text map[string]string) func() {
+	stop, err := mdns.Announce(roomKind, strings.ToLower(rand.Text()), port, text)
+	if err != nil {
+		log.Printf("the room is not announced: %v", err)
+		return func() {}
+	}
+	return stop
+}
+
+func (spoken) Browse(found func([]map[string]string), _ func()) func() {
+	stop, err := mdns.Browse(roomKind, found)
+	if err != nil {
+		log.Printf("no rooms are looked for: %v", err)
+		found(nil)
+		return func() {}
+	}
+	return stop
 }
 
 func (f finder) Announce(port int, text map[string]string) func() {
