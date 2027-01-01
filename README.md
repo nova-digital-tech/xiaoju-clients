@@ -12,6 +12,7 @@ The client of 「小J对弈」 (Xiao J Chess): Chinese chess (xiangqi) and jieqi
 |---|---|
 | `docs/architecture.md` | Client architecture: the stack, the split between core and UI, constraints, log-in per platform |
 | `docs/mygo-usage.md` | How this repository writes MyGo UI: layout, signals, styles, shared components, adding a page, tests, pitfalls |
+| `docs/mygo-game-pages.md` | The same for the pages with a board: fonts, skins, scene pictures, sound, performance, dragging, mouse feedback |
 
 The agreement with the server is in `spec/` (the online protocol, the HTTP API, status codes). The `xiaoju` repository owns it; the files here are a copy. The overview of the whole system is in the `xiaoju` repository's `docs` (not public).
 

@@ -28,7 +28,8 @@ CI runs `make check` and `make test` on Linux (amd64, with Android's fonts) on e
 ## Documents
 
 - `docs/architecture.md` — client architecture: stack, the split between core and UI, constraints, login per platform, the checks to run before development (§5), the structure of the core (§6), of the UI (§7) and of the directories and tests (§8).
-- `docs/mygo-usage.md` — how this repository writes MyGo UI: layout, signals, styles, the shared components, adding a page, copy, drawing, fonts, the board and dragging, tests, known pitfalls. Read it before writing UI code, and before reading MyGo's own source; add a line when a new way of writing something is proven.
+- `docs/mygo-usage.md` — how this repository writes MyGo UI: layout, signals, styles, the shared components, adding a page, copy, drawing, tests, known pitfalls. Read it before writing UI code, and before reading MyGo's own source; add a line when a new way of writing something is proven.
+- `docs/mygo-game-pages.md` — the part of it that only the pages with a board need: fonts, skins and scene pictures, sound and timers, how performance is measured, dragging, the mouse feedback of the game pages. Read it as well before working on such a page.
 - `docs/mygo-verification.md` — results of the MyGo checks. Kept locally and not committed (listed in `.git/info/exclude`); never add it to git.
 - The system overview and the API agreed with the server are in the `xiaoju` repository (`docs/architecture.md`, `docs/api.md`, files in `spec/`).
 
