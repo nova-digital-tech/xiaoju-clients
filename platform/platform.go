@@ -135,6 +135,10 @@ type App interface {
 type Window interface {
 	// WorkArea is the room the window's display has for windows.
 	WorkArea() (width, height int)
+	// External says the window's display is not the device's own, as a
+	// monitor is and a notebook's screen is not; scale is how many pixels
+	// the display has to a DIP.
+	External() (external bool, scale float64)
 	// ContentSize is the size of the page area.
 	ContentSize() (width, height int)
 	SetContentSize(width, height int)

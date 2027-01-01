@@ -61,12 +61,31 @@ func TestDesktopWindow(t *testing.T) {
 	if !boardPath("/records/3") || !boardPath("/saved-games/g1") || boardPath("/saved-games") || boardPath("/records") || boardPath("/home") {
 		t.Error("boardPath")
 	}
-	if _, h := FixedWindow(700); h != 640 {
+	if _, h := FixedWindow(700, false, 2); h != 640 {
 		t.Errorf("a low display gives %d high", h)
 	}
 	// With room, the page has the proportions of the visual draft's phone.
-	if w, h := FixedWindow(1027); w != 430 || h != 430*700/360 {
+	if w, h := FixedWindow(1027, false, 2); w != 430 || h != 430*700/360 {
 		t.Errorf("a high display gives %dx%d", w, h)
+	}
+	// A monitor's points are larger than a notebook's: the window is smaller
+	// there, and smallest on a 4K display at 200%.
+	for _, c := range []struct {
+		work     int
+		scale    float64
+		w, h     int
+		whatItIs string
+	}{
+		{1400, 1, 360, 700, "1440 high at 100%"},
+		{1400, 2, 360, 700, "5K at 200%"},
+		{1040, 1, 360, 700, "1080 high at 100%"},
+		{1040, 2, 320, 622, "4K at 200%"},
+		{1400, 1.5, 360, 700, "4K at 150%"},
+		{700, 1, 360, 640, "a low monitor"},
+	} {
+		if w, h := FixedWindow(c.work, true, c.scale); w != c.w || h != c.h {
+			t.Errorf("a monitor, %s: %dx%d, want %dx%d", c.whatItIs, w, h, c.w, c.h)
+		}
 	}
 }
 

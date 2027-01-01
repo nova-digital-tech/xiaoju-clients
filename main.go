@@ -55,7 +55,8 @@ func main() {
 		}))
 		// The fixed portrait window of the pages without a board (product doc
 		// §19); view sizes it for the page shown.
-		width, height := view.FixedWindow(mygo.Screen.PrimaryDisplay().WorkArea.Height)
+		first := mygo.Screen.PrimaryDisplay()
+		width, height := view.FixedWindow(first.WorkArea.Height, !first.Internal, first.ScaleFactor)
 		window := mygo.NewWindow(mygo.WindowOptions{
 			Title: "小J对弈", Width: width, Height: height, UseContentSize: true,
 			MinWidth: view.WindowMinWidth, MinHeight: view.WindowMinHeight,
@@ -105,10 +106,19 @@ func newDeskWindow(w *mygo.Window) *deskWindow {
 	return d
 }
 
-func (d *deskWindow) WorkArea() (int, int) {
+func (d *deskWindow) display() mygo.Display {
 	b := d.w.Bounds()
-	a := mygo.Screen.DisplayNearestPoint(mygo.Point{X: b.X + b.Width/2, Y: b.Y + b.Height/2}).WorkArea
+	return mygo.Screen.DisplayNearestPoint(mygo.Point{X: b.X + b.Width/2, Y: b.Y + b.Height/2})
+}
+
+func (d *deskWindow) WorkArea() (int, int) {
+	a := d.display().WorkArea
 	return a.Width, a.Height
+}
+
+func (d *deskWindow) External() (bool, float64) {
+	s := d.display()
+	return !s.Internal, s.ScaleFactor
 }
 func (d *deskWindow) ContentSize() (int, int) { return d.w.ContentSize() }
 

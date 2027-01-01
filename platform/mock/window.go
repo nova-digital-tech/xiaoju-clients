@@ -3,6 +3,8 @@ package mock
 // Window is a platform.Window that keeps what it is told.
 type Window struct {
 	WorkW, WorkH int
+	Monitor      bool    // an external display
+	Scale        float64 // its pixels to a DIP
 	W, H         int
 	X, Y         int
 	Resizable    bool
@@ -12,8 +14,9 @@ type Window struct {
 	Unzooms      int
 }
 
-func (w *Window) WorkArea() (int, int)    { return w.WorkW, w.WorkH }
-func (w *Window) ContentSize() (int, int) { return w.W, w.H }
+func (w *Window) WorkArea() (int, int)      { return w.WorkW, w.WorkH }
+func (w *Window) External() (bool, float64) { return w.Monitor, w.Scale }
+func (w *Window) ContentSize() (int, int)   { return w.W, w.H }
 func (w *Window) SetContentSize(width, height int) {
 	if !w.Zoomed() {
 		w.W, w.H = width, height

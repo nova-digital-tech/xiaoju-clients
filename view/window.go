@@ -20,7 +20,7 @@ import (
 // full-screen it while it holds the wide layout, at whose size it opens.
 const (
 	WindowWidth     = 430
-	WindowHeight    = 836 // at most, the 360:700 of the visual draft; less on a display without the room
+	WindowHeight    = 836 // at most, the 360:700 of the visual draft; less on a display without the room, and on a monitor (FixedWindow)
 	WindowMinWidth  = theme.MinWidth
 	WindowMinHeight = 548 // with WindowMinWidth, the least a page with a board is laid out for
 	windowMargin    = 60  // left of the work area's height, for the title bar
@@ -31,10 +31,26 @@ const (
 )
 
 // FixedWindow is the size of the fixed window on a display with a work area
-// workHeight high.
-func FixedWindow(workHeight int) (width, height int) {
-	return WindowWidth, max(WindowMinHeight, min(WindowHeight, workHeight-windowMargin))
+// workHeight high. A DIP is larger on a monitor than on a notebook's own
+// screen, so the window that looks right on the one is too large on the
+// other, and the system does not tell how large a display is. On a monitor
+// the window therefore has the size of the visual draft, 360 by 700; and
+// smaller again on one that shows two pixels or more to a DIP in a work area
+// no higher than monitorLow, a 4K display at 200%, where a DIP is largest.
+// The user is not asked.
+func FixedWindow(workHeight int, external bool, scale float64) (width, height int) {
+	width, height = WindowWidth, WindowHeight
+	switch {
+	case external && scale >= 2 && workHeight <= monitorLow:
+		width, height = WindowMinWidth, WindowMinWidth*700/360
+	case external:
+		width, height = 360, 700
+	}
+	return width, max(WindowMinHeight, min(height, workHeight-windowMargin))
 }
+
+// monitorLow is the highest work area of a monitor 1080 DIPs high.
+const monitorLow = 1100
 
 // desk sizes the desktop window for the page shown.
 type desk struct {
@@ -90,7 +106,8 @@ func (d *desk) show(board bool) {
 	first := !d.shown
 	d.shown, d.board = true, board
 	_, workH := d.w.WorkArea()
-	fw, fh := FixedWindow(workH)
+	external, scale := d.w.External()
+	fw, fh := FixedWindow(workH, external, scale)
 	if board {
 		d.w.SetResizable(true)
 		size := d.boardSize()
