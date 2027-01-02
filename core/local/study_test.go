@@ -634,6 +634,7 @@ func TestStudyDraft(t *testing.T) {
 	}
 	was, now := s.Snapshot(), got.Snapshot()
 	was.Restored, was.Editor.CanUndo = true, false
+	was.Editor.Replaced = 0 // counted in a session, like the undo it goes with: no draft holds it
 	now.Board.Call, was.Board.Call = board.Call{}, board.Call{}
 	if !reflect.DeepEqual(now, was) {
 		t.Fatalf("restored\n%+v\nwant\n%+v", now, was)

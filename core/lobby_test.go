@@ -63,6 +63,7 @@ func lobbyCore(t *testing.T) (*Core, *recorder, *accountEnv, *lobbyServer) {
 
 // snapOf returns the current snapshot of type T; the zero value if none.
 func snapOf[T any](c *Core) (s T) {
+	c.Sync() // also for a draft being written, whose end publishes
 	c.post(func() {
 		for _, sn := range c.snaps {
 			if v, ok := sn.clone().(T); ok {

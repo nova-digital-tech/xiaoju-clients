@@ -6,18 +6,12 @@ package theme
 // The Design System has no tokens for them.
 const (
 	TicketBorder = 1
-	TicketTop    = 92  // a ticket's part above its dashed line
-	TicketTopRow = 120 // the same, of a ticket with a line of rank and score
+	TicketTop    = 92 // a ticket's part above its dashed line
 	TicketStub   = 36
 	TicketNotch  = 8  // the radius of the cuts at the ends of the dashed line
 	TicketInset  = 14 // from the ticket's sides to the dashed line
 	TicketDash   = 4  // a dash of the line, and the gap after it
 
-	// The place of the rank badge on the rated ticket, dashed while empty.
-	TicketMark        = 60
-	TicketMarkDash    = 4
-	TicketMarkGap     = 3
-	TicketMarkOpacity = 0.6 // of the dashed line
 	// The disc of a ticket's icon mark (好友对战's tickets) and its line icon.
 	TicketIconDisc = 56
 	TicketIcon     = 22

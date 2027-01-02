@@ -78,7 +78,6 @@ func chunxiao() *Skin {
 
 				Frame:   theme.BoardChunxiaoFrame,
 				Blossom: theme.BoardChunxiaoBlossom, BlossomEye: theme.BoardChunxiaoBlossomEye,
-				Veil: theme.BoardChunxiaoVeil, Badge: theme.GameChunxiaoChatAccent, Mark: theme.ChunxiaoMint,
 			},
 			LineLight:  porcelain.Alpha(0.45),
 			River:      colors.BoardRiver,

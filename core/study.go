@@ -1,53 +1,30 @@
 package core
 
 import (
-	"bytes"
-	"errors"
-
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/core/record"
-	"github.com/nova-digital-tech/xiaoju-clients/platform"
 	"github.com/nova-digital-tech/xiaoju-core/rules"
 )
 
 // The UI's calls into 模拟棋局 (local.Study), the sandbox and replay. Each
 // change publishes the tool's new snapshot (local.StudySnapshot,
 // local.SandboxSnapshot, local.ReplaySnapshot); closing a tool publishes its
-// zero snapshot. A local.DraftSnapshot follows the draft, with the study closed
-// too. Calls to a tool that is not open are ignored.
-
-// draftKey is where the account signed in keeps its draft of the study.
-func (c *Core) draftKey() string { return "study/" + c.me }
+// zero snapshot. A local.DraftSnapshot follows the draft as the storage has it
+// (draft.go), with the study closed too. Calls to a tool that is not open are ignored.
 
 // OpenStudy opens the study on the draft this device keeps for the account, or
 // with only the two kings when there is none that can be read. When the storage
 // failed, the draft may still be there: the study is then not kept.
 func (c *Core) OpenStudy() {
 	c.post(func() {
-		s, err := c.keptStudy()
-		if err != nil {
-			c.setStudy(s, "")
-			c.draftFailed = true
-			c.publishStudy()
+		s, stored, err := c.keptStudy()
+		if err != nil { // the draft may still be there: it is not written over
+			c.setStudy(s, "", false, true)
 			return
 		}
-		c.setStudy(s, c.draftKey())
+		c.setStudy(s, c.draftKey(), stored, false)
 	})
-}
-
-// keptStudy is the draft, or a new study when there is none that can be read; err
-// says that the storage failed.
-func (c *Core) keptStudy() (*local.Study, error) {
-	data, err := c.p.Storage.Load(c.draftKey())
-	if err == nil {
-		if kept, err := local.StudyFrom(data); err == nil {
-			return kept, nil
-		}
-	} else if !errors.Is(err, platform.ErrNotFound) {
-		return local.NewStudy(), err
-	}
-	return local.NewStudy(), nil
 }
 
 // ReplayToStudy opens the study on the position the replay shows. It neither
@@ -58,13 +35,29 @@ func (c *Core) ReplayToStudy() {
 			return
 		}
 		if s, err := c.replay.Study(); err == nil { // a replayed position always parses
-			c.setStudy(s, "")
+			c.setStudy(s, "", false, false)
 		}
 	})
 }
 
-// CloseStudy closes the study, and the sandbox opened from it. Its draft stays.
-func (c *Core) CloseStudy() { c.post(func() { c.setStudy(nil, "") }) }
+// CloseStudy closes the study, and the sandbox opened from it. Its draft stays:
+// what changed last is handed over now, and when the draft holds something to
+// go on with, a StudyKept follows: at once if the storage holds the study as
+// it is (draftSafe), else when the write of it ends, well or not.
+func (c *Core) CloseStudy() {
+	c.post(func() {
+		if key := c.studyKey; c.study != nil && key != "" && c.study.Summary().Kept {
+			c.keepDraft()
+			c.drafts.tell = nil
+			if c.draftSafe() {
+				c.notify(StudyKept{Account: c.me})
+			} else {
+				c.drafts.tell = &leaving{key: key, data: c.draft, stored: c.stored, account: c.me, session: c.session}
+			}
+		}
+		c.setStudy(nil, "", false, false)
+	})
+}
 
 // The changes of the position while it is set up. StudyPlace puts p on the
 // empty square s, if one of its kind is left; StudyMove moves the piece on
@@ -135,7 +128,7 @@ func (c *Core) StudySave(name string, whole bool, then local.StudyThen) {
 		c.records.Save(in, func() {
 			if s == c.study {
 				s.Saved(rev, len(p.Moves), then)
-				c.studyChanged()
+				c.studyChanged(true)
 			}
 		})
 	})
@@ -281,48 +274,53 @@ func (c *Core) CloseReplay() {
 
 // The set and on helpers run on the queue and publish after every change.
 
-func (c *Core) setStudy(s *local.Study, key string) {
+// setStudy opens s, whose draft goes to key ("" for none), or closes the
+// study with a nil s. stored says that the storage holds s as it is: a study
+// opened on a draft still on its way there, or on one that failed, is not
+// kept, which the first snapshot already says, and its draft is handed over.
+// failed says that the storage could not be read.
+func (c *Core) setStudy(s *local.Study, key string, stored, failed bool) {
 	if c.study != nil && c.sandbox != nil {
 		c.setSandbox(nil)
 	}
-	c.study, c.studyKey, c.draftFailed = s, key, false
+	c.keepDraft() // of the study left
+	c.study, c.studyKey, c.draftFailed = s, key, failed
+	c.draft, c.stored = nil, nil
 	if s == nil {
 		publish(c, local.StudySnapshot{})
 		return
 	}
 	c.draft = s.Draft()
-	c.publishStudy()
-}
-
-// studyChanged keeps the draft in step with the study and publishes it.
-func (c *Core) studyChanged() {
-	if data := c.study.Draft(); c.studyKey != "" && (c.draftFailed || !bytes.Equal(data, c.draft)) {
-		c.draftFailed = c.p.Storage.Save(c.studyKey, data) != nil
-		c.draft = data
-		if !c.draftFailed {
-			publish(c, c.study.Summary())
-		}
+	if stored {
+		c.stored = c.draft
 	}
 	c.publishStudy()
+	if key != "" && !stored {
+		c.keepDraft()
+	}
 }
 
+// publishStudy publishes the study with what is known of its draft.
 func (c *Core) publishStudy() {
 	s := c.study.Snapshot()
-	s.DraftFailed, s.Kept = c.draftFailed, c.studyKey != "" && !c.draftFailed
+	s.Drafted, s.DraftFailed, s.Kept = c.studyKey != "", c.draftFailed, c.draftSafe()
 	publish(c, s)
 }
 
-func (c *Core) onStudy(f func(*local.Study)) {
+func (c *Core) onStudy(f func(*local.Study)) { c.changeStudy(f, true) }
+
+// onEditor changes the position set up, whose draft waits for a pause.
+func (c *Core) onEditor(f func(*local.Editor)) {
+	c.changeStudy(func(s *local.Study) { s.Edit(f) }, false)
+}
+
+func (c *Core) changeStudy(f func(*local.Study), now bool) {
 	c.post(func() {
 		if c.study != nil {
 			f(c.study)
-			c.studyChanged()
+			c.studyChanged(now)
 		}
 	})
-}
-
-func (c *Core) onEditor(f func(*local.Editor)) {
-	c.onStudy(func(s *local.Study) { s.Edit(f) })
 }
 
 func (c *Core) setSandbox(s *local.Sandbox) {

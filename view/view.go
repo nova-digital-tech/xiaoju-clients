@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
@@ -46,6 +47,9 @@ type Core interface {
 // before the first; read them on the main thread and never change a value.
 type App struct {
 	Router *ui.Router
+	// accountNow is the id of the account the core last published, "" for
+	// none: set on the core's goroutine, ahead of the Account signal.
+	accountNow atomic.Value
 
 	Account  *ui.Signal[account.Snapshot]
 	Settings *ui.Signal[settings.Snapshot]
@@ -369,6 +373,15 @@ func (a *App) post(f func()) {
 type listener struct{ a *App }
 
 func (l listener) Snapshot(v any) {
+	if v, ok := v.(account.Snapshot); ok {
+		// Known here, on the core's goroutine, before the window takes it:
+		// a note of the account before is then already out of date.
+		id := ""
+		if v.Me != nil {
+			id = v.Me.ID
+		}
+		l.a.accountNow.Store(id)
+	}
 	set, ok := l.a.set[reflect.TypeOf(v)]
 	if !ok {
 		log.Printf("view: no signal for snapshot %T", v)
@@ -402,6 +415,8 @@ func (l listener) Notify(n core.Notification) {
 		l.a.post(func() { l.a.navigate(n) })
 	case core.Toast:
 		l.a.post(func() { l.a.toast(n.Code) })
+	case core.StudyKept:
+		l.a.post(func() { l.a.studyLeft(n) })
 	}
 }
 
@@ -415,6 +430,20 @@ func (a *App) leaveStart(s account.Snapshot) {
 		a.env.Agreed.Set(true)
 	}
 	a.navigate(core.Navigate{To: page.AfterStart(s)})
+}
+
+// studyLeft says how the study the user left ended: kept, or not. It is said
+// to the account that left it only: by the time the window gets to it, the
+// user may have logged out, or in as another.
+func (a *App) studyLeft(n core.StudyKept) {
+	if now, _ := a.accountNow.Load().(string); now != n.Account {
+		return
+	}
+	if n.Failed {
+		a.toast(protocol.CodeStorageFailed)
+		return
+	}
+	component.ShowToast(a.window, locales.StudyKept())
 }
 
 // toast shows the text of a status code. A wrong SMS code and a room number

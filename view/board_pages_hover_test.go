@@ -14,8 +14,9 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
+	"github.com/nova-digital-tech/xiaoju-clients/view/component"
 	"github.com/nova-digital-tech/xiaoju-clients/view/page"
-	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
+	"github.com/nova-digital-tech/xiaoju-core/rules"
 )
 
 // everyKeyAnswers moves the mouse onto each key the window shows that can be
@@ -186,16 +187,15 @@ func TestPlateWithoutCard(t *testing.T) {
 	}
 }
 
-// The half board of a handicap: the hand on a piece that can be given, which
+// The four-row board of a handicap: the hand on a piece that can be given, which
 // rises; not on the king, nor on an empty point.
 func TestHandicapHover(t *testing.T) {
 	_, _, tt := openFriend(t)
 	click(t, tt, "创建房间")
 	box := mustFind(t, tt, "让子棋盘")
-	const sides = theme.BoardSides / theme.BoardPitch
-	pitch := box.W / (8 + 2*sides)
-	at := func(file, rank float32) ui.Point {
-		return ui.Point{X: box.X + (sides+file)*pitch, Y: box.Y + (sides+4-rank)*pitch}
+	at := func(file, rank int) ui.Point {
+		x, y := component.HandicapPoint(box.W, rules.NewSquare(file, rank))
+		return ui.Point{X: box.X + x, Y: box.Y + y}
 	}
 	tt.MoveTo(ui.Point{X: 180, Y: 60}) // the line over the card, which answers nothing
 	tt.Advance(time.Second)

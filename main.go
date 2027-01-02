@@ -42,7 +42,7 @@ func main() {
 		if url == "" {
 			log.Printf("no server address: build with SERVER or set %s", EnvServerURL)
 		}
-		app := view.New(core.New(core.Platform{
+		c := core.New(core.Platform{
 			Storage: storage,
 			Secure:  native.NewSecureStorage(),
 			Clock:   native.Clock{},
@@ -52,7 +52,11 @@ func main() {
 			Login:   native.Login{},
 			App:     native.App{},
 			URL:     url,
-		}))
+		})
+		app := view.New(c)
+		// The study's draft is written behind the core's queue: the last
+		// change must be on the disk before the process ends.
+		mygo.App.OnQuit(c.Flush)
 		// The fixed portrait window of the pages without a board (product doc
 		// §19); view sizes it for the page shown.
 		first := mygo.Screen.PrimaryDisplay()

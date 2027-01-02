@@ -133,7 +133,7 @@ func newAccountEnv() *accountEnv {
 }
 
 // start builds a core on the environment, as the app does at each start.
-func (e *accountEnv) start(t *testing.T) (*Core, *recorder) {
+func (e *accountEnv) start(t testing.TB) (*Core, *recorder) {
 	c := newCore(Platform{
 		Storage: e.storage, Secure: e.secure, Clock: e.clock, Socket: e.server,
 		Login: e.login, App: mock.App{}, URL: "wss://test/ws",

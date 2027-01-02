@@ -175,6 +175,24 @@
   "rank_jieqi_16": "General",
   "rank_jieqi_17": "Grand General",
   "rank_jieqi_18": "Grand Marshal",
+  "rankShort_xiangqi_1": "Candidate",
+  "rankShort_xiangqi_2": "Candidate · Merit",
+  "rankShort_xiangqi_3": "Candidate · Dist.",
+  "rankShort_xiangqi_4": "Licentiate III",
+  "rankShort_xiangqi_5": "Licentiate II",
+  "rankShort_xiangqi_6": "Licentiate I",
+  "rankShort_xiangqi_7": "Prov. Grad. III",
+  "rankShort_xiangqi_8": "Prov. Grad. II",
+  "rankShort_xiangqi_9": "Prov. Grad. I",
+  "rankShort_xiangqi_10": "Tribute Sch. III",
+  "rankShort_xiangqi_11": "Tribute Sch. II",
+  "rankShort_xiangqi_12": "Tribute Sch. I",
+  "rankShort_xiangqi_13": "Palace Grad. III",
+  "rankShort_xiangqi_14": "Palace Grad. II",
+  "rankShort_xiangqi_15": "Palace Grad. I",
+  "rankShort_xiangqi_16": "Third Laureate",
+  "rankShort_xiangqi_17": "Second Laureate",
+  "rankShort_xiangqi_18": "First Laureate",
   "proverb": "Watch in silence, move without regret",
   "proverbLabel": "Chess proverb",
   "computer": "Computer",
@@ -228,10 +246,83 @@
       }
     }
   },
-  "handicapHint": "Tap the pieces the computer gives up",
+  "handicapHint": "Tap a piece to give it up, again to restore",
   "clearHandicap": "Clear",
   "handicapBoard": "Handicap board",
   "handicapMark": "H",
+  "handLeft": "Left",
+  "handRight": "Right",
+  "handLeftOuter": "Far-left",
+  "handLeftInner": "Inner-left",
+  "handMiddle": "Middle",
+  "handRightInner": "Inner-right",
+  "handRightOuter": "Far-right",
+  "handicapPiece": "{where} {piece}",
+  "@handicapPiece": {
+    "placeholders": {
+      "where": {
+        "type": "String"
+      },
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "handicapCell": "{piece}, {state}",
+  "labelPair": "{first}, {second}",
+  "@handicapCell": {
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "handicapCan": "not given",
+  "handicapGiven": "given",
+  "manRook": "rook",
+  "manHorse": "horse",
+  "manCannon": "cannon",
+  "manElephantRed": "elephant",
+  "manElephantBlack": "elephant",
+  "manAdvisorRed": "advisor",
+  "manAdvisorBlack": "advisor",
+  "manSoldierRed": "soldier",
+  "manSoldierBlack": "soldier",
+  "hubModes": "CHOOSE A MODE",
+  "hubScore": "· {score, plural, one {# pt} other {# pts}}",
+  "@hubScore": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "hubLevelRange": "{first} to {last}",
+  "@hubLevelRange": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "hubFreeRecord": "{games, plural, one {# game} other {# games}} · {wins} won",
+  "@hubFreeRecord": {
+    "placeholders": {
+      "games": {
+        "type": "int"
+      },
+      "wins": {
+        "type": "int"
+      }
+    }
+  },
+  "hubFreeLogIn": "Log in to match",
   "toMove": "to move",
   "turnStamp": "Go",
   "undo": "Undo",
@@ -351,13 +442,12 @@
   "code_history_uncleared": "Couldn't clear them. Try again.",
   "replacedText": "If you reconnect, the other device is disconnected.",
   "xiangqiRated": "Rated",
-  "xiangqiRatedNote": "Ranked matching · counts toward your rating",
+  "xiangqiRatedNote": "Ranked · affects rating",
   "jieqiRated": "Rated jieqi",
-  "jieqiRatedNote": "Ranked matching · counts toward your jieqi rating",
+  "jieqiRatedNote": "Ranked · affects rating",
   "bestRank": "Best",
-  "hubPractice": "PRACTICE",
   "freePlay": "Free play",
-  "freePlayNote": "Unrated · random opponent",
+  "freePlayNote": "Random opponent · unrated",
   "computerNote": "Pick a level · handicaps",
   "proverbXiangqi": "One careless move loses the game",
   "proverbJieqi": "Win without pride, lose without despair",
@@ -567,7 +657,7 @@
   "roomCode": "Room no.",
   "roomCodePlaceholder": "7-digit room number",
   "join": "Join",
-  "roomHandicapHint": "Tap the pieces you give up; they leave your side at the start",
+  "roomHandicapHint": "Tap a piece to give it up, again to restore",
   "proverbFriend": "A worthy opponent makes a fine game",
   "code_room_closed": "The host closed the room",
   "code_room_updated": "The room settings changed. Get ready again.",

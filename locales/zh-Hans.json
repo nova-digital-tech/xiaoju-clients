@@ -271,6 +271,24 @@
   "rank_jieqi_16": "将军",
   "rank_jieqi_17": "大将军",
   "rank_jieqi_18": "大元帅",
+  "rankShort_xiangqi_1": "童生",
+  "rankShort_xiangqi_2": "童生·优",
+  "rankShort_xiangqi_3": "童生·拔萃",
+  "rankShort_xiangqi_4": "秀才·三等",
+  "rankShort_xiangqi_5": "秀才·二等",
+  "rankShort_xiangqi_6": "秀才·一等",
+  "rankShort_xiangqi_7": "举人·下",
+  "rankShort_xiangqi_8": "举人·中",
+  "rankShort_xiangqi_9": "举人·上",
+  "rankShort_xiangqi_10": "贡士·下",
+  "rankShort_xiangqi_11": "贡士·中",
+  "rankShort_xiangqi_12": "贡士·上",
+  "rankShort_xiangqi_13": "进士·三甲",
+  "rankShort_xiangqi_14": "进士·二甲",
+  "rankShort_xiangqi_15": "进士·一甲",
+  "rankShort_xiangqi_16": "探花",
+  "rankShort_xiangqi_17": "榜眼",
+  "rankShort_xiangqi_18": "状元",
   "proverb": "观棋不语，落子无悔",
   "proverbLabel": "棋谚",
   "computer": "人机",
@@ -324,10 +342,83 @@
       }
     }
   },
-  "handicapHint": "点选要让出的棋子",
+  "handicapHint": "点选要让出的棋子，再点一次恢复",
   "clearHandicap": "清除",
   "handicapBoard": "让子棋盘",
   "handicapMark": "让",
+  "handLeft": "左",
+  "handRight": "右",
+  "handLeftOuter": "左一",
+  "handLeftInner": "左二",
+  "handMiddle": "中",
+  "handRightInner": "右二",
+  "handRightOuter": "右一",
+  "handicapPiece": "{where}{piece}",
+  "@handicapPiece": {
+    "placeholders": {
+      "where": {
+        "type": "String"
+      },
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "handicapCell": "{piece}，{state}",
+  "labelPair": "{first}，{second}",
+  "@handicapCell": {
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "handicapCan": "可让",
+  "handicapGiven": "已让",
+  "manRook": "车",
+  "manHorse": "马",
+  "manCannon": "炮",
+  "manElephantRed": "相",
+  "manElephantBlack": "象",
+  "manAdvisorRed": "仕",
+  "manAdvisorBlack": "士",
+  "manSoldierRed": "兵",
+  "manSoldierBlack": "卒",
+  "hubModes": "选择对战模式",
+  "hubScore": "· {score} 分",
+  "@hubScore": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "hubLevelRange": "{first} 至 {last}",
+  "@hubLevelRange": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "hubFreeRecord": "{games} 局 · {wins} 胜",
+  "@hubFreeRecord": {
+    "placeholders": {
+      "games": {
+        "type": "int"
+      },
+      "wins": {
+        "type": "int"
+      }
+    }
+  },
+  "hubFreeLogIn": "登录后可匹配",
   "toMove": "轮到走棋",
   "turnStamp": "走",
   "undo": "悔棋",
@@ -456,12 +547,11 @@
   "xiangqiRated": "棋力测评",
   "xiangqiRatedNote": "正式匹配 · 计入测评分",
   "jieqiRated": "揭棋测评",
-  "jieqiRatedNote": "正式匹配 · 计入揭棋测评分",
+  "jieqiRatedNote": "正式匹配 · 计入测评分",
   "bestRank": "历史最高",
-  "hubPractice": "练 习",
   "freePlay": "自由场",
-  "freePlayNote": "不计分 · 随机匹配",
-  "computerNote": "选难度 · 可让子",
+  "freePlayNote": "随机匹配 · 不计分",
+  "computerNote": "选择难度 · 可让子",
   "proverbXiangqi": "一着不慎，满盘皆输",
   "proverbJieqi": "胜不骄，败不馁",
   "loginRatedTitle": "登录后可参加测评",
@@ -721,7 +811,7 @@
   "roomCode": "房间号",
   "roomCodePlaceholder": "7 位房间号",
   "join": "加入",
-  "roomHandicapHint": "点选你要让出的棋子，开局时从你这一方拿走",
+  "roomHandicapHint": "点选要让出的棋子，再点一次恢复",
   "proverbFriend": "棋逢对手，将遇良才",
   "code_room_closed": "房主已解散房间",
   "code_room_updated": "房间设置已更新，请重新准备",

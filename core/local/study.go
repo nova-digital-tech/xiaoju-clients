@@ -28,10 +28,13 @@ type StudySnapshot struct {
 	Replacing int
 	Unsaved   bool // the main line has moves no saved game holds
 	Restored  bool // the study came from the draft and was not changed since
-	// Kept: the draft holds the study as it is now, which goes on from there
-	// once left. The core sets it.
-	Kept bool
-	// DraftFailed: the study as it is now is not in the draft. The core sets it.
+	// Drafted: the study keeps a draft by itself, which goes on from there
+	// once left; one carried from a saved game does not. Kept: the storage
+	// holds the study as it is now, not merely will. DraftFailed: the last
+	// write of the draft failed, and the study as it is now is not kept. The
+	// core sets the three.
+	Drafted     bool
+	Kept        bool
 	DraftFailed bool
 }
 

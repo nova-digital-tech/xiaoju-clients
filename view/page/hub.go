@@ -1,18 +1,22 @@
 package page
 
 import (
+	"math"
+	"strings"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core"
+	"github.com/nova-digital-tech/xiaoju-clients/core/local"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/locales"
 	"github.com/nova-digital-tech/xiaoju-clients/view/component"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
 
-// Xiangqi is the xiangqi page (P08): the rated entry, then free play and the
-// game against the computer, whose settings (P10) open over it.
+// Xiangqi is the xiangqi page (P08): the cards of the rated games, of free
+// play and of the game against the computer, whose settings (P10) open over it.
 func Xiangqi(e Env) {
 	hub(e, hubGame{
 		id: "xiangqi", page: core.PageXiangqi, title: locales.PageXiangqi, rated: locales.XiangqiRated, ratedNote: locales.XiangqiRatedNote,
@@ -20,7 +24,7 @@ func Xiangqi(e Env) {
 	})
 }
 
-// Jieqi is the jieqi page (P11): the rated entry and free play.
+// Jieqi is the jieqi page (P11): the cards of the rated games and of free play.
 func Jieqi(e Env) {
 	hub(e, hubGame{
 		id: "jieqi", page: core.PageJieqi, title: locales.PageJieqi, rated: locales.JieqiRated, ratedNote: locales.JieqiRatedNote,
@@ -38,6 +42,31 @@ type hubGame struct {
 	computer                bool // offers the game against the computer
 }
 
+// hubLayout is how the cards lie on a page w wide and u high, header
+// included (Design System, HubPage): all of it follows one ratio, and no size
+// is kept for a device.
+type hubLayout struct {
+	side         float32
+	gap          float32 // between cards
+	first        float32 // the first card's top, from the page's top
+	card         float32 // a card's height
+	title, small float32 // the sizes of a card's title and of the two lines under it
+}
+
+func hubLayoutOf(w, u float32, pair bool) hubLayout {
+	q := clamp((u-theme.HubLow)/theme.HubGrow, 0, 1)
+	round := func(v float32) float32 { return float32(math.Round(float64(v))) }
+	l := hubLayout{side: pageSide(w), gap: round(theme.HubGap + theme.HubGapUp*q), card: round(theme.HubCard + theme.HubCardUp*q), title: theme.HubTitle + round(q), small: theme.HubLarge}
+	if pair {
+		l.card = round(theme.HubPair + theme.HubPairUp*q)
+	}
+	if w < theme.HubWide {
+		l.small = theme.HubSmall
+	}
+	l.first = theme.HubFirst + l.gap
+	return l
+}
+
 func hub(e Env, g hubGame) {
 	// play goes to a mode's page, which needs an account (product doc §4.5).
 	play := func(mode string, title, why func() string) func() {
@@ -51,86 +80,80 @@ func hub(e Env, g hubGame) {
 		})
 		return e.online(login, open)
 	}
-	rated := play("rated", locales.LoginRatedTitle, locales.LoginRatedText)
-	free := play("free", locales.LoginFreeTitle, locales.LoginFreeText)
-	setup := ui.NewSignal(false)
-	if g.computer {
-		computerSheet(e, setup)
+	strength := func() protocol.Strength { return g.of(e.me().Ratings) }
+	// The cards, all of one rank: what each says of the account is this
+	// game's own, and without an account it says what logging in gives.
+	type entry struct {
+		component.Mode
+		open func()
 	}
+	// rated is the rank of the account in this game, named by name; the
+	// score follows it as the card's tail.
+	rated := func(name func(string, int) string) string {
+		switch v := strength(); {
+		case !e.signedIn():
+			return locales.RatingLogIn()
+		case v.Level == nil:
+			return locales.Unrated()
+		default:
+			return name(g.id, *v.Level)
+		}
+	}
+	modes := []entry{
+		{component.Mode{Kind: component.ModeRated, Title: g.rated, Note: e.orDown(g.ratedNote),
+			Summary: func() string { return rated(rankName) }, Short: func() string { return rated(rankShort) },
+			Tail: func() string {
+				if v := strength(); e.signedIn() && v.Level != nil && v.Score != nil {
+					return locales.HubScore(*v.Score)
+				}
+				return ""
+			}}, play("rated", locales.LoginRatedTitle, locales.LoginRatedText)},
+		{component.Mode{Kind: component.ModeFree, Title: locales.FreePlay, Note: e.orDown(locales.FreePlayNote), Summary: func() string {
+			if !e.signedIn() {
+				return locales.HubFreeLogIn()
+			}
+			free := strength().Free
+			return locales.HubFreeRecord(free.Games, free.Wins)
+		}}, play("free", locales.LoginFreeTitle, locales.LoginFreeText)},
+	}
+	if g.computer {
+		setup := ui.NewSignal(false)
+		computerSheet(e, setup)
+		// The levels there are: all of them by name, or from the first to the
+		// last where the names are long.
+		modes = append(modes, entry{component.Mode{Kind: component.ModeComputer, Title: locales.ComputerGame, Note: locales.ComputerNote, Summary: func() string {
+			names := make([]string, len(local.Levels))
+			for i, level := range local.Levels {
+				names[i] = levelName(level)
+			}
+			return strings.Join(names, " · ")
+		}, Short: func() string {
+			return locales.HubLevelRange(levelName(local.Levels[0]), levelName(local.Levels[len(local.Levels)-1]))
+		}}, func() { setup.Set(true) }})
+	}
+	size := pageRoom()
+	l := ui.NewMemo(func() hubLayout {
+		v := size()
+		return hubLayoutOf(v.Width, v.Height, len(modes) == 2)
+	}).Get
 	rest := hillsOver(false, theme.Space16)
 	component.Header(g.title, e.Router.Back, nil)
 	scroll(func() {
-		ui.Column().Style(s.Grow(1), s.Padding(theme.Space24, theme.Space20, theme.Space16)).Children(func() {
-			rateTicket(e, g, rated)
-			section(locales.HubPractice).Style(s.MarginTop(theme.Space32))
-			ui.Box().Style(s.Height(theme.RowLine), s.MarginTop(theme.Space8), s.Background(theme.Line))
-			row(peopleIcon, locales.FreePlay, e.orDown(locales.FreePlayNote), free)
-			if g.computer {
-				row(gridIcon, locales.ComputerGame, locales.ComputerNote, func() { setup.Set(true) })
+		ui.Column().Style(s.Grow(1), s.PaddingBottom(theme.Space16), s.Dynamic(func() s.Attr { return s.PaddingX(l().side) })).Children(func() {
+			// 选择对战模式, its base line HubLabel over the first card.
+			ui.Row().Style(s.NoShrink(true), s.Align(s.End), s.Dynamic(func() s.Attr {
+				return s.Of(s.Height(l().first-theme.RoomBar), s.PaddingBottom(theme.HubLabel-(theme.Text12.LineHeight-theme.Text12.Size)/2-theme.Text12.Size*0.2))
+			})).Children(func() {
+				ui.Row().Style(s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
+					ui.Box().Style(s.Size(s.Px(theme.HubRule), s.Px(theme.RuleWidth)), s.Background(theme.InkMuted))
+					text(locales.HubModes, theme.Text12, theme.InkMuted).Style(s.FontWeight(s.Semibold), s.LetterSpacing(theme.HubLabelSpace))
+				})
+			})
+			for i, m := range modes {
+				component.ModeCard(m.Mode, func() float32 { return l().title }, func() float32 { return l().small }, m.open).
+					Style(s.Dynamic(func() s.Attr { return s.Of(s.Height(l().card), s.MarginTop(min(float32(i), 1)*l().gap)) }))
 			}
 			rest(ui.Column().Style(s.Grow(1)).Children(func() { proverb(g.saying) }))
 		})
 	})
 }
-
-// rateTicket is the rated entry, a ticket (入口票据卡, visual spec 3.2): the
-// account's rank and score, and the best rank on its stub. Without an
-// account there is an empty place for the badge and a hint to log in.
-func rateTicket(e Env, g hubGame, onClick func()) {
-	strength := func() protocol.Strength { return g.of(e.me().Ratings) }
-	rank := func(level *int) string {
-		if level == nil {
-			return locales.Unrated()
-		}
-		return rankName(g.id, *level)
-	}
-	component.Key(onClick).Label(g.rated).Children(func() {
-		ticketCard(func() float32 { return theme.TicketTopRow }).Children(func() {
-			ui.Row().Style(s.Height(theme.TicketTopRow), s.PaddingLeft(theme.Space24), s.PaddingRight(theme.Space16), s.Align(s.Center), s.Gap(theme.Space20)).Children(func() {
-				ui.Show(e.signedIn, func() {
-					component.RankBadge(g.id, func() *int { return strength().Level }, theme.TicketMark)
-				}, func() {
-					ui.Box().Style(s.Size(s.Px(theme.TicketMark), s.Px(theme.TicketMark)), s.NoShrink(true)).Draw(drawEmptyMark)
-				})
-				ui.Column().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(theme.Space4)).Children(func() {
-					text(g.rated, theme.Title18, theme.Ink)
-					text(e.orDown(g.ratedNote), theme.Text12, theme.InkMuted)
-					ui.Row().Style(s.MarginTop(theme.Space8), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(theme.Space8)).Children(func() {
-						ui.Show(e.signedIn, func() {
-							text(func() string { return rank(strength().Level) }, theme.Text16, theme.Ink).Style(s.SingleLine(true))
-							text(func() string {
-								if score := strength().Score; score != nil {
-									return locales.RatingScore(*score)
-								}
-								return ""
-							}, theme.Title18, theme.Ink).Style(s.NoShrink(true))
-						})
-					})
-				})
-				ui.Icon(nextIcon).Style(s.Size(s.Px(theme.RowArrow), s.Px(theme.RowArrow)), s.NoShrink(true), s.TextColor(theme.Ink))
-			})
-			ui.Row().Style(s.Height(theme.TicketStub), s.PaddingX(theme.Space20), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
-				text(func() string {
-					if !e.signedIn() {
-						return locales.RatingLogIn()
-					}
-					return locales.BestRank()
-				}, theme.Text12, theme.InkMuted)
-				text(func() string {
-					if !e.signedIn() {
-						return ""
-					}
-					return rank(strength().BestLevel)
-				}, theme.Text12, theme.Ink)
-			})
-		})
-	})
-}
-
-// drawEmptyMark is the dashed square in the place of the rank badge.
-func drawEmptyMark(p *ui.Painter, r ui.Rect) {
-	box := (&ui.Path{}).MoveTo(r.X, r.Y).LineTo(r.X+r.W, r.Y).LineTo(r.X+r.W, r.Y+r.H).LineTo(r.X, r.Y+r.H).Close()
-	p.StrokePath(box.Dash(0, theme.TicketMarkDash, theme.TicketMarkGap), theme.RuleWidth, theme.InkMuted.Alpha(theme.TicketMarkOpacity))
-}
-
-var gridIcon = icon("M3 3h15v16H3z M8 3v16m5-16v16M3 8h15M3 14h15")

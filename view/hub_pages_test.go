@@ -2,11 +2,9 @@ package view
 
 import (
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
-	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core"
@@ -35,52 +33,6 @@ func wantOrder(t *testing.T, tt *ui.Tester, want ...string) {
 	}
 }
 
-// wantBadge checks what the rated ticket labelled label shows in the badge's
-// place: a badge of the lowest tier ("ranked"), the empty badge ("unrated"),
-// or neither but the dashed frame ("none"). The faces of the two badges have
-// colours of their own.
-func wantBadge(t *testing.T, tt *ui.Tester, label, want string) {
-	t.Helper()
-	r, ok := tt.Find(label)
-	if !ok {
-		t.Fatalf("no %q; the window shows %q", label, tt.Texts())
-	}
-	img := tt.Image()
-	x0, y0 := int(r.X+theme.TicketBorder+theme.Space24), int(r.Y+theme.TicketBorder)
-	count := func(c s.Color) (n int) {
-		for y := y0; y < y0+theme.TicketTopRow; y++ {
-			for x := x0; x < x0+theme.TicketMark; x++ {
-				p := img.RGBAAt(x, y)
-				if max(p.R, c.R)-min(p.R, c.R) <= 3 && max(p.G, c.G)-min(p.G, c.G) <= 3 && max(p.B, c.B)-min(p.B, c.B) <= 3 {
-					n++
-				}
-			}
-		}
-		return n
-	}
-	ranked, unrated := count(theme.RankBase[0].Mix(theme.RankMute, .18)), count(theme.RankUnratedFace)
-	// The dashed frame's left side: some of its pixels differ from the paper.
-	frame := 0
-	paper := img.RGBAAt(x0+theme.TicketMark/2, y0+theme.TicketTopRow/2)
-	for y := y0; y < y0+theme.TicketTopRow; y++ {
-		if img.RGBAAt(x0, y) != paper {
-			frame++
-		}
-	}
-	var got string
-	switch {
-	case ranked > 300 && unrated < ranked/10:
-		got = "ranked"
-	case unrated > 300 && ranked < unrated/10: // the empty badge's metal comes near a ranked face
-		got = "unrated"
-	case ranked < 10 && unrated < 10 && frame > 20:
-		got = "none"
-	}
-	if got != want {
-		t.Errorf("%s: %d pixels of a ranked face, %d of the empty badge's, %d of the frame; want %s", label, ranked, unrated, frame, want)
-	}
-}
-
 // wantDivider checks that the dashed line of the ticket labelled label lies on
 // the top of its stub, top below the inside of the border: the renderer puts
 // the line on the two rows of pixels beside that edge.
@@ -101,14 +53,14 @@ func wantDivider(t *testing.T, tt *ui.Tester, label string, top float32) {
 
 // The home page's 象棋 and 揭棋 open their pages (P08, P11); each entry opens
 // its page and Back returns to the home page. An account sees its rank and its
-// rank's badge.
+// game's free record.
 func TestHubPages(t *testing.T) {
 	f, a, tt := start(t)
 	me := *newMe
 	level, best, score := 3, 5, 456
-	me.Ratings.Xiangqi = protocol.Strength{Placed: true, Level: &level, BestLevel: &best, Score: &score}
+	me.Ratings.Xiangqi = protocol.Strength{Placed: true, Level: &level, BestLevel: &best, Score: &score, Free: protocol.FreeRecord{Games: 32, Wins: 18}}
 	jLevel, jBest, jScore := 2, 4, 802
-	me.Ratings.Jieqi = protocol.Strength{Placed: true, Level: &jLevel, BestLevel: &jBest, Score: &jScore}
+	me.Ratings.Jieqi = protocol.Strength{Placed: true, Level: &jLevel, BestLevel: &jBest, Score: &jScore, Free: protocol.FreeRecord{Games: 7, Wins: 3}}
 	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: &me})
 	notify(f, tt, core.Navigate{To: core.PageHome})
 	tt.Resize(360, 779) // where the home page's parts are at whole pixels
@@ -120,14 +72,16 @@ func TestHubPages(t *testing.T) {
 
 	click(t, tt, "象棋")
 	wantPath(t, a, "/xiangqi")
-	wantOrder(t, tt, "正式匹配 · 计入测评分", "童生·拔萃", "456 分", "历史最高", "秀才·二等", "自由场", "人机对战", "一着不慎，满盘皆输")
+	// Three cards of one rank, each with what this account has in xiangqi; the
+	// best rank is the rating page's.
+	wantOrder(t, tt, "选择对战模式", "棋力测评", "正式匹配 · 计入测评分", "童生·拔萃", "· 456 分", "自由场", "随机匹配 · 不计分", "32 局 · 18 胜",
+		"人机对战", "选择难度 · 可让子", "入门 · 初级 · 中级 · 高级", "一着不慎，满盘皆输")
+	wantNoText(t, tt, "历史最高", "练 习", "秀才·二等")
 	// The mouse stands where it pressed 象棋, which is on this card now: off it.
 	if r, ok := tt.Find("一着不慎，满盘皆输"); ok {
 		tt.MoveTo(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
 		tt.Advance(time.Second)
 	}
-	wantBadge(t, tt, "棋力测评", "ranked")
-	wantDivider(t, tt, "棋力测评", theme.TicketTopRow)
 	click(t, tt, "棋力测评")
 	wantPath(t, a, "/mode/xiangqi/rated")
 	back(t, a, tt, "/xiangqi")
@@ -142,10 +96,8 @@ func TestHubPages(t *testing.T) {
 
 	click(t, tt, "揭棋")
 	wantPath(t, a, "/jieqi")
-	wantOrder(t, tt, "正式匹配 · 计入揭棋测评分", "士卒·二阶", "802 分", "历史最高", "伍长·三阶", "自由场", "胜不骄，败不馁")
-	wantBadge(t, tt, "揭棋测评", "ranked")
-	wantDivider(t, tt, "揭棋测评", theme.TicketTopRow)
-	wantNoText(t, tt, "人机对战", "登录后可测评")
+	wantOrder(t, tt, "选择对战模式", "揭棋测评", "正式匹配 · 计入测评分", "士卒·二阶", "· 802 分", "自由场", "随机匹配 · 不计分", "7 局 · 3 胜", "胜不骄，败不馁")
+	wantNoText(t, tt, "人机对战", "登录后可测评", "历史最高", "32 局 · 18 胜")
 	click(t, tt, "揭棋测评")
 	wantPath(t, a, "/mode/jieqi/rated")
 	back(t, a, tt, "/jieqi")
@@ -155,13 +107,11 @@ func TestHubPages(t *testing.T) {
 	click(t, tt, "返回")
 	wantPath(t, a, "/home")
 
-	// Before placement the ticket says 未定级, with no score.
+	// Before placement the card says 未定级, with no score.
 	publish(f, tt, account.Snapshot{State: account.SignedIn, Me: newMe})
 	click(t, tt, "揭棋")
-	wantBadge(t, tt, "揭棋测评", "unrated")
-	if n := strings.Count(strings.Join(tt.Texts(), "\n"), "未定级"); n != 2 {
-		t.Errorf("未定级 shows %d times, want 2: the rank and the best; the window shows %q", n, tt.Texts())
-	}
+	wantText(t, tt, "未定级")
+	wantText(t, tt, "0 局 · 0 胜")
 	wantNoText(t, tt, " 分") // a score
 }
 
@@ -176,8 +126,8 @@ func TestHubPagesLocal(t *testing.T) {
 		click(t, tt, game.entry)
 		wantPath(t, a, game.path)
 		wantText(t, tt, "登录后可测评")
-		wantNoText(t, tt, "历史最高", "未定级")
-		wantBadge(t, tt, game.rated, "none")
+		wantText(t, tt, "登录后可匹配")
+		wantNoText(t, tt, "历史最高", "未定级", " 局 · ")
 
 		click(t, tt, game.rated)
 		wantPath(t, a, game.path)

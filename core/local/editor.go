@@ -6,6 +6,8 @@ package local
 
 import (
 	"errors"
+	"slices"
+	"sync/atomic"
 
 	"github.com/nova-digital-tech/xiaoju-clients/core/board"
 	"github.com/nova-digital-tech/xiaoju-core/rules"
@@ -40,6 +42,9 @@ type EditorSnapshot struct {
 	Remaining [2][8]int   // by colour and kind: how many more can be placed
 	Flipped   bool        // Black is at the bottom
 	CanUndo   bool
+	// Replaced counts the times the whole position was set anew (Standard,
+	// Clear, Replace): what the user had picked on the old one is stale.
+	Replaced int
 	// Error is why the last piece was refused, until the next change; else
 	// why no game can start from the position as it stands.
 	Error *SetupError
@@ -74,6 +79,7 @@ type Editor struct {
 	setup
 	past    []setup // the positions before each change, the latest last
 	flipped bool
+	sets    int         // EditorSnapshot.Replaced
 	refused *SetupError // the piece just placed or moved cannot stand there
 }
 
@@ -163,10 +169,43 @@ func (e *Editor) remaining(p rules.Piece) int {
 	return max(n, 0)
 }
 
-// refuse reports whether p can never stand on s, and keeps the reason for the
-// snapshot. Which squares a piece can reach stays the rule package's
-// knowledge: it is asked about a board of only the piece and the kings.
-func (e *Editor) refuse(p rules.Piece, s rules.Square) bool {
+// Stands says why p cannot stand on s by its kind alone, nil when it can: a
+// king or an advisor outside the palace, a bishop or a pawn where it never
+// comes. It is the rule Place and Move refuse by, whatever else is on the
+// board. Which squares a piece can reach stays the rule package's knowledge:
+// it is asked about a board of only the piece and the kings, once for each
+// piece and square, and the answer kept (it depends on nothing else), so that
+// the UI can ask for every point a drag or the mouse passes.
+func Stands(p rules.Piece, s rules.Square) *SetupError {
+	if !s.Valid() || p.Color > rules.Black || p.Kind < rules.King || p.Kind > rules.Pawn {
+		return &noPlace // not a piece, or not a square: it stands nowhere, and the rule is not asked
+	}
+	at := &standing[p.Color][p.Kind][s]
+	v := at.Load()
+	if v == 0 {
+		v = 1
+		if err := stands(p, s); err != nil {
+			v = 2 + uint32(slices.Index(placeCodes[:], err.Code))
+		}
+		at.Store(v) // asked twice at once, the two answers are the same
+	}
+	if v == 1 {
+		return nil
+	}
+	return &placeErrors[v-2]
+}
+
+// standing is what Stands found, by colour, kind and square: 0 not asked yet,
+// 1 can stand, 2 and up cannot, by placeCodes.
+var (
+	standing    [2][rules.Pawn + 1][rules.Squares]atomic.Uint32
+	placeCodes  = [...]SetupCode{SetupKingPlace, SetupAdvisorPlace, SetupBishopPlace, SetupPawnPlace}
+	placeErrors = [...]SetupError{{SetupKingPlace}, {SetupAdvisorPlace}, {SetupBishopPlace}, {SetupPawnPlace}}
+	noPlace     = SetupError{SetupFEN} // no such position
+)
+
+// stands is Stands, asked of the rule package.
+func stands(p rules.Piece, s rules.Square) *SetupError {
 	var one setup
 	for c := rules.Red; c <= rules.Black; c++ {
 		k, at := rules.Piece{Kind: rules.King, Color: c}, rules.NewSquare(4, int(c)*(rules.Ranks-1))
@@ -178,12 +217,17 @@ func (e *Editor) refuse(p rules.Piece, s rules.Square) bool {
 		}
 	}
 	one.board[s] = p
-	if err := one.problem(); err != nil {
-		switch err.Code {
-		case SetupKingPlace, SetupAdvisorPlace, SetupBishopPlace, SetupPawnPlace:
-			e.refused = err
-			return true
-		}
+	if err := one.problem(); err != nil && slices.Contains(placeCodes[:], err.Code) {
+		return err
+	}
+	return nil
+}
+
+// refuse reports whether p cannot stand on s, and keeps why.
+func (e *Editor) refuse(p rules.Piece, s rules.Square) bool {
+	if err := Stands(p, s); err != nil {
+		e.refused = &SetupError{Code: err.Code} // a new one each time: the UI says it each time
+		return true
 	}
 	return false
 }
@@ -236,6 +280,7 @@ func (e *Editor) SetSide(c rules.Color) {
 // Standard replaces the position with the standard start, Red to move.
 func (e *Editor) Standard() {
 	s, _ := EditorFrom(rules.StartFEN)
+	e.sets++
 	e.change(func() { e.setup = s.setup })
 }
 
@@ -244,6 +289,7 @@ func (e *Editor) Standard() {
 func (e *Editor) Replace(fen string) error {
 	n, err := EditorFrom(fen)
 	if err == nil {
+		e.sets++
 		e.change(func() { e.setup = n.setup })
 	}
 	return err
@@ -251,6 +297,7 @@ func (e *Editor) Replace(fen string) error {
 
 // Clear removes every piece but the kings, which stay where they are.
 func (e *Editor) Clear() {
+	e.sets++
 	e.change(func() {
 		for s, p := range e.board {
 			if p.Kind != rules.King {
@@ -265,7 +312,7 @@ func (e *Editor) Flip() { e.flipped = !e.flipped }
 
 // Snapshot returns the editor's data for the UI.
 func (e *Editor) Snapshot() EditorSnapshot {
-	s := EditorSnapshot{Squares: e.board, Side: e.side, Flipped: e.flipped, CanUndo: len(e.past) > 0, Error: e.refused, Problem: e.problem()}
+	s := EditorSnapshot{Squares: e.board, Side: e.side, Flipped: e.flipped, CanUndo: len(e.past) > 0, Replaced: e.sets, Error: e.refused, Problem: e.problem()}
 	if s.Error == nil {
 		s.Error = s.Problem
 	}

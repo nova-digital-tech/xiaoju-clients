@@ -2,6 +2,7 @@ package view
 
 import (
 	"fmt"
+	"math"
 	"testing"
 	"time"
 
@@ -65,7 +66,7 @@ func TestFriendCreate(t *testing.T) {
 	tapHalf(t, tt, "e0") // the king is not given
 	tapHalf(t, tt, "a0")
 	tapHalf(t, tt, "a0") // and a piece pressed again is kept
-	wantText(t, tt, "点选你要让出的棋子，开局时从你这一方拿走")
+	wantText(t, tt, "点选要让出的棋子，再点一次恢复")
 	wantText(t, tt, "· 已让 2 子")
 	f.calls = nil
 	clickKey(t, tt, "创建房间")
@@ -113,8 +114,14 @@ func TestFriendCreateNarrow(t *testing.T) {
 	tt.Resize(320, 548)
 	click(t, tt, "创建房间")
 	tt.Advance(time.Second)
+	// The four rows have room on the smallest page of the design, 288 wide.
+	if r, ok := tt.Find("让子棋盘"); !ok || math.Abs(float64(r.W-288)) > 0.01 {
+		t.Fatalf("the board on the smallest page: %v, %v", r, ok)
+	}
+	tt.Resize(320, 530)
+	tt.Advance(time.Second)
 	if hasLabel(tt, "让子棋盘") {
-		t.Fatal("the half board shows on a low page")
+		t.Fatal("the board shows on a page too low for it")
 	}
 	click(t, tt, "让子设置，未让子")
 	wantText(t, tt, "房主让子")

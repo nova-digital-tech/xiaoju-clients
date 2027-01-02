@@ -2137,6 +2137,222 @@ func (msgs Messages) RankJieqi18() string {
 	return Catalog.Format(msgs.locale, "rank_jieqi_18", nil)
 }
 
+// RankShortXiangqi1 says "童生"
+// in the language the app shows.
+func RankShortXiangqi1() string {
+	return Catalog.Say("rankShort_xiangqi_1", nil)
+}
+
+// RankShortXiangqi1 says "童生"
+// in the language of msgs.
+func (msgs Messages) RankShortXiangqi1() string {
+	return Catalog.Format(msgs.locale, "rankShort_xiangqi_1", nil)
+}
+
+// RankShortXiangqi2 says "童生·优"
+// in the language the app shows.
+func RankShortXiangqi2() string {
+	return Catalog.Say("rankShort_xiangqi_2", nil)
+}
+
+// RankShortXiangqi2 says "童生·优"
+// in the language of msgs.
+func (msgs Messages) RankShortXiangqi2() string {
+	return Catalog.Format(msgs.locale, "rankShort_xiangqi_2", nil)
+}
+
+// RankShortXiangqi3 says "童生·拔萃"
+// in the language the app shows.
+func RankShortXiangqi3() string {
+	return Catalog.Say("rankShort_xiangqi_3", nil)
+}
+
+// RankShortXiangqi3 says "童生·拔萃"
+// in the language of msgs.
+func (msgs Messages) RankShortXiangqi3() string {
+	return Catalog.Format(msgs.locale, "rankShort_xiangqi_3", nil)
+}
+
+// RankShortXiangqi4 says "秀才·三等"
+// in the language the app shows.
+func RankShortXiangqi4() string {
+	return Catalog.Say("rankShort_xiangqi_4", nil)
+}
+
+// RankShortXiangqi4 says "秀才·三等"
+// in the language of msgs.
+func (msgs Messages) RankShortXiangqi4() string {
+	return Catalog.Format(msgs.locale, "rankShort_xiangqi_4", nil)
+}
+
+// RankShortXiangqi5 says "秀才·二等"
+// in the language the app shows.
+func RankShortXiangqi5() string {
+	return Catalog.Say("rankShort_xiangqi_5", nil)
+}
+
+// RankShortXiangqi5 says "秀才·二等"
+// in the language of msgs.
+func (msgs Messages) RankShortXiangqi5() string {
+	return Catalog.Format(msgs.locale, "rankShort_xiangqi_5", nil)
+}
+
+// RankShortXiangqi6 says "秀才·一等"
+// in the language the app shows.
+func RankShortXiangqi6() string {
+	return Catalog.Say("rankShort_xiangqi_6", nil)
+}
+
+// RankShortXiangqi6 says "秀才·一等"
+// in the language of msgs.
+func (msgs Messages) RankShortXiangqi6() string {
+	return Catalog.Format(msgs.locale, "rankShort_xiangqi_6", nil)
+}
+
+// RankShortXiangqi7 says "举人·下"
+// in the language the app shows.
+func RankShortXiangqi7() string {
+	return Catalog.Say("rankShort_xiangqi_7", nil)
+}
+
+// RankShortXiangqi7 says "举人·下"
+// in the language of msgs.
+func (msgs Messages) RankShortXiangqi7() string {
+	return Catalog.Format(msgs.locale, "rankShort_xiangqi_7", nil)
+}
+
+// RankShortXiangqi8 says "举人·中"
+// in the language the app shows.
+func RankShortXiangqi8() string {
+	return Catalog.Say("rankShort_xiangqi_8", nil)
+}
+
+// RankShortXiangqi8 says "举人·中"
+// in the language of msgs.
+func (msgs Messages) RankShortXiangqi8() string {
+	return Catalog.Format(msgs.locale, "rankShort_xiangqi_8", nil)
+}
+
+// RankShortXiangqi9 says "举人·上"
+// in the language the app shows.
+func RankShortXiangqi9() string {
+	return Catalog.Say("rankShort_xiangqi_9", nil)
+}
+
+// RankShortXiangqi9 says "举人·上"
+// in the language of msgs.
+func (msgs Messages) RankShortXiangqi9() string {
+	return Catalog.Format(msgs.locale, "rankShort_xiangqi_9", nil)
+}
+
+// RankShortXiangqi10 says "贡士·下"
+// in the language the app shows.
+func RankShortXiangqi10() string {
+	return Catalog.Say("rankShort_xiangqi_10", nil)
+}
+
+// RankShortXiangqi10 says "贡士·下"
+// in the language of msgs.
+func (msgs Messages) RankShortXiangqi10() string {
+	return Catalog.Format(msgs.locale, "rankShort_xiangqi_10", nil)
+}
+
+// RankShortXiangqi11 says "贡士·中"
+// in the language the app shows.
+func RankShortXiangqi11() string {
+	return Catalog.Say("rankShort_xiangqi_11", nil)
+}
+
+// RankShortXiangqi11 says "贡士·中"
+// in the language of msgs.
+func (msgs Messages) RankShortXiangqi11() string {
+	return Catalog.Format(msgs.locale, "rankShort_xiangqi_11", nil)
+}
+
+// RankShortXiangqi12 says "贡士·上"
+// in the language the app shows.
+func RankShortXiangqi12() string {
+	return Catalog.Say("rankShort_xiangqi_12", nil)
+}
+
+// RankShortXiangqi12 says "贡士·上"
+// in the language of msgs.
+func (msgs Messages) RankShortXiangqi12() string {
+	return Catalog.Format(msgs.locale, "rankShort_xiangqi_12", nil)
+}
+
+// RankShortXiangqi13 says "进士·三甲"
+// in the language the app shows.
+func RankShortXiangqi13() string {
+	return Catalog.Say("rankShort_xiangqi_13", nil)
+}
+
+// RankShortXiangqi13 says "进士·三甲"
+// in the language of msgs.
+func (msgs Messages) RankShortXiangqi13() string {
+	return Catalog.Format(msgs.locale, "rankShort_xiangqi_13", nil)
+}
+
+// RankShortXiangqi14 says "进士·二甲"
+// in the language the app shows.
+func RankShortXiangqi14() string {
+	return Catalog.Say("rankShort_xiangqi_14", nil)
+}
+
+// RankShortXiangqi14 says "进士·二甲"
+// in the language of msgs.
+func (msgs Messages) RankShortXiangqi14() string {
+	return Catalog.Format(msgs.locale, "rankShort_xiangqi_14", nil)
+}
+
+// RankShortXiangqi15 says "进士·一甲"
+// in the language the app shows.
+func RankShortXiangqi15() string {
+	return Catalog.Say("rankShort_xiangqi_15", nil)
+}
+
+// RankShortXiangqi15 says "进士·一甲"
+// in the language of msgs.
+func (msgs Messages) RankShortXiangqi15() string {
+	return Catalog.Format(msgs.locale, "rankShort_xiangqi_15", nil)
+}
+
+// RankShortXiangqi16 says "探花"
+// in the language the app shows.
+func RankShortXiangqi16() string {
+	return Catalog.Say("rankShort_xiangqi_16", nil)
+}
+
+// RankShortXiangqi16 says "探花"
+// in the language of msgs.
+func (msgs Messages) RankShortXiangqi16() string {
+	return Catalog.Format(msgs.locale, "rankShort_xiangqi_16", nil)
+}
+
+// RankShortXiangqi17 says "榜眼"
+// in the language the app shows.
+func RankShortXiangqi17() string {
+	return Catalog.Say("rankShort_xiangqi_17", nil)
+}
+
+// RankShortXiangqi17 says "榜眼"
+// in the language of msgs.
+func (msgs Messages) RankShortXiangqi17() string {
+	return Catalog.Format(msgs.locale, "rankShort_xiangqi_17", nil)
+}
+
+// RankShortXiangqi18 says "状元"
+// in the language the app shows.
+func RankShortXiangqi18() string {
+	return Catalog.Say("rankShort_xiangqi_18", nil)
+}
+
+// RankShortXiangqi18 says "状元"
+// in the language of msgs.
+func (msgs Messages) RankShortXiangqi18() string {
+	return Catalog.Format(msgs.locale, "rankShort_xiangqi_18", nil)
+}
+
 // Proverb says "观棋不语，落子无悔"
 // in the language the app shows.
 func Proverb() string {
@@ -2425,13 +2641,13 @@ func (msgs Messages) HandicapCount(n int) string {
 	return Catalog.Format(msgs.locale, "handicapCount", map[string]any{"n": n})
 }
 
-// HandicapHint says "点选要让出的棋子"
+// HandicapHint says "点选要让出的棋子，再点一次恢复"
 // in the language the app shows.
 func HandicapHint() string {
 	return Catalog.Say("handicapHint", nil)
 }
 
-// HandicapHint says "点选要让出的棋子"
+// HandicapHint says "点选要让出的棋子，再点一次恢复"
 // in the language of msgs.
 func (msgs Messages) HandicapHint() string {
 	return Catalog.Format(msgs.locale, "handicapHint", nil)
@@ -2471,6 +2687,318 @@ func HandicapMark() string {
 // in the language of msgs.
 func (msgs Messages) HandicapMark() string {
 	return Catalog.Format(msgs.locale, "handicapMark", nil)
+}
+
+// HandLeft says "左"
+// in the language the app shows.
+func HandLeft() string {
+	return Catalog.Say("handLeft", nil)
+}
+
+// HandLeft says "左"
+// in the language of msgs.
+func (msgs Messages) HandLeft() string {
+	return Catalog.Format(msgs.locale, "handLeft", nil)
+}
+
+// HandRight says "右"
+// in the language the app shows.
+func HandRight() string {
+	return Catalog.Say("handRight", nil)
+}
+
+// HandRight says "右"
+// in the language of msgs.
+func (msgs Messages) HandRight() string {
+	return Catalog.Format(msgs.locale, "handRight", nil)
+}
+
+// HandLeftOuter says "左一"
+// in the language the app shows.
+func HandLeftOuter() string {
+	return Catalog.Say("handLeftOuter", nil)
+}
+
+// HandLeftOuter says "左一"
+// in the language of msgs.
+func (msgs Messages) HandLeftOuter() string {
+	return Catalog.Format(msgs.locale, "handLeftOuter", nil)
+}
+
+// HandLeftInner says "左二"
+// in the language the app shows.
+func HandLeftInner() string {
+	return Catalog.Say("handLeftInner", nil)
+}
+
+// HandLeftInner says "左二"
+// in the language of msgs.
+func (msgs Messages) HandLeftInner() string {
+	return Catalog.Format(msgs.locale, "handLeftInner", nil)
+}
+
+// HandMiddle says "中"
+// in the language the app shows.
+func HandMiddle() string {
+	return Catalog.Say("handMiddle", nil)
+}
+
+// HandMiddle says "中"
+// in the language of msgs.
+func (msgs Messages) HandMiddle() string {
+	return Catalog.Format(msgs.locale, "handMiddle", nil)
+}
+
+// HandRightInner says "右二"
+// in the language the app shows.
+func HandRightInner() string {
+	return Catalog.Say("handRightInner", nil)
+}
+
+// HandRightInner says "右二"
+// in the language of msgs.
+func (msgs Messages) HandRightInner() string {
+	return Catalog.Format(msgs.locale, "handRightInner", nil)
+}
+
+// HandRightOuter says "右一"
+// in the language the app shows.
+func HandRightOuter() string {
+	return Catalog.Say("handRightOuter", nil)
+}
+
+// HandRightOuter says "右一"
+// in the language of msgs.
+func (msgs Messages) HandRightOuter() string {
+	return Catalog.Format(msgs.locale, "handRightOuter", nil)
+}
+
+// HandicapPiece says "{where}{piece}"
+// in the language the app shows.
+func HandicapPiece(where string, piece string) string {
+	return Catalog.Say("handicapPiece", map[string]any{"where": where, "piece": piece})
+}
+
+// HandicapPiece says "{where}{piece}"
+// in the language of msgs.
+func (msgs Messages) HandicapPiece(where string, piece string) string {
+	return Catalog.Format(msgs.locale, "handicapPiece", map[string]any{"where": where, "piece": piece})
+}
+
+// HandicapCell says "{piece}，{state}"
+// in the language the app shows.
+func HandicapCell(piece string, state string) string {
+	return Catalog.Say("handicapCell", map[string]any{"piece": piece, "state": state})
+}
+
+// HandicapCell says "{piece}，{state}"
+// in the language of msgs.
+func (msgs Messages) HandicapCell(piece string, state string) string {
+	return Catalog.Format(msgs.locale, "handicapCell", map[string]any{"piece": piece, "state": state})
+}
+
+// LabelPair says "{first}，{second}"
+// in the language the app shows.
+func LabelPair(first string, second string) string {
+	return Catalog.Say("labelPair", map[string]any{"first": first, "second": second})
+}
+
+// LabelPair says "{first}，{second}"
+// in the language of msgs.
+func (msgs Messages) LabelPair(first string, second string) string {
+	return Catalog.Format(msgs.locale, "labelPair", map[string]any{"first": first, "second": second})
+}
+
+// HandicapCan says "可让"
+// in the language the app shows.
+func HandicapCan() string {
+	return Catalog.Say("handicapCan", nil)
+}
+
+// HandicapCan says "可让"
+// in the language of msgs.
+func (msgs Messages) HandicapCan() string {
+	return Catalog.Format(msgs.locale, "handicapCan", nil)
+}
+
+// HandicapGiven says "已让"
+// in the language the app shows.
+func HandicapGiven() string {
+	return Catalog.Say("handicapGiven", nil)
+}
+
+// HandicapGiven says "已让"
+// in the language of msgs.
+func (msgs Messages) HandicapGiven() string {
+	return Catalog.Format(msgs.locale, "handicapGiven", nil)
+}
+
+// ManRook says "车"
+// in the language the app shows.
+func ManRook() string {
+	return Catalog.Say("manRook", nil)
+}
+
+// ManRook says "车"
+// in the language of msgs.
+func (msgs Messages) ManRook() string {
+	return Catalog.Format(msgs.locale, "manRook", nil)
+}
+
+// ManHorse says "马"
+// in the language the app shows.
+func ManHorse() string {
+	return Catalog.Say("manHorse", nil)
+}
+
+// ManHorse says "马"
+// in the language of msgs.
+func (msgs Messages) ManHorse() string {
+	return Catalog.Format(msgs.locale, "manHorse", nil)
+}
+
+// ManCannon says "炮"
+// in the language the app shows.
+func ManCannon() string {
+	return Catalog.Say("manCannon", nil)
+}
+
+// ManCannon says "炮"
+// in the language of msgs.
+func (msgs Messages) ManCannon() string {
+	return Catalog.Format(msgs.locale, "manCannon", nil)
+}
+
+// ManElephantRed says "相"
+// in the language the app shows.
+func ManElephantRed() string {
+	return Catalog.Say("manElephantRed", nil)
+}
+
+// ManElephantRed says "相"
+// in the language of msgs.
+func (msgs Messages) ManElephantRed() string {
+	return Catalog.Format(msgs.locale, "manElephantRed", nil)
+}
+
+// ManElephantBlack says "象"
+// in the language the app shows.
+func ManElephantBlack() string {
+	return Catalog.Say("manElephantBlack", nil)
+}
+
+// ManElephantBlack says "象"
+// in the language of msgs.
+func (msgs Messages) ManElephantBlack() string {
+	return Catalog.Format(msgs.locale, "manElephantBlack", nil)
+}
+
+// ManAdvisorRed says "仕"
+// in the language the app shows.
+func ManAdvisorRed() string {
+	return Catalog.Say("manAdvisorRed", nil)
+}
+
+// ManAdvisorRed says "仕"
+// in the language of msgs.
+func (msgs Messages) ManAdvisorRed() string {
+	return Catalog.Format(msgs.locale, "manAdvisorRed", nil)
+}
+
+// ManAdvisorBlack says "士"
+// in the language the app shows.
+func ManAdvisorBlack() string {
+	return Catalog.Say("manAdvisorBlack", nil)
+}
+
+// ManAdvisorBlack says "士"
+// in the language of msgs.
+func (msgs Messages) ManAdvisorBlack() string {
+	return Catalog.Format(msgs.locale, "manAdvisorBlack", nil)
+}
+
+// ManSoldierRed says "兵"
+// in the language the app shows.
+func ManSoldierRed() string {
+	return Catalog.Say("manSoldierRed", nil)
+}
+
+// ManSoldierRed says "兵"
+// in the language of msgs.
+func (msgs Messages) ManSoldierRed() string {
+	return Catalog.Format(msgs.locale, "manSoldierRed", nil)
+}
+
+// ManSoldierBlack says "卒"
+// in the language the app shows.
+func ManSoldierBlack() string {
+	return Catalog.Say("manSoldierBlack", nil)
+}
+
+// ManSoldierBlack says "卒"
+// in the language of msgs.
+func (msgs Messages) ManSoldierBlack() string {
+	return Catalog.Format(msgs.locale, "manSoldierBlack", nil)
+}
+
+// HubModes says "选择对战模式"
+// in the language the app shows.
+func HubModes() string {
+	return Catalog.Say("hubModes", nil)
+}
+
+// HubModes says "选择对战模式"
+// in the language of msgs.
+func (msgs Messages) HubModes() string {
+	return Catalog.Format(msgs.locale, "hubModes", nil)
+}
+
+// HubScore says "· {score} 分"
+// in the language the app shows.
+func HubScore(score int) string {
+	return Catalog.Say("hubScore", map[string]any{"score": score})
+}
+
+// HubScore says "· {score} 分"
+// in the language of msgs.
+func (msgs Messages) HubScore(score int) string {
+	return Catalog.Format(msgs.locale, "hubScore", map[string]any{"score": score})
+}
+
+// HubLevelRange says "{first} 至 {last}"
+// in the language the app shows.
+func HubLevelRange(first string, last string) string {
+	return Catalog.Say("hubLevelRange", map[string]any{"first": first, "last": last})
+}
+
+// HubLevelRange says "{first} 至 {last}"
+// in the language of msgs.
+func (msgs Messages) HubLevelRange(first string, last string) string {
+	return Catalog.Format(msgs.locale, "hubLevelRange", map[string]any{"first": first, "last": last})
+}
+
+// HubFreeRecord says "{games} 局 · {wins} 胜"
+// in the language the app shows.
+func HubFreeRecord(games int, wins int) string {
+	return Catalog.Say("hubFreeRecord", map[string]any{"games": games, "wins": wins})
+}
+
+// HubFreeRecord says "{games} 局 · {wins} 胜"
+// in the language of msgs.
+func (msgs Messages) HubFreeRecord(games int, wins int) string {
+	return Catalog.Format(msgs.locale, "hubFreeRecord", map[string]any{"games": games, "wins": wins})
+}
+
+// HubFreeLogIn says "登录后可匹配"
+// in the language the app shows.
+func HubFreeLogIn() string {
+	return Catalog.Say("hubFreeLogIn", nil)
+}
+
+// HubFreeLogIn says "登录后可匹配"
+// in the language of msgs.
+func (msgs Messages) HubFreeLogIn() string {
+	return Catalog.Format(msgs.locale, "hubFreeLogIn", nil)
 }
 
 // ToMove says "轮到走棋"
@@ -3841,13 +4369,13 @@ func (msgs Messages) JieqiRated() string {
 	return Catalog.Format(msgs.locale, "jieqiRated", nil)
 }
 
-// JieqiRatedNote says "正式匹配 · 计入揭棋测评分"
+// JieqiRatedNote says "正式匹配 · 计入测评分"
 // in the language the app shows.
 func JieqiRatedNote() string {
 	return Catalog.Say("jieqiRatedNote", nil)
 }
 
-// JieqiRatedNote says "正式匹配 · 计入揭棋测评分"
+// JieqiRatedNote says "正式匹配 · 计入测评分"
 // in the language of msgs.
 func (msgs Messages) JieqiRatedNote() string {
 	return Catalog.Format(msgs.locale, "jieqiRatedNote", nil)
@@ -3865,18 +4393,6 @@ func (msgs Messages) BestRank() string {
 	return Catalog.Format(msgs.locale, "bestRank", nil)
 }
 
-// HubPractice says "练 习"
-// in the language the app shows.
-func HubPractice() string {
-	return Catalog.Say("hubPractice", nil)
-}
-
-// HubPractice says "练 习"
-// in the language of msgs.
-func (msgs Messages) HubPractice() string {
-	return Catalog.Format(msgs.locale, "hubPractice", nil)
-}
-
 // FreePlay says "自由场"
 // in the language the app shows.
 func FreePlay() string {
@@ -3889,25 +4405,25 @@ func (msgs Messages) FreePlay() string {
 	return Catalog.Format(msgs.locale, "freePlay", nil)
 }
 
-// FreePlayNote says "不计分 · 随机匹配"
+// FreePlayNote says "随机匹配 · 不计分"
 // in the language the app shows.
 func FreePlayNote() string {
 	return Catalog.Say("freePlayNote", nil)
 }
 
-// FreePlayNote says "不计分 · 随机匹配"
+// FreePlayNote says "随机匹配 · 不计分"
 // in the language of msgs.
 func (msgs Messages) FreePlayNote() string {
 	return Catalog.Format(msgs.locale, "freePlayNote", nil)
 }
 
-// ComputerNote says "选难度 · 可让子"
+// ComputerNote says "选择难度 · 可让子"
 // in the language the app shows.
 func ComputerNote() string {
 	return Catalog.Say("computerNote", nil)
 }
 
-// ComputerNote says "选难度 · 可让子"
+// ComputerNote says "选择难度 · 可让子"
 // in the language of msgs.
 func (msgs Messages) ComputerNote() string {
 	return Catalog.Format(msgs.locale, "computerNote", nil)
@@ -5089,13 +5605,13 @@ func (msgs Messages) Join() string {
 	return Catalog.Format(msgs.locale, "join", nil)
 }
 
-// RoomHandicapHint says "点选你要让出的棋子，开局时从你这一方拿走"
+// RoomHandicapHint says "点选要让出的棋子，再点一次恢复"
 // in the language the app shows.
 func RoomHandicapHint() string {
 	return Catalog.Say("roomHandicapHint", nil)
 }
 
-// RoomHandicapHint says "点选你要让出的棋子，开局时从你这一方拿走"
+// RoomHandicapHint says "点选要让出的棋子，再点一次恢复"
 // in the language of msgs.
 func (msgs Messages) RoomHandicapHint() string {
 	return Catalog.Format(msgs.locale, "roomHandicapHint", nil)

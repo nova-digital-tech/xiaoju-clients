@@ -80,6 +80,28 @@ func computerSheet(e Env, open *ui.Signal[bool]) {
 	chosen := ui.NewSignal(sideRed)
 	base, step := ui.NewSignal(int64(0)), ui.NewSignal(local.MoveLimitMs[0])
 	given := ui.NewSignal(component.Handicap{})
+	// The computer's pieces in its colour; Red's, as the squares are named,
+	// while the side is left to chance.
+	computer := func() rules.Color {
+		if chosen.Get() == sideRed {
+			return rules.Black
+		}
+		return rules.Red
+	}
+	// Where the board has no room in the panel a line opens it in a panel of
+	// its own, which takes this one's place while it is open.
+	size := pageRoom()
+	compact := ui.NewMemo(func() bool {
+		v, rows := size(), 3
+		if base.Get() > 0 {
+			rows++
+		}
+		return computerCompact(v.Width, v.Height, rows)
+	}).Get
+	other, _ := aside(open)
+	hand := ui.NewSignal(false)
+	openHand := other(hand)
+	handSheet(e, hand, locales.HandicapTitle, locales.HandicapHint, given, computer)
 	start := func() {
 		if !open.Peek() {
 			return // pressed already; the sheet is sliding out
@@ -101,20 +123,24 @@ func computerSheet(e Env, open *ui.Signal[bool]) {
 			ui.Show(func() bool { return base.Get() > 0 }, func() {
 				setupLine(locales.MoveTime, func() { component.Segmented(locales.MoveTime, step, local.MoveLimitMs[:], seconds) })
 			})
-
-			// The computer's pieces in its colour; Red's, as the squares are
-			// named, while the side is left to chance.
-			computer := func() rules.Color {
-				if chosen.Get() == sideRed {
-					return rules.Black
-				}
-				return rules.Red
-			}
-			handicapField(given, locales.HandicapHint, computer, e.Skin.Get)
+			ui.Show(compact, func() { handRow(given.Get, openHand) }, func() {
+				ui.Column().Children(func() { handicapField(given, locales.HandicapHint, computer, e.Skin.Get) })
+			})
 		})
 	}, func() {
 		component.PrimaryButton(component.Normal, locales.StartGame, start).Style(s.MarginTop(theme.Space16))
 	})
+}
+
+// computerCompact says whether the panel of a game against the computer, with
+// rows lines of settings, has no room for the handicap board in a page w wide
+// and u high: narrower than the 360 the panel is designed at, or too low for
+// the lines, the board and the key (Design System, HubPage).
+func computerCompact(w, u float32, rows int) bool {
+	board := min(component.HandicapWidth, w-2*theme.SheetEdge-2*theme.SheetInset) * theme.HandicapHigh / theme.HandicapWide
+	need := 2*theme.SheetEdge + theme.SheetTop + theme.RuleWidth + theme.Space8 + float32(rows)*theme.RowHeight +
+		theme.HandicapOver + board + theme.Space16 + theme.FootKey + theme.SheetInset
+	return w < theme.HubWide || u < need
 }
 
 // setupLine is a line of the settings of a game: what it sets, and its control.
@@ -125,7 +151,7 @@ func setupLine(label func() string, control func()) {
 	})
 }
 
-// handicapField chooses the pieces given, on a half board of side's.
+// handicapField chooses the pieces given, on a four-row board of side's.
 func handicapField(given *ui.Signal[component.Handicap], hint func() string, side func() rules.Color, look func() *skin.Skin) {
 	ui.Row().Style(s.MarginTop(theme.Space12), s.Align(s.Center), s.Gap(theme.Space8)).Children(func() {
 		text(locales.HandicapTitle, theme.Text16, theme.Ink).Style(s.FontWeight(s.Semibold))

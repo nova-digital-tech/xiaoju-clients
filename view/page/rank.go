@@ -15,6 +15,18 @@ func rankName(game string, level int) string {
 	return i18n.Say(func(lang string) string { return locales.Catalog.Format(lang, key, nil) })
 }
 
+// rankShort is a rank's name where there is little room, as on a mode card:
+// a shorter one where the language has it (English, for xiangqi), else its name.
+func rankShort(game string, level int) string {
+	key := fmt.Sprintf("rankShort_%s_%d", game, level)
+	return i18n.Say(func(lang string) string {
+		if _, _, ok := locales.Catalog.Message(lang, key); !ok {
+			key = fmt.Sprintf("rank_%s_%d", game, level)
+		}
+		return locales.Catalog.Format(lang, key, nil)
+	})
+}
+
 // rankFloors are the scores at which the ranks begin, from the lowest, the
 // same for both games (product doc §10.2; spec/codes.md §8, which a test
 // compares; the server decides the rank). They only place a score in its rank's bar.

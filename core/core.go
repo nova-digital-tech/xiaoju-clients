@@ -69,6 +69,8 @@ type Core struct {
 	records  *record.Records
 	account  *account.Account
 	me       string // the id of the account signed in; empty when signed out
+	marks    int    // the marks of Sync in the queue; under mu
+	session  int    // goes up with every log-in and log-out: what was asked before is another session's
 	mode     *mode.Mode
 	match    *match.Match
 	room     *room.Room
@@ -101,8 +103,10 @@ type Core struct {
 	replay      *local.Replay
 
 	studyKey    string // where the study's draft goes, "" for a study without one
-	draft       []byte // the draft as last written or read
-	draftFailed bool   // that write failed
+	draft       []byte // the study's draft as it is now
+	stored      []byte // the draft the storage holds, as far as the core knows
+	draftFailed bool   // the last write of the study's draft failed
+	drafts      drafts
 
 	// engine is the local games' engine; nil means engine.Search. Tests set it.
 	engine local.Engine
@@ -122,6 +126,7 @@ func newCore(p Platform, httpDo protocol.Do) *Core {
 		p:          p,
 		listeners:  map[int]Listener{},
 		foreground: true,
+		drafts:     drafts{want: map[string]keptDraft{}, failed: map[string]keptDraft{}},
 	}
 	c.clock = queuedClock{c, p.Clock}
 	c.socket = queuedSocket{c, p.Socket}
@@ -173,6 +178,7 @@ func (c *Core) Close() {
 		if c.local != nil {
 			c.local.Close()
 		}
+		c.closeDrafts()
 		close(c.quit)
 	})
 	c.mu.Unlock()
@@ -183,20 +189,39 @@ func (c *Core) Close() {
 }
 
 // Sync waits until the queue is empty: every input posted before it, and
-// every input those posted in turn, has been handled.
+// every input those posted in turn, has been handled, and a draft handed to
+// the storage is written.
 func (c *Core) Sync() {
 	ch := make(chan struct{})
 	var mark func()
+	again := func() bool {
+		c.mu.Lock()
+		c.marks++
+		c.mu.Unlock()
+		return c.post(mark)
+	}
 	mark = func() {
 		c.mu.Lock()
-		idle := len(c.queue) == 0
+		c.marks--
+		// Only the marks of other Syncs left: they wait for nothing but
+		// each other, and would go round for ever.
+		idle := len(c.queue) == c.marks
 		c.mu.Unlock()
-		if !idle && c.post(mark) {
+		if !idle && again() {
+			return
+		}
+		if c.drafts.now != nil { // a draft's write is work of the queue's too
+			c.drafts.idle = append(c.drafts.idle, func() {
+				c.mu.Lock()
+				c.marks++ // run from the queue, not taken from it
+				c.mu.Unlock()
+				mark()
+			})
 			return
 		}
 		close(ch)
 	}
-	if !c.post(mark) {
+	if !again() {
 		return
 	}
 	select {
@@ -241,6 +266,7 @@ func (c *Core) SetForeground(fg bool) {
 		c.look()
 		if !fg {
 			c.announce()
+			c.keepDraft() // the system may end an app put aside
 		}
 		if back {
 			if c.conn != nil {

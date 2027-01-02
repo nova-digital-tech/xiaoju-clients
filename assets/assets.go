@@ -10,6 +10,11 @@
 // scene-*.svg are the scenes over the ways to play with a friend (scene-wifi also
 // that of the guide), drawn by the visual draft's scenery() and written out by its code.
 //
+// mode-*.svg are the three ink pictures of the cards that choose a way to play
+// (对战模式卡 D), written out by the visual draft's modeIllustration() on its
+// 220 by 150 field, coordinates rounded to two decimals; the three characters
+// of mode-board.svg ask for the app's own 楷体 first.
+//
 // bg-game-*.jpg are the originals at their full size, compressed without loss.
 //
 // bg-preview-*.jpg are the middle of the upright bg-game-*.jpg for the small
@@ -97,6 +102,12 @@ var (
 	SceneOnline []byte
 	//go:embed scene-wifi.svg
 	SceneWifi []byte
+	//go:embed mode-pavilion.svg
+	ModePavilion []byte
+	//go:embed mode-bamboo.svg
+	ModeBamboo []byte
+	//go:embed mode-board.svg
+	ModeBoard []byte
 	//go:embed logo/png/logo-square-512.png
 	Logo []byte
 	//go:embed logo/svg/wordmark.svg

@@ -271,6 +271,7 @@ func TestStudyDraft(t *testing.T) {
 	c.Sync()
 	e.storage.err = errors.New("full")
 	c.StudyStandard()
+	pause(c, e.clock)
 	if s := study(); !s.DraftFailed || s.Editor.Squares == local.NewEditor().Snapshot().Squares {
 		t.Fatalf("a failed write: %+v", s)
 	}
@@ -300,6 +301,7 @@ func TestDraftSummary(t *testing.T) {
 	want("only the kings", local.DraftSnapshot{})
 	c.StudyStandard()
 	c.StudySetSide(rules.Black)
+	pause(c, e.clock)
 	want("set up", local.DraftSnapshot{Kept: true, Turn: rules.Black})
 	c.StudyStart()
 	playStudy(t, c, "h9g7", "h2e2", "b9c7")

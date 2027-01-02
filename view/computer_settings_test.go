@@ -14,6 +14,7 @@ import (
 	"github.com/nova-digital-tech/xiaoju-clients/core/mode"
 	"github.com/nova-digital-tech/xiaoju-clients/core/protocol"
 	"github.com/nova-digital-tech/xiaoju-clients/core/settings"
+	"github.com/nova-digital-tech/xiaoju-clients/view/component"
 	"github.com/nova-digital-tech/xiaoju-clients/view/skin"
 	"github.com/nova-digital-tech/xiaoju-clients/view/theme"
 )
@@ -37,12 +38,8 @@ func tapHalf(t *testing.T, tt *ui.Tester, name string) {
 	if !ok {
 		t.Fatalf("no half board; the window shows %q", tt.Texts())
 	}
-	const sides = theme.BoardSides / theme.BoardPitch
-	pitch := box.W / (8 + 2*sides) // the board shrinks in a narrow window
-	tt.ClickAt(ui.Point{
-		X: box.X + (sides+float32(sq.File()))*pitch,
-		Y: box.Y + (sides+float32(4-sq.Rank()))*pitch,
-	})
+	x, y := component.HandicapPoint(box.W, sq) // the board shrinks in a narrow window
+	tt.ClickAt(ui.Point{X: box.X + x, Y: box.Y + y})
 	tt.Frame()
 }
 

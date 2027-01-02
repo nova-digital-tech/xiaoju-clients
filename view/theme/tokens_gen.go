@@ -138,12 +138,28 @@ var (
 	RoomSegTrack = style.Hex("#ede8d9")
 	// 设置卡里分段选择的选中项：墨绿底，高 30，圆角 5，字用 paper。
 	RoomSegOn = style.Hex("#28504a")
-	// 创建页房主让子半盘的盘面，圆角 7。
-	RoomHandBoard = style.Hex("#eed4a4")
-	// 让子半盘的 2px 边框。
-	RoomHandBoardBorder = style.Hex("#966d42")
-	// 让子半盘的棋盘线和九宫斜线。
-	RoomHandLine = style.Hex("#916c43")
+	// 四行让子盘：已让棋子上盖的一层，和棋子同大；棋子留在原位，只是变淡。
+	RoomHandVeil = style.Hex("#f7ebd79c")
+	// 四行让子盘：棋子落在盘上的影子（右 1、下 0.65 个子厚）。
+	RoomHandShadow = style.Hex("#42281333")
+	// 对战模式卡（象棋、揭棋入口页，方案 D）：卡面的宣纸色，也是插画向左淡出到的颜色。
+	HubModeBg = style.Hex("#fcf8ed")
+	// 对战模式卡（象棋、揭棋入口页，方案 D）：1px 描边，圆角 10。
+	HubModeBorder = style.Hex("#d7caaa")
+	// 对战模式卡（象棋、揭棋入口页，方案 D）：右侧箭头的圆底（半径 10，不透明）。
+	HubModeArrowBg = style.Hex("#fcf7e9")
+	// 对战模式卡（象棋、揭棋入口页，方案 D）：测评卡第三行（当前等级和分数，或登录提示）的字。
+	HubModeRatingText = style.Hex("#855627")
+	// 对战模式卡（象棋、揭棋入口页，方案 D）：测评卡右侧的底色，插画（山亭）画在它上面。
+	HubModeRatingWash = style.Hex("#f3e5c9")
+	// 对战模式卡（象棋、揭棋入口页，方案 D）：自由场卡第三行（该棋类的自由场战绩，或登录提示）的字。
+	HubModeFreeText = style.Hex("#305d4b")
+	// 对战模式卡（象棋、揭棋入口页，方案 D）：自由场卡右侧的底色，插画（竹溪）画在它上面。
+	HubModeFreeWash = style.Hex("#deebe0")
+	// 对战模式卡（象棋、揭棋入口页，方案 D）：人机对战卡第三行（难度）的字。
+	HubModeBotText = style.Hex("#425e70")
+	// 对战模式卡（象棋、揭棋入口页，方案 D）：人机对战卡右侧的底色，插画（棋盘与棋子）画在它上面。
+	HubModeBotWash = style.Hex("#e1e9eb")
 	// 分格输入（7 位房间号、4 位密码）一格的底。
 	DigitBg = style.Hex("#fffcf4")
 	// 分格输入一格的 1px 描边。
@@ -652,6 +668,14 @@ type SkinColors struct {
 	Azure style.Color
 	// 石青色的文字：战绩里「和」的数字。山亭夜弈在 宣纸 paper、页面底 page、浅底 surface-soft 上 5.19 / 4.92 / 4.53。海棠春晓写在 chunxiao-porcelain 上。
 	AzureText style.Color
+	// 四行让子盘：盘面，圆角 7。山亭夜弈木色，海棠春晓浅绯。
+	RoomHandBoard style.Color
+	// 四行让子盘：2px 边框。
+	RoomHandBoardBorder style.Color
+	// 四行让子盘：棋盘线和九宫斜线。
+	RoomHandLine style.Color
+	// 四行让子盘：已让棋子右上角「让」字小圆的底；字和 1px 描边用 paper。
+	RoomHandBadge style.Color
 	// 棋盘线。山亭夜弈是刻在木板上的墨色线，海棠春晓是瓷面上的细线。
 	BoardLine style.Color
 	// 棋盘上「楚河 漢界」四个字。
@@ -910,6 +934,10 @@ var Skins = map[string]SkinColors{
 	"shanting": {
 		Azure:                   style.Hex("#4f7f86"),
 		AzureText:               style.Hex("#446d73"),
+		RoomHandBoard:           style.Hex("#eed4a4"),
+		RoomHandBoardBorder:     style.Hex("#966d42"),
+		RoomHandLine:            style.Hex("#916c43"),
+		RoomHandBadge:           style.Hex("#233e3a"),
 		BoardLine:               style.Hex("#3b2a1a"),
 		BoardRiver:              style.Hex("#4a3520"),
 		BoardCoord:              style.Hex("#fbeecb"),
@@ -1040,6 +1068,10 @@ var Skins = map[string]SkinColors{
 	"chunxiao": {
 		Azure:                   style.Hex("#00716e"),
 		AzureText:               style.Hex("#00716e"),
+		RoomHandBoard:           style.Hex("#f6ece4"),
+		RoomHandBoardBorder:     style.Hex("#af8477"),
+		RoomHandLine:            style.Hex("#748e85"),
+		RoomHandBadge:           style.Hex("#386e71"),
 		BoardLine:               style.Hex("#885b59"),
 		BoardRiver:              style.Hex("#92545b"),
 		BoardCoord:              style.Hex("#703d48"),

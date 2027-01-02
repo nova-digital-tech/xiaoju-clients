@@ -210,9 +210,6 @@ type Porcelain struct {
 	Frame      s.Color // the thin line inside
 	Blossom    s.Color // on the river, between 楚河 and 漢界
 	BlossomEye s.Color
-	// Of the half board of a handicap: the veil on a piece given, its badge
-	// and the badge's text.
-	Veil, Badge, Mark s.Color
 }
 
 // Piece is a piece of one side. One without a Rim is porcelain, whose face

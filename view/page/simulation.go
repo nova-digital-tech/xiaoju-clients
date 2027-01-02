@@ -90,8 +90,9 @@ func Simulation(e Env) {
 	p.over = []*ui.Signal[bool]{p.menu, p.setting, p.clearing, p.standard, p.branching, p.ending, p.resuming, p.saving}
 	p.ed = component.NewEditor(func() component.Setup {
 		ed := p.s.Get().Editor
-		return component.Setup{Squares: ed.Squares, Remaining: ed.Remaining, Flipped: ed.Flipped}
-	}, e.Skin.Get, component.EditorActions{Place: e.Core.StudyPlace, Move: e.Core.StudyMove, Remove: e.Core.StudyRemove})
+		return component.Setup{Squares: ed.Squares, Remaining: ed.Remaining, Flipped: ed.Flipped, Replaced: ed.Replaced}
+	}, e.Skin.Get, component.EditorActions{Place: e.Core.StudyPlace, Move: e.Core.StudyMove, Remove: e.Core.StudyRemove,
+		Can: func(m rules.Piece, sq rules.Square) bool { return local.Stands(m, sq) == nil }})
 	p.follow()
 	p.attend()
 	p.arrows()
@@ -180,7 +181,7 @@ func (p *study) back() {
 	case p.e.Sandbox.Peek().Active:
 		p.turned()
 		p.e.Core.CloseSandbox()
-	case st.Unsaved && !st.Kept:
+	case st.Unsaved && (!st.Drafted || st.DraftFailed):
 		p.next.Set(StudySaving{Whole: true, Leave: true})
 		p.ending.Set(true)
 	default:
@@ -188,15 +189,13 @@ func (p *study) back() {
 	}
 }
 
-// leave goes back to where the page was opened, and says so when the draft
-// keeps something to go on with.
+// leave goes back to where the page was opened. The core writes what changed
+// last, and says that the progress is kept (core.StudyKept) once it is, or
+// that it could not be: the page neither waits for the storage nor says so
+// before it.
 func (p *study) leave() {
-	st := p.s.Peek()
 	p.e.Core.CloseStudy()
 	p.e.Router.Back()
-	if st.Kept && (st.Playing || !st.Editor.Bare()) {
-		p.say(locales.StudyKept)
-	}
 }
 
 // start is 开始模拟; a position no game can start from says why instead.

@@ -29,8 +29,17 @@ type roomDraft struct {
 }
 
 func newRoomDraft() roomDraft {
-	return roomDraft{ui.NewSignal(roomGames[0]), ui.NewSignal(sideRed), ui.NewSignal(int64(0)), ui.NewSignal(int64(0)),
+	d := roomDraft{ui.NewSignal(roomGames[0]), ui.NewSignal(sideRed), ui.NewSignal(int64(0)), ui.NewSignal(int64(0)),
 		ui.NewSignal(component.Handicap{}), ui.NewSignal("")}
+	// A game other than xiangqi gives no pieces: those chosen go with the
+	// game, and are not back when xiangqi is. A room's own settings (of) are
+	// not touched by this: a xiangqi room keeps its pieces, another has none.
+	ui.Watch(d.game.Get, func(now, _ string) {
+		if now != "xiangqi" && d.given.Peek().Count() > 0 {
+			d.given.Set(component.Handicap{})
+		}
+	})
+	return d
 }
 
 // of takes the settings of a room that exists.
@@ -80,6 +89,16 @@ func (d roomDraft) times(e Env, wifi bool) func() protocol.FriendOptions {
 	return friend
 }
 
+// roomCardPad is between the card's border and its first and last lines.
+const roomCardPad = 2 - theme.RuleWidth
+
+// roomCardHeight is how high roomCard is with rows lines, each row high: the
+// lines, the rules between them, and its padding and border. The page that
+// creates a room lays the rest out by it.
+func roomCardHeight(rows int, row float32) float32 {
+	return float32(rows)*row + float32(rows-1)*theme.RuleWidth + 2*(roomCardPad+theme.RuleWidth)
+}
+
 // roomCard is the card of the settings: the game, the side, the two times and,
 // for a Wi-Fi room, the line that opens the password. Its lines are row high.
 func roomCard(d roomDraft, friend func() protocol.FriendOptions, wifi bool, row func() float32, openPassword func()) ui.Element {
@@ -93,7 +112,7 @@ func roomCard(d roomDraft, friend func() protocol.FriendOptions, wifi bool, row 
 			ui.Box().Style(s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(control)
 		})
 	}
-	return ui.Column().Style(s.NoShrink(true), s.PaddingY(2-theme.RuleWidth), s.Radius(theme.RoomCardRadius), s.Background(theme.RoomCard),
+	return ui.Column().Style(s.NoShrink(true), s.PaddingY(roomCardPad), s.Radius(theme.RoomCardRadius), s.Background(theme.RoomCard),
 		s.BorderWidth(theme.RuleWidth), s.BorderColor(theme.RoomCardBorder)).Children(func() {
 		line(true, locales.RoomGameKind, func() { component.FormSegmented(locales.RoomGameKind, d.game, roomGames, roomGameName) })
 		line(false, locales.ComputerSide, func() { component.FormSegmented(locales.ComputerSide, d.chosen, sides, side.String) })
@@ -130,35 +149,57 @@ func givenText(h component.Handicap) string {
 	return locales.RoomGivenNone()
 }
 
-// handRow is the way to the pieces given where the half board has no room on
+// handRow is the way to the pieces given where the handicap board has no room on
 // the page: it says how many are given, and opens the panel that chooses them.
-func handRow(d roomDraft, open func()) ui.Element {
-	return component.Key(open).Label(func() string { return locales.HandicapTitle() + "，" + givenText(d.given.Get()) }).
+func handRow(given func() component.Handicap, open func()) ui.Element {
+	return component.Key(open).Label(func() string { return locales.LabelPair(locales.HandicapTitle(), givenText(given())) }).
 		Style(s.Height(46), s.NoShrink(true), s.MarginTop(10), s.Align(s.Stretch)).Children(func() {
 		component.RowWash(false)
 		ui.Row().Style(s.Grow(1), s.Align(s.Center), s.Gap(theme.Space4), s.PaddingX(13-theme.RuleWidth), s.Radius(7), s.Background(theme.Paper),
 			s.BorderWidth(theme.RuleWidth), s.BorderColor(theme.RoomCardBorder)).Children(func() {
 			text(locales.HandicapTitle, theme.Text16, theme.Ink).Style(s.FontSize(15), s.FontWeight(s.Semibold), s.Grow(1), s.SingleLine(true))
-			text(func() string { return givenText(d.given.Get()) }, theme.Text14, theme.InkMuted).Style(s.SingleLine(true), s.NoShrink(true))
+			text(func() string { return givenText(given()) }, theme.Text14, theme.InkMuted).Style(s.SingleLine(true), s.NoShrink(true))
 			ui.Icon(nextIcon).AccessHidden(true).Style(s.Size(s.Px(theme.RoomNext), s.Px(theme.RoomNext)), s.NoShrink(true), s.TextColor(theme.InkMuted))
 		})
 	})
 }
 
-// handSheet is the panel of the pieces given (房主让子): 完成 takes what was
-// chosen in it, and closing it any other way leaves the draft as it was.
-func handSheet(e Env, open *ui.Signal[bool], d roomDraft) {
+// handSheet is the panel of the pieces given (房主让子, and 让子设置 of a game
+// against the computer), of side's colour: 完成 takes what was chosen in it
+// into chosen, and closing it any other way leaves that as it was.
+func handSheet(e Env, open *ui.Signal[bool], title, hint func() string, chosen *ui.Signal[component.Handicap], side func() rules.Color) {
 	given := ui.NewSignal(component.Handicap{})
 	ui.Watch(open.Get, func(now, _ bool) {
 		if now {
-			given.Set(d.given.Peek())
+			given.Set(chosen.Peek())
 		}
 	})
-	component.Sheet(open, locales.HostHandicap, func() {
-		ui.Column().Children(func() { handicapField(given, locales.RoomHandicapHint, d.host, e.Skin.Get) })
+	component.Sheet(open, title, func() {
+		ui.Column().Children(func() { handicapField(given, hint, side, e.Skin.Get) })
 	}, func() {
-		component.PrimaryButton(component.Normal, locales.Finish, once(open, func() { d.given.Set(given.Peek()) })).Style(s.MarginTop(theme.Space16))
+		component.PrimaryButton(component.Normal, locales.Finish, once(open, func() { chosen.Set(given.Peek()) })).Style(s.MarginTop(theme.Space16))
 	})
+}
+
+// aside lets smaller panels take the place of the panel main while they are
+// open: the key other makes for one shuts main and opens it, and main comes
+// back when it shuts. away says main is gone only for that.
+func aside(main *ui.Signal[bool]) (other func(panel *ui.Signal[bool]) func(), away *bool) {
+	away = new(bool)
+	return func(panel *ui.Signal[bool]) func() {
+		ui.Watch(panel.Get, func(now, _ bool) {
+			if !now && *away {
+				main.Set(true)
+			}
+		})
+		return func() {
+			if main.Peek() {
+				*away = true
+				main.Set(false)
+				panel.Set(true)
+			}
+		}
+	}, away
 }
 
 // passwordCells is the input of a room's password in a panel, under a hint and
@@ -219,32 +260,18 @@ func editSheet(e Env, open *ui.Signal[bool], wifi bool) {
 	d := newRoomDraft()
 	friend := d.times(e, wifi)
 	hand, password := ui.NewSignal(false), ui.NewSignal(false)
-	aside := false // gone only for one of the smaller panels
+	other, away := aside(open) // gone only for one of the smaller panels
 	ui.Watch(open.Get, func(now, _ bool) {
 		if !now {
 			return
 		}
-		if r := e.Room.Peek().Room; !aside && r != nil {
+		if r := e.Room.Peek().Room; !*away && r != nil {
 			d.of(r.Settings, e.Wifi.Peek().Password)
 		}
-		aside = false
+		*away = false
 	})
-	other := func(panel *ui.Signal[bool]) func() {
-		ui.Watch(panel.Get, func(now, _ bool) {
-			if !now && aside {
-				open.Set(true)
-			}
-		})
-		return func() {
-			if open.Peek() {
-				aside = true
-				open.Set(false)
-				panel.Set(true)
-			}
-		}
-	}
 	openHand, openPassword := other(hand), other(password)
-	handSheet(e, hand, d)
+	handSheet(e, hand, locales.HostHandicap, locales.RoomHandicapHint, d.given, d.host)
 	if wifi {
 		passwordSheet(password, d)
 	}
@@ -263,7 +290,7 @@ func editSheet(e Env, open *ui.Signal[bool], wifi bool) {
 	component.Sheet(open, locales.EditRoom, func() {
 		ui.Column().Style(s.PaddingTop(theme.Space8)).Children(func() {
 			roomCard(d, friend, wifi, func() float32 { return theme.RoomEditRow }, openPassword)
-			ui.Show(d.xiangqi, func() { handRow(d, openHand) })
+			ui.Show(d.xiangqi, func() { handRow(d.given.Get, openHand) })
 		})
 	}, func() {
 		component.PrimaryButton(component.Normal, locales.Save, save).Disabled(func() bool { return !ready() }).Style(s.MarginTop(theme.Space16))

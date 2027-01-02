@@ -80,7 +80,10 @@ const (
 	RoomCardRadius = 10
 	RoomEditRow    = 48  // a line of the card in the panel that changes a room
 	RoomNext       = 14  // the arrow of a line that opens a panel
-	RoomBoardLeast = 276 // the half board on the page is this wide at least; with less room it is in a panel
+	RoomBoardLeast = 276 // the handicap board on the page is this wide at least; with less room it is in a panel
+	RoomBoardGap   = 20  // between the board and the key that creates the room, at least
+	HandicapOver   = 66  // the title and the hint over a handicap board, down to the board's top
+	FootKey        = 44  // the main key at the foot of a page or a panel
 	PasswordCells  = 248 // the four cells of a password
 	JoinCells      = 65  // from the cells of a room number to the key that joins
 	JoinSceneLeast = 60  // with less room than this the pavilion is left out

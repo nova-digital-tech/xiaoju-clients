@@ -34,18 +34,19 @@ type createLayout struct {
 	side    float32
 	lead    float32 // the line over the card
 	row     float32 // a line of the card
-	board   float32 // the half board's width
-	compact bool    // no room for the half board: a line opens it in a panel
+	board   float32 // the handicap board's width
+	compact bool    // no room for the board: a line opens it in a panel
 }
 
 func createLayoutOf(w, u float32, rows int) createLayout {
 	l := createLayout{side: pageSide(w), lead: min(65, max(24, 31+(u-548)*0.116)), row: clamp(46+(u-548)*0.053, 44, 61)}
 	width := w - 2*l.side
-	end := theme.RoomBar + l.lead + l.row*float32(rows) + 4
-	// Over the half board its title and its hint, under it the key at the
-	// foot; the board is 9.2 points wide and 5.2 high.
-	const over, under = 66, theme.Space16 + 44 + theme.Space16
-	l.board = min(width-4, float32(math.Floor(float64((u-end-over-under)*9.2/5.2))))
+	end := theme.RoomBar + l.lead + roomCardHeight(rows, l.row)
+	// Over the handicap board its title and its hint, under it the least
+	// distance to the key and the key at the foot; the board is 9.2 pitches
+	// wide and 4.3 high, and no wider than designed (visual spec, 四行让子盘).
+	const over, under = theme.HandicapOver, theme.RoomBoardGap + theme.FootKey + theme.Space16
+	l.board = max(0, min(component.HandicapWidth, width-4, float32(math.Floor(float64((u-end-over-under)*theme.HandicapWide/theme.HandicapHigh)))))
 	l.compact = l.board < theme.RoomBoardLeast
 	return l
 }
@@ -64,7 +65,7 @@ func CreateRoom(e Env, arg string) {
 		e.Core.LoadModes()
 	}
 	hand, password := ui.NewSignal(false), ui.NewSignal(false)
-	handSheet(e, hand, d)
+	handSheet(e, hand, locales.HostHandicap, locales.RoomHandicapHint, d.given, d.host)
 	if wifi {
 		passwordSheet(password, d)
 	}
@@ -112,13 +113,13 @@ func CreateRoom(e Env, arg string) {
 			roomCard(d, friend, wifi, func() float32 { return l().row }, func() { password.Set(true) })
 			ui.Show(d.xiangqi, func() {
 				ui.Show(func() bool { return l().compact }, func() {
-					handRow(d, func() { hand.Set(true) })
+					handRow(d.given.Get, func() { hand.Set(true) })
 				}, func() {
 					ui.Column().Style(s.AlignSelf(s.Center), s.Width(s.Fill), s.Dynamic(func() s.Attr { return s.MaxWidth(l().board) })).Children(func() {
 						handicapField(d.given, locales.RoomHandicapHint, d.host, e.Skin.Get)
 					})
 				})
-				ui.Box().Style(s.Grow(1), s.MinHeight(theme.Space16))
+				ui.Box().Style(s.Grow(1), s.MinHeight(theme.RoomBoardGap))
 			}, func() {
 				// A jieqi room gives no pieces: the pavilion has the room.
 				text(locales.JieqiNoHandicap, theme.Text12, theme.InkMuted).Style(s.TextAlign(s.Center), s.MarginTop(theme.Space16))

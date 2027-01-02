@@ -75,9 +75,11 @@ func (c *Core) newAccount() *account.Account {
 // sends the UI home, or to the first-log-in profile for a new account. A study
 // opened from a replay just before (ReplayToStudy) stays open.
 func (c *Core) signedIn(id string, isNew, restored bool) {
+	c.session++
+	c.drafts.tell = nil // a study left before belongs to the session before
 	c.endWifi("")
 	c.useAccount(id)
-	kept, _ := c.keptStudy()
+	kept, _, _ := c.keptStudy()
 	publish(c, kept.Summary())
 	c.connect(c.p.URL, c.account.Token)
 	c.checkVersion()
@@ -96,8 +98,10 @@ func (c *Core) signedIn(id string, isNew, restored bool) {
 // out mostly logs in again, as another or for another. The account's records
 // and drafts stay on the device for its next log-in.
 func (c *Core) signedOut() {
+	c.session++
+	c.drafts.tell = nil // its write goes on; nobody is told of it
 	c.endWifi("")
-	c.setStudy(nil, "")
+	c.setStudy(nil, "", false, false)
 	publish(c, local.DraftSnapshot{})
 	c.closeLocal() // its result would go to the next account's records
 	c.online.Close()

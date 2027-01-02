@@ -110,8 +110,8 @@ func TestEditorTrayLimit(t *testing.T) {
 	if g.editor().Squares[sq(0, 0)] != redRook {
 		t.Fatalf("dragged rook not placed: %v", g.editor().Squares[sq(0, 0)])
 	}
-	g.ClickAt(g.center("红方車，还可放 1 枚"))
-	g.sync()
+	// Dragged from the tray it stays picked, as after a tap: the next goes by
+	// a tap alone.
 	g.ClickAt(g.at(sq(8, 0)))
 	g.sync()
 	if g.editor().Squares[sq(8, 0)] != redRook {
@@ -903,4 +903,51 @@ func (g *computerGame) mustFind(t *testing.T, label string) ui.Rect {
 		t.Fatalf("no %q; the window shows %q", label, g.Texts())
 	}
 	return r
+}
+
+// What the core says of a study left reaches the window a moment later. By
+// then the user may have logged out, or in as another: it is shown only to
+// the account that left the study.
+func TestStudyLeftIsShownToItsAccount(t *testing.T) {
+	g := startEditor(t)
+	l := listener{g.a}
+	const me, kept, failed = "u_1", "进度已保留，下次可继续", "保存失败，请检查存储空间"
+	g.a.accountNow.Store(me) // as Snapshot does, on the core's goroutine
+	shown := func(n core.StudyKept, text string) bool {
+		t.Helper()
+		g.Advance(5 * time.Second) // the toast before is gone
+		l.Notify(n)                // on its way to the window
+		g.Frame()
+		return g.HasText(text)
+	}
+	if !shown(core.StudyKept{Account: me}, kept) {
+		t.Fatal("kept is not shown to the account that left")
+	}
+	if !shown(core.StudyKept{Account: me, Failed: true}, failed) {
+		t.Fatal("a failure is not shown to the account that left")
+	}
+	// The note is made, the account changes, and only then the window runs.
+	for _, now := range []string{"", "u_2"} {
+		g.Advance(5 * time.Second)
+		g.a.accountNow.Store(me)
+		l.Notify(core.StudyKept{Account: me})
+		l.Notify(core.StudyKept{Account: me, Failed: true})
+		g.a.accountNow.Store(now)
+		g.Frame()
+		if g.HasText(kept) || g.HasText(failed) {
+			t.Fatalf("with the account now %q: the toast of %q is shown", now, me)
+		}
+	}
+	// The real thing: the core publishes its account, here none.
+	g.a.accountNow.Store(me)
+	g.core.Logout()
+	g.core.Sync()
+	l.Snapshot(account.Snapshot{})
+	if now, _ := g.a.accountNow.Load().(string); now != "" {
+		t.Fatalf("logged out, the window still takes notes for %q", now)
+	}
+	l.Snapshot(account.Snapshot{State: account.SignedIn, Me: &protocol.Me{ID: "u_2"}})
+	if now, _ := g.a.accountNow.Load().(string); now != "u_2" {
+		t.Fatalf("logged in as u_2, the window takes notes for %q", now)
+	}
 }

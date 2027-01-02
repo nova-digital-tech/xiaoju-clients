@@ -156,14 +156,26 @@ const (
 	StampCheckCol    = 7
 	StampCheckRow    = 1.5
 
-	// 让 on a piece marked as given in a handicap: a veil over the piece and
-	// a badge at its upper right.
-	HandicapVeil      = 0.6 // the veil's opacity
-	HandicapBadgeAt   = 0.8 // of the piece's radius, right and up from its middle
-	HandicapBadge     = 8   // the badge's radius
-	HandicapBadgeEdge = 1.2
-	HandicapBadgeText = 10
-	HandicapHalfPitch = 34 // the half board of the settings, at the designed width
+	// The handicap board (四行让子盘, plan A): four ranks, 9.2 pitches wide
+	// and 4.3 high; the first file and the soldiers' rank are 0.6 of a pitch
+	// from the edges, which leaves 0.7 under the back rank.
+	HandicapWide   = 9.2
+	HandicapHigh   = 4.3
+	HandicapMargin = 0.6
+	HandicapPitch  = 34 // at the designed width, 312.8
+	HandicapRadius = 7
+	HandicapEdge   = 2
+	HandicapRise   = 1.5 // a piece under the mouse
+	// A piece's shadow on it: one to the right, and this much of the piece's
+	// thickness down.
+	HandicapShadowRight = 1 // a piece's shadow lies this far right of it
+	HandicapShadowDown  = 0.65
+	// 让 on a piece marked as given: a veil over the piece and a badge at its
+	// upper right.
+	HandicapBadgeAt   = 0.76   // of the piece's radius, right and up from its middle
+	HandicapBadge     = 0.19   // the badge's radius, of the pitch
+	HandicapBadgeEdge = 1      // the line around it
+	HandicapBadgeText = 0.2945 // of the pitch: 1.55 badge radii
 )
 
 // PieceRing is a ring on a piece. Radius is a fraction of its face's; a ring
